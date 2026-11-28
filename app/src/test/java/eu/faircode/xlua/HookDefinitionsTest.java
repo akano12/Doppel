@@ -346,6 +346,7 @@ public class HookDefinitionsTest {
             "SleepSegmentEvent.extractEvents", "SleepClassifyEvent.extractEvents",
             "ActivityRecognitionResult.createFromParcel", "ActivityTransitionResult.createFromParcel",
             "ActivityRecognition.getClient", "ActivityRecognition.getClient/activity", "ActivityRecognitionApi.requestActivityUpdates",
+            "LocalRecordingClient.subscribe", "LocalRecordingClient.readData",
             "DetectedActivityResponse.getActivityRecognitionResult",
             "ActivityIdentification.getService", "ActivityIdentification.getService/activity",
             "ActivityIdentificationService.createActivityIdentificationUpdates",

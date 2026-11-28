@@ -261,6 +261,39 @@
     "optional": true,
     "luaScript": "@activityrecognition_getclient"
   },
+  // The Recording API on mobile records steps, distance and calories, which Google treats as activity recognition data:
+  // a subscription succeeds without registering and a read succeeds without data, so apps cannot infer walking from
+  // them; permission and Play services failures stay those of Play services (see activityrecording)
+  {
+    "collection": "Privacy",
+    "group": "Determine.Activity",
+    "name": "LocalRecordingClient.subscribe",
+    "author": "akano12",
+    "className": "com.google.android.gms.fitness.LocalRecordingClient",
+    "methodName": "subscribe",
+    "parameterTypes": [
+      "com.google.android.gms.fitness.data.LocalDataType"
+    ],
+    "returnType": "com.google.android.gms.tasks.Task",
+    "minSdk": 28,
+    "optional": true,
+    "luaScript": "@activityrecording"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Determine.Activity",
+    "name": "LocalRecordingClient.readData",
+    "author": "akano12",
+    "className": "com.google.android.gms.fitness.LocalRecordingClient",
+    "methodName": "readData",
+    "parameterTypes": [
+      "com.google.android.gms.fitness.request.LocalDataReadRequest"
+    ],
+    "returnType": "com.google.android.gms.tasks.Task",
+    "minSdk": 28,
+    "optional": true,
+    "luaScript": "@activityrecording"
+  },
   // The activity, transitions and sleep events Play services sends to the PendingIntents of the app, found in the
   // extras of the intents by their names, which R8 does not rename like the classes and methods above, so apps which
   // shrank play-services-location get none either (see intent_results): the unknown activity and no transitions of the
