@@ -25,7 +25,9 @@ import android.content.pm.PackageManager;
 import android.content.pm.Signature;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
+import android.content.Intent;
 import android.os.Bundle;
+import android.os.Parcel;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -75,6 +77,43 @@ public class XProviderDataTest {
     }
 
     // Any app can report, so each report of a call must be of the caller and complete, else none is stored
+    // The reports of a call are Bundles; a list of something else, which any app with assignments can send, is an
+    // invalid call, not an error of the service, also after the binder, which delivers the list parceled
+    @Test
+    public void reportList() {
+        Bundle report = new Bundle();
+        report.putString("hook", "x");
+        ArrayList<Bundle> reports = new ArrayList<>(Collections.singletonList(report));
+        Bundle good = new Bundle();
+        good.putParcelableArrayList("reports", reports);
+        assertEquals(1, XProvider.reportList(good).size());
+        assertEquals(1, XProvider.reportList(parceled(good)).size());
+
+        assertNull(XProvider.reportList(new Bundle()));
+
+        ArrayList<Intent> others = new ArrayList<>(Collections.singletonList(new Intent("x")));
+        Bundle bad = new Bundle();
+        bad.putParcelableArrayList("reports", others);
+        assertThrows(IllegalArgumentException.class, () -> XProvider.reportList(bad));
+        assertThrows(IllegalArgumentException.class, () -> XProvider.reportList(parceled(bad)));
+
+        // Not a list: Bundle answers none, which reports refuses as missing
+        Bundle string = new Bundle();
+        string.putString("reports", "x");
+        assertNull(XProvider.reportList(parceled(string)));
+    }
+
+    private static Bundle parceled(Bundle bundle) {
+        Parcel parcel = Parcel.obtain();
+        try {
+            parcel.writeBundle(bundle);
+            parcel.setDataPosition(0);
+            return parcel.readBundle(XProviderDataTest.class.getClassLoader());
+        } finally {
+            parcel.recycle();
+        }
+    }
+
     @Test
     public void reportsOfTheCallerOnly() {
         Map<String, XHook> hooks = hooks(hook("A", "G"));

@@ -1226,9 +1226,8 @@ class XProvider {
 
     // Usage and errors reported by the hooks of an app, collected for a second, in one transaction, see XCore.flush;
     // all are refused when one is not of the caller or invalid
-    @SuppressWarnings("deprecation") // getParcelableArrayList: Bundles of the framework
     private static Bundle reports(Context context, Bundle extras) throws Throwable {
-        ArrayList<Bundle> list = extras.getParcelableArrayList("reports");
+        List<Bundle> list = reportList(extras);
         if (list == null)
             throw new IllegalArgumentException("reports missing");
         // As many as the engine sends at a time: a restricted app sending more would hold the lock of the database,
@@ -1260,6 +1259,30 @@ class XProvider {
             }
         // No answer, like the settings provider gives any app for this method, see XCore.serve and Data.reports
         return null;
+    }
+
+    // The reports of a call, a list of Bundles; any app with assignments can call, so a list of something else, which
+    // reading it whole finds, is an invalid call like the others, not an error of the service with its trace in the log.
+    // The typed getter checks the class of each item, from Android 14, where its check of Android 13 is fixed.
+    @SuppressWarnings("deprecation") // getParcelableArrayList: the getter of before Android 14
+    static List<Bundle> reportList(Bundle extras) {
+        List<?> items;
+        try {
+            items = (Util.SDK >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+                    ? extras.getParcelableArrayList("reports", Bundle.class)
+                    : extras.getParcelableArrayList("reports"));
+        } catch (RuntimeException ex) {
+            throw new IllegalArgumentException("reports invalid");
+        }
+        if (items == null)
+            return null;
+        List<Bundle> list = new ArrayList<>(items.size());
+        for (Object item : items)
+            if (item instanceof Bundle)
+                list.add((Bundle) item);
+            else
+                throw new IllegalArgumentException("report invalid");
+        return list;
     }
 
     // The reports an app can send: the engine sends what its hooks used once a second, each hook once, so an app which sends
