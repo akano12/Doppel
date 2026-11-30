@@ -31,7 +31,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -50,11 +49,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -77,9 +78,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -92,7 +93,6 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -115,6 +115,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.HashMap
 import java.util.HashSet
 import java.util.Locale
@@ -630,10 +631,64 @@ private class AssignmentIndex(app: XApp?) {
 
 private data class GroupInfo(val title: String, val description: String, val anchor: Rect)
 
-// Where the scroll content starts and how far it is scrolled, to get the position of a child in the content
-private class ScrollMapping(val scroll: ScrollState) {
-    var boxTop = 0f
+// The rows of the screen, each an item of a lazy list, so a group of hundreds of hooks lays out the rows in view only:
+// the cards of the sections are drawn by their rows, a group with its hooks, the last row with the bottom of the card
+private sealed class AppItem(val key: String, val type: String) {
+    object Overview : AppItem("overview", "overview")
+    object Options : AppItem("options", "options")
+    object Banners : AppItem("banners", "banners")
+    class Section(val title: Int, val groups: List<String>) : AppItem("section:$title", "section")
+    class Group(val group: String, val first: Boolean, val last: Boolean, val open: Boolean) :
+        AppItem("group:$group", "group")
+
+    class Hook(val group: String, val hook: XHook, val first: Boolean, val last: Boolean, val lastOfCard: Boolean) :
+        AppItem(hookKey(group, hook.id), "hook")
+
+    object Empty : AppItem("empty", "empty")
 }
+
+private fun hookKey(group: String, id: String) = "hook:$group/$id"
+
+// The rows shown: the groups the search finds, a group found by its hooks with these, the hooks of the open groups in
+// the order of their names
+private fun appItems(context: Context, state: AppState): List<AppItem> {
+    val items = ArrayList<AppItem>()
+    items.add(AppItem.Overview)
+    items.add(AppItem.Options)
+    items.add(AppItem.Banners)
+    var any = false
+    for ((section, allGroups) in state.sections) {
+        val found = HashMap<String, List<XHook>?>()
+        for (group in allGroups)
+            found[group] = foundHooks(context, state, group)
+        val visible = allGroups.filter { group -> found[group]?.isNotEmpty() ?: true }
+        if (visible.isEmpty())
+            continue
+        any = true
+        items.add(AppItem.Section(section, allGroups))
+        visible.forEachIndexed { index, group ->
+            val byHooks = found[group]
+            // A group the search found by its hooks is open and shows those
+            val open = if (byHooks != null) group !in state.toggled else group in state.expanded
+            val last = index == visible.lastIndex
+            items.add(AppItem.Group(group, index == 0, last, open))
+            if (open) {
+                val sorted = (byHooks ?: state.grouped[group] ?: emptyList())
+                    .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { hook: XHook -> hook.name })
+                sorted.forEachIndexed { i, hook ->
+                    items.add(AppItem.Hook(group, hook, i == 0, i == sorted.lastIndex, last && i == sorted.lastIndex))
+                }
+            }
+        }
+    }
+    if (!any)
+        items.add(AppItem.Empty)
+    return items
+}
+
+// The corners of the cards and of the panels of the hooks in them
+private val CARD_RADIUS = 20.dp
+private val PANEL_RADIUS = 14.dp
 
 @Composable
 private fun AppScreen(
@@ -659,20 +714,20 @@ private fun AppScreen(
     val density = LocalDensity.current
     val keyboard = LocalSoftwareKeyboardController.current
     val focusRequester = remember { FocusRequester() }
-    val scroll = rememberScrollState()
+    val listState = rememberLazyListState()
     val tick = state.tick
-    val mapping = remember(scroll) { ScrollMapping(scroll) }
-
-    var viewport by remember { mutableIntStateOf(0) }
-    var headerBottom by remember { mutableIntStateOf(0) }
-    // Positions in the scroll content, for reveal; plain maps, since layout writes them without a repaint
-    val hookTop = remember { HashMap<String, Float>() }
-    val hookHeight = remember { HashMap<String, Int>() }
     var info by remember { mutableStateOf<GroupInfo?>(null) }
 
+    // The bar has the summary of the overview while the overview, the first row, is scrolled out of sight
     val scrolled by remember {
-        derivedStateOf { headerBottom > 0 && scroll.value > headerBottom }
+        derivedStateOf { listState.firstVisibleItemIndex > 0 }
     }
+
+    // The rows, made again when what they show changes; not for each change of a switch, which the rows read themselves
+    val items = remember(context, state.sections, state.grouped, state.query, state.expanded, state.toggled) {
+        appItems(context, state)
+    }
+    val currentItems by rememberUpdatedState(items)
 
     fun closeSearch() {
         state.text = ""
@@ -725,24 +780,24 @@ private fun AppScreen(
         state.expanded = state.expanded + group
         state.tick++
 
-        // After the layout of the expanded hooks
-        var frames = 0
-        while (!hookTop.containsKey(id) && frames < 10) {
-            withFrameNanos {}
-            frames++
+        // The row of the hook, once the rows of the expanded group are made
+        val key = hookKey(group, id)
+        val index = withTimeoutOrNull(1000) {
+            snapshotFlow { currentItems.indexOfFirst { it.key == key } }.first { it >= 0 }
         }
-        withFrameNanos {}
-        val top = hookTop[id]
-        val height = hookHeight[id]
-        val target = if (top != null && height != null && viewport > 0)
-            (top - (viewport - height) / 2f).roundToInt().coerceAtLeast(0)
-        else
-            null
         // The highlight starts with the scroll, like the animation of the views
         state.highlight = id
         coroutineScope {
-            if (target != null)
-                launch { scroll.animateScrollTo(target) }
+            if (index != null)
+                launch {
+                    // To the row, then the row to the middle of the list, which its height tells once it is laid out
+                    listState.animateScrollToItem(index)
+                    val row = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }
+                    if (row != null) {
+                        val viewport = listState.layoutInfo.viewportEndOffset - listState.layoutInfo.viewportStartOffset
+                        listState.animateScrollBy((row.offset - (viewport - row.size) / 2).toFloat())
+                    }
+                }
             delay(2500)
         }
         if (state.highlight == id)
@@ -804,100 +859,92 @@ private fun AppScreen(
             }
         )
 
-        Box(
-            Modifier
-                .fillMaxSize()
-                .onGloballyPositioned {
-                    mapping.boxTop = it.positionInWindow().y
-                    viewport = it.size.height
-                }
-        ) {
+        Box(Modifier.fillMaxSize()) {
             if (state.loaded && app != null)
-                Column(
-                    Modifier
-                        .fillMaxSize()
-                        .verticalScroll(scroll)
-                        .padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)
                 ) {
-                    OverviewCard(
-                        state = state,
-                        app = app,
-                        restricted = restricted,
-                        total = groups.size,
-                        complete = complete,
-                        summary = summary,
-                        mapping = mapping,
-                        onRestrictAll = onRestrictAll,
-                        onMeasure = { bottom ->
-                            if (bottom != headerBottom)
-                                headerBottom = bottom
+                    items(items, key = { it.key }, contentType = { it.type }) { item ->
+                        when (item) {
+                            AppItem.Overview -> OverviewCard(
+                                state = state,
+                                app = app,
+                                restricted = restricted,
+                                total = groups.size,
+                                complete = complete,
+                                summary = summary,
+                                onRestrictAll = onRestrictAll
+                            )
+
+                            AppItem.Options -> OptionsCard(
+                                state = state,
+                                onValues = onValues,
+                                onScope = onScope,
+                                onForceStop = onForceStop,
+                                onNotify = onNotify
+                            )
+
+                            AppItem.Banners -> Column {
+                                if (app.isSystemServer())
+                                    Banner(
+                                        icon = R.drawable.ic_error,
+                                        text = stringResource(R.string.title_bootloop)
+                                    )
+
+                                val restart = state.dirty && (app.persistent || !app.forceStop)
+                                if (restart)
+                                    Banner(
+                                        icon = R.drawable.ic_restart,
+                                        text = stringResource(
+                                            if (app.persistent) R.string.title_apply_reboot
+                                            else R.string.title_apply_restart,
+                                            state.label
+                                        ),
+                                        button = if (app.persistent) null
+                                        else stringResource(R.string.title_force_stop_now),
+                                        onButton = onForceStopNow
+                                    )
+                            }
+
+                            is AppItem.Section -> SectionHeader(
+                                section = item.title,
+                                allGroups = item.groups,
+                                state = state,
+                                lookup = lookup,
+                                onSection = onSection
+                            )
+
+                            is AppItem.Group -> GroupRow(
+                                item = item,
+                                state = state,
+                                lookup = lookup,
+                                onToggle = onToggle,
+                                onGroup = onGroup,
+                                onShowErrors = onShowErrors,
+                                onInfo = { info = it }
+                            )
+
+                            is AppItem.Hook -> HookPanelRow(item) {
+                                HookRow(
+                                    group = item.group,
+                                    hook = item.hook,
+                                    assignment = lookup.byId[item.hook.id],
+                                    state = state,
+                                    onHook = onHook
+                                )
+                            }
+
+                            AppItem.Empty -> EmptyMessage(
+                                stringResource(
+                                    if (state.query.isEmpty()) R.string.title_no_available_hooks
+                                    else R.string.title_no_matches
+                                ),
+                                Modifier.fillMaxWidth()
+                            )
                         }
-                    )
-
-                    OptionsCard(
-                        state = state,
-                        onValues = onValues,
-                        onScope = onScope,
-                        onForceStop = onForceStop,
-                        onNotify = onNotify
-                    )
-
-                    if (app.isSystemServer())
-                        Banner(
-                            icon = R.drawable.ic_error,
-                            text = stringResource(R.string.title_bootloop)
-                        )
-
-                    val forceStopApp = app
-                    val restart = state.dirty && (forceStopApp.persistent || !forceStopApp.forceStop)
-                    if (restart)
-                        Banner(
-                            icon = R.drawable.ic_restart,
-                            text = stringResource(
-                                if (forceStopApp.persistent) R.string.title_apply_reboot
-                                else R.string.title_apply_restart,
-                                state.label
-                            ),
-                            button = if (forceStopApp.persistent) null else stringResource(R.string.title_force_stop_now),
-                            onButton = onForceStopNow
-                        )
-
-                    var any = false
-                    for ((section, allGroups) in state.sections) {
-                        val visible = allGroups.filter { group ->
-                            val found = foundHooks(context, state, group)
-                            found == null || found.isNotEmpty()
-                        }
-                        if (visible.isEmpty())
-                            continue
-                        any = true
-                        SectionBlock(
-                            section = section,
-                            groups = visible,
-                            allGroups = allGroups,
-                            state = state,
-                            lookup = lookup,
-                            tick = tick,
-                            mapping = mapping,
-                            hookTop = hookTop,
-                            hookHeight = hookHeight,
-                            onSection = onSection,
-                            onToggle = onToggle,
-                            onGroup = onGroup,
-                            onHook = onHook,
-                            onShowErrors = onShowErrors,
-                            onInfo = { info = it }
-                        )
                     }
-
-                    if (!any)
-                        EmptyMessage(
-                            stringResource(
-                                if (state.query.isEmpty()) R.string.title_no_available_hooks
-                                else R.string.title_no_matches
-                            ),
-                            Modifier.fillMaxWidth()
-                        )
                 }
 
             if (state.loading)
@@ -1022,9 +1069,7 @@ private fun OverviewCard(
     total: Int,
     complete: Boolean,
     summary: String,
-    mapping: ScrollMapping,
-    onRestrictAll: () -> Unit,
-    onMeasure: (Int) -> Unit
+    onRestrictAll: () -> Unit
 ) {
     val progress by animateFloatAsState(
         targetValue = if (total == 0) 0f else 100f * restricted / total,
@@ -1032,14 +1077,7 @@ private fun OverviewCard(
         label = "restricted"
     )
     Card(
-        Modifier
-            .fillMaxWidth()
-            .onGloballyPositioned {
-                // In the content, also while it is scrolled, for the bar which hides the summary when it is out of sight
-                onMeasure(
-                    (it.positionInWindow().y - mapping.boxTop + it.size.height + mapping.scroll.value).roundToInt()
-                )
-            },
+        Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         elevation = CardDefaults.cardElevation(0.dp)
@@ -1281,26 +1319,15 @@ private fun Banner(
     }
 }
 
+// The title of a section, with how many of its groups are restricted and a button for all of them, above its card
 @Composable
-private fun SectionBlock(
+private fun SectionHeader(
     section: Int,
-    groups: List<String>,
     allGroups: List<String>,
     state: AppState,
     lookup: AssignmentIndex,
-    tick: Int,
-    mapping: ScrollMapping,
-    hookTop: MutableMap<String, Float>,
-    hookHeight: MutableMap<String, Int>,
-    onSection: (List<String>) -> Unit,
-    onToggle: (String) -> Unit,
-    onGroup: (String) -> Unit,
-    onHook: (String, XHook, Boolean) -> Unit,
-    onShowErrors: (String) -> Unit,
-    onInfo: (GroupInfo) -> Unit
+    onSection: (List<String>) -> Unit
 ) {
-    if (state.app == null)
-        return
     val title = stringResource(section)
     val restricted = allGroups.count { lookup.of(it).isNotEmpty() }
     val complete = allGroups.all { lookup.of(it).size >= (state.grouped[it]?.size ?: 0) }
@@ -1314,90 +1341,85 @@ private fun SectionBlock(
         letterSpacing = 0.08.em
     )
 
-    Column(Modifier.padding(top = 20.dp)) {
-        Row(
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 4.dp, top = 20.dp, end = 4.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            title.uppercase(Locale.getDefault()),
             Modifier
-                .fillMaxWidth()
-                .padding(start = 4.dp, end = 4.dp, bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .weight(1f)
+                .semantics { heading() },
+            style = sectionStyle
+        )
+        Text(
+            stringResource(R.string.title_of, restricted, allGroups.size)
+                .uppercase(Locale.getDefault()),
+            Modifier.padding(start = 8.dp),
+            style = sectionStyle
+        )
+        OutlinedButton(
+            onClick = { onSection(allGroups) },
+            modifier = Modifier
+                .padding(start = 8.dp)
+                .semantics { contentDescription = described },
+            contentPadding = PaddingValues(horizontal = 12.dp)
         ) {
-            Text(
-                title.uppercase(Locale.getDefault()),
-                Modifier
-                    .weight(1f)
-                    .semantics { heading() },
-                style = sectionStyle
-            )
-            Text(
-                stringResource(R.string.title_of, restricted, allGroups.size)
-                    .uppercase(Locale.getDefault()),
-                Modifier.padding(start = 8.dp),
-                style = sectionStyle
-            )
-            OutlinedButton(
-                onClick = { onSection(allGroups) },
-                modifier = Modifier
-                    .padding(start = 8.dp)
-                    .semantics { contentDescription = described },
-                contentPadding = PaddingValues(horizontal = 12.dp)
-            ) {
-                Text(button)
-            }
-        }
-        Card(
-            Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
-            elevation = CardDefaults.cardElevation(0.dp)
-        ) {
-            Column {
-                groups.forEachIndexed { index, group ->
-                    if (index > 0)
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    GroupRow(
-                        group = group,
-                        state = state,
-                        lookup = lookup,
-                        tick = tick,
-                        mapping = mapping,
-                        hookTop = hookTop,
-                        hookHeight = hookHeight,
-                        onToggle = onToggle,
-                        onGroup = onGroup,
-                        onHook = onHook,
-                        onShowErrors = onShowErrors,
-                        onInfo = onInfo
-                    )
-                }
-            }
+            Text(button)
         }
     }
 }
 
+// A hook of an open group: a row of the panel of the hooks inside the card, which the last hook of the card closes
+@Composable
+private fun HookPanelRow(item: AppItem.Hook, content: @Composable () -> Unit) {
+    val card = if (item.lastOfCard) CARD_RADIUS else 0.dp
+    val top = if (item.first) PANEL_RADIUS else 0.dp
+    val bottom = if (item.last) PANEL_RADIUS else 0.dp
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(0.dp, 0.dp, card, card))
+            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            .padding(start = 14.dp, end = 14.dp, bottom = if (item.last) 12.dp else 0.dp)
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(top, top, bottom, bottom))
+                .background(MaterialTheme.colorScheme.surface)
+                .padding(
+                    start = 4.dp,
+                    top = if (item.first) 4.dp else 0.dp,
+                    end = 4.dp,
+                    bottom = if (item.last) 4.dp else 0.dp
+                )
+        ) {
+            content()
+        }
+    }
+}
+
+// The row of a group, a part of the card of its section: the top of the card for the first group, its bottom for the last
+// one when it is closed, else the hooks below it close the card
 @Composable
 private fun GroupRow(
-    group: String,
+    item: AppItem.Group,
     state: AppState,
     lookup: AssignmentIndex,
-    tick: Int,
-    mapping: ScrollMapping,
-    hookTop: MutableMap<String, Float>,
-    hookHeight: MutableMap<String, Int>,
     onToggle: (String) -> Unit,
     onGroup: (String) -> Unit,
-    onHook: (String, XHook, Boolean) -> Unit,
     onShowErrors: (String) -> Unit,
     onInfo: (GroupInfo) -> Unit
 ) {
+    val group = item.group
+    val open = item.open
     if (state.app == null)
         return
     val context = LocalContext.current
     val hooks = state.grouped[group] ?: return
-    val found = foundHooks(context, state, group)
-    // A group the search found by its hooks is open and shows those
-    val byHooks = found != null
-    val shown = found ?: hooks
-    val open = if (byHooks) group !in state.toggled else group in state.expanded
     val title = Groups.getTitle(context, group)
     val description = Groups.getDescription(context, group)
     val assignments = lookup.of(group)
@@ -1448,7 +1470,16 @@ private fun GroupRow(
     val switchDescription = title
     val errorDescription = stringResource(R.string.title_described, stringResource(R.string.title_show_error), title)
 
-    Column {
+    val top = if (item.first) CARD_RADIUS else 0.dp
+    val bottom = if (item.last && !open) CARD_RADIUS else 0.dp
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(top, top, bottom, bottom))
+            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+    ) {
+        if (!item.first)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Row(
             Modifier
                 .fillMaxWidth()
@@ -1540,31 +1571,6 @@ private fun GroupRow(
                 onCheckedChange = { onGroup(group) }
             )
         }
-
-        if (open) {
-            val sorted = remember(shown, tick) {
-                shown.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { hook: XHook -> hook.name })
-            }
-            Column(
-                Modifier
-                    .padding(start = 14.dp, end = 14.dp, bottom = 12.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.surface)
-                    .padding(4.dp)
-            ) {
-                for (hook in sorted)
-                    HookRow(
-                        group = group,
-                        hook = hook,
-                        assignment = lookup.byId[hook.id],
-                        state = state,
-                        mapping = mapping,
-                        hookTop = hookTop,
-                        hookHeight = hookHeight,
-                        onHook = onHook
-                    )
-            }
-        }
     }
 }
 
@@ -1574,9 +1580,6 @@ private fun HookRow(
     hook: XHook,
     assignment: XAssignment?,
     state: AppState,
-    mapping: ScrollMapping,
-    hookTop: MutableMap<String, Float>,
-    hookHeight: MutableMap<String, Int>,
     onHook: (String, XHook, Boolean) -> Unit
 ) {
     val context = LocalContext.current
@@ -1617,11 +1620,6 @@ private fun HookRow(
                 MaterialTheme.colorScheme.secondaryContainer.copy(alpha = glow.value),
                 RoundedCornerShape(10.dp)
             )
-            .onGloballyPositioned {
-                // The position in the scroll content, see reveal
-                hookTop[hook.id] = it.positionInWindow().y - mapping.boxTop + mapping.scroll.value
-                hookHeight[hook.id] = it.size.height
-            }
     ) {
         Row(
             Modifier
