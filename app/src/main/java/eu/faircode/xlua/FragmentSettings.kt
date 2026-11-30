@@ -97,6 +97,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import org.json.JSONObject
@@ -854,7 +855,7 @@ private fun StatCell(@StringRes key: Int, value: String, modifier: Modifier) {
             text = stringResource(key).uppercase(),
             style = MaterialTheme.typography.labelSmall.copy(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                letterSpacing = 0.06.sp
+                letterSpacing = 0.06.em
             )
         )
         Text(
@@ -876,7 +877,7 @@ private fun SectionTitle(@StringRes title: Int) {
             .semantics { heading() },
         style = MaterialTheme.typography.labelMedium.copy(
             color = MaterialTheme.colorScheme.primary,
-            letterSpacing = 0.08.sp
+            letterSpacing = 0.08.em
         )
     )
 }
