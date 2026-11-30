@@ -159,10 +159,10 @@ final class Ui {
             ((TextView) snackbar.getView().findViewById(com.google.android.material.R.id.snackbar_text)).setMaxLines(ERROR_LINES);
             // Time to read the message and to reach its action, like Undo; the action belongs to the screen which
             // started the work, so it is left out when that screen is gone, else tapping it would do nothing
-            if (action != null && activity == started) {
+            if (action != null && activity == started)
                 snackbar.setAction(action, view -> onAction.run());
+            if (action != null)
                 snackbar.setDuration(duration);
-            }
             snackbar.show();
         });
     }
