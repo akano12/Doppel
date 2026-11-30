@@ -72,6 +72,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -121,7 +122,8 @@ class ActivityDownloads : ActivityBase() {
     }
 
     // The repository and the definitions installed on the device, as the views had them
-    private var data by mutableStateOf(DownloadsData())
+    // XHook.equals compares the id only, so a state compared by equals would drop a reload of changed definitions
+    private var data by mutableStateOf(DownloadsData(), referentialEqualityPolicy())
     private var loading by mutableStateOf(true)
 
     // The open collection and the descriptions shown in full stay open when the screen is recreated

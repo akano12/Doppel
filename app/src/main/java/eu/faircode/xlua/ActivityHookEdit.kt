@@ -77,6 +77,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -178,7 +179,8 @@ class ActivityHookEdit : ActivityBase() {
         ReturnType, MinSdk, MaxSdk, MinApk, MaxApk, Exclude, Settings, Script
     }
 
-    private var hook by mutableStateOf<XHook?>(null) // null for a new definition
+    // XHook.equals compares the id only, so a state compared by equals would drop a reload of changed definitions
+    private var hook by mutableStateOf<XHook?>(null, referentialEqualityPolicy()) // null for a new definition
     private var hookId by mutableStateOf<String?>(null) // Also while loading, null for a new definition which is not saved yet
     private var builtinIds by mutableStateOf<Set<String>>(emptySet())
     private val knownIds = mutableSetOf<String>() // The definitions a save under another id would replace

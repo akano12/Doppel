@@ -119,7 +119,9 @@ private data class HooksUi(
     val hooks: List<XHook> = emptyList(),
     val builtinIds: Set<String> = emptySet(),
     val collection: List<String> = emptyList(),
-    val loading: Boolean = true
+    val loading: Boolean = true,
+    // Counts the loads: XHook.equals compares the id only, so a reload of changed definitions would else be equal
+    val load: Int = 0
 )
 
 private data class HookGroup(
@@ -241,7 +243,7 @@ class FragmentHooks : FragmentBase() {
                     if (c == 0) h1.name.compareTo(h2.name, ignoreCase = true) else c
                 }
                 post {
-                    ui = HooksUi(sorted, ids, collection, loading = false)
+                    ui = HooksUi(sorted, ids, collection, loading = false, load = ui.load + 1)
                 }
             } catch (ex: Throwable) {
                 post { ui = ui.copy(loading = false) }
@@ -503,14 +505,14 @@ private fun HooksScreen(
 
     // Of the thousands of definitions once per load, filter and search, not again for each frame of a scroll, which
     // changes the header of the screen
-    val stats = remember(data.hooks) { HookStats(data.hooks) }
+    val stats = remember(data.load) { HookStats(data.hooks) }
     val builtin = stats.builtin
     val custom = stats.custom
     val groupCount = stats.groups
     val counts = stats.counts
 
     val q = query.trim()
-    val groups = remember(data.hooks, filter, q) { hookGroups(context, data.hooks, filter, q) }
+    val groups = remember(data.load, filter, q) { hookGroups(context, data.hooks, filter, q) }
 
     val preferences = remember { ApplicationEx.getPreferences(context) }
     var open by rememberSaveable {

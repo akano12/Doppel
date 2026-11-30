@@ -80,6 +80,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -457,7 +458,8 @@ private class AppsState(private val prefs: SharedPreferences) {
         bundle.putString("apps_query", query)
     }
     var rows by mutableStateOf<List<AdapterApp.Row>>(emptyList())
-    var hooks by mutableStateOf<List<XHook>>(emptyList())
+    // XHook.equals compares the id only, so a state compared by equals would drop a reload of changed definitions
+    var hooks by mutableStateOf<List<XHook>>(emptyList(), referentialEqualityPolicy())
     var collection by mutableStateOf<List<String>>(emptyList())
     var loaded by mutableStateOf(false)
     var loading by mutableStateOf(true)
