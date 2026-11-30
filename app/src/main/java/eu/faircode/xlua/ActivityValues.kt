@@ -1478,6 +1478,8 @@ class ActivityValues : ActivityBase() {
         var menu by remember(field.key) { mutableStateOf(false) }
         val label = fieldTitle(field)
         val timezone = field.type == TYPE_TIMEZONE
+        val focus = remember(field.key) { FocusRequester() }
+        val keyboard = LocalSoftwareKeyboardController.current
         ExposedDropdownMenuBox(
             expanded = menu,
             onExpandedChange = { menu = if (menu) false else options.isNotEmpty() }
@@ -1490,6 +1492,7 @@ class ActivityValues : ActivityBase() {
                     menu = value.isNotEmpty()
                 },
                 Modifier.fillMaxWidth().padding(top = 10.dp)
+                    .focusRequester(focus)
                     .menuAnchor(
                         if (onText == null) ExposedDropdownMenuAnchorType.PrimaryNotEditable
                         else ExposedDropdownMenuAnchorType.PrimaryEditable
@@ -1521,6 +1524,14 @@ class ActivityValues : ActivityBase() {
                         }
                     )
                 }
+            }
+        }
+        // A value switched on, which is typed, opens with the keyboard too
+        LaunchedEffect(focusKey) {
+            if (focusKey == field.key && onText != null) {
+                focus.requestFocus()
+                keyboard?.show()
+                focusKey = null
             }
         }
     }
