@@ -284,6 +284,7 @@ public class BackupTest {
         int failSettingCall = -1; // The call of putSettings which fails, from 0
         String failAssign = null; // The package which cannot be assigned
         boolean failPutBack = false; // Deleting a definition and an assignment fails, as the service does when it is gone
+        final Set<String> unavailable = new HashSet<>(); // Hooks which the listed apps leave out
 
         FakeService() throws Exception {
             for (XHook hook : Arrays.asList(hook("Get.Location", "One", null, true), hook("Get.Location", "Two", null, true),
@@ -385,8 +386,14 @@ public class BackupTest {
             app.forceStop = true;
             app.assignments = new ArrayList<>();
             for (String id : assignments.getOrDefault(packageName, Collections.emptySet()))
-                app.assignments.add(new XAssignment(builtins.get(id)));
+                if (!unavailable.contains(id))
+                    app.assignments.add(new XAssignment(builtins.get(id)));
             return app;
+        }
+
+        @Override
+        public Set<String> assigned(String packageName, int uid) {
+            return new HashSet<>(assignments.getOrDefault(packageName, Collections.emptySet()));
         }
 
         @Override
@@ -470,6 +477,19 @@ public class BackupTest {
             assertTrue(ex.getCause().toString(), ex.getCause() instanceof IllegalStateException);
             assertEquals("Step " + step, before, service.state());
         }
+    }
+
+    // A restriction the app had of a hook which is not available now, which the listed app leaves out, stays
+    @Test
+    public void restoreWhichFailsKeepsRestrictionsOfUnavailableHooks() throws Throwable {
+        Context context = new ContextWrapper(null);
+        FakeService service = service();
+        service.assignments.get("a.app").add("Privacy.One"); // The backup has it too
+        service.unavailable.add("Privacy.One");
+        service.failAssign = "b.app";
+        String before = service.state();
+        assertThrows(Backup.RestoreException.class, () -> Backup.restore(context, service, Backup.parse(context, BACKUP)));
+        assertEquals(before, service.state());
     }
 
     // Settings go in parts, of which the later ones can fail after the earlier ones were written

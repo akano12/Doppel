@@ -254,6 +254,9 @@ class Backup {
 
         boolean inSystemServerOnly(String packageName) throws Throwable;
 
+        // The hooks the app has restrictions of, also of those which are not available, which app() leaves out
+        Set<String> assigned(String packageName, int uid) throws Throwable;
+
         // The number of assignments which were added or deleted
         int assign(ArrayList<String> ids, String packageName, int uid, boolean delete, boolean kill) throws Throwable;
     }
@@ -327,6 +330,11 @@ class Backup {
             } catch (PackageManager.NameNotFoundException ignored) {
                 return false;
             }
+        }
+
+        @Override
+        public Set<String> assigned(String packageName, int uid) {
+            return Data.getAssigned(context, packageName, uid);
         }
 
         @Override
@@ -557,10 +565,9 @@ class Backup {
                 continue;
             }
 
-            // The counts of renamed and newer definitions are of the restrictions the app did not have yet
-            Set<String> existing = new HashSet<>();
-            for (XAssignment assignment : app.assignments)
-                existing.add(assignment.id);
+            // The counts of renamed and newer definitions, and what the undo deletes, are of the restrictions the app
+            // did not have yet
+            Set<String> existing = service.assigned(packageName, uid);
 
             // Renamed definitions get the restrictions of their former name, removed ones are left out
             Set<String> ids = new LinkedHashSet<>();

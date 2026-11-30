@@ -375,6 +375,16 @@ final class Data {
         }
     }
 
+    // The hooks of the assignments of an app, also of hooks which are not loaded or not available
+    static Set<String> getAssigned(Context context, String packageName, int uid) {
+        Set<String> result = new HashSet<>();
+        try (Cursor cursor = query(context, "getAssignments", new String[]{packageName, Integer.toString(uid)})) {
+            while (cursor.moveToNext())
+                result.add(cursor.getString(2));
+        }
+        return result;
+    }
+
     // Settings of the current user
 
     static String getSetting(Context context, String category, String name) {
