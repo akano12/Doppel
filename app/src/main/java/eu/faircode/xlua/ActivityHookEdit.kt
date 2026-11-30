@@ -949,6 +949,7 @@ class ActivityHookEdit : ActivityBase() {
                             errors.remove(Field.ClassName)
                         },
                         label = R.string.title_field_class,
+                        errorMessage = errors[Field.ClassName],
                         modifier = Modifier.fillMaxWidth(),
                         mono = true,
                         ltr = true,
