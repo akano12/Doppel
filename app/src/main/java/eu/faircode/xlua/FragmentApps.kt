@@ -354,7 +354,7 @@ class FragmentApps : FragmentBase() {
             .setItems(titles) { _, which ->
                 val group = groups[which]
                 val title = titles[which]
-                val shown = state.shownRows
+                val shown = state.shownRows()
                 val restricting = AdapterApp.getRestricting(shown.map { it.app }, group)
                 if (restricting.isEmpty()) {
                     val adding = shown.map { it.app }.filterNot { it.isSystemServer() }
@@ -460,8 +460,6 @@ private class AppsState(private val prefs: SharedPreferences) {
     var query by mutableStateOf("")
     var searchOpen by mutableStateOf(false)
     var searchClosed by mutableStateOf<Set<AdapterApp.Section>>(emptySet())
-    var shownRows by mutableStateOf<List<AdapterApp.Row>>(emptyList())
-        private set
 
     fun updateFilter(value: AdapterApp.Filter) {
         filter = value
@@ -477,7 +475,9 @@ private class AppsState(private val prefs: SharedPreferences) {
         prefs.edit { putString(PREF_COLLAPSED, collapsed.joinToString(",") { it.name }) }
     }
 
-    fun data(): List<AppListItem> {
+    // The rows the filter and the search show, like the bulk action takes them; read only, so the list can call it while
+    // it is composed
+    fun shownRows(): List<AdapterApp.Row> {
         var q = query.trim()
         var restricted = false; var unrestricted = false; var system = false; var user = false
         while (q.isNotEmpty()) when (q.first()) {
@@ -500,7 +500,11 @@ private class AppsState(private val prefs: SharedPreferences) {
                     !(system && !app.system) && !(user && app.system) &&
                     (q.isEmpty() || app.uid == uid || row.matches(queryObject))
         }
-        shownRows = result
+        return result
+    }
+
+    fun data(): List<AppListItem> {
+        val result = shownRows()
         val now = System.currentTimeMillis()
         val all = linkedMapOf<AdapterApp.Section, MutableList<AdapterApp.Row>>()
         AdapterApp.Section.entries.forEach { all[it] = mutableListOf() }
