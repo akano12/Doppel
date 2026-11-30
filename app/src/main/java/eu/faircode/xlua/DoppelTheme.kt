@@ -183,8 +183,9 @@ internal fun AppIcon(packageName: String, icon: Int, size: Dp, modifier: Modifie
     val pixels = with(density) { size.roundToPx() }
     val key = AppIcons.key(packageName, icon, pixels)
     val bitmap by produceState(AppIcons.get(key), key) {
-        if (value == null)
-            value = withContext(Dispatchers.IO) {
+        // The state keeps the value of the key before, so it is set for each key
+        value = AppIcons.get(key)
+            ?: withContext(Dispatchers.IO) {
                 if (icon <= 0) null else runCatching {
                     val drawable = context.packageManager.getApplicationIcon(packageName)
                     val bitmap = createBitmap(pixels, pixels)
