@@ -69,9 +69,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -154,8 +156,12 @@ internal fun rememberNavSpace(): Dp {
 
 // The app icons drawn, by package, icon and size, so a row which scrolls back into view shows its icon at once instead
 // of asking the package manager and drawing it again; at most a part of the memory of the app. An update of an app can
-// change its icon with the same resource id, so the Apps tab clears them when it shows and when packages change.
+// change its icon with the same resource id, so the Apps tab clears them when it resumes and when packages change.
 internal object AppIcons {
+    // Counts the clears, so the icons in view load again
+    var generation by mutableIntStateOf(0)
+        private set
+
     private val cache = object : LruCache<String, Bitmap>(
         (Runtime.getRuntime().maxMemory() / 16).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
     ) {
@@ -172,6 +178,7 @@ internal object AppIcons {
 
     fun clear() {
         cache.evictAll()
+        generation++
     }
 }
 
@@ -189,7 +196,7 @@ internal fun AppIcon(packageName: String, icon: Int, size: Dp, modifier: Modifie
     val density = LocalDensity.current
     val pixels = with(density) { size.roundToPx() }
     val key = AppIcons.key(packageName, icon, pixels)
-    val bitmap by produceState(AppIcons.get(key), key) {
+    val bitmap by produceState(AppIcons.get(key), key, AppIcons.generation) {
         // The state keeps the value of the key before, so it is set for each key
         value = AppIcons.get(key)
             ?: withContext(Dispatchers.IO) {
