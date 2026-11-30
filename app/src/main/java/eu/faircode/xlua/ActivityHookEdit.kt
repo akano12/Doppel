@@ -220,6 +220,7 @@ class ActivityHookEdit : ActivityBase() {
 
     private var scriptFocused by mutableStateOf(false)
     private var scriptFocusPending by mutableStateOf(false)
+    private var focusPending by mutableStateOf<Field?>(null)
     private var scriptEditText: EditText? = null
     private var scriptHighlighter: LuaHighlighter? = null
 
@@ -456,8 +457,13 @@ class ActivityHookEdit : ActivityBase() {
     }
 
     private fun focusField(field: Field) {
-        if (tab == 0)
+        if (tab == 0 && focusPending == null)
             focusRequesters[field]?.requestFocus()
+        else {
+            // The fields take the focus once their tab is composed
+            tab = 0
+            focusPending = field
+        }
     }
 
     // Shows the error at the field, which takes the focus, and so scrolls into view; false when it is fine
@@ -901,6 +907,13 @@ class ActivityHookEdit : ActivityBase() {
 
     @Composable
     private fun DefinitionTab() {
+        LaunchedEffect(focusPending) {
+            focusPending?.let {
+                focusPending = null
+                focusRequesters[it]?.requestFocus()
+            }
+        }
+
         Column(
             Modifier
                 .fillMaxSize()
