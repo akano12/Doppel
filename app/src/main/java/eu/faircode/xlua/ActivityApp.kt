@@ -1008,7 +1008,7 @@ private fun AppBar(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                // The summary of the top while it is scrolled away, see ToolbarSummary
+                // The summary of the top while it is scrolled away
                 if (summary != null)
                     Text(
                         summary,

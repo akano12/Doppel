@@ -838,7 +838,7 @@ class ActivityValues : ActivityBase() {
         var selected by remember { mutableIntStateOf(0) }
         var jumping by remember { mutableStateOf(false) }
         var headerBottom by remember { mutableIntStateOf(0) }
-        // The summary appears once the hint is scrolled away, like ToolbarSummary; only that change repaints
+        // The summary appears once the hint is scrolled away; only that change repaints
         val scrolled by remember {
             derivedStateOf { headerBottom > 0 && scroll.value > headerBottom }
         }
@@ -1062,7 +1062,7 @@ class ActivityValues : ActivityBase() {
                         ),
                         maxLines = 1
                     )
-                    // The summary of the top while that is scrolled away, like ToolbarSummary
+                    // The summary of the top while that is scrolled away
                     if (summaryShown)
                         Text(
                             summary,

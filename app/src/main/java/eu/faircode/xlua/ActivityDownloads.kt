@@ -520,7 +520,7 @@ private fun DownloadsScreen(
         keyboard?.hide()
     }
     val selectFilter: (DownloadFilter) -> Unit = { option ->
-        // Checking the chip which is checked changes nothing, like Ui.chips for the views
+        // Checking the chip which is checked changes nothing
         if (option != filter) {
             closed.clear()
             filter = option

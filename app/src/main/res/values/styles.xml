@@ -4,7 +4,6 @@
     <attr name="colorWarning" format="color" />
     <attr name="colorWarningContainer" format="color" />
     <attr name="colorOnWarningContainer" format="color" />
-    <attr name="colorSuccess" format="color" />
     <attr name="colorSuccessContainer" format="color" />
     <attr name="colorOnSuccessContainer" format="color" />
 
@@ -15,16 +14,10 @@
         <item name="postSplashScreenTheme">@style/Theme.XLua</item>
     </style>
 
-    <style name="XLua.Overflow" parent="Widget.AppCompat.ActionButton.Overflow">
-        <item name="android:minWidth">48dp</item>
-    </style>
-
     <!-- Light and dark follow the theme setting, see ApplicationEx -->
     <style name="Theme.XLua" parent="Theme.Material3.DayNight.NoActionBar">
         <!-- Edge-to-edge is enabled by ActivityBase -->
         <item name="android:windowDisablePreview">true</item>
-        <!-- The overflow button of toolbars is 40dp wide by default -->
-        <item name="actionOverflowButtonStyle">@style/XLua.Overflow</item>
 
         <item name="colorPrimary">@color/c_primary</item>
         <item name="colorOnPrimary">@color/c_on_primary</item>
@@ -64,7 +57,6 @@
         <item name="colorWarningContainer">@color/c_warning_container</item>
         <item name="colorOnWarningContainer">@color/c_on_warning_container</item>
 
-        <item name="colorSuccess">@color/c_success</item>
         <item name="colorSuccessContainer">@color/c_success_container</item>
         <item name="colorOnSuccessContainer">@color/c_on_success_container</item>
 
@@ -83,22 +75,6 @@
         <item name="textAppearanceLabelLarge">@style/XLua.TextAppearance.LabelLarge</item>
         <item name="textAppearanceLabelMedium">@style/XLua.TextAppearance.LabelMedium</item>
         <item name="textAppearanceLabelSmall">@style/XLua.TextAppearance.LabelSmall</item>
-
-        <item name="materialCardViewStyle">@style/XLua.Card</item>
-        <item name="toolbarStyle">@style/XLua.Toolbar</item>
-    </style>
-
-    <!-- The subtitle has the size of the one of the compact bar, see ToolbarSummary -->
-    <style name="XLua.Toolbar" parent="Widget.Material3.Toolbar.Surface">
-        <item name="subtitleTextAppearance">?attr/textAppearanceBodySmall</item>
-    </style>
-
-    <!-- Cards: tonal surfaces without hairlines or elevation -->
-    <style name="XLua.Card" parent="Widget.Material3.CardView.Filled">
-        <item name="cardBackgroundColor">?attr/colorSurfaceContainerLowest</item>
-        <item name="cardCornerRadius">20dp</item>
-        <item name="cardElevation">0dp</item>
-        <item name="strokeWidth">0dp</item>
     </style>
 
     <!-- Typography: IBM Plex Sans, medium for titles and labels -->
