@@ -158,11 +158,12 @@ class XDatabase {
                 db.execSQL("ALTER TABLE assignment ADD COLUMN assigned INTEGER");
             },
             db -> {
-                // Whether an app has assignments, see XProvider.answers
+                // The assignments of a user, by the range of its uids, see XProvider.WHERE_USER
                 db.execSQL("CREATE INDEX idx_assignment_uid ON assignment(uid)");
             },
             db -> {
-                // The assignments of a hook, which the renames and removals on each start look up, see upgrade
+                // The assignments of a hook, which renames and removals look up, see upgrade and
+                // XProvider.removeObsoleteAssignments
                 db.execSQL("CREATE INDEX idx_assignment_hook ON assignment(hook)");
             }
     };
@@ -237,7 +238,7 @@ class XDatabase {
             {"Settings.Secure.getString/input_method", "Settings.Secure.getStringForUser/input_method"},
             {"Settings.Secure.getString/bluetooth_name", "Settings.Secure.getStringForUser/bluetooth_name"},
             {"Settings.Global.getString/device_name", "Settings.Global.getStringForUser/device_name"},
-            // ContentResolver.query without a cancellation signal calls the hooked query with one (API 16 and later)
+            // ContentResolver.query without a cancellation signal ends in the query of API 26, which is hooked
             {"ContentResolver.query1/calendars", "ContentResolver.query26/calendars"},
             {"ContentResolver.query1/call_log", "ContentResolver.query26/call_log"},
             {"ContentResolver.query1/contacts", "ContentResolver.query26/contacts"},
@@ -347,13 +348,14 @@ class XDatabase {
             "Vibrator.areEffectsSupported", "Vibrator.areAllEffectsSupported", "Vibrator.arePrimitivesSupported",
             "Vibrator.areAllPrimitivesSupported", "Vibrator.getPrimitiveDurations", "Vibrator.getResonantFrequency",
             "Vibrator.getQFactor", "Vibrator.getInfo",
-            // The callbacks of install sessions are told about the sessions of the app itself, see install_sessions.lua
+            // The callbacks of install sessions are told only about the sessions the app may know, see install_sessions.lua
             "PackageInstaller.registerSessionCallback", "PackageInstaller.registerSessionCallback/handler",
             "LauncherApps.registerPackageInstallerSessionCallback",
             // The callbacks of package changes are told about the app itself, see launcher_callbacks.lua
             "LauncherApps.registerCallback", "LauncherApps.registerCallback/handler",
-            // The media provider decides by the permission alone whether a photo has its location, so the URI the hook
-            // gave back changed nothing but was not the one of Android; the readers of the tags are hooked
+            // The media provider decides by the caller (permission, ownership) whether a photo has its location, not by
+            // this URI, so the URI the hook gave back changed no location but was not the one of Android; the readers of
+            // the tags are hooked
             "MediaStore.setRequireOriginal",
             // The account types tell only which apps are installed, which AccountManager.getAuthenticatorTypes/apps of
             // Get.Applications hides; with Read.Account alone PackageManager shows the apps whose types it left out
@@ -374,12 +376,13 @@ class XDatabase {
 
     // Settings of all users and apps which no script reads anymore, removed on each start, see upgrade
     static final String[] REMOVED_SETTINGS = new String[]{
-            // Restricted apps run no commands anymore, so there are no allowed ones, see commands_blocked.lua
+            // Restricted apps run only programs of their native library folder, so there are no allowed commands, see
+            // commands_blocked.lua
             "commands.allowed", "commands.regex"
     };
 
     private final SQLiteDatabase db;
-    // Reads do not wait for each other, writes are serialized
+    // Reads run together, a write runs alone; fair, so reads do not hold off a write, and wait behind a queued one
     private final ReentrantReadWriteLock lock = new ReentrantReadWriteLock(true);
 
     private XDatabase(SQLiteDatabase db) {
@@ -416,7 +419,7 @@ class XDatabase {
                 // Complete before the rename, so an interrupted copy leaves the old database in use
                 File tmp = new File(dir.getPath() + ".tmp");
                 delete(tmp);
-                // Files without a database, like a write-ahead log, would corrupt the copied one
+                // The rename needs no folder or an empty one; files left there, like a write-ahead log, would fail it
                 delete(dir);
                 if (!tmp.mkdir())
                     throw new IOException("Cannot create " + tmp);
@@ -487,8 +490,9 @@ class XDatabase {
         }
         Log.i(TAG, "Database version=" + db.getVersion());
 
-        // Restrictions work without this, unlike without the migrations: a failure, like of a full disk, rolls back,
-        // where open would close the database and every restricted app would start without hooks
+        // Most restrictions work without this (renamed hooks not until a start succeeds), none without the migrations: a
+        // failure, like of a full disk, rolls back, where open would close the database and every restricted app would
+        // start without hooks
         try {
             write(db -> {
                 // An assignment with the new id can exist already, then the one with the old id is removed

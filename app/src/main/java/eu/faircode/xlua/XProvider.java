@@ -116,8 +116,9 @@ class XProvider {
     private static void loadData(Context context) throws RemoteException {
         boolean loaded = false;
         try {
-            // Once everything is loaded the calls do not wait for each other, nor for a write of a definition, which
-            // holds the lock; the reads are of volatile fields, and a reload sets reload first, under the lock
+            // Once everything is loaded the calls do not take this lock, which a write of a definition holds (their database
+            // reads still wait for the write); the reads here are of volatile fields, and a reload sets reload first, under
+            // the lock
             XDatabase current = db;
             if (current == null || !current.isOpen() || hooks == null || reload)
                 synchronized (lock) {
@@ -135,12 +136,12 @@ class XProvider {
                     }
                 }
         } catch (Throwable ex) {
-            // Restricted apps get no hooks and start without them (see XCore.hookPackage), which the user has to hear
-            // about, once: every call fails the same way. Every caller gets the answer of a device without Doppel then, the
-            // apps with assignments too, see XCore.answers (it cannot tell the apps with assignments of a boot with no data
-            // from the others), so the engine of a restricted app takes it for "no assignments" and does not ask again: the app
-            // keeps running without its hooks until it is started again once the data loads. Telling the engine apart would
-            // tell every app, which can ask the same, that Doppel is there, so the notification is the signal.
+            // Restricted apps get no hooks and start without them (see XCore.hookPackage), which the user has to hear about,
+            // once: every call fails the same way. XCore.answers decides what a caller gets then: system server, the app and
+            // the apps answered as apps with assignments since the start get no answer, so their engine tries again; every
+            // other app gets the answer of a device without Doppel, also a restricted one, which cannot be told apart without
+            // the data, so it runs without hooks until it is started again once the data loads. Telling it more would tell
+            // every app, which can ask the same, that Doppel is there, so the notification is the signal.
             if (!failureNotified) {
                 failureNotified = true;
                 failureNotified = notifyData(context, false);
@@ -184,7 +185,7 @@ class XProvider {
         }
     }
 
-    // Assignments of removed built-in definitions are dead rows, which getApps only reports as missing;
+    // Assignments of removed built-in definitions are dead rows, which getApps skips;
     // a custom definition with the same id, like one of Downloads, keeps its assignments,
     // also when it is stored but could not be loaded, see loadHooks
     private static void removeObsoleteAssignments() throws Throwable {
@@ -261,7 +262,7 @@ class XProvider {
     }
 
     // Like clearApp with its settings for each app (package name, uid) and like clearData for each user, see
-    // removeRemovedApps and XDatabaseTest
+    // removeRemovedApps and XProviderDataTest
     static void removeData(SQLiteDatabase d, List<String[]> apps, List<Integer> users) {
         for (String[] app : apps) {
             d.delete("setting", WHERE_SETTING,
@@ -533,7 +534,7 @@ class XProvider {
         }
     }
 
-    // An error of the service is logged here, the caller gets the message
+    // An error of the service is logged here; XCore logs its message and gives the caller no result, see XCore.serve
     private static RemoteException failed(Throwable ex) {
         Log.e(TAG, Log.getStackTraceString(ex));
         return new RemoteException(ex.getMessage());
@@ -609,7 +610,7 @@ class XProvider {
 
     // Selection: whether to include definitions which are not available (disabled, other collection or Android version),
     // whether to include the scripts, which most screens of the app do not need, and optionally of which definitions
-    // only, see sendsScript. A service of the former version refuses three items, instead of leaving out all scripts.
+    // only, see sendsScript
     private static Cursor getHooks(String[] selection) throws Throwable {
         if (selection == null || selection.length < 2 || selection.length > 3)
             throw new IllegalArgumentException("selection invalid");
@@ -719,8 +720,9 @@ class XProvider {
     }
 
     // The LSPosed scope of the user of the caller, which its manager reads from the framework, see Scope: the packages,
-    // also none, and system for system server. Told at each start of the manager and after each change it makes, so
-    // the service can leave out the apps which are not in it, see answers; a manager of another user cannot tell it.
+    // also none, and system for system server. Told when the framework connects to the manager, after each change it
+    // makes and when a screen reads a changed scope, so the service can leave out the apps which are not in it, see
+    // answers; a manager of another user cannot tell it.
     private static Bundle putScope(Bundle extras) throws Throwable {
         final int userid = extras.getInt("user");
         List<String> packages = extras.getStringArrayList("scope");
@@ -750,7 +752,8 @@ class XProvider {
     // like the screens of the app assign all hooks of a group
     // The hooks which can be assigned are tracked (see enabledBuiltins), so a hook enabled by an update, or for the
     // Android version of an upgrade, is assigned too.
-    // Hooks which were known already are never assigned again: a hook switched off for an app stays off.
+    // Hooks in the marker are not assigned again, so a hook switched off for an app stays off (unless a version in
+    // between disabled the hook, which takes it out of the marker).
     // Without the marker, like at the first start, the current hooks are known.
     private static void assignNewBuiltins() throws Throwable {
         final Map<String, XHook> all = hooks;
@@ -1069,10 +1072,11 @@ class XProvider {
     }
 
     // All apps of a user are sent in rows of a CursorWindow of 2 MB (config_cursorWindowSize), each app in one row which
-    // must fit, with strings in UTF-16. A hooked app can store an error of MAX_EXCEPTION chars in each of its about 2000
+    // must fit, with strings in UTF-16. A hooked app can store an error of MAX_EXCEPTION chars in each of its over 2000
     // assignments, see Report, so the errors of an app are cut, still as errors, which the log lists by their first line.
-    // shortcut: errors past MAX_ERRORS chars per app are sent as their first line, the first in stored order kept in
-    // full; upgrade to loading one assignment's full error on demand when users need full traces of many failing hooks.
+    // shortcut: an error which no longer fits in MAX_ERRORS chars per app is sent as its first line, in the order of the
+    // query, which sets none; upgrade to loading one assignment's full error on demand when users need full traces of
+    // many failing hooks.
     static final int MAX_ERRORS = 128 * 1024;
     static final int MAX_ERROR_LINE = 100;
 
@@ -1229,8 +1233,8 @@ class XProvider {
         if (list.size() > XCore.REPORTS_PER_CALL)
             throw new IllegalArgumentException("too many reports");
         final int callingUid = Binder.getCallingUid();
-        // More than hooks use are dropped before they are read, like the answer of a refused call: none; system server is
-        // its own engine
+        // More than hooks use are dropped before they are checked and stored, answered like a refused call: none; system
+        // server is its own engine
         if (Util.getAppId(callingUid) != Process.SYSTEM_UID &&
                 !allowsReports(reporters, callingUid, list.size(), SystemClock.elapsedRealtime())) {
             Log.w(TAG, "Too many reports uid=" + callingUid);
@@ -1280,15 +1284,15 @@ class XProvider {
         return list;
     }
 
-    // The reports an app can send: the engine sends what its hooks used once a second, each hook once, so an app which sends
-    // more than this in a window, like the thousands of reports of a loop of calls, is not telling about its hooks; its
-    // reports write to the database and notify, which keeps system server busy
+    // The reports an app can send: the engine sends what its hooks used at most about once a second, each use and error of
+    // a hooked function once, so an app which sends more than this in a window, like the thousands of reports of a loop of
+    // calls, is not telling about its hooks; its reports write to the database and notify, which keeps system server busy
     static final int REPORTS_PER_WINDOW = 2000;
     static final long REPORT_WINDOW = 10 * 1000L;
     private static final Map<Integer, long[]> reporters = new HashMap<>();
 
     // Whether an app (uid) can send a number of reports at a time of the clock (ms) which counts the window of REPORT_WINDOW
-    // it started with its first report; one entry per uid which reported, of which there are as many as apps are installed
+    // it started with its first report; one entry per uid which reported since the start, never removed, which stays small
     static boolean allowsReports(Map<Integer, long[]> counts, int uid, int reports, long now) {
         synchronized (counts) {
             long[] count = counts.get(uid);
@@ -1365,7 +1369,7 @@ class XProvider {
 
             if (uid != callingUid)
                 throw new SecurityException();
-            // Any app can call, see call
+            // Any app with assignments can call, see answers
             if (hookid == null || packageName == null || event == null || data == null)
                 throw new IllegalArgumentException("report invalid");
             restricted = data.getInt("restricted", 0);
@@ -1381,8 +1385,9 @@ class XProvider {
                     (BuildConfig.DEBUG ? XProvider.toString(data) : ""));
         }
 
-        // Stores the report in the assignment, with the last use of its group before this use in used: -1 for the
-        // first use, null when the app has no such assignment, like for a package of another app.
+        // Stores the report in the assignment. used: null when the app has no such assignment, like for a package of
+        // another app, else the last use of its group before this one, looked up for a restriction of an app which
+        // notifies only, and -1 for the first use or when not looked up.
         // An error keeps the last restriction of the hook, so the log keeps showing it:
         // the time of an error is stored as installed, which is the time of the last error.
         // A failing hook can fail on each call, so only its first error since the start is notified.
@@ -1494,7 +1499,7 @@ class XProvider {
         }
     }
 
-    // Any app can report for itself, so the text stored in the database of system server is limited
+    // Any app with assignments can report for itself, so the text stored in the database of system server is limited
     private static final int MAX_EXCEPTION = 16384;
     private static final int MAX_VALUE = 1024;
 
@@ -1869,7 +1874,7 @@ class XProvider {
         });
     }
 
-    // Made once per start of system server, so once per boot
+    // Made once per start of system server: at each boot, and when system server restarts
     private static synchronized byte[] getBootSecret() {
         if (bootSecret == null) {
             bootSecret = new byte[32];
@@ -1942,8 +1947,8 @@ class XProvider {
     // a user told it once, which it does when it starts with a framework which has the libxposed service, the apps of that
     // user with assignments are all answered, as before, else an update would leave every app of the user without hooks;
     // that includes a user whose framework has no such service. A scope the user changes in the framework instead of in
-    // Doppel is not known to the service until the manager starts again (Doppel itself is not): an app added that way
-    // runs without hooks until then, an app removed that way is answered until then.
+    // Doppel is told when the manager starts again or one of its screens reads the scope (see Scope): until then an app
+    // added that way runs without hooks, and one removed that way is answered.
     // shortcut: code of theirs which gets past hideService, like their AppComponentFactory or a binder transaction of
     // their own, can still ask for their hooks, settings and fake values like the engine does at their start, which
     // the service cannot tell apart, so it can detect Doppel; answering only the first of these queries of a process
