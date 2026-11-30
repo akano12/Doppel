@@ -186,10 +186,6 @@ class Backup {
     // else: a definition with the id of a built-in one runs its script in all apps with that hook, like an import,
     // the other definitions run theirs in the apps restricted with them,
     // and restrictions of android apply to all of system server, like restricting it by hand
-    static Preview preview(Context context, Uri uri) throws Throwable {
-        return preview(context, read(context, uri));
-    }
-
     static Preview preview(Context context, JSONObject jroot) {
         return preview(jroot, Data.getBuiltinIds(context));
     }

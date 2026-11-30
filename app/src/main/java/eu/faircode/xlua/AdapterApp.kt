@@ -84,10 +84,6 @@ internal class AdapterApp private constructor() {
 
         companion object {
             @JvmStatic
-            fun summarize(app: XApp, hooks: List<XHook>, collection: List<String>): Row =
-                summarize(app, Availability(hooks, collection))
-
-            @JvmStatic
             fun summarize(app: XApp, availability: Availability): Row {
                 val row = Row()
                 row.app = app
