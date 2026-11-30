@@ -4,9 +4,8 @@ on:
   push:
   pull_request:
 
-# Only the checks that need no device run here. The instrumented tests (app/src/androidTest: database migrations,
-# assignments, backup and restore) need a rooted emulator with LSPosed or Vector and the module enabled, which CI
-# cannot provide: they are run by hand on such an emulator.
+# Only the checks that need no device run here. The instrumented tests (app/src/androidTest) are run by hand on an
+# emulator: those of assignments and of a restore need Doppel active with LSPosed or Vector, else they are skipped.
 jobs:
   build:
     runs-on: ubuntu-latest

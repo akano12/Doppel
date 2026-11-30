@@ -1,7 +1,8 @@
 name: Signed APK
 
 # Builds the signed release APK and keeps it as an artifact of the run (no release is published).
-# Needs the secrets KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD. Start by hand: gh workflow run apk.yml
+# Needs the secrets KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD. Runs on each push to master, or by
+# hand: gh workflow run apk.yml
 on:
   push:
     branches: [master]
