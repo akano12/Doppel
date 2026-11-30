@@ -1956,15 +1956,24 @@ class XProvider {
     // its process without restrictions; upgrade to a token the code of the app cannot get.
     // Assignments of a removed package do not count, its uid can be of another app now.
     static int answers(Context context) throws RemoteException {
-        loadData(context);
-        int cuid = Binder.getCallingUid();
+        // The reads of the service are not the caller's: Binder would tell a caller which watches for them, which the
+        // settings provider does not
+        StrictMode.ThreadPolicy originalPolicy = StrictMode.getThreadPolicy();
         try {
-            // System server and the app first: system server has the assignments of Android too;
-            // the packages of the caller are looked up once for both
-            String[] packages = getPackagesForUid(context, cuid);
-            return caller(cuid, packages, permitted(context, cuid, packages), scopes, () -> hasAssignments(cuid, packages));
-        } catch (Throwable ex) {
-            throw failed(ex);
+            StrictMode.allowThreadDiskReads();
+            StrictMode.allowThreadDiskWrites();
+            loadData(context);
+            int cuid = Binder.getCallingUid();
+            try {
+                // System server and the app first: system server has the assignments of Android too;
+                // the packages of the caller are looked up once for both
+                String[] packages = getPackagesForUid(context, cuid);
+                return caller(cuid, packages, permitted(context, cuid, packages), scopes, () -> hasAssignments(cuid, packages));
+            } catch (Throwable ex) {
+                throw failed(ex);
+            }
+        } finally {
+            StrictMode.setThreadPolicy(originalPolicy);
         }
     }
 
