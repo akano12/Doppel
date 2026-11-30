@@ -113,6 +113,8 @@ internal fun GroupsSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
 
+    val closing = remember(model) { booleanArrayOf(false) }
+
     // Without telling the host, like when its view is gone: what changed was saved already
     fun close(more: Boolean) {
         // No Undo behind the app screen, which shows the changes; the list reloads when it is back
@@ -120,6 +122,10 @@ internal fun GroupsSheet(
             onMore()
             return
         }
+        // Once: a second tap while the sheet hides would report the change and the close again
+        if (closing[0])
+            return
+        closing[0] = true
         scope.launch { sheetState.hide() }.invokeOnCompletion {
             if (assigned != before)
                 onChanged(before, assigned.toSet(), model.available)
