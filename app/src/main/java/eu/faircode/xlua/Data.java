@@ -191,8 +191,8 @@ final class Data {
                 : new String[]{"true", "true", scripts}, XHook.CREATOR);
     }
 
-    // Hooks assigned to an app, with their scripts, which come once each, with the first hook which has it;
-    // a service of the former version, until the restart after an update, sends them with each hook
+    // Hooks assigned to an app, with their scripts, which come once each, with the first hook which has it; each row
+    // tells the number of its script, see XProvider.getAssignedHooks
     static List<XHook> getAssignedHooks(Context context, String packageName, int uid) {
         requireSameVersion(context);
         List<XHook> result = new ArrayList<>();
@@ -200,11 +200,9 @@ final class Data {
         try (Cursor cursor = query(context, "getAssignedHooks2", new String[]{packageName, Integer.toString(uid)})) {
             while (cursor.moveToNext()) {
                 XHook hook = unmarshall(cursor.getBlob(0), XHook.CREATOR);
-                if (cursor.getColumnCount() > 2) {
-                    if (!cursor.isNull(1))
-                        scripts.add(cursor.getString(1));
-                    hook.setLuaScript(scripts.get(cursor.getInt(2)));
-                }
+                if (!cursor.isNull(1))
+                    scripts.add(cursor.getString(1));
+                hook.setLuaScript(scripts.get(cursor.getInt(2)));
                 result.add(hook);
             }
         }
