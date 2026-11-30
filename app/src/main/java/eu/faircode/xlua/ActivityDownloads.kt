@@ -96,7 +96,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -1375,9 +1374,7 @@ private fun DownloadItemRow(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         FlowRow(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clearAndSetSemantics {},
+                            modifier = Modifier.weight(1f),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {

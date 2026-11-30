@@ -45,6 +45,9 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -99,6 +102,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -1266,7 +1270,8 @@ class ActivityValues : ActivityBase() {
     private fun ModeSelector(field: Field, mode: String, global: Boolean) {
         Row(
             Modifier.clip(RoundedCornerShape(14.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(3.dp),
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(3.dp)
+                .selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -1286,7 +1291,8 @@ class ActivityValues : ActivityBase() {
     @Composable
     private fun ModeOption(label: String, selected: Boolean, onClick: () -> Unit) {
         Surface(
-            Modifier.clip(RoundedCornerShape(11.dp)).clickable(onClick = onClick)
+            Modifier.clip(RoundedCornerShape(11.dp))
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
                 .padding(horizontal = 10.dp, vertical = 7.dp),
             shape = RoundedCornerShape(11.dp),
             color = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
@@ -1359,8 +1365,8 @@ class ActivityValues : ActivityBase() {
             if (boot)
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(top = 4.dp)
-                        .clickable {
-                            setMode(field, if (mode == FakeIds.BOOT_ALL) FakeIds.BOOT else FakeIds.BOOT_ALL)
+                        .toggleable(value = mode == FakeIds.BOOT_ALL, role = Role.Switch) {
+                            setMode(field, if (it) FakeIds.BOOT_ALL else FakeIds.BOOT)
                         },
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -1369,10 +1375,8 @@ class ActivityValues : ActivityBase() {
                         Modifier.weight(1f),
                         style = MaterialTheme.typography.bodyLarge
                     )
-                    Switch(
-                        checked = mode == FakeIds.BOOT_ALL,
-                        onCheckedChange = { setMode(field, if (it) FakeIds.BOOT_ALL else FakeIds.BOOT) }
-                    )
+                    // The row toggles, so screen readers get the switch with its label
+                    Switch(checked = mode == FakeIds.BOOT_ALL, onCheckedChange = null)
                 }
         }
     }
