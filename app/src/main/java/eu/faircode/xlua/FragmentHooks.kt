@@ -670,7 +670,8 @@ private fun HooksScreen(
             icon = {
                 Icon(
                     painterResource(R.drawable.ic_add),
-                    contentDescription = null
+                    // The extended button hides its text from screen readers, so the icon names it
+                    contentDescription = stringResource(R.string.menu_add)
                 )
             },
             onClick = onAdd,
