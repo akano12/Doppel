@@ -252,9 +252,9 @@ class ActivityValues : ActivityBase() {
                         locale.language.isNotEmpty() && tags.add(locale.toLanguageTag())
                     }
                 }
-                "location.latitude" -> abs(value.toDouble()) <= 90
-                "location.longitude" -> abs(value.toDouble()) <= 180
-                "location.accuracy" -> value.toDouble() > 0
+                "location.latitude" -> abs(finite(value)) <= 90
+                "location.longitude" -> abs(finite(value)) <= 180
+                "location.accuracy" -> finite(value) > 0
                 // Lowercase hexadecimal like Android gives, 16 digits, fewer for an id kept from before Android 8,
                 // which had no leading zeros
                 FakeIds.ANDROID_ID -> value.matches(Regex("[0-9a-f]{1,16}"))
@@ -262,6 +262,14 @@ class ActivityValues : ActivityBase() {
             }
         } catch (_: NumberFormatException) {
             false
+        }
+
+        // A number which is not Infinity or NaN, which toDouble takes, also as text, and which no location has
+        private fun finite(value: String): Double {
+            val number = value.toDouble()
+            if (!number.isFinite())
+                throw NumberFormatException(value)
+            return number
         }
 
         private fun limitOf(key: String): Int = when (key) {

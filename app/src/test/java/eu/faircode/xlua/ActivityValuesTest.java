@@ -42,6 +42,20 @@ public class ActivityValuesTest {
         assertEquals("1.5", ActivityValues.decimal("1.5"));
     }
 
+    // A location is of finite numbers in range; Infinity and NaN, which parsing takes as text, are none
+    @Test
+    public void locationNumbers() {
+        assertTrue(ActivityValues.isValid("location.latitude", "-90"));
+        assertTrue(ActivityValues.isValid("location.longitude", "179.5"));
+        assertTrue(ActivityValues.isValid("location.accuracy", "10000"));
+        assertFalse(ActivityValues.isValid("location.latitude", "90.1"));
+        assertFalse(ActivityValues.isValid("location.accuracy", "0"));
+        assertFalse(ActivityValues.isValid("location.accuracy", "Infinity"));
+        assertFalse(ActivityValues.isValid("location.accuracy", "NaN"));
+        assertFalse(ActivityValues.isValid("location.latitude", "NaN"));
+        assertFalse(ActivityValues.isValid("location.longitude", "-Infinity"));
+    }
+
     // Identifiers have the form of real ones: the serial number of the compatibility test of Android, an IMEI of 15
     // digits with its Luhn check digit, a MEID of 14 hexadecimal digits, a phone number of E.164
     @Test
