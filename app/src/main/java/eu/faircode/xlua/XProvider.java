@@ -1264,7 +1264,8 @@ class XProvider {
 
     // The reports of a call, a list of Bundles; any app with assignments can call, so a list of something else, which
     // reading it whole finds, is an invalid call like the others, not an error of the service with its trace in the log.
-    // The typed getter checks the class of each item, from Android 14, where its check of Android 13 is fixed.
+    // The typed getter checks the class of each item, from Android 14, where its check of Android 13 is fixed; it answers
+    // none for such a list from the binder, which is refused as missing.
     @SuppressWarnings("deprecation") // getParcelableArrayList: the getter of before Android 14
     static List<Bundle> reportList(Bundle extras) {
         List<?> items;

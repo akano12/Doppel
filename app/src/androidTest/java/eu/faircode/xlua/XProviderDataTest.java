@@ -26,6 +26,7 @@ import android.content.pm.Signature;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Parcel;
 
@@ -95,7 +96,11 @@ public class XProviderDataTest {
         Bundle bad = new Bundle();
         bad.putParcelableArrayList("reports", others);
         assertThrows(IllegalArgumentException.class, () -> XProvider.reportList(bad));
-        assertThrows(IllegalArgumentException.class, () -> XProvider.reportList(parceled(bad)));
+        // From Android 14 the typed getter answers none for it after the binder, which reports refuses as missing
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+            assertNull(XProvider.reportList(parceled(bad)));
+        else
+            assertThrows(IllegalArgumentException.class, () -> XProvider.reportList(parceled(bad)));
 
         // Not a list: Bundle answers none, which reports refuses as missing
         Bundle string = new Bundle();
