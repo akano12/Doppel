@@ -4,7 +4,7 @@ agp = "9.5.2"
 # plugin has the same version
 kotlin = "2.4.21"
 appcompat = "1.8.0"
-# Compose 1.10 is the last line which compiles against this project's compileSdk 37.0
+# Compose 1.13 needs compileSdk 37.1; newer versions up to 1.12 wait until the screens are checked on a device with them
 composeBom = "2026.03.01"
 core = "1.19.1"
 # The tabs are fragments of their own, see FragmentBase
