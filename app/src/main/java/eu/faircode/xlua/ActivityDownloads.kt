@@ -295,7 +295,7 @@ class ActivityDownloads : ActivityBase() {
         val context = applicationContext
         val enabled = data.collection.contains(entry.collection)
         run(TAG, Ui.Task {
-            var apps = 0
+            val apps: Int
             try {
                 val jhook = readDefinition(context, entry.id)
                 val hook = Data.putCustom(context, jhook)
@@ -1355,7 +1355,7 @@ private fun DownloadItemRow(
                     )
                     if (hasDescription)
                         Text(
-                            text = entry.description.orEmpty().trim(),
+                            text = entry.description.trim(),
                             modifier = Modifier.padding(top = 6.dp),
                             style = MaterialTheme.typography.bodySmall.copy(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant

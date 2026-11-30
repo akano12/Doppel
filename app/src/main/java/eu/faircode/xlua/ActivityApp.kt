@@ -711,7 +711,6 @@ private fun AppScreen(
     onShowErrors: (String) -> Unit
 ) {
     val context = LocalContext.current
-    val density = LocalDensity.current
     val keyboard = LocalSoftwareKeyboardController.current
     val focusRequester = remember { FocusRequester() }
     val listState = rememberLazyListState()
