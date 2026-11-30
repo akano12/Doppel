@@ -201,8 +201,9 @@ class XProvider {
         });
     }
 
-    // Restrictions and settings of apps and users removed while ReceiverPackage was not registered, like with the
-    // module off or before the boot finished, which backups would else keep; per user, as system user
+    // Restrictions and settings of apps with restrictions, and of users with settings, removed while ReceiverPackage was
+    // not registered, like with the module off or before the boot finished, which backups would else keep; per user,
+    // as system user
     private static void removeRemovedApps(Context context) throws Throwable {
         final List<String[]> apps = db.read(d -> {
             List<String[]> result = new ArrayList<>();
