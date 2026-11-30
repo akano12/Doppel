@@ -16,7 +16,6 @@
 
     <!-- Light and dark follow the theme setting, see ApplicationEx -->
     <style name="Theme.XLua" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Edge-to-edge is enabled by ActivityBase -->
         <item name="android:windowDisablePreview">true</item>
 
         <item name="colorPrimary">@color/c_primary</item>

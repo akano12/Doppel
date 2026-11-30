@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Accent colors generated from seed colors with the Material color utilities (fidelity scheme), see ApplicationEx.PALETTES; the default Ocean is in colors.xml;
-     backgrounds, text and outlines are those of the light or dark theme, like Magisk does. The text on the secondary container
+     backgrounds, text and outlines are those of the light or dark theme. The text on the secondary container
      has the lighter tone of the tonal scheme, which reads better than the muted one of the fidelity scheme -->
 <resources>
     <!-- Pure black background, which turns pixels of OLED screens off, with any color theme -->

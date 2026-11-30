@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Settings are kept by the service, not by the app; use the backup function of the app instead -->
+<!-- Restrictions, settings and custom definitions are kept by the service in system server, which the backup function
+     of the app saves; the app itself keeps only what its screens remember, which is not backed up -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" path="." />
