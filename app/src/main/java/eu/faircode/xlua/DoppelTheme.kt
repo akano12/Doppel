@@ -23,6 +23,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.util.LruCache
 import android.util.TypedValue
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.OnBackPressedDispatcher
@@ -98,6 +99,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.createBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -150,22 +152,47 @@ internal fun rememberNavSpace(): Dp {
     }
 }
 
+// The app icons drawn, by package, icon and size, so a row which scrolls back into view shows its icon at once instead
+// of asking the package manager and drawing it again; at most a part of the memory of the app. An update of an app can
+// change its icon with the same resource id, so the Apps tab clears them when it shows and when packages change.
+internal object AppIcons {
+    private val cache = object : LruCache<String, Bitmap>(
+        (Runtime.getRuntime().maxMemory() / 16).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+    ) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.allocationByteCount
+    }
+
+    fun key(packageName: String, icon: Int, pixels: Int): String = "$packageName:$icon:$pixels"
+
+    fun get(key: String): Bitmap? = cache.get(key)
+
+    fun put(key: String, bitmap: Bitmap) {
+        cache.put(key, bitmap)
+    }
+
+    fun clear() {
+        cache.evictAll()
+    }
+}
+
 // The app icon from its resources, rasterized at the size of the row
 @Composable
 internal fun AppIcon(packageName: String, icon: Int, size: Dp, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val density = LocalDensity.current
     val pixels = with(density) { size.roundToPx() }
-    val bitmap by produceState<Bitmap?>(null, packageName, icon, pixels) {
-        value = withContext(Dispatchers.IO) {
-            if (icon <= 0) null else runCatching {
-                val drawable = context.packageManager.getApplicationIcon(packageName)
-                val bitmap = Bitmap.createBitmap(pixels, pixels, Bitmap.Config.ARGB_8888)
-                drawable.setBounds(0, 0, pixels, pixels)
-                drawable.draw(Canvas(bitmap))
-                bitmap
-            }.getOrNull()
-        }
+    val key = AppIcons.key(packageName, icon, pixels)
+    val bitmap by produceState(AppIcons.get(key), key) {
+        if (value == null)
+            value = withContext(Dispatchers.IO) {
+                if (icon <= 0) null else runCatching {
+                    val drawable = context.packageManager.getApplicationIcon(packageName)
+                    val bitmap = createBitmap(pixels, pixels)
+                    drawable.setBounds(0, 0, pixels, pixels)
+                    drawable.draw(Canvas(bitmap))
+                    bitmap
+                }.getOrNull()
+            }?.also { AppIcons.put(key, it) }
     }
     val current = bitmap
     Box(

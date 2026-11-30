@@ -227,6 +227,8 @@ class FragmentApps : FragmentBase() {
     }
 
     override fun onResume() {
+        // An app updated meanwhile can have another icon
+        AppIcons.clear()
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED)
             addAction(Intent.ACTION_PACKAGE_CHANGED)
@@ -251,6 +253,7 @@ class FragmentApps : FragmentBase() {
     private val packageChangedReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             Log.i(TAG, "Received $intent")
+            AppIcons.clear()
             handlerReload(delayed = true)
         }
     }
