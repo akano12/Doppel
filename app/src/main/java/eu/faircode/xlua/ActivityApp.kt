@@ -495,17 +495,14 @@ class ActivityApp : ActivityBase() {
     // which stops the app once when it is stopped automatically
     private fun assign(groups: List<String>, candidates: List<XHook>, assign: Boolean) {
         val app = state.app ?: return
-        val hooks = ArrayList<XHook>()
-        for (hook in candidates) {
-            val assignment = XAssignment(hook)
-            val assigned = app.assignments.contains(assignment)
-            if (assign && !assigned) {
-                app.assignments.add(assignment)
-                hooks.add(hook)
-            } else if (!assign && assigned) {
-                app.assignments.remove(assignment)
-                hooks.add(hook)
-            }
+        // By id, once: a group can have hundreds of hooks and an app thousands of assignments
+        val assigned = app.assignments.mapTo(HashSet()) { it.id }
+        val hooks = candidates.filter { (it.id in assigned) != assign }
+        if (assign)
+            hooks.forEach { app.assignments.add(XAssignment(it)) }
+        else {
+            val removed = hooks.mapTo(HashSet()) { it.id }
+            app.assignments.removeAll { it.id in removed }
         }
         state.tick++
         if (hooks.isEmpty())
@@ -614,6 +611,21 @@ private class AppState(val packageName: String, var uid: Int) {
     var tick by mutableIntStateOf(0) // The assignments change in place
 
     val query: String get() = text.trim()
+}
+
+// The assignments of an app by hook and by group, which the rows look up, made again when they change (tick); else
+// each row of a group of hundreds of hooks would go through the thousands of assignments of an app
+private class AssignmentIndex(app: XApp?) {
+    val byId: Map<String, XAssignment>
+    private val byGroup: Map<String, List<XAssignment>>
+
+    init {
+        val assignments = app?.assignments ?: emptyList()
+        byId = assignments.associateBy { it.id }
+        byGroup = assignments.groupBy { it.group }
+    }
+
+    fun of(group: String): List<XAssignment> = byGroup[group] ?: emptyList()
 }
 
 private data class GroupInfo(val title: String, val description: String, val anchor: Rect)
@@ -740,8 +752,9 @@ private fun AppScreen(
 
     val app = state.app
     val groups = state.grouped
-    val restricted = groups.keys.count { app?.getAssignments(it)?.isNotEmpty() == true }
-    val complete = groups.keys.all { (app?.getAssignments(it)?.size ?: 0) >= (groups[it]?.size ?: 0) }
+    val lookup = remember(tick, app) { AssignmentIndex(app) }
+    val restricted = groups.keys.count { lookup.of(it).isNotEmpty() }
+    val complete = groups.keys.all { lookup.of(it).size >= (groups[it]?.size ?: 0) }
     val baseSummary = pluralStringResource(
         R.plurals.title_groups_restricted, groups.size, restricted, groups.size
     )
@@ -863,6 +876,7 @@ private fun AppScreen(
                             groups = visible,
                             allGroups = allGroups,
                             state = state,
+                            lookup = lookup,
                             tick = tick,
                             mapping = mapping,
                             hookTop = hookTop,
@@ -1273,6 +1287,7 @@ private fun SectionBlock(
     groups: List<String>,
     allGroups: List<String>,
     state: AppState,
+    lookup: AssignmentIndex,
     tick: Int,
     mapping: ScrollMapping,
     hookTop: MutableMap<String, Float>,
@@ -1284,10 +1299,11 @@ private fun SectionBlock(
     onShowErrors: (String) -> Unit,
     onInfo: (GroupInfo) -> Unit
 ) {
-    val app = state.app ?: return
+    if (state.app == null)
+        return
     val title = stringResource(section)
-    val restricted = allGroups.count { app.getAssignments(it).isNotEmpty() }
-    val complete = allGroups.all { (app.getAssignments(it).size) >= (state.grouped[it]?.size ?: 0) }
+    val restricted = allGroups.count { lookup.of(it).isNotEmpty() }
+    val complete = allGroups.all { lookup.of(it).size >= (state.grouped[it]?.size ?: 0) }
     val button = stringResource(if (complete) R.string.title_section_none else R.string.title_section_all)
     val described = stringResource(
         if (complete) R.string.title_section_none_of else R.string.title_section_all_of,
@@ -1341,6 +1357,7 @@ private fun SectionBlock(
                     GroupRow(
                         group = group,
                         state = state,
+                        lookup = lookup,
                         tick = tick,
                         mapping = mapping,
                         hookTop = hookTop,
@@ -1361,6 +1378,7 @@ private fun SectionBlock(
 private fun GroupRow(
     group: String,
     state: AppState,
+    lookup: AssignmentIndex,
     tick: Int,
     mapping: ScrollMapping,
     hookTop: MutableMap<String, Float>,
@@ -1371,7 +1389,8 @@ private fun GroupRow(
     onShowErrors: (String) -> Unit,
     onInfo: (GroupInfo) -> Unit
 ) {
-    val app = state.app ?: return
+    if (state.app == null)
+        return
     val context = LocalContext.current
     val hooks = state.grouped[group] ?: return
     val found = foundHooks(context, state, group)
@@ -1381,7 +1400,7 @@ private fun GroupRow(
     val open = if (byHooks) group !in state.toggled else group in state.expanded
     val title = Groups.getTitle(context, group)
     val description = Groups.getDescription(context, group)
-    val assignments = app.getAssignments(group)
+    val assignments = lookup.of(group)
     var used = -1L
     var failed = false
     for (assignment in assignments) {
@@ -1537,7 +1556,7 @@ private fun GroupRow(
                     HookRow(
                         group = group,
                         hook = hook,
-                        app = app,
+                        assignment = lookup.byId[hook.id],
                         state = state,
                         mapping = mapping,
                         hookTop = hookTop,
@@ -1553,7 +1572,7 @@ private fun GroupRow(
 private fun HookRow(
     group: String,
     hook: XHook,
-    app: XApp,
+    assignment: XAssignment?,
     state: AppState,
     mapping: ScrollMapping,
     hookTop: MutableMap<String, Float>,
@@ -1561,8 +1580,6 @@ private fun HookRow(
     onHook: (String, XHook, Boolean) -> Unit
 ) {
     val context = LocalContext.current
-    val index = app.assignments.indexOfFirst { it == XAssignment(hook) }
-    val assignment = if (index < 0) null else app.assignments[index]
     val color = when {
         assignment == null -> MaterialTheme.colorScheme.onSurfaceVariant
         assignment.exception != null -> themeColor(androidx.appcompat.R.attr.colorError)

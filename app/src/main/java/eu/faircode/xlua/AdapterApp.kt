@@ -143,14 +143,16 @@ internal class AdapterApp private constructor() {
         fun setAssigned(app: XApp, available: List<XHook>, to: Set<String>) {
             val ids = available.mapTo(HashSet()) { it.id }
             val assignments = ArrayList<XAssignment>()
+            // By id, since an app can have thousands of assignments and a group hundreds of hooks
+            val kept = HashSet<String>()
             for (assignment in app.assignments)
-                if (!ids.contains(assignment.id) || to.contains(assignment.id))
+                if (!ids.contains(assignment.id) || to.contains(assignment.id)) {
                     assignments.add(assignment)
-            for (hook in available) {
-                val assignment = XAssignment(hook)
-                if (to.contains(hook.id) && !assignments.contains(assignment))
-                    assignments.add(assignment)
-            }
+                    kept.add(assignment.id)
+                }
+            for (hook in available)
+                if (to.contains(hook.id) && kept.add(hook.id))
+                    assignments.add(XAssignment(hook))
             app.assignments = assignments
         }
 
