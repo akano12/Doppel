@@ -149,9 +149,8 @@ dependencies {
     implementation libs.androidx.appcompat
     implementation libs.androidx.core
     implementation libs.androidx.core.splashscreen
-    implementation libs.androidx.recyclerview
+    implementation libs.androidx.fragment
     implementation libs.material
-    implementation libs.glide
 
     // The manager uses the libxposed service API to add an app to its own LSPosed scope, see Scope.
     // The api is provided by the framework, so it is never bundled, should a version of the service depend on it.

@@ -159,8 +159,8 @@ public class ActivityBase extends AppCompatActivity {
             Ui.submit(task);
     }
 
-    // Run on the main thread, from a background thread, unless the screen is closing or gone meanwhile,
-    // because views cannot load images anymore then (Glide refuses a destroyed activity)
+    // Run on the main thread, from a background thread, unless the screen is closing or gone meanwhile, when what it
+    // would show is of no use anymore
     protected void postUnlessGone(Runnable runnable) {
         runOnUiThread(() -> {
             if (!isFinishing() && !isDestroyed())
