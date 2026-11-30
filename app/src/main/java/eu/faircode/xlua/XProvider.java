@@ -60,6 +60,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.IntFunction;
 import java.util.function.Supplier;
@@ -839,12 +840,8 @@ class XProvider {
     static int[] assignToRestricting(SQLiteDatabase d, Map<String, XHook> hooks, List<XHook> targets,
                                      Integer user, boolean anyCollection, boolean moved) throws Throwable {
         List<String[]> rows = new ArrayList<>();
-        String[] range = (user == null ? null : getUidRange(user));
-        try (Cursor cursor = d.query("assignment", new String[]{"package", "uid", "hook"},
-                range == null ? null : WHERE_USER, range, null, null, null)) {
-            while (cursor.moveToNext())
-                rows.add(new String[]{cursor.getString(0), Integer.toString(cursor.getInt(1)), cursor.getString(2)});
-        }
+        eachAssignment(d, user == null ? null : getUidRange(user), cursor ->
+                rows.add(new String[]{cursor.getString(0), Integer.toString(cursor.getInt(1)), cursor.getString(2)}));
 
         Map<Integer, List<String>> collections = new HashMap<>();
         List<String[]> added = completing(rows, hooks, targets,
@@ -1522,8 +1519,30 @@ class XProvider {
                     WHERE_APP, where, null, null, "hook")));
         }
         final String[] range = getUidRange(Util.getUserId(Binder.getCallingUid()));
-        return db.read(d -> copy(d.query("assignment", new String[]{"package", "uid", "hook"},
-                WHERE_USER, range, null, null, "package, hook")));
+        return db.read(d -> {
+            MatrixCursor result = new MatrixCursor(new String[]{"package", "uid", "hook"});
+            eachAssignment(d, range, cursor ->
+                    result.addRow(new Object[]{cursor.getString(0), cursor.getLong(1), cursor.getString(2)}));
+            return result;
+        });
+    }
+
+    // The assignments (package, uid, hook) of a uid range, or all (null), by package, uid and hook. In a query per app:
+    // the rows of all apps in one would not fit the window of the cursor, and Android steps from the first row again to
+    // fill each further window
+    private static void eachAssignment(SQLiteDatabase d, String[] range, Consumer<Cursor> row) {
+        List<String[]> apps = new ArrayList<>();
+        try (Cursor cursor = d.query(true, "assignment", new String[]{"package", "uid"},
+                range == null ? null : WHERE_USER, range, null, null, "package, uid", null)) {
+            while (cursor.moveToNext())
+                apps.add(new String[]{cursor.getString(0), cursor.getString(1)});
+        }
+        for (String[] app : apps)
+            try (Cursor cursor = d.query("assignment", new String[]{"package", "uid", "hook"},
+                    WHERE_APP, app, null, null, "hook")) {
+                while (cursor.moveToNext())
+                    row.accept(cursor);
+            }
     }
 
     // The rows of a query, all read while holding the lock: a cursor of the database reads the rows after its first
