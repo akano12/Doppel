@@ -8,7 +8,7 @@
 <p align="center">
   <a href="https://github.com/akano12/Doppel/releases"><img src="https://img.shields.io/github/v/release/akano12/Doppel?label=release" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/Android-9%2B-3DDC84" alt="Android 9 and later">
-  <img src="https://img.shields.io/badge/Xposed-LSPosed%20%7C%20Xposed-6E6E73" alt="Xposed module for LSPosed or Xposed">
+  <img src="https://img.shields.io/badge/Xposed-LSPosed%20%7C%20Vector-6E6E73" alt="Xposed module for LSPosed or Vector">
   <a href="#license"><img src="https://img.shields.io/badge/license-GPLv3-blue" alt="License GPL version 3"></a>
   <a href="https://xdaforums.com/t/module-6-0-lsposed-doppel-fake-data-for-apps-maintained-continuation-of-xprivacylua.4806280/"><img src="https://img.shields.io/badge/XDA-Thread-EA7100?logo=xdadevelopers&logoColor=white" alt="XDA Forums thread"></a>
 </p>
@@ -86,11 +86,11 @@ Screenshots
 Installation
 ------------
 
-Doppel needs Android 9 or later and a rooted device with LSPosed and a
-[modern libxposed implementation](https://github.com/libxposed/api) (API 101 or later, like Vector).
+Doppel needs Android 9 or later and a rooted device with LSPosed or Vector, with the
+[modern libxposed API](https://github.com/libxposed/api) 101 or later.
 
 1. Root the device, like with [Magisk](https://topjohnwu.github.io/Magisk/install.html)
-2. Install and activate LSPosed/Vector with the modern libxposed API
+2. Install and activate LSPosed or Vector, with the modern libxposed API
 3. Install Doppel from the [releases](https://github.com/akano12/Doppel/releases) and enable it in the framework
 4. Reboot
 
@@ -275,7 +275,7 @@ The details are in [hooks.json](app/src/main/assets/hooks.json).
   *Get applications*, *Read debugging state*, *Read device features*, *Read memory and storage*, *Read network
   data*, *Read telephony data* and *Read VPN state* refuse commands the same way, since commands could read their
   values; only *Get applications*, *Read telephony data* and *Use tracking* also refuse, like *Run commands*, the
-  programs an app starts by reflection beneath ProcessBuilder and Os, which Android 8.1 allows without any trick
+  programs an app starts by reflection beneath ProcessBuilder and Os
 * **Send messages**: prevent sending SMS, MMS and data messages
 * **Use analytics**: Adjust, AppsFlyer, Facebook app events, Firebase Analytics (without consent, so no app
   instance id), Crashlytics and Performance Monitoring, Google Analytics v4, Mixpanel, Segment, Amplitude, Branch,
@@ -374,7 +374,7 @@ The details are in [hooks.json](app/src/main/assets/hooks.json).
 * Discovery of local devices with the app's own sockets, like mDNS or SSDP, cannot be prevented.
 * *Read network data* hides the addresses of the device also where the Wi-Fi info from the connection info and the
   network capabilities and link properties are written to a parcel or compared; from Android 12 that Wi-Fi info has no
-  network name, access point and network id at all, like for an app without the location permission. On Android 8.1
+  network name, access point and network id at all, like for an app without the location permission. On Android 9
   to 11 the parcel of the Wi-Fi info of apps with the location permission still has the real network name, access
   point and network id; on every version network capabilities written to a parcel still have the address and the
   network, and so does the parcel of the Wi-Fi info *Read VPN state* gives for a VPN over Wi-Fi, whose getters and

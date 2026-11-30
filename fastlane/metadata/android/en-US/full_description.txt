@@ -2,7 +2,7 @@
 
 <p>Revoking Android permissions from apps often lets apps crash or malfunction. Doppel solves this by feeding apps fake data instead of real data.</p>
 
-<p><b>Doppel is an Xposed module</b>: it needs a rooted device with an Xposed framework, like LSPosed with System Framework in its scope (see the README).</p>
+<p><b>Doppel is an Xposed module</b>: it needs a rooted device with LSPosed or Vector, with System Framework in its scope (see the README).</p>
 
 <p>Features:</p>
 <ul>

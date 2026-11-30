@@ -43,7 +43,7 @@ An exported definition in [JSON](https://en.wikipedia.org/wiki/JSON) format look
   "methodName": "getDeviceId",
   "parameterTypes": [],
   "returnType": "java.lang.String",
-  "minSdk": 27,
+  "minSdk": 28,
   "maxSdk": 999,
   "enabled": true,
   "optional": false,
