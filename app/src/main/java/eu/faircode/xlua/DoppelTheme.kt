@@ -175,6 +175,13 @@ internal object AppIcons {
     }
 }
 
+// Lists and maps of definitions as one load read them, which equal only themselves: XHook.equals compares the id only,
+// and Compose compares them by equals, in states, parameters and the captures of lambdas, so the screens would keep
+// showing the definitions of before a reload
+internal class LoadedList<T>(list: List<T>) : List<T> by list
+
+internal class LoadedMap<K, V>(map: Map<K, V>) : Map<K, V> by map
+
 // The app icon from its resources, rasterized at the size of the row
 @Composable
 internal fun AppIcon(packageName: String, icon: Int, size: Dp, modifier: Modifier = Modifier) {
