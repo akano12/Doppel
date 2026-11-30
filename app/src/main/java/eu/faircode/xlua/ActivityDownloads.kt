@@ -506,7 +506,7 @@ private fun DownloadsScreen(
     // A search restored with the screen is shown again, without the keyboard
     var query by rememberSaveable { mutableStateOf("") }
     var searchOpen by remember { mutableStateOf(query.isNotEmpty()) }
-    var filter by remember { mutableStateOf(DownloadFilter.ALL) }
+    var filter by rememberSaveable { mutableStateOf(DownloadFilter.ALL) }
     val closed = remember { mutableStateListOf<String>() }
     val focusRequester = remember { FocusRequester() }
     var focusRequests by remember { mutableIntStateOf(0) }
