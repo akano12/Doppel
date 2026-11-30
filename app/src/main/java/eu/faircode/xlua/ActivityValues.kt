@@ -389,13 +389,13 @@ class ActivityValues : ActivityBase() {
             val loadedHooks = Data.getHooks(context)
             val loadedCollection = Data.getCollection(context)
 
-            // Settings declared by custom definitions, and the groups which read each setting
+            // Settings which have no field yet, but not those of the service only, and the groups which read each setting
             val known = SECTIONS.filterIsInstance<Field>().mapTo(HashSet()) { it.key }
             val custom = TreeSet<String>()
             val loadedReaders = HashMap<String, MutableList<String>>()
             for (hook in loadedHooks)
                 for (name in hook.settings) {
-                    if (name !in known) custom.add(name)
+                    if (name !in known && name != FakeIds.DRM_ID && name != FakeIds.LOCATION_KEY) custom.add(name)
                     val groups = loadedReaders.getOrPut(name) { mutableListOf() }
                     if (hook.group !in groups) groups.add(hook.group)
                 }
