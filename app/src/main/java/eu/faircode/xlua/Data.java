@@ -501,6 +501,15 @@ final class Data {
         call(context, "clearData", args);
     }
 
+    // Of a removed user, with its scope, which clearing keeps
+    static void removeUser(Context context, int user) {
+        Bundle args = new Bundle();
+        args.putInt("user", user);
+        args.putBoolean("all", false);
+        args.putBoolean("removed", true);
+        call(context, "clearData", args);
+    }
+
     // Restrictions applied: package, uid, hook, used, old and new value
     static Cursor getLog(Context context) {
         return query(context, "getLog", null);

@@ -1604,11 +1604,13 @@ class XProvider {
         return new Bundle();
     }
 
-    // Restrictions and settings of a user, or of all users
+    // Restrictions and settings of a user, or of all users; of a removed user also what the service keeps of it,
+    // like its scope, which would else apply to a new user with the same id
     private static Bundle clearData(Bundle extras) throws Throwable {
         final int userid = extras.getInt("user");
         final boolean all = extras.getBoolean("all");
-        Log.i(TAG, "Clearing data user=" + userid + " all=" + all);
+        final boolean removed = extras.getBoolean("removed");
+        Log.i(TAG, "Clearing data user=" + userid + " all=" + all + " removed=" + removed);
 
         // The database and the cache are changed together, see putHook
         synchronized (lock) {
@@ -1620,6 +1622,8 @@ class XProvider {
                     d.delete("setting", "user >= 0", null);
                     // Custom definitions are shared by all users
                     d.delete("hook", null, null);
+                } else if (removed) {
+                    removeData(d, Collections.emptyList(), Collections.singletonList(userid));
                 } else {
                     String[] range = getUidRange(userid);
                     d.delete("assignment", WHERE_USER, range);
@@ -1631,6 +1635,12 @@ class XProvider {
 
             if (all)
                 hooks = new HashMap<>(builtins);
+            else if (removed) {
+                Map<Integer, Set<String>> next = new HashMap<>(scopes);
+                next.remove(userid);
+                scopes = next;
+                unhooked.removeIf(key -> key.startsWith(userid + ":"));
+            }
         }
 
         return new Bundle();
