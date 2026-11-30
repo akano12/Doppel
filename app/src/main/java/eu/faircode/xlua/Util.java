@@ -164,11 +164,10 @@ class Util {
         return result;
     }
 
-    // The SDK version code reads, instead of Build.VERSION.SDK_INT, which is 0 in unit tests: SdkRule sets it there
+    // The SDK version tested code reads instead of Build.VERSION.SDK_INT, which is 0 in unit tests: SdkRule sets it there
     static int SDK = Build.VERSION.SDK_INT;
 
-    // The int flags of the package manager are deprecated since Android 13, the typed flags are the same
-    @SuppressWarnings("deprecation")
+    // The typed flags from Android 13, before that the int flags, which mean the same
     static PackageInfo getPackageInfo(PackageManager pm, String packageName, long flags)
             throws PackageManager.NameNotFoundException {
         if (SDK >= Build.VERSION_CODES.TIRAMISU)
@@ -176,7 +175,6 @@ class Util {
         return pm.getPackageInfo(packageName, (int) flags);
     }
 
-    @SuppressWarnings("deprecation")
     static ApplicationInfo getApplicationInfo(PackageManager pm, String packageName, long flags)
             throws PackageManager.NameNotFoundException {
         if (SDK >= Build.VERSION_CODES.TIRAMISU)
@@ -184,7 +182,6 @@ class Util {
         return pm.getApplicationInfo(packageName, (int) flags);
     }
 
-    @SuppressWarnings("deprecation")
     static List<PackageInfo> getInstalledPackages(PackageManager pm, long flags) {
         if (SDK >= Build.VERSION_CODES.TIRAMISU)
             return pm.getInstalledPackages(PackageManager.PackageInfoFlags.of(flags));
