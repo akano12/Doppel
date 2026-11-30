@@ -20,15 +20,12 @@
 
 package eu.faircode.xlua;
 
-import android.text.InputFilter;
-
 import org.junit.Test;
 
 import java.util.Random;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public class ActivityValuesTest {
@@ -100,10 +97,10 @@ public class ActivityValuesTest {
     // The fields take only the characters of their form, also of a paste, in the case of the form
     @Test
     public void fieldCharacters() {
-        InputFilter hexUpper = ActivityValues.chars("0123456789abcdefABCDEF", true);
-        assertEquals("A0FF", hexUpper.filter("a0-ff", 0, 5, null, 0, 0).toString());
-        assertNull(hexUpper.filter("A0FF", 0, 4, null, 0, 0));
-        InputFilter digits = ActivityValues.chars("0123456789", null);
-        assertEquals("49015", digits.filter("49 01 5x", 0, 8, null, 0, 0).toString());
+        assertEquals("A0FF", ActivityValues.filtered(FakeIds.MEID, "a0-ff"));
+        assertEquals("a0ff", ActivityValues.filtered(FakeIds.ANDROID_ID, "A0-FF"));
+        assertEquals("49015", ActivityValues.filtered(FakeIds.IMEI, "49 01 5x"));
+        assertEquals("R58M41", ActivityValues.filtered(FakeIds.SERIAL, "r58-m41"));
+        assertEquals("+4312", ActivityValues.filtered("value.phone_number", "+43 (1) 2"));
     }
 }
