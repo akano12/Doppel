@@ -35,8 +35,8 @@ import javax.crypto.spec.SecretKeySpec;
 // The fake identifiers of Fake values, which are fixed, the value set or the default, or new each boot: a value of
 // its own for each developer, like Android gives the Android ID of the signing key, or the same for all apps, which
 // the service derives from a secret of its own which is new on each boot (see XProvider.getBootValues), so apps
-// cannot tell the values of other apps. The default Android ID, which every device has, is of each developer too,
-// from a secret the service keeps, so it stays the same like the one Android keeps until a factory reset.
+// cannot compute the values of other developers. The default Android ID, which every device has, is of each developer
+// too, from a secret the service keeps, so it stays the same like the one Android keeps until a factory reset.
 final class FakeIds {
     static final String SERIAL = "value.serial";
     static final String ANDROID_ID = "value.android_id";
@@ -45,8 +45,8 @@ final class FakeIds {
     static final String[] KEYS = {SERIAL, ANDROID_ID, IMEI, MEID};
     // Of the service only, not in Fake values: the seed of the fake DRM id, of each app, which stays like the Android ID
     static final String DRM_ID = "value.drm_id";
-    // Of the service only too: the key of the offsets of fake locations (location.lua), of each app, new each boot like
-    // the offsets of the coarse locations of Android, so apps cannot compute them; also of the offset of the sequence
+    // Of the service only too: the key of the offsets of fake locations (location.lua), of each app, new each boot, so
+    // apps cannot compute them without the key (see XProvider.getBootValues); also of the offset of the sequence
     // number of the battery (intent_createfromparcel.lua)
     static final String LOCATION_KEY = "location.key";
     // Of the service only too: the suffix of the names under which package_probe.lua looks up hidden apps, of each app,
@@ -62,7 +62,7 @@ final class FakeIds {
         return (key.endsWith(MODE) ? key.substring(0, key.length() - MODE.length()) : key);
     }
     static final String FIXED = "fixed";
-    static final String BOOT = "boot"; // A value of its own for each app
+    static final String BOOT = "boot"; // New each boot, a value of its own for each developer, see getBootValues
     static final String BOOT_ALL = "boot_all"; // The same value for all apps
 
     static final String INHERIT = "inherit"; // An app takes the mode of all apps, see ActivityValues
@@ -103,8 +103,8 @@ final class FakeIds {
     }
 
     // The mode of an app, else of all apps; a value set without a mode is fixed, like before there were modes.
-    // Without either all are fixed at their default: the serial unknown like Build.getSerial gives apps, no IMEI and
-    // MEID like a device without a modem, and an Android ID of each developer which stays, see getBootValues.
+    // Without either all are fixed at their default: the serial unknown, the value of Build.SERIAL, no IMEI and MEID
+    // like a device without a modem, and an Android ID of each developer which stays, see getBootValues.
     static String getMode(String key, Map<String, String> global, Map<String, String> app) {
         String mode = getOwnMode(key, app);
         if (mode == null)

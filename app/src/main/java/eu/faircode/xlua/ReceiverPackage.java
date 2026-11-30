@@ -90,7 +90,7 @@ public class ReceiverPackage extends BroadcastReceiver {
                     XNotify.notifyNewApp(ctx, userid, uid, packageName);
             } else if (Intent.ACTION_PACKAGE_FULLY_REMOVED.equals(intent.getAction())) {
                 if (BuildConfig.APPLICATION_ID.equals(packageName))
-                    // Removed by the last user that had the app: the data of all users, like the custom definitions
+                    // The data of this user; of all users, like the custom definitions, when no user has the app anymore
                     Data.clearData(context, userid, !installedForAnyUser(context));
                 else {
                     Data.clearApp(context, packageName, uid, true);

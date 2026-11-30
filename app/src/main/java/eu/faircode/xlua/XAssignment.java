@@ -29,7 +29,7 @@ class XAssignment implements Parcelable {
     final String id;
     final String group;
     long installed = -1;
-    long assigned = -1; // Unknown for hooks assigned by former versions and by updates
+    long assigned = -1; // Unknown for former versions, and for hooks added by updates, restores and assignRestricting
     long used = -1;
     boolean restricted = false;
     String exception;

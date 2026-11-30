@@ -63,8 +63,9 @@ final class Ui {
         void run() throws Throwable;
     }
 
-    // One thread for the service calls of all screens, so the write of a screen which closes is done before the load
-    // of the screen which shows next, and a recreated screen loads after the write of the one it replaces
+    // One thread for the service calls of the screens (not of scope request callbacks), so the write of a screen which
+    // closes is done before the load of the screen which shows next, and a recreated screen loads after the write of the
+    // one it replaces
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor(runnable -> new Thread(runnable, "XLua.Ui"));
 
     // Run a task on the background thread of the screens; errors go to onError
@@ -147,7 +148,7 @@ final class Ui {
 
     private static void message(Activity started, CharSequence message, CharSequence action, Runnable onAction, int duration) {
         started.runOnUiThread(() -> {
-            // The screen of the work can be recreated meanwhile, like rotated, then the message goes to the screen in front
+            // The screen of the work can be recreated meanwhile, like for dark mode, then the message goes to the one in front
             Activity activity = (started.isDestroyed() ? ActivityBase.front() : started);
             if (activity == null)
                 return;
@@ -176,7 +177,7 @@ final class Ui {
         error(activity, tag, ex, retry, retry == null ? ERROR_DURATION : ACTION_DURATION);
     }
 
-    // What went wrong in words of the user: the message of the exception, which has no class names
+    // What went wrong in words of the user: the message of the exception, without the class name which toString adds
     static String describe(Context context, Throwable ex) {
         String message = ex.getMessage();
         return (message == null || message.trim().isEmpty() ? context.getString(R.string.msg_error_unknown) : message);
@@ -252,7 +253,7 @@ final class Ui {
         }
     }
 
-    // Selectable monospaced text, like an exception; the one view dialog left, see the comment of dialog_text.xml
+    // Selectable monospaced text, like an exception, in a view dialog, see the comment of dialog_text.xml
     static void showText(Context context, CharSequence title, CharSequence text) {
         View view = LayoutInflater.from(context).inflate(R.layout.dialog_text, null, false);
         TextView tvText = view.findViewById(R.id.tvText);

@@ -55,7 +55,7 @@ class Backup {
     private static final int FORMAT = 1;
 
     // A file which is not a backup of this version, like exported definitions, which have a similar name;
-    // the message is for the user (see Ui.error, which shows toString), the cause for the log
+    // the message is for the user (see Ui.describe), the cause for the log
     static class FileException extends IllegalArgumentException {
         private static final long serialVersionUID = 1L;
 
@@ -459,10 +459,10 @@ class Backup {
         return restore(context, new Live(context), jroot);
     }
 
-    // Everything the file holds is checked before the first write, and what is written is put back when a later write
-    // fails (the service gone, a call refused), so a restore is all or nothing: with the definitions already live and
-    // some of the settings and restrictions replaced, the user would have a state which no backup has. Only the
-    // apps stopped to apply the restrictions stay stopped, which starts them again.
+    // Everything the file holds is read and checked before the first write. A definition which cannot be stored is left
+    // out and counted; when a later step fails (the service gone, a call refused), what was written is put back as far as
+    // that works, else the user would have a state which no backup has. Stopping apps is not undone, and an app started
+    // again meanwhile keeps the restored restrictions until its next start.
     static Result restore(Context context, Service service, JSONObject jroot) throws Throwable {
         Result result = new Result();
         result.version = jroot.optInt("version", 0);
@@ -507,7 +507,7 @@ class Backup {
                     if (builtinIds.contains(id))
                         result.replaced.add(id);
                 } catch (Throwable ex) {
-                    // The service can refuse a definition this version cannot use, like one of a class it does not have
+                    // Like a definition the service refuses, of a class it does not have; any other failure counts too
                     Log.w(TAG, "Custom definition not restored: " + ex);
                     result.hooksFailed++;
                 }

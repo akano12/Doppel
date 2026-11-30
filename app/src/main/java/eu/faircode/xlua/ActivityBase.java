@@ -57,7 +57,7 @@ public class ActivityBase extends AppCompatActivity {
     private static WeakReference<Activity> resumed = new WeakReference<>(null);
 
     // The screen in front, unless it is closing or gone, like for a message of work which a screen started
-    // before it was recreated, like rotated; null without one
+    // before it was recreated, like for dark mode; null without one
     static Activity front() {
         Activity activity = resumed.get();
         return (activity == null || activity.isFinishing() || activity.isDestroyed() ? null : activity);
@@ -207,7 +207,7 @@ public class ActivityBase extends AppCompatActivity {
         if (snapshot == null)
             return;
 
-        // The old screen over the new one, until the data is shown
+        // The old screen over the new one, faded out after a fixed delay, which gives the data time to load
         ImageView overlay = new ImageView(this);
         overlay.setScaleType(ImageView.ScaleType.FIT_XY);
         overlay.setImageBitmap(snapshot);

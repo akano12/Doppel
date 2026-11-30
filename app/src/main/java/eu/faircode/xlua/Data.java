@@ -41,13 +41,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-// Client of the service, used by the screens of the app and by the hook engine in app processes.
-// Calls block, so call them from a background thread.
+// Client of the service, used by the screens of the app, by system server (see ReceiverPackage) and by the hook engine.
+// Calls block: the screens call from a background thread; the engine calls on the main thread at the start of an app.
 final class Data {
     private static final String TAG = "XLua.Data";
 
-    // The settings the service, the manager and the engine all know by name: the category of the settings for all apps
-    // and of a user, and the settings of a user, of an app and of the manager's own look
+    // Setting names the service and the manager share: the category of the settings of a user for all apps (which the
+    // engine reads too, see XCore.getSettings), the settings in it, with the manager's colors, and the settings of an app
     static final String GLOBAL = "global";
     static final String COLLECTION = "collection";
     static final String RESTRICT_NEW_APPS = "restrict_new_apps";
@@ -88,7 +88,7 @@ final class Data {
     // its hooks: the service keeps the code of the module it started with until a reboot, so after an update the engine
     // of a started app is of another version than the service, which sends parcels of its own layout; a service of before
     // this query refuses it (the error of the settings provider, or a SecurityException).
-    // The engine compares it with isAvailable(version), see XCore.hookPackage.
+    // The engine compares it with isAvailable(version), see XCore.sameVersion.
     static int getServiceVersion(Context context) {
         try (Cursor cursor = query(context, "getServiceVersion", null)) {
             return (cursor.moveToFirst() ? cursor.getInt(0) : -1);
@@ -128,12 +128,13 @@ final class Data {
         }
     }
 
-    // The service answers each call it did with a Bundle; it answers none when it failed, which it logs, or refused
-    // the caller (see XCore.serve), which must not look like a call which was done, like a setting which was saved
+    // The service answers each call it did with a Bundle; it answers none when it failed, which it logs, or refused the
+    // caller, and throws an illegal argument (see XCore.serve); no answer must not look like a call which was done, like
+    // a setting which was saved
     private static Bundle call(Context context, String method, Bundle args) {
         Bundle result = context.getContentResolver().call(XProvider.getURI(), XProvider.METHOD, method, args);
         if (result == null)
-            // Not a text of the app: system server and hooked apps call too, which have other resources
+            // Not a text of the app: system server calls too, which has other resources
             throw new IllegalStateException("No answer of the service to " + method + ", see the system log");
         return result;
     }
@@ -451,7 +452,8 @@ final class Data {
         return queryMap(context, "getSettings", new String[]{category, Integer.toString(Process.myUid())});
     }
 
-    // The fake identifiers the service derives for an app, new each boot and the default Android ID, by name, see FakeIds
+    // The values the service derives for an app, by name: the fake identifiers new each boot, the default Android ID, the
+    // seed of the DRM id, the key of fake locations and the suffix of package_probe.lua, see FakeIds.getBootValues
     static Map<String, String> getBootValues(Context context, String packageName, int uid) {
         return queryMap(context, "getBootValues", new String[]{packageName, Integer.toString(uid)});
     }
@@ -491,7 +493,7 @@ final class Data {
         clearData(context, Util.getUserId(Process.myUid()), false);
     }
 
-    // Of one user, or of all users, like when the last user removes the app
+    // Of one user, or of all users with the custom definitions, like when the last user removes the app
     static void clearData(Context context, int user, boolean all) {
         Bundle args = new Bundle();
         args.putInt("user", user);

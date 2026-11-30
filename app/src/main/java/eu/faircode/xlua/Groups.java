@@ -127,7 +127,7 @@ final class Groups {
         return getTitle(context.getResources(), group);
     }
 
-    // The order of titles shown, ignoring case and accents
+    // The order of titles shown, ignoring case; accents count only between titles of the same letters
     static Collator collator() {
         Collator collator = Collator.getInstance(Locale.getDefault());
         collator.setStrength(Collator.SECONDARY);

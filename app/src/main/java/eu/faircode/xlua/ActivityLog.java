@@ -31,7 +31,7 @@ public class ActivityLog extends ActivityBase {
     private static final String EXTRA_UID = "uid";
     private static final String EXTRA_LABEL = "label";
 
-    // A uid of -1 is the app of any user
+    // A uid of -1 takes the app by its package name only, see Data.getApp
     static Intent getIntent(Context context, String packageName, int uid, String label) {
         Intent intent = new Intent(context, ActivityLog.class);
         intent.putExtra(EXTRA_PACKAGE, packageName);

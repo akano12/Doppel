@@ -24,7 +24,7 @@ import android.app.Dialog;
 
 import androidx.fragment.app.Fragment;
 
-// A tab of the main screen, which reloads its data each time it becomes visible
+// A tab of the main screen, or the log in ActivityLog, which reloads its data each time it becomes visible
 public abstract class FragmentBase extends Fragment {
     private volatile boolean destroyed = false;
 

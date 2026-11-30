@@ -39,22 +39,22 @@ import io.github.libxposed.service.XposedServiceHelper;
 // Adds an app to Doppel's own LSPosed scope from the manager, so the user does not open the framework.
 // The framework delivers its service to this app through ScopeProvider, which replaces the provider of the libxposed
 // service library in the manifest; only a modern framework (the libxposed API) has it, so
-// without one everything here is a no-op and the toggle is hidden (see ActivityApp). All calls but init are binder
-// calls, not on the main thread.
+// without one everything here is a no-op and the toggle is hidden (see ActivityApp). inScope, getScope, add and remove
+// make binder calls, so they are not called on the main thread.
 // The scope is also told to the service in system server, which answers the apps with assignments only when they are in it
 // (see XProvider.answers): when the framework connects, which is when the manager starts, after each change made here,
 // and when a screen asks whether an app is in it, which catches a change made in the framework in the meantime. A scope
 // changed in the framework only, with no screen of Doppel asking, is not known to the service until the manager starts
 // again; an app added that way runs without hooks until then. A framework without the service, which has no scope to read,
-// never tells it, so the service answers all apps with assignments, as before.
+// never tells it, so the service answers all apps with assignments, unless a scope was told before, which it keeps.
 class Scope {
     private static final String TAG = "XLua.Scope";
 
-    // The framework service, set when the framework connects; more than one framework could connect, the first is kept
+    // The framework service, set when the framework connects; of several the first is kept here, but each tells its scope
     private static final AtomicReference<XposedService> service = new AtomicReference<>();
 
-    // For the calls to the service in system server; the framework serves its delivery of the service in a call of its own,
-    // in which the calls below would block, so they run on a thread of ours
+    // For the work when the framework connects: it delivers its service in a call of its own, in which the calls below
+    // would block, so they run on a thread of ours; later calls run on the thread of their caller
     private static final ExecutorService executor = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "XLua.Scope");
         thread.setDaemon(true);
@@ -62,7 +62,7 @@ class Scope {
     });
     private static volatile Application application = null;
     private static volatile Set<String> told = null; // The scope last told to the service, see inScope
-    // Run on the main thread when a framework connects: the Apps tab loads again, as it could not read the scope before
+    // Run on the main thread when a framework connects: the Apps tab then reads the scope it could not read before
     private static volatile Runnable onBound = null;
 
     interface Callback {
@@ -167,7 +167,7 @@ class Scope {
             told = sorted;
             Log.i(TAG, "Scope told packages=" + sorted.size());
         } catch (Throwable ex) {
-            // A service of an older version, which a restart of the device replaces, does not know the call
+            // Like without a running module, or with a service of an older version, which does not know the call
             Log.w(TAG, "Scope not told: " + ex);
         }
     }
