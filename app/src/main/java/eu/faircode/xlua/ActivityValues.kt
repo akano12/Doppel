@@ -692,29 +692,30 @@ class ActivityValues : ActivityBase() {
         val savedCategory = category
         val context = applicationContext
         run(TAG, Ui.Task {
-            // Like for restrictions, the app is stopped when it is stopped automatically
-            val target = if (savedCategory == GLOBAL) null else Data.getApp(context, savedCategory, -1)
-            val stop = target != null && target.stopsAutomatically()
+            val target: XApp?
+            val stop: Boolean
             try {
-                changed.forEach { (key, entered) -> Data.putSetting(context, savedCategory, key, entered) }
-            } catch (ex: Throwable) {
-                // The values saved before the error apply too, so the form shows what was saved and the app is
-                // stopped; the values not saved stay entered, see load
+                // Like for restrictions, the app is stopped when it is stopped automatically
+                target = if (savedCategory == GLOBAL) null else Data.getApp(context, savedCategory, -1)
+                stop = target != null && target.stopsAutomatically()
+                try {
+                    changed.forEach { (key, entered) -> Data.putSetting(context, savedCategory, key, entered) }
+                } catch (ex: Throwable) {
+                    // The values saved before the error apply too, so the app is stopped
+                    if (stop) try {
+                        Data.forceStop(context, target)
+                    } catch (_: Throwable) {
+                    }
+                    throw ex
+                }
+                // Stop the app once, so it starts with the new values
+                if (stop) Data.forceStop(context, target)
+            } finally {
+                // Also after a failure: the form shows what was saved, the values not saved stay entered, see load
                 postUnlessGone {
                     saving = false
                     load()
                 }
-                if (stop) try {
-                    Data.forceStop(context, target)
-                } catch (_: Throwable) {
-                }
-                throw ex
-            }
-            // Stop the app once, so it starts with the new values
-            if (stop) Data.forceStop(context, target)
-            runOnUiThread {
-                saving = false
-                load()
             }
             // Persistent apps restart with the device only
             Ui.message(this, getString(
