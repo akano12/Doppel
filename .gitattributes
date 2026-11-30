@@ -1,7 +1,6 @@
 # Files read by Xposed frameworks and Unix shells must not get CRLF line endings
 gradlew text eol=lf
 *.bat text eol=crlf
-app/src/main/assets/xposed_init text eol=lf
 app/src/main/resources/META-INF/xposed/* text eol=lf
 scripts/*.sh text eol=lf
 # Lua scripts compared by offset in tests, and packaged the same on each OS
