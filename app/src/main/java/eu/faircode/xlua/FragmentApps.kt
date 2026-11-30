@@ -594,7 +594,7 @@ private fun AppsScreen(
         state.collapsed.toList(), state.searchClosed
     ) { state.data() }
     val summary = remember(state.rows, state.filter) { state.summary() }
-    // The counts of the filter chips follow the filter, not the search
+    // Each filter chip counts the apps of its filter, whatever the search
     val counts = remember(state.rows) {
         intArrayOf(
             state.rows.count { !it.app.system },
@@ -761,7 +761,7 @@ private fun AppsHeader(
             .graphicsLayer { this.alpha = alpha }
             .onGloballyPositioned { onHeight(it.size.height) }
     ) {
-        // The title at the height of the titles of the other tabs
+        // The title at the height of the title of the Activity tab
         Row(
             Modifier
                 .fillMaxWidth()
@@ -889,7 +889,7 @@ private fun OverviewCard(summary: AdapterApp.Summary, filter: AdapterApp.Filter,
             add(pluralStringResource(R.plurals.title_overview_recent, summary.recent, summary.recent))
     }
     val meta = if (parts.isEmpty()) stringResource(R.string.title_overview_none) else parts.joinToString(" · ")
-    // Screen readers hear what the card opens, like the card told the views
+    // Screen readers hear what the card opens, as its description
     val described = stringResource(
         R.string.title_described3,
         stringResource(R.string.title_overview),

@@ -310,7 +310,7 @@ class ActivityValues : ActivityBase() {
     // What is entered, and how an identifier gets its value, by key, see FakeIds
     private val drafts = mutableStateMapOf<String, String>()
     private val modes = mutableStateMapOf<String, String>()
-    // The boot mode chosen last, which its choice keeps while the value is fixed or inherited, like the checkbox of
+    // The boot mode chosen last, which its choice keeps while the value is fixed or inherited, like the switch of
     // the views did
     private val bootModes = mutableStateMapOf<String, String>()
     private val restricted = mutableStateListOf<String>()
@@ -377,7 +377,7 @@ class ActivityValues : ActivityBase() {
         outState.putStringArray(STATE_VALUES, changes.values.toTypedArray())
     }
 
-    // The form cannot be saved until it is built (see save), so a failed load is retried
+    // The form cannot be saved until it is built (see validateAndSave), so a failed load is retried
     private fun load() {
         val requested = category
         val global = requested == GLOBAL
@@ -469,7 +469,7 @@ class ActivityValues : ActivityBase() {
     // The mode saved for the scope, of all apps with their default, else of the app, INHERIT for none
     private fun savedMode(key: String): String = FakeIds.getSavedMode(key, values, category == GLOBAL)
 
-    // Like entered by the user, an empty field for null
+    // What is entered, trimmed and with a decimal point for numbers, null for an empty field
     private fun value(field: Field): String? {
         val text = drafts[field.key].orEmpty()
         if (isDropdown(field)) return text.ifEmpty { null }
@@ -513,7 +513,8 @@ class ActivityValues : ActivityBase() {
         form.filterIsInstance<Field>().count { isOwn(it) }
 
     // Switching on an own value of the app chooses Fixed, or the choice of all apps of a list, and opens the editor;
-    // switching it off chooses the values of all apps, which empties the field
+    // switching it off chooses the values of all apps, which empties the field, except for an identifier, which keeps
+    // what was entered until saved
     private fun setOwn(field: Field, own: Boolean) {
         if (FakeIds.isId(field.key))
             modes[field.key] = if (own) FakeIds.FIXED else INHERIT
@@ -666,7 +667,7 @@ class ActivityValues : ActivityBase() {
     }
 
     private fun validateAndSave() {
-        // The form shown is empty or of the scope before a switch, until it is built
+        // Not before the form is built and its values are read
         if (loading) return
         errorKey = null
         errorText = null
@@ -845,7 +846,7 @@ class ActivityValues : ActivityBase() {
         // Positions in the scroll content, for the chips; plain map, since layout writes it without a repaint
         val sectionTop = remember { HashMap<Int, Int>() }
 
-        // The sections which have a row to show, by the search and the filter of own values, see updateRows
+        // The sections which have a row to show, by the search and the filter of own values
         val visible = remember(form, drafts.toMap(), modes.toMap(), opened, query, ownOnly) {
             val text = query.trim().lowercase(Locale.ROOT)
             val sections = mutableListOf<Pair<Section, MutableList<Field>>>()
@@ -885,7 +886,7 @@ class ActivityValues : ActivityBase() {
                 chips.animateScrollToItem(index)
         }
 
-        // The keyboard opens when the search is opened, not when it is restored with the screen
+        // Opening the search shows the keyboard, closing it hides it
         LaunchedEffect(searchOpen) {
             if (searchOpen) {
                 searchFocus.requestFocus()
@@ -1174,7 +1175,7 @@ class ActivityValues : ActivityBase() {
                     ValuePill(stringResource(pill))
                 }
 
-                // On the screen of an app, which has the switch in the row too, without the arrow, for room
+                // An identifier on the screen of an app has no arrow: its row has the choice and the switch, for room
                 if (own && (global || !FakeIds.isId(field.key)))
                     Icon(
                         painterResource(R.drawable.ic_expand),
@@ -1221,7 +1222,7 @@ class ActivityValues : ActivityBase() {
                         else -> TextValue(field, drafts[field.key].orEmpty(), error, fieldHint(field))
                     }
 
-                    // One line under the field: the groups which read the value, and Random for an identifier
+                    // One line under the field: the groups which read the value, and Random for a fixed identifier
                     val (readersText, unrestricted) = readerText(field)
                     if (readersText != null || FakeIds.isId(field.key))
                         Row(
@@ -1566,7 +1567,7 @@ class ActivityValues : ActivityBase() {
         }
     }
 
-    // The form of the scope with what is saved, like for the discard of the changes
+    // What is saved again, for Discard
     private fun resetDrafts() {
         fillDrafts()
         opened = emptySet()

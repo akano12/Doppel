@@ -285,14 +285,14 @@ class FragmentSettings : FragmentBase() {
                         )
                     )
 
-                    // Selecting the chip of the theme loaded should not store it again
+                    // The theme of a chip, the system theme for no or an unknown setting
                     val theme = when (colors.theme) {
                         ApplicationEx.THEME_DARK -> ApplicationEx.THEME_DARK
                         ApplicationEx.THEME_LIGHT -> ApplicationEx.THEME_LIGHT
                         else -> ApplicationEx.THEME_SYSTEM
                     }
                     // Only the dark theme has a black background, also when the system theme is dark;
-                    // choosing a theme or a change of the system theme recreates the screen
+                    // the screen is recreated when a theme or the system theme changes between light and dark
                     val dark = isDark()
 
                     ui = ui.copy(
@@ -635,7 +635,7 @@ private fun SettingsScreen(
                 .fillMaxSize()
                 .verticalScroll(scroll)
         ) {
-            // The title at the height of the title of the other tabs
+            // The title at the height of the title of the Apps tab
             Column(
                 Modifier
                     .fillMaxWidth()

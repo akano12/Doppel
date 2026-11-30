@@ -108,7 +108,7 @@ class ActivityMain : ActivityBase(), Ui.Anchored {
         private const val STATE_AVAILABLE = "available"
         private const val STATE_SELECTED = "selected"
 
-        // What to do, for the cases the app can tell apart: the module of the service is of another version, or the
+        // What to do, for the cases the app can tell apart: the module of the service is older, or the
         // framework is connected, so the module is enabled; not connected can be no framework, a framework with the
         // legacy API or a module which is not enabled, the app cannot tell, so the text covers them all
         @JvmStatic
@@ -213,8 +213,8 @@ class ActivityMain : ActivityBase(), Ui.Anchored {
     private fun showMain(first: Boolean) {
         available = true
 
-        // The tabs are fragments, which the framework restores in onCreate and onStart, so their container exists
-        // before that: a view built here, with the bar floating over it in a ComposeView, see NavBar
+        // The tabs are fragments, whose views the framework creates in onStart, also of restored ones, so their
+        // container exists before that: a view built here, with the bar floating over it in a ComposeView, see NavBar
         val root = FrameLayout(this)
         root.addView(
             FrameLayout(this).apply { id = R.id.content },
@@ -247,7 +247,7 @@ class ActivityMain : ActivityBase(), Ui.Anchored {
         // The window may be attached already, when the check of the service outlived onCreate
         ViewCompat.requestApplyInsets(root)
 
-        // Else the selected tab and fragments are restored by the framework
+        // Else the framework restores the fragments, and onCreate the selected tab
         if (first)
             show(TAB_APPS)
 
@@ -535,7 +535,7 @@ private fun UnavailableScreen(why: String?, onRetry: () -> Unit, onDocs: () -> U
             Button(onClick = onRetry) {
                 Text(stringResource(R.string.title_retry))
             }
-            // The buttons of the view had their insets, which Compose does not draw
+            // Room between the buttons, besides the 4dp each has around it for its touch target
             Spacer(Modifier.height(12.dp))
             OutlinedButton(onClick = onDocs) {
                 Text(stringResource(R.string.title_faq))

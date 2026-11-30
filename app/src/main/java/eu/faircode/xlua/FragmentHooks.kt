@@ -134,11 +134,10 @@ class FragmentHooks : FragmentBase() {
         private const val TAG = "XLua.Hooks"
 
         private const val STATE_IMPORTING = "importing"
-        // Definitions are a few KB each, so a larger file is not one, and reading it whole could run out of memory
+        // A larger file is not imported, since reading it whole could run out of memory
         private const val MAX_IMPORT = 8L * 1024 * 1024
 
-        // The tab shown, which an import reloads when it ends: the screen can be recreated meanwhile, like rotated,
-        // and the new tab loaded before the definitions were stored
+        // The resumed tab, which an import reloads when it ends
         @Volatile
         private var shown: FragmentHooks? = null
     }
@@ -378,7 +377,7 @@ class FragmentHooks : FragmentBase() {
     }
 }
 
-// Where a hook applies, like android.os.Build#SERIAL or TelephonyManager.getImei(int)
+// Where a hook applies, like android.os.Build#SERIAL or android.telephony.TelephonyManager.getImei(int)
 private fun hookTarget(hook: XHook): String {
     val sb = StringBuilder(hook.className)
     val method = hook.methodName

@@ -103,7 +103,7 @@ import androidx.core.graphics.createBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-// Colors, fonts and text styles of the views, which the Compose screens use too:
+// The colors of the XML theme, which the dialogs use too, and the fonts and text styles of the Compose screens;
 // the palette and the black background are overlays of the theme, see ApplicationEx.applyPalette
 private val Sans = FontFamily(Font(R.font.plex_sans))
 private val SansTitle = FontFamily(Font(R.font.plex_sans_title))
@@ -251,7 +251,7 @@ internal fun CompactBar(
     }
 }
 
-// Fades the compact bar in across the last 40% of the header; scrollOffset is within the first list item
+// Fades the compact bar in across the last 40% of the header; scrollOffset is how far the header is scrolled
 internal fun compactHeaderAlpha(
     scrollOffset: Int,
     headerHeight: Int,
@@ -262,8 +262,8 @@ internal fun compactHeaderAlpha(
     else -> ((scrollOffset - headerHeight * 0.6f) / (headerHeight * 0.4f)).coerceIn(0f, 1f)
 }
 
-// The search of a screen, which replaces the title while it is shown: its icon, a way to clear it, and the keyboard
-// closed by a search, when the screen has something to do with it
+// The search of a screen, which replaces the title while it is shown: its icon, a way to clear it, and what the
+// search key of the keyboard does, when the screen gives it
 @Composable
 internal fun SearchField(
     query: String,
@@ -304,7 +304,7 @@ internal fun SearchField(
     )
 }
 
-// The colors of the filter chips of the screens: the selected one in the primary color
+// The colors of the filter chips of the tabs and of Downloads: the selected one in the primary color
 @Composable
 internal fun chipColors() = FilterChipDefaults.filterChipColors(
     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -409,7 +409,8 @@ internal fun AppSwitch(
 
 @Composable
 internal fun DoppelTheme(content: @Composable () -> Unit) {
-    // Read as Compose state, so the theme follows a change of the night mode
+    // Picks the light or dark base scheme; a change of the night mode recreates the screen,
+    // which reads the colors of the theme again
     val configuration = LocalConfiguration.current
     val night = (configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES

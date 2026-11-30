@@ -127,13 +127,13 @@ class FragmentLog : FragmentBase() {
     // Back closes the search of the tab shown only, like it did for the views
     private var hiddenNow by mutableStateOf(false)
 
-    // The log of one app, see ActivityLog
     companion object {
         private const val TAG = "XLua.Log"
         private const val ARG_PACKAGE = "package"
         private const val ARG_UID = "uid"
         private const val ARG_LABEL = "label"
 
+        // The log of one app, see ActivityLog
         @JvmStatic
         fun forApp(packageName: String?, uid: Int, label: String?): FragmentLog {
             val args = Bundle()
@@ -300,7 +300,7 @@ internal class Entry {
 private fun entryKey(entry: Entry): String =
     entry.app.packageName + "/" + entry.app.uid + "/" + entry.hook
 
-// Public since the ViewModel factory creates it by reflection
+// Not private, since the ViewModel factory creates it by reflection
 class LogState(private val saved: SavedStateHandle) : ViewModel() {
     internal var filter by mutableStateOf(LogFilter.ALL)
     internal var queryOpen by mutableStateOf(saved.get<Boolean>(STATE_SEARCH) ?: false)
@@ -1179,7 +1179,7 @@ private fun ExpandButton(full: Boolean, onToggle: () -> Unit) {
     }
 }
 
-// Like DateUtils.getRelativeDateTimeString, which formats the time without the 24-hour setting
+// The day relative to today and the time with the 24-hour setting
 private fun dayTime(context: Context, time: Long): String {
     val day = DateUtils.getRelativeTimeSpanString(
         time,

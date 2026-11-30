@@ -260,7 +260,7 @@ class ActivityDownloads : ActivityBase() {
     private fun readAsset(context: Context, name: String): String =
         context.assets.open(name).use { Util.readText(it) }
 
-    // Installing replaces a built-in definition with the same name and adds to definitions hooking the same member;
+    // Installing replaces a built-in definition with the same id and adds to definitions hooking the same member;
     // apps restricting the group of the definition can get it too, like for built-in definitions added by updates
     private fun confirmInstall(entry: DownloadEntry) {
         // An update or installing again replaces the definition, also changes made to it with the editor
@@ -403,7 +403,7 @@ private enum class DownloadFilter(@StringRes val title: Int) {
 
 private enum class DownloadState { AVAILABLE, INSTALLED, UPDATE }
 
-// optString with a null fallback, like the Java code read the optional texts
+// optString with a null fallback; unlike the one of Android, a JSON null is null too
 private fun JSONObject.optNullableString(name: String): String? {
     val value = opt(name)
     if (value == null || value === JSONObject.NULL)
@@ -503,7 +503,7 @@ private fun DownloadsScreen(
     val listState = rememberLazyListState()
     val largeText = density.fontScale > 1.3f
 
-    // A search restored with the views is shown again, without the keyboard
+    // A search restored with the screen is shown again, without the keyboard
     var query by rememberSaveable { mutableStateOf("") }
     var searchOpen by remember { mutableStateOf(query.isNotEmpty()) }
     var filter by remember { mutableStateOf(DownloadFilter.ALL) }
@@ -1363,7 +1363,7 @@ private fun DownloadItemRow(
                         )
 
                     // The badges and the actions share a line; the badges wrap to the next line instead of being
-                    // cut off, and the group stays, also without badges, to keep the actions at the end
+                    // cut off, and their row stays, also without badges, to keep the actions at the end
                     Row(
                         Modifier
                             .fillMaxWidth()

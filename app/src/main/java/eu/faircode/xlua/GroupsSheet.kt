@@ -115,7 +115,6 @@ internal fun GroupsSheet(
 
     val closing = remember(model) { booleanArrayOf(false) }
 
-    // Without telling the host, like when its view is gone: what changed was saved already
     fun close(more: Boolean) {
         // No Undo behind the app screen, which shows the changes; the list reloads when it is back
         if (more) {
@@ -135,8 +134,7 @@ internal fun GroupsSheet(
     }
 
     // One group, a section, or all groups at once: the sheet shows the change at once and the save follows, which is
-    // undone here when it fails, and always replaced by what was saved, so a later change is not overwritten by an
-    // earlier one
+    // undone here when it fails, and then replaced by what was saved, unless a later change was made meanwhile
     fun assign(hooks: List<XHook>, value: Boolean) {
         val changed = hooks.filter { (it.id in assigned) != value }
         if (changed.isEmpty())
@@ -175,8 +173,8 @@ internal fun GroupsSheet(
         onDismissRequest = { close(false) },
         sheetState = sheetState
     ) {
-        // Most of the window, so the sections show; the list scrolls inside. The window can change size while the
-        // sheet is open, like after a rotation, which does not recreate the screen, else Done would be cut off
+        // Most of the window, so the sections show; the list scrolls inside. From the constraints, since the window can
+        // change size while the sheet is open, like after a rotation, else Done would be cut off
         BoxWithConstraints {
             Column(
                 Modifier
@@ -505,11 +503,11 @@ private fun GroupRow(
     }
 }
 
-// The small caption above a group of rows
+// The style of the small grey texts of the sheet
 @Composable
 private fun metaStyle() = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-// The groups of a section, by the order of the sections and of their titles, which the screen of the app uses too
+// The groups by section, in the order of the sections, each by title, which the screen of the app uses too
 internal fun groupsBySection(context: Context, groups: Collection<String>): Map<Int, List<String>> {
     val ordered = LinkedHashMap<Int, List<String>>()
     for (section in Groups.SECTIONS) {

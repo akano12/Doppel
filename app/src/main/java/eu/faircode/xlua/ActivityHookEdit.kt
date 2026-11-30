@@ -180,7 +180,7 @@ class ActivityHookEdit : ActivityBase() {
     }
 
     // XHook.equals compares the id only, so a state compared by equals would drop a reload of changed definitions
-    private var hook by mutableStateOf<XHook?>(null, referentialEqualityPolicy()) // null for a new definition
+    private var hook by mutableStateOf<XHook?>(null, referentialEqualityPolicy()) // null for a new one or one loading
     private var hookId by mutableStateOf<String?>(null) // Also while loading, null for a new definition which is not saved yet
     private var builtinIds by mutableStateOf<Set<String>>(emptySet())
     private val knownIds = mutableSetOf<String>() // The definitions a save under another id would replace
@@ -335,7 +335,7 @@ class ActivityHookEdit : ActivityBase() {
     }
 
     // The fields show the definition, unless they show what was entered before a recreation.
-    // An existing definition cannot be saved until it is loaded (see HookEditScreen), so a failed load is retried.
+    // An existing definition cannot be saved until it is loaded (see EditorBar), so a failed load is retried.
     private fun load(id: String?, fill: Boolean) {
         val context = applicationContext
         // Until the fields show the definition the first time, also on a retry; a later load, see delete, runs in the
@@ -482,7 +482,7 @@ class ActivityHookEdit : ActivityBase() {
         return bad
     }
 
-    // The fields which every definition needs, before the definition is built, and in the order they are shown
+    // The fields which every definition needs, checked before the definition is built
     private fun requiredMissing(): Boolean {
         val collectionText = collection.trim()
         return invalid(Field.Collection, collectionText.isEmpty(), R.string.msg_required) ||

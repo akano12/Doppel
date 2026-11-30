@@ -29,7 +29,7 @@ import android.widget.EditText
 import java.util.regex.Matcher
 import java.util.regex.Pattern
 
-// Colors Lua keywords, strings, numbers, method calls and comments while editing
+// Colors Lua keywords, numbers, strings, comments and the names of methods and functions while editing
 internal class LuaHighlighter(private val editText: EditText) {
     companion object {
         private val KEYWORD = Pattern.compile(

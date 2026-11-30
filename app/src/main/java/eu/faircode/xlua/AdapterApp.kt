@@ -24,7 +24,7 @@ import android.text.format.DateUtils
 import java.text.Collator
 import java.util.HashSet
 
-// The parts of AdapterApp shared with the Compose list and its unit tests
+// The rows, sections, order and summary of the Apps tab, apart from its screen for the unit tests
 internal class AdapterApp private constructor() {
     enum class Filter { USER, SYSTEM, ALL }
     enum class Section { ATTENTION, NEW, RECENT, ALL }

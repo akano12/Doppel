@@ -146,7 +146,7 @@ class ActivityApp : ActivityBase() {
             }
         }
 
-        // With the hook expanded and highlighted, like a restriction tapped in the log
+        // With the group of the hook expanded and the hook highlighted, like a restriction tapped in the log
         @JvmStatic
         fun getIntent(context: Context, packageName: String, uid: Int, hook: String?): Intent {
             return getIntent(context, packageName, uid).putExtra(EXTRA_HOOK, hook)
@@ -322,13 +322,13 @@ class ActivityApp : ActivityBase() {
         }
     }
 
-    // Show the scope state without firing the listener, then listen: turning it on asks the framework (which asks the
-    // user) and reconciles to the real state in the callback; turning it off removes the app
     private fun setScope(inScope: Boolean) {
         state.scopeVisible = true
         state.scopeChecked = inScope
     }
 
+    // Turning it on asks the framework (which asks the user) and shows the real state in the callback;
+    // turning it off removes the app
     private fun toggleScope(checked: Boolean) {
         val app = state.app ?: return
         val pkg = app.packageName
@@ -516,8 +516,7 @@ class ActivityApp : ActivityBase() {
             try {
                 Data.assign(context, app, hooks, assign)
             } catch (ex: Throwable) {
-                // Else the switches show the change which was not stored; only then, since a reload builds all
-                // groups again, which can cancel a press on the next switch
+                // Else the switches show the change which was not stored; only then, as the screen shows it already
                 postUnlessGone { load() }
                 throw ex
             }
@@ -738,7 +737,7 @@ private fun AppScreen(
     // Back closes the search first, like it did for the views
     BackCallback(dispatcher, state.searching) { closeSearch() }
 
-    // A tap anywhere and back close the bubble
+    // A tap outside the bubble and back close it
     BackCallback(dispatcher, info != null) { info = null }
 
     // The keyboard opens when the search is opened, not when it is restored with the screen
@@ -771,7 +770,7 @@ private fun AppScreen(
             revealId = null
             return@LaunchedEffect
         }
-        // A search left open could hide the hook, which would have no view to scroll to
+        // A search left open could hide the hook, which would have no row to scroll to
         state.text = ""
         state.searching = false
         state.toggled = emptySet()
@@ -987,7 +986,7 @@ private fun AppBar(
                 hint = stringResource(R.string.title_search_log_app),
                 onQueryChange = {
                     state.text = it
-                    // Another search opens all sections again
+                    // Another search opens the groups found by their hooks again
                     state.toggled = emptySet()
                 },
                 modifier = Modifier.weight(1f),
@@ -1176,8 +1175,8 @@ private fun OptionsCard(
         elevation = CardDefaults.cardElevation(0.dp)
     ) {
         Column {
-            // Add the app to Doppel's LSPosed scope without opening the framework; shown only when a
-            // framework with the libxposed service is connected, see Scope and ActivityApp
+            // Add the app to Doppel's scope without opening the framework; shown when a framework with the
+            // libxposed service is connected, not for system server or Doppel itself, see Scope and refreshScope
             if (state.scopeVisible)
                 OptionRow(
                     title = stringResource(R.string.title_scope),
@@ -1668,7 +1667,7 @@ private fun HookRow(
 }
 
 // The description of a group in a bubble pointing at its icon: below it, or above it when there is no room below;
-// a tap anywhere and back close it, like the popup of the views, see the former ActivityApp.showInfo
+// a tap outside it and back close it
 @Composable
 private fun InfoBubble(info: GroupInfo, onDismiss: () -> Unit) {
     val density = LocalDensity.current
@@ -1768,8 +1767,8 @@ private fun BubbleArrow(up: Boolean, offset: Dp) {
     }
 }
 
-// The hooks of a group the search finds: all of a group found by its title, name or description,
-// else the ones found by their name; null when the search found the group itself
+// The hooks of a group which the search finds by their name; null without a search or when it finds the group
+// itself, by its title, name or description
 private fun foundHooks(context: Context, state: AppState, group: String): List<XHook>? {
     val hooks = state.grouped[group] ?: return null
     val query = state.query
