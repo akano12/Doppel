@@ -94,7 +94,9 @@ internal fun GroupsSheet(
     onClosed: () -> Unit
 ) {
     val context = LocalContext.current
-    val model = remember(app, hooks, collection) { sheetModel(context, app, hooks, collection) }
+    // Once per app: a reload of the list while the sheet is open would else show the switches as they were when it
+    // opened, since the app of the sheet is not updated
+    val model = remember(app) { sheetModel(context, app, hooks, collection) }
     var assigned by remember(model) { mutableStateOf(model.assigned) }
     val before = remember(model) { model.assigned }
     // Of a change, shown when the sheet closes, since messages of the screen are below it
@@ -539,7 +541,7 @@ private class SheetModel(
     val assigned: Set<String>
 )
 
-// What the sheet shows, read once when it opens, like the views built it
+// What the sheet shows, read once when it opens
 private fun sheetModel(context: Context, app: XApp, hooks: List<XHook>, collection: List<String>): SheetModel {
     val available = Data.getAvailable(hooks, app, collection, null)
     val grouped = LinkedHashMap<String, MutableList<XHook>>()
