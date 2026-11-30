@@ -173,6 +173,10 @@ public class XDatabaseTest {
     // one stays next to it
     @Test
     public void corruptFileStartsEmptyAndIsKnown() throws Throwable {
+        // The copies of an earlier run, which setUp keeps
+        for (File old : file.getParentFile().listFiles((dir, name) -> name.startsWith(file.getName() + ".corrupt-")))
+            assertTrue(old.delete());
+
         try (FileOutputStream out = new FileOutputStream(file)) {
             for (int i = 0; i < 1000; i++)
                 out.write("this is not a database".getBytes(StandardCharsets.UTF_8));
