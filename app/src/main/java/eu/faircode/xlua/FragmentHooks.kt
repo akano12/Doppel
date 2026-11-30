@@ -20,6 +20,7 @@
 package eu.faircode.xlua
 
 import android.app.Activity
+import android.content.Context
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
@@ -46,12 +47,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -402,6 +402,57 @@ private fun matches(filter: HookFilter, hook: XHook): Boolean = when (filter) {
     HookFilter.UNAVAILABLE -> !hook.isForThisSdk
 }
 
+// The corners of the card of a group and of the panel of its hooks
+private val CARD_RADIUS = 20.dp
+private val PANEL_RADIUS = 14.dp
+
+// The counts of the summary and of the filters: all, custom, disabled and unavailable definitions
+private class HookStats(hooks: List<XHook>) {
+    val builtin = hooks.count { it.isBuiltin }
+    val custom = hooks.size - builtin
+    val groups = hooks.mapTo(HashSet()) { it.group }.size
+    val counts = intArrayOf(
+        hooks.size,
+        custom,
+        hooks.count { !it.isEnabled },
+        hooks.count { !it.isForThisSdk }
+    )
+}
+
+// The groups shown, in the order of the hooks, which are sorted by group: the hooks of the filter which the search
+// finds by their id, their class or their group, by name and by the title shown, like 'call log' for Get.Call.log
+private fun hookGroups(context: Context, hooks: List<XHook>, filter: HookFilter, q: String): List<HookGroup> {
+    val search = Ui.Query(q)
+    val groupTexts = HashMap<String, Ui.Haystack>()
+    val groups = ArrayList<HookGroup>()
+    var currentKey: String? = null
+    var current = ArrayList<XHook>()
+    // The hooks of the group being collected, added when another group starts or at the end
+    fun flush() {
+        val key = currentKey ?: return
+        if (current.isNotEmpty())
+            groups.add(HookGroup(key, Groups.getTitle(context, key), Groups.getIcon(key), current))
+    }
+    for (hook in hooks) {
+        if (!matches(filter, hook))
+            continue
+        if (q.isNotEmpty() &&
+            !search.`in`(hook.id) &&
+            !groupTexts.getOrPut(hook.group) { Ui.Haystack(hook.group, Groups.getTitle(context, hook.group)) }.has(search) &&
+            !search.`in`(hook.className)
+        )
+            continue
+        if (hook.group != currentKey) {
+            flush()
+            currentKey = hook.group
+            current = ArrayList()
+        }
+        current.add(hook)
+    }
+    flush()
+    return groups
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HooksScreen(
@@ -450,43 +501,16 @@ private fun HooksScreen(
             keyboard?.hide()
     }
 
-    val builtin = data.hooks.count { it.isBuiltin }
-    val custom = data.hooks.count { !it.isBuiltin }
-    val disabled = data.hooks.count { !it.isEnabled }
-    val unavailable = data.hooks.count { !it.isForThisSdk }
-    val groupCount = data.hooks.map { it.group }.toSet().size
-    val counts = intArrayOf(data.hooks.size, custom, disabled, unavailable)
+    // Of the thousands of definitions once per load, filter and search, not again for each frame of a scroll, which
+    // changes the header of the screen
+    val stats = remember(data.hooks) { HookStats(data.hooks) }
+    val builtin = stats.builtin
+    val custom = stats.custom
+    val groupCount = stats.groups
+    val counts = stats.counts
 
     val q = query.trim()
-    val search = Ui.Query(q)
-    val groupTexts = HashMap<String, Ui.Haystack>()
-    val groups = ArrayList<HookGroup>()
-    var currentKey: String? = null
-    var current = ArrayList<XHook>()
-    // The hooks of the group being collected, added when another group starts or at the end
-    fun flush() {
-        val key = currentKey ?: return
-        if (current.isNotEmpty())
-            groups.add(HookGroup(key, Groups.getTitle(context, key), Groups.getIcon(key), current))
-    }
-    for (hook in data.hooks) {
-        if (!matches(filter, hook))
-            continue
-        // Groups by name and by the title shown, like 'call log' for Get.Call.log
-        if (q.isNotEmpty() &&
-            !search.`in`(hook.id) &&
-            !groupTexts.getOrPut(hook.group) { Ui.Haystack(hook.group, Groups.getTitle(context, hook.group)) }.has(search) &&
-            !search.`in`(hook.className)
-        )
-            continue
-        if (hook.group != currentKey) {
-            flush()
-            currentKey = hook.group
-            current = ArrayList()
-        }
-        current.add(hook)
-    }
-    flush()
+    val groups = remember(data.hooks, filter, q) { hookGroups(context, data.hooks, filter, q) }
 
     val preferences = remember { ApplicationEx.getPreferences(context) }
     var open by rememberSaveable {
@@ -566,8 +590,7 @@ private fun HooksScreen(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 96.dp + navSpace),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            contentPadding = PaddingValues(bottom = 96.dp + navSpace)
         ) {
             item {
                 HooksHeader(
@@ -589,17 +612,32 @@ private fun HooksScreen(
                 )
             }
 
+            // A group is a card of rows, each an item of the list, so a group of hundreds of hooks lays out the rows in view
+            // only, not all of them when it opens
             groups.forEach { group ->
-                item(key = group.key) {
-                    HookGroupCard(
+                val expanded = isOpen(group.key)
+                item(key = group.key, contentType = "group") {
+                    HookGroupHeader(
                         group = group,
-                        expanded = isOpen(group.key),
-                        builtinIds = data.builtinIds,
-                        collection = data.collection,
-                        onToggle = { toggle(group.key) },
-                        onOpen = onOpen
+                        expanded = expanded,
+                        onToggle = { toggle(group.key) }
                     )
                 }
+                if (expanded)
+                    itemsIndexed(
+                        group.hooks,
+                        key = { _, hook -> group.key + "/" + hook.id },
+                        contentType = { _, _ -> "hook" }
+                    ) { index, hook ->
+                        HookGroupRow(
+                            hook = hook,
+                            first = index == 0,
+                            last = index == group.hooks.lastIndex,
+                            builtinIds = data.builtinIds,
+                            collection = data.collection,
+                            onOpen = onOpen
+                        )
+                    }
             }
         }
 
@@ -776,14 +814,12 @@ private fun HooksMenu(
     }
 }
 
+// The top of the card of a group, which is the whole card when it is closed
 @Composable
-private fun HookGroupCard(
+private fun HookGroupHeader(
     group: HookGroup,
     expanded: Boolean,
-    builtinIds: Set<String>,
-    collection: List<String>,
-    onToggle: () -> Unit,
-    onOpen: (String) -> Unit
+    onToggle: () -> Unit
 ) {
     val meta = hookGroupMeta(group.hooks)
     val description = stringResource(
@@ -795,99 +831,113 @@ private fun HookGroupCard(
     val accentText = themeColor(com.google.android.material.R.attr.colorOnSecondaryContainer)
     val neutral = themeColor(com.google.android.material.R.attr.colorSurfaceContainerHigh)
     val neutralText = themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant)
+    val bottom = if (expanded) 0.dp else CARD_RADIUS
 
-    Card(
-        modifier = Modifier
+    Box(
+        Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+            .padding(start = 16.dp, top = 10.dp, end = 16.dp)
+            .clip(RoundedCornerShape(CARD_RADIUS, CARD_RADIUS, bottom, bottom))
+            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
     ) {
-        Column {
-            Row(
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onToggle)
+                .heightIn(min = 58.dp)
+                .padding(start = 14.dp, top = 10.dp, end = 14.dp, bottom = 10.dp)
+                .semantics { contentDescription = described },
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
                 Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = onToggle)
-                    .heightIn(min = 58.dp)
-                    .padding(start = 14.dp, top = 10.dp, end = 14.dp, bottom = 10.dp)
-                    .semantics { contentDescription = described },
-                verticalAlignment = Alignment.CenterVertically
+                    .size(36.dp)
+                    .background(if (expanded) accent else neutral, CircleShape),
+                contentAlignment = Alignment.Center
             ) {
-                Box(
-                    Modifier
-                        .size(36.dp)
-                        .background(if (expanded) accent else neutral, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painterResource(group.icon),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        tint = if (expanded) accentText else neutralText
-                    )
-                }
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .padding(start = 12.dp)
-                ) {
-                    Text(
-                        text = group.title,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            color = MaterialTheme.colorScheme.onSurface
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = meta,
-                        modifier = Modifier.padding(top = 2.dp),
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        ),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
                 Icon(
-                    painterResource(R.drawable.ic_expand),
+                    painterResource(group.icon),
                     contentDescription = null,
-                    modifier = Modifier
-                        .padding(start = 8.dp)
-                        .size(20.dp)
-                        .rotate(if (expanded) 180f else 0f),
-                    tint = if (expanded) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.outline
+                    modifier = Modifier.size(18.dp),
+                    tint = if (expanded) accentText else neutralText
                 )
             }
-
-            if (expanded) {
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(start = 10.dp, end = 10.dp, bottom = 10.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(MaterialTheme.colorScheme.surface)
-                ) {
-                    group.hooks.forEachIndexed { index, hook ->
-                        if (index > 0)
-                            HorizontalDivider(
-                                modifier = Modifier.padding(horizontal = 12.dp),
-                                thickness = 1.dp,
-                                color = MaterialTheme.colorScheme.surfaceContainerHighest
-                            )
-                        HookRow(
-                            hook = hook,
-                            builtinIds = builtinIds,
-                            collection = collection,
-                            onClick = { onOpen(hook.id) }
-                        )
-                    }
-                }
+            Column(
+                Modifier
+                    .weight(1f)
+                    .padding(start = 12.dp)
+            ) {
+                Text(
+                    text = group.title,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        color = MaterialTheme.colorScheme.onSurface
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = meta,
+                    modifier = Modifier.padding(top = 2.dp),
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
+            Icon(
+                painterResource(R.drawable.ic_expand),
+                contentDescription = null,
+                modifier = Modifier
+                    .padding(start = 8.dp)
+                    .size(20.dp)
+                    .rotate(if (expanded) 180f else 0f),
+                tint = if (expanded) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.outline
+            )
+        }
+    }
+}
+
+// A hook of an open group: a row of the panel inside the card, which the last row closes
+@Composable
+private fun HookGroupRow(
+    hook: XHook,
+    first: Boolean,
+    last: Boolean,
+    builtinIds: Set<String>,
+    collection: List<String>,
+    onOpen: (String) -> Unit
+) {
+    val card = if (last) CARD_RADIUS else 0.dp
+    val panelTop = if (first) PANEL_RADIUS else 0.dp
+    val panelBottom = if (last) PANEL_RADIUS else 0.dp
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .clip(RoundedCornerShape(0.dp, 0.dp, card, card))
+            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            .padding(start = 10.dp, end = 10.dp, bottom = if (last) 10.dp else 0.dp)
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(panelTop, panelTop, panelBottom, panelBottom))
+                .background(MaterialTheme.colorScheme.surface)
+        ) {
+            if (!first)
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest
+                )
+            HookRow(
+                hook = hook,
+                builtinIds = builtinIds,
+                collection = collection,
+                onClick = { onOpen(hook.id) }
+            )
         }
     }
 }
