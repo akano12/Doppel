@@ -899,6 +899,8 @@ class XProvider {
     // Hooks installed by the user are assigned to the apps of the user which restrict their group
     private static Bundle assignRestricting(Bundle extras) throws Throwable {
         final List<String> hookids = extras.getStringArrayList("hooks");
+        if (hookids == null)
+            throw new IllegalArgumentException("hooks missing");
         final int userid = Util.getUserId(Binder.getCallingUid());
         final Map<String, XHook> all = hooks;
         final List<XHook> targets = loaded(all, hookids);
@@ -1093,6 +1095,8 @@ class XProvider {
     private static Bundle assignHooks(Context context, Bundle extras) throws Throwable {
         final List<String> hookids = extras.getStringArrayList("hooks");
         final String packageName = extras.getString("packageName");
+        if (hookids == null || packageName == null)
+            throw new IllegalArgumentException("hooks or package missing");
         final int uid = extras.getInt("uid");
         final boolean delete = extras.getBoolean("delete");
         boolean kill = extras.getBoolean("kill");
