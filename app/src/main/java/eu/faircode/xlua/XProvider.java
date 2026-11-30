@@ -91,7 +91,7 @@ class XProvider {
     private static volatile XDatabase db = null;
     private static volatile Map<String, XHook> hooks = null;
     private static volatile Map<String, XHook> builtins = null;
-    private static boolean reload = false; // A database which was opened again needs its definitions and scopes again
+    private static volatile boolean reload = false; // A database which was opened again needs its definitions and scopes again
     // The LSPosed scope the manager of each user told the service, see putScope; a user without an entry never did
     private static volatile Map<Integer, Set<String>> scopes = null;
     private static byte[] bootSecret = null; // See getBootSecret
@@ -124,8 +124,8 @@ class XProvider {
                     // the custom definitions are gone with it. The definitions of before stay until the new ones are
                     // loaded, so a call which is running meanwhile never finds none.
                     if (db == null || !db.isOpen()) {
-                        db = XDatabase.open();
                         reload = true;
+                        db = XDatabase.open();
                     }
                     if (hooks == null || reload) {
                         loadHooks(context);
