@@ -995,31 +995,27 @@ class XProvider {
                 }
             }
 
-            // Assigned hooks, of the one package only, which the index finds without reading all rows of the user
-            String[] range = getUidRange(userid);
-            try (Cursor cursor = d.query("assignment",
-                    new String[]{"package", "uid", "hook", "installed", "used", "restricted", "exception", "assigned"},
-                    only == null ? WHERE_USER : WHERE_USER + " AND package = ?",
-                    only == null ? range : new String[]{range[0], range[1], only}, null, null, null)) {
-                while (cursor.moveToNext()) {
-                    String pkg = cursor.getString(0);
-                    XApp app = apps.get(pkg);
-                    if (app == null || app.uid != cursor.getInt(1))
-                        continue;
-                    String hookid = cursor.getString(2);
-                    XHook hook = all.get(hookid);
-                    if (hook != null && hook.isAvailable(pkg, collection)) {
-                        XAssignment assignment = new XAssignment(hook);
-                        assignment.installed = cursor.getLong(3);
-                        assignment.used = cursor.getLong(4);
-                        assignment.restricted = (cursor.getInt(5) == 1);
-                        assignment.exception = cursor.getString(6);
-                        assignment.assigned = (cursor.isNull(7) ? -1 : cursor.getLong(7));
-                        app.assignments.add(assignment);
-                    } else if (hook == null && BuildConfig.DEBUG)
-                        Log.w(TAG, "Hook " + hookid + " not found (assignment)");
+            // Assigned hooks, in a query per app, which the index finds: the rows of all apps in one would not fit the
+            // window of the cursor, and Android steps from the first row again to fill each further window
+            for (XApp app : apps.values())
+                try (Cursor cursor = d.query("assignment",
+                        new String[]{"hook", "installed", "used", "restricted", "exception", "assigned"},
+                        WHERE_APP, new String[]{app.packageName, Integer.toString(app.uid)}, null, null, null)) {
+                    while (cursor.moveToNext()) {
+                        String hookid = cursor.getString(0);
+                        XHook hook = all.get(hookid);
+                        if (hook != null && hook.isAvailable(app.packageName, collection)) {
+                            XAssignment assignment = new XAssignment(hook);
+                            assignment.installed = cursor.getLong(1);
+                            assignment.used = cursor.getLong(2);
+                            assignment.restricted = (cursor.getInt(3) == 1);
+                            assignment.exception = cursor.getString(4);
+                            assignment.assigned = (cursor.isNull(5) ? -1 : cursor.getLong(5));
+                            app.assignments.add(assignment);
+                        } else if (hook == null && BuildConfig.DEBUG)
+                            Log.w(TAG, "Hook " + hookid + " not found (assignment)");
+                    }
                 }
-            }
             return null;
         });
 
