@@ -41,10 +41,6 @@ import androidx.core.content.res.ResourcesCompat;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.lang.ref.WeakReference;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
@@ -84,25 +80,6 @@ final class Ui {
 
     static void submit(Runnable task) {
         EXECUTOR.submit(task);
-    }
-
-    // The text of a file chosen by the user, null when it has more than max bytes, which would else be read whole into
-    // memory; without the byte order mark which some editors write
-    static String readText(Context context, Uri uri, int max) throws IOException {
-        try (InputStream is = context.getContentResolver().openInputStream(uri)) {
-            if (is == null)
-                throw new IOException("Cannot open " + uri);
-            ByteArrayOutputStream bos = new ByteArrayOutputStream();
-            byte[] buffer = new byte[8192];
-            int length;
-            while ((length = is.read(buffer)) > 0) {
-                if (bos.size() + length > max)
-                    return null;
-                bos.write(buffer, 0, length);
-            }
-            String text = bos.toString(StandardCharsets.UTF_8.name());
-            return (text.startsWith("\uFEFF") ? text.substring(1) : text);
-        }
     }
 
     // Colors of badges: information, what differs from built-in, what needs attention

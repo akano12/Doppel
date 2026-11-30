@@ -120,14 +120,19 @@ class Util {
     // All text of a file chosen by the user, without the byte order mark which some editors write; a file larger than
     // MAX_FILE is refused, else the reading fills the memory of the app
     static String readText(Context context, Uri uri) throws IOException {
+        return readText(context, uri, MAX_FILE);
+    }
+
+    // The same with a smaller limit, like for a file of definitions; the message of a larger file is for the user
+    static String readText(Context context, Uri uri, long max) throws IOException {
         try (InputStream is = context.getContentResolver().openInputStream(uri)) {
             if (is == null)
                 throw new IOException("Cannot open " + uri);
             String text;
             try {
-                text = readText(is, MAX_FILE);
+                text = readText(is, max);
             } catch (FileTooLargeException ex) {
-                throw new FileTooLargeException(context.getString(R.string.msg_file_too_large, MAX_FILE / (1024 * 1024)));
+                throw new FileTooLargeException(context.getString(R.string.msg_file_too_large, max / (1024 * 1024)));
             }
             return (text.startsWith("\uFEFF") ? text.substring(1) : text);
         }

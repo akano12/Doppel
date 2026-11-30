@@ -22,7 +22,6 @@ package eu.faircode.xlua
 import android.content.Context
 import android.os.Bundle
 import android.text.format.DateUtils
-import androidx.activity.OnBackPressedCallback
 import androidx.activity.OnBackPressedDispatcher
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -59,7 +58,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -68,7 +66,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -533,15 +530,7 @@ private fun DownloadsScreen(
         focusRequests++
     }
     // Back closes the search first, like it did for the views
-    DisposableEffect(searchOpen) {
-        val callback = object : OnBackPressedCallback(searchOpen) {
-            override fun handleOnBackPressed() {
-                closeSearch()
-            }
-        }
-        dispatcher.addCallback(callback)
-        onDispose { callback.remove() }
-    }
+    BackCallback(dispatcher, searchOpen) { closeSearch() }
     LaunchedEffect(focusRequests) {
         if (focusRequests > 0) {
             focusRequester.requestFocus()
@@ -904,7 +893,7 @@ private fun DownloadsHeader(
                         )
                     },
                     shape = CircleShape,
-                    colors = downloadChipColors(),
+                    colors = chipColors(),
                     border = null
                 )
             }
@@ -1021,14 +1010,6 @@ private fun downloadFilterLabel(
     }
     return stringResource(R.string.title_count, title, count)
 }
-
-@Composable
-private fun downloadChipColors() = FilterChipDefaults.filterChipColors(
-    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    selectedContainerColor = MaterialTheme.colorScheme.primary,
-    selectedLabelColor = MaterialTheme.colorScheme.onPrimary
-)
 
 @Composable
 private fun DownloadsNotice(modifier: Modifier) {

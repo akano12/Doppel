@@ -26,7 +26,6 @@ import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.activity.OnBackPressedCallback
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -58,7 +57,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -66,7 +64,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -139,7 +136,7 @@ class FragmentHooks : FragmentBase() {
 
         private const val STATE_IMPORTING = "importing"
         // Definitions are a few KB each, so a larger file is not one, and reading it whole could run out of memory
-        private const val MAX_IMPORT = 8 * 1024 * 1024
+        private const val MAX_IMPORT = 8L * 1024 * 1024
 
         // The tab shown, which an import reloads when it ends: the screen can be recreated meanwhile, like rotated,
         // and the new tab loaded before the definitions were stored
@@ -258,9 +255,10 @@ class FragmentHooks : FragmentBase() {
         val activity = requireActivity()
         val context = activity.applicationContext
         run(TAG, Ui.Task {
-            val text = Ui.readText(context, uri, MAX_IMPORT)
-            if (text == null) {
-                Ui.message(activity, activity.getString(R.string.msg_file_too_large, MAX_IMPORT / (1024 * 1024)))
+            val text = try {
+                Util.readText(context, uri, MAX_IMPORT)
+            } catch (ex: Util.FileTooLargeException) {
+                Ui.message(activity, ex.message ?: "")
                 return@Task
             }
             val jarray: JSONArray
@@ -440,15 +438,7 @@ private fun HooksScreen(
         searchOpen = true
         focusRequests++
     }
-    DisposableEffect(searchOpen, hidden) {
-        val callback = object : OnBackPressedCallback(searchOpen && !hidden) {
-            override fun handleOnBackPressed() {
-                closeSearch()
-            }
-        }
-        dispatcher.addCallback(callback)
-        onDispose { callback.remove() }
-    }
+    BackCallback(dispatcher, searchOpen && !hidden) { closeSearch() }
     LaunchedEffect(focusRequests) {
         if (focusRequests > 0) {
             focusRequester.requestFocus()
@@ -753,7 +743,7 @@ private fun HooksHeader(
                         Text(stringResource(R.string.title_count, stringResource(option.title), count))
                     },
                     shape = CircleShape,
-                    colors = hookChipColors(),
+                    colors = chipColors(),
                     border = null
                 )
             }
@@ -1015,14 +1005,6 @@ private fun HookBadge(text: String, style: Ui.Badge) {
         )
     }
 }
-
-@Composable
-private fun hookChipColors() = FilterChipDefaults.filterChipColors(
-    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    selectedContainerColor = MaterialTheme.colorScheme.primary,
-    selectedLabelColor = MaterialTheme.colorScheme.onPrimary
-)
 
 @Composable
 private fun HooksCompactBar(

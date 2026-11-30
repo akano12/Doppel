@@ -64,12 +64,10 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -333,7 +331,7 @@ class FragmentSettings : FragmentBase() {
             return
         ui = ui.copy(theme = theme)
         val context = requireContext().applicationContext
-        put("theme", theme) {
+        put(Data.THEME, theme) {
             val activity = activity
             if (activity is ActivityBase && ApplicationEx.changesNight(activity, theme))
                 activity.recreateSmoothly(Runnable { ApplicationEx.setTheme(context, theme) })
@@ -394,7 +392,7 @@ class FragmentSettings : FragmentBase() {
     private fun selectBlack(black: Boolean) {
         ui = ui.copy(black = black)
         val context = requireContext().applicationContext
-        put("black", if (black) java.lang.Boolean.TRUE.toString() else null) {
+        put(Data.BLACK, if (black) java.lang.Boolean.TRUE.toString() else null) {
             if (ApplicationEx.setBlack(context, black))
                 (requireActivity() as ActivityBase).recreateSmoothly()
         }
@@ -1040,21 +1038,13 @@ private fun ThemeRow(selected: String, enabled: Boolean, onTheme: (String) -> Un
                     enabled = enabled,
                     label = { Text(stringResource(title)) },
                     shape = CircleShape,
-                    colors = settingsChipColors(),
+                    colors = chipColors(),
                     border = null
                 )
             }
         }
     }
 }
-
-@Composable
-private fun settingsChipColors() = FilterChipDefaults.filterChipColors(
-    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    selectedContainerColor = MaterialTheme.colorScheme.primary,
-    selectedLabelColor = MaterialTheme.colorScheme.onPrimary
-)
 
 @Composable
 private fun PaletteRow(

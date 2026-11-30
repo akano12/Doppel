@@ -27,7 +27,6 @@ import android.text.format.DateUtils
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.activity.OnBackPressedCallback
 import androidx.activity.OnBackPressedDispatcher
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -59,16 +58,13 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -88,7 +84,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.ComposeView
@@ -395,15 +390,7 @@ private fun LogScreen(
     }
 
     // Back closes the search first, like it did for the views
-    DisposableEffect(state.queryOpen, hidden) {
-        val callback = object : OnBackPressedCallback(state.queryOpen && !hidden) {
-            override fun handleOnBackPressed() {
-                closeSearch()
-            }
-        }
-        dispatcher.addCallback(callback)
-        onDispose { callback.remove() }
-    }
+    BackCallback(dispatcher, state.queryOpen && !hidden) { closeSearch() }
 
     // The keyboard opens when the search is opened, not when it is restored with the screen
     var wasOpen by remember { mutableStateOf(state.queryOpen) }
@@ -663,18 +650,12 @@ private fun LogHeader(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             LogFilter.entries.forEach { filter ->
-                val colors = FilterChipDefaults.filterChipColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    selectedContainerColor = MaterialTheme.colorScheme.primary,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary
-                )
                 FilterChip(
                     selected = state.filter == filter,
                     onClick = { state.filter = filter },
                     label = { Text(stringResource(FILTER_TITLES[filter.ordinal])) },
                     shape = CircleShape,
-                    colors = colors,
+                    colors = chipColors(),
                     border = null
                 )
             }

@@ -26,7 +26,6 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
-import androidx.activity.OnBackPressedCallback
 import androidx.activity.OnBackPressedDispatcher
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -72,7 +71,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -672,26 +670,10 @@ private fun AppScreen(
     }
 
     // Back closes the search first, like it did for the views
-    DisposableEffect(state.searching) {
-        val callback = object : OnBackPressedCallback(state.searching) {
-            override fun handleOnBackPressed() {
-                closeSearch()
-            }
-        }
-        dispatcher.addCallback(callback)
-        onDispose { callback.remove() }
-    }
+    BackCallback(dispatcher, state.searching) { closeSearch() }
 
     // A tap anywhere and back close the bubble
-    DisposableEffect(info) {
-        val callback = object : OnBackPressedCallback(info != null) {
-            override fun handleOnBackPressed() {
-                info = null
-            }
-        }
-        dispatcher.addCallback(callback)
-        onDispose { callback.remove() }
-    }
+    BackCallback(dispatcher, info != null) { info = null }
 
     // The keyboard opens when the search is opened, not when it is restored with the screen
     LaunchedEffect(state.searching) {
