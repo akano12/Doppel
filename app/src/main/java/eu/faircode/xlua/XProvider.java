@@ -255,10 +255,24 @@ class XProvider {
         if (removed.isEmpty() && removedUsers.isEmpty())
             return;
 
-        db.write(d -> {
-            removeData(d, removed, removedUsers);
-            return null;
-        });
+        // The database and the cache are changed together, see putHook
+        synchronized (lock) {
+            db.write(d -> {
+                removeData(d, removed, removedUsers);
+                return null;
+            });
+            forgetUsers(removedUsers);
+        }
+    }
+
+    // What the service keeps in memory of removed users, under the lock, see removeData
+    private static void forgetUsers(List<Integer> users) {
+        Map<Integer, Set<String>> next = new HashMap<>(scopes);
+        for (int user : users) {
+            next.remove(user);
+            unhooked.removeIf(key -> key.startsWith(user + ":"));
+        }
+        scopes = next;
     }
 
     // Like clearApp with its settings for each app (package name, uid) and like clearData for each user, see
@@ -1657,12 +1671,8 @@ class XProvider {
 
             if (all)
                 hooks = new HashMap<>(builtins);
-            else if (removed) {
-                Map<Integer, Set<String>> next = new HashMap<>(scopes);
-                next.remove(userid);
-                scopes = next;
-                unhooked.removeIf(key -> key.startsWith(userid + ":"));
-            }
+            else if (removed)
+                forgetUsers(Collections.singletonList(userid));
         }
 
         return new Bundle();
