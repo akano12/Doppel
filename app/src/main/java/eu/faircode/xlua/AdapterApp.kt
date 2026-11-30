@@ -67,15 +67,31 @@ internal class AdapterApp private constructor() {
             return !error && restricted == 0 && groups > 0 && !app.isSystemServer()
         }
 
+        // The same row with another scope, for a scope read after the rows were made; a new row, so the list shows it
+        fun withUnscoped(unscoped: Boolean): Row {
+            val row = Row()
+            row.app = app
+            row.groups = groups
+            row.restricted = restricted
+            row.used = used
+            row.usedGroup = usedGroup
+            row.assigned = assigned
+            row.error = error
+            row.unscoped = unscoped
+            row.haystack = haystack
+            return row
+        }
+
         companion object {
             @JvmStatic
-            fun summarize(app: XApp, hooks: List<XHook>, collection: List<String>): Row {
+            fun summarize(app: XApp, hooks: List<XHook>, collection: List<String>): Row =
+                summarize(app, Availability(hooks, collection))
+
+            @JvmStatic
+            fun summarize(app: XApp, availability: Availability): Row {
                 val row = Row()
                 row.app = app
-                val groups = HashSet<String>()
-                for (hook in hooks)
-                    if (hook.isAvailable(app.packageName, collection))
-                        groups.add(hook.group)
+                val groups = availability.groups(app.packageName)
                 row.groups = groups.size
 
                 val restricted = HashSet<String>()
@@ -93,6 +109,33 @@ internal class AdapterApp private constructor() {
                 row.restricted = restricted.size
                 return row
             }
+        }
+    }
+
+    // The groups of which an app can have hooks, made once for the hooks and collections of a load instead of going
+    // through all hooks for each app: a group with an available hook which leaves out no package is a group of every
+    // app, only the others are looked at per app, by the hooks which leave out packages
+    class Availability(hooks: List<XHook>, private val collection: List<String>) {
+        private val always = HashSet<String>()
+        private val excluding = HashMap<String, MutableList<XHook>>()
+
+        init {
+            for (hook in hooks)
+                if (hook.isAvailable(null, collection)) {
+                    if (hook.hasExcludePackages())
+                        excluding.getOrPut(hook.group) { ArrayList() }.add(hook)
+                    else
+                        always.add(hook.group)
+                }
+            excluding.keys.removeAll(always)
+        }
+
+        fun groups(packageName: String): Set<String> {
+            val groups = HashSet(always)
+            for ((group, candidates) in excluding)
+                if (candidates.any { it.isAvailable(packageName, collection) })
+                    groups.add(group)
+            return groups
         }
     }
 

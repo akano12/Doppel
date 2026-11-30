@@ -199,15 +199,16 @@ class FragmentApps : FragmentBase() {
                 val hooks = Data.getHooks(context)
                 val collection = Data.getCollection(context)
                 val scope = Scope.getScope()
-                val bound = Scope.available()
+                // Which groups the hooks have for an app, once for all apps
+                val availability = AdapterApp.Availability(hooks, collection)
                 val rows = Data.getApps(context).map { app ->
-                    AdapterApp.Row.summarize(app, hooks, collection).apply {
+                    AdapterApp.Row.summarize(app, availability).apply {
                         unscoped = restricted > 0 && Scope.isMissing(app, scope)
                     }
                 }
                 Log.i(TAG, "Loaded apps=${rows.size} hooks=${hooks.size}")
                 post {
-                    if (state.changes != started || (!bound && Scope.available())) {
+                    if (state.changes != started) {
                         load()
                         return@post
                     }
@@ -218,6 +219,10 @@ class FragmentApps : FragmentBase() {
                     state.loading = false
                     state.refreshing = false
                     state.rows = rows
+                    // The framework connected while this loaded, which it does at each start of the app: the rows get
+                    // the scope, instead of a load of all apps again
+                    if (scope == null && Scope.available())
+                        refreshScope()
                 }
             } catch (ex: Throwable) {
                 post { state.loading = false; state.refreshing = false }
@@ -237,11 +242,26 @@ class FragmentApps : FragmentBase() {
         }
         ContextCompat.registerReceiver(requireContext(), packageChangedReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         Scope.setOnBound {
-            if (state.loaded && state.scopeUnknown) {
-                handlerReload()
-            }
+            if (state.loaded && state.scopeUnknown)
+                refreshScope()
         }
         super.onResume()
+    }
+
+    // The scope, which the rows did not have, because the framework connected after the apps were read: only whether
+    // each restricted app is in it changes
+    private fun refreshScope() {
+        submit {
+            val scope = Scope.getScope() ?: return@submit
+            post {
+                if (!state.scopeUnknown)
+                    return@post
+                state.scopeUnknown = false
+                state.rows = state.rows.map { row ->
+                    row.withUnscoped(row.restricted > 0 && Scope.isMissing(row.app, scope))
+                }
+            }
+        }
     }
 
     override fun onPause() {

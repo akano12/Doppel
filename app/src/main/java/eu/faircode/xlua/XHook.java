@@ -129,6 +129,11 @@ public class XHook {
         return this.returnType;
     }
 
+    // Whether some packages are left out, so whether it is available depends on the package, see isAvailable
+    public boolean hasExcludePackages() {
+        return (this.excludePackages != null);
+    }
+
     public boolean isAvailable(String packageName, List<String> collection) {
         if (!collection.contains(this.collection))
             return false;
