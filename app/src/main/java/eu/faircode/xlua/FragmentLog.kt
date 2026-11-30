@@ -340,7 +340,8 @@ class LogState(private val saved: SavedStateHandle) : ViewModel() {
 
 private sealed interface LogItem {
     class Header(val text: String) : LogItem
-    class Row(val entry: Entry, val first: Boolean, val last: Boolean) : LogItem
+    // An error shows in the block of the errors and its restriction under its day, so the key has the block
+    class Row(val entry: Entry, val first: Boolean, val last: Boolean, val error: Boolean) : LogItem
 }
 
 private class ScreenData(
@@ -450,7 +451,17 @@ private fun LogScreen(
                         }
                     )
                 }
-                items(data.items.size) { index ->
+                // Keyed, so a reload, which makes new items, keeps the rows in view where they are
+                items(
+                    data.items.size,
+                    key = { index ->
+                        when (val item = data.items[index]) {
+                            is LogItem.Header -> "h:" + item.text
+                            is LogItem.Row -> (if (item.error) "e:" else "d:") + entryKey(item.entry)
+                        }
+                    },
+                    contentType = { index -> if (data.items[index] is LogItem.Header) "header" else "row" }
+                ) { index ->
                     when (val item = data.items[index]) {
                         is LogItem.Header -> Text(
                             text = item.text.uppercase(),
@@ -1310,11 +1321,11 @@ private fun buildScreenData(
     // Items are entries under the headers of their days, with the number of entries
     val failed = errors.filter { matches(context, it, query) }
     val items = ArrayList<LogItem>()
-    fun addBlock(header: String?, list: List<Entry>) {
+    fun addBlock(header: String?, list: List<Entry>, error: Boolean) {
         if (header != null)
             items.add(LogItem.Header(header))
         list.forEachIndexed { index, entry ->
-            items.add(LogItem.Row(entry, index == 0, index == list.lastIndex))
+            items.add(LogItem.Row(entry, index == 0, index == list.lastIndex, error))
         }
     }
 
@@ -1323,7 +1334,8 @@ private fun buildScreenData(
             if (filter == LogFilter.ALL)
                 context.getString(R.string.title_count, context.getString(R.string.title_stat_errors), failed.size)
             else null,
-            failed
+            failed,
+            true
         )
     if (filter != LogFilter.ERRORS) {
         val days = LinkedHashMap<String, MutableList<Entry>>()
@@ -1348,7 +1360,7 @@ private fun buildScreenData(
             days.getOrPut(name!!) { ArrayList() }.add(entry)
         }
         for ((day, list) in days)
-            addBlock(context.getString(R.string.title_count, day, list.size), list)
+            addBlock(context.getString(R.string.title_count, day, list.size), list, false)
     }
 
     // Nothing logged, or nothing which the filter or the search matches
