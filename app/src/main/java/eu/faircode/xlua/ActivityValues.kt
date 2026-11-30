@@ -24,7 +24,6 @@ package eu.faircode.xlua
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.text.InputFilter
 import androidx.activity.OnBackPressedCallback
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -212,26 +211,17 @@ class ActivityValues : ActivityBase() {
         @JvmStatic
         fun decimal(value: String): String = value.replace(',', '.')
 
-        // Takes only the characters given, also of a paste, in upper case (true), lower case (false) or as typed (null)
+        // The characters and the length of a field, which its filter takes, also of a paste
         @JvmStatic
-        fun chars(allowed: String, upper: Boolean?): InputFilter = InputFilter { source, start, end, _, _, _ ->
-            val kept = StringBuilder()
-            var changed = false
-            for (i in start until end) {
-                val c = source[i]
-                if (allowed.indexOf(c) < 0) {
-                    changed = true
-                    continue
-                }
-                val d = when (upper) {
-                    true -> c.uppercaseChar()
-                    false -> c.lowercaseChar()
-                    null -> c
-                }
-                changed = changed || d != c
-                kept.append(d)
-            }
-            if (changed) kept.toString() else null
+        fun filtered(key: String, text: String): String = when (key) {
+            FakeIds.SERIAL -> text.filter { it in DIGITS || it in 'a'..'z' || it in 'A'..'Z' }
+                .take(SERIAL_MAX).uppercase(Locale.ROOT)
+            FakeIds.ANDROID_ID -> text.filter { it in HEX }.take(ANDROID_ID_MAX).lowercase(Locale.ROOT)
+            FakeIds.IMEI -> text.filter { it in DIGITS }.take(IMEI_LENGTH)
+            FakeIds.MEID -> text.filter { it in HEX }.take(MEID_LENGTH).uppercase(Locale.ROOT)
+            "value.phone_number" -> text.filter { it in DIGITS || it == '+' }.take(PHONE_MAX + 1)
+            "value.email" -> text.take(EMAIL_MAX)
+            else -> text
         }
 
         @JvmStatic
@@ -482,18 +472,6 @@ class ActivityValues : ActivityBase() {
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return null
         return if (field.type == TYPE_NUMBER) decimal(trimmed) else trimmed
-    }
-
-    // The characters and the length of a field, which its filter takes, also of a paste
-    private fun filtered(field: Field, text: String): String = when (field.key) {
-        FakeIds.SERIAL -> text.filter { it in DIGITS || it in 'a'..'z' || it in 'A'..'Z' }
-            .take(SERIAL_MAX).uppercase(Locale.ROOT)
-        FakeIds.ANDROID_ID -> text.filter { it in HEX }.take(ANDROID_ID_MAX).lowercase(Locale.ROOT)
-        FakeIds.IMEI -> text.filter { it in DIGITS }.take(IMEI_LENGTH)
-        FakeIds.MEID -> text.filter { it in HEX }.take(MEID_LENGTH).uppercase(Locale.ROOT)
-        "value.phone_number" -> text.filter { it in DIGITS || it == '+' }.take(PHONE_MAX + 1)
-        "value.email" -> text.take(EMAIL_MAX)
-        else -> text
     }
 
     private fun setDraft(field: Field, text: String?) {
@@ -1422,7 +1400,7 @@ class ActivityValues : ActivityBase() {
         val support = error ?: helper
         OutlinedTextField(
             value = text,
-            onValueChange = { setDraft(field, filtered(field, it)) },
+            onValueChange = { setDraft(field, filtered(field.key, it)) },
             Modifier.fillMaxWidth().padding(top = 10.dp).focusRequester(focus).semantics {
                 contentDescription = label
             },
