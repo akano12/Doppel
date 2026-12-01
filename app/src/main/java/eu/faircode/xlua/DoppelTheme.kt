@@ -183,8 +183,8 @@ internal object AppIcons {
 }
 
 // Lists and maps of definitions as one load read them, which equal only themselves: XHook.equals compares the id only,
-// and Compose compares them by equals, in states, parameters and the captures of lambdas, so the screens would keep
-// showing the definitions of before a reload
+// and Compose compares states, remember keys and some parameters by equals, so screens kept showing the definitions of
+// before a reload
 internal class LoadedList<T>(list: List<T>) : List<T> by list
 
 internal class LoadedMap<K, V>(map: Map<K, V>) : Map<K, V> by map
