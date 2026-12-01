@@ -35,7 +35,8 @@ internal class LuaHighlighter(private val editText: EditText) {
         private val KEYWORD = Pattern.compile(
             "\\b(and|break|do|else|elseif|end|false|for|function|goto|if|in|local|nil|not|or|repeat|return|then|true|until|while)\\b"
         )
-        private val NUMBER = Pattern.compile("\\b\\d+(\\.\\d+)?\\b")
+        // Decimal with a fraction or an exponent, and hexadecimal, like 0xFF
+        internal val NUMBER = Pattern.compile("\\b(?:0[xX][0-9a-fA-F]+|\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?)\\b")
         private val CALL = Pattern.compile(
             "[:.]([A-Za-z_][A-Za-z0-9_]*)\\s*\\(|\\bfunction\\s+([A-Za-z_][A-Za-z0-9_]*)"
         )

@@ -27,7 +27,6 @@ import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.Looper
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
@@ -52,6 +51,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -100,7 +100,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
@@ -108,7 +107,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.res.ResourcesCompat
-import androidx.compose.foundation.text.selection.SelectionContainer
 import com.google.android.material.snackbar.Snackbar
 import org.json.JSONArray
 import org.json.JSONObject
@@ -150,6 +148,8 @@ class ActivityHookEdit : ActivityBase() {
         // Found anywhere, on each change of the script: a match of the whole text would backtrack over long scripts
         private val FUNCTION_BEFORE = Pattern.compile("\\bfunction\\s+before\\s*\\(")
         private val FUNCTION_AFTER = Pattern.compile("\\bfunction\\s+after\\s*\\(")
+        private val SPACES = Regex("\\s+")
+        private val NOT_FILE_NAME = Regex("[^A-Za-z0-9._-]")
 
         @JvmStatic
         fun getIntent(context: Context, id: String?): Intent {
@@ -307,12 +307,8 @@ class ActivityHookEdit : ActivityBase() {
         val context = applicationContext
         // Until the fields show the definition the first time, also on a retry; a later load, see delete, runs in the
         // background and leaves the spinner alone
-        if (loading && id != null) {
-            if (Looper.myLooper() == Looper.getMainLooper())
-                spinner = true
-            else
-                postUnlessGone { spinner = true }
-        }
+        if (loading && id != null)
+            runOnUiThread { spinner = true }
         Ui.submit(Ui.Task {
             // Only an existing definition needs its script, the others none
             val hooks = Data.getAllHooks(context, id)
@@ -496,7 +492,7 @@ class ActivityHookEdit : ActivityBase() {
         jhook.put("minApk", minApkValue)
         jhook.put("maxApk", maxApkValue)
         if (exclude.trim().isNotEmpty())
-            jhook.put("excludePackages", exclude.trim().replace(Regex("\\s+"), ""))
+            jhook.put("excludePackages", exclude.trim().replace(SPACES, ""))
         jhook.put("enabled", enabled)
         jhook.put("optional", optional)
         jhook.put("usage", usage)
@@ -689,30 +685,20 @@ class ActivityHookEdit : ActivityBase() {
                     }
                 throw ex
             }
-        } catch (ex: NoSuchFieldException) {
-            // The engine refuses a field with parameter types too
-            if (member.startsWith("#") && params.length() > 0)
-                return getString(R.string.title_check_field_params)
-            return getString(
-                R.string.title_check_no_member,
-                if (member.isEmpty()) "<init>" else member
-            )
-        } catch (ex: NoSuchMethodException) {
-            if (member.startsWith("#") && params.length() > 0)
-                return getString(R.string.title_check_field_params)
-            return getString(
-                R.string.title_check_no_member,
-                if (member.isEmpty()) "<init>" else member
-            )
-        } catch (ex: NullPointerException) {
-            // field:method with a field which is null or not static
-            return getString(R.string.title_check_no_member, member)
-        } catch (ex: ClassNotFoundException) {
-            return getString(R.string.title_check_no_class, resolving)
-        } catch (ex: NoClassDefFoundError) {
-            return getString(R.string.title_check_no_class, resolving)
         } catch (ex: Throwable) {
-            return getString(R.string.msg_error, ex.toString())
+            return when (ex) {
+                // The engine refuses a field with parameter types too
+                is NoSuchFieldException, is NoSuchMethodException ->
+                    if (member.startsWith("#") && params.length() > 0)
+                        getString(R.string.title_check_field_params)
+                    else
+                        getString(R.string.title_check_no_member, if (member.isEmpty()) "<init>" else member)
+                // field:method with a field which is null or not static
+                is NullPointerException -> getString(R.string.title_check_no_member, member)
+                is ClassNotFoundException, is NoClassDefFoundError ->
+                    getString(R.string.title_check_no_class, resolving)
+                else -> getString(R.string.msg_error, ex.toString())
+            }
         }
     }
 
@@ -815,7 +801,7 @@ class ActivityHookEdit : ActivityBase() {
             }
             IconButton(
                 onClick = { save() },
-                enabled = (hookId == null || !loading)
+                enabled = hookId == null || !loading
             ) {
                 Icon(
                     painterResource(R.drawable.ic_check),
@@ -838,7 +824,7 @@ class ActivityHookEdit : ActivityBase() {
                                 Ui.pick(
                                     this@ActivityHookEdit,
                                     exportLauncher,
-                                    name.trim().replace(Regex("[^A-Za-z0-9._-]"), "_") + ".json"
+                                    name.trim().replace(NOT_FILE_NAME, "_") + ".json"
                                 )
                             }
                         )
@@ -1178,13 +1164,10 @@ class ActivityHookEdit : ActivityBase() {
     ) {
         val supporting = errorMessage ?: helper?.let { stringResource(it) }
         val baseStyle = MaterialTheme.typography.bodyMedium
-        val style = if (mono || ltr)
-            baseStyle.copy(
-                fontFamily = if (mono) Mono else FontFamily.Default,
-                textDirection = if (ltr) TextDirection.Ltr else TextDirection.Unspecified
-            )
-        else
-            baseStyle
+        val style = baseStyle.copy(
+            fontFamily = if (mono) Mono else baseStyle.fontFamily,
+            textDirection = if (ltr) TextDirection.Ltr else TextDirection.Unspecified
+        )
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
@@ -1489,7 +1472,7 @@ class ActivityHookEdit : ActivityBase() {
             },
             modifier = modifier,
             update = { editText ->
-                if (editText.text.toString() != script) {
+                if (!editText.text.contentEquals(script)) {
                     editText.setText(script)
                     scriptHighlighter?.highlight()
                 }

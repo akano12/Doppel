@@ -99,6 +99,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
+import androidx.core.net.toUri
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONException
@@ -217,8 +218,7 @@ class FragmentHooks : FragmentBase() {
 
     override fun onViewStateRestored(savedInstanceState: Bundle?) {
         super.onViewStateRestored(savedInstanceState)
-        if (savedInstanceState != null && savedInstanceState.getString(STATE_IMPORTING) != null)
-            importHooks(Uri.parse(savedInstanceState.getString(STATE_IMPORTING)))
+        savedInstanceState?.getString(STATE_IMPORTING)?.let { importHooks(it.toUri()) }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -267,17 +267,20 @@ class FragmentHooks : FragmentBase() {
                 Ui.message(activity, ex.message ?: "")
                 return@Task
             }
-            val jarray: JSONArray
-            try {
-                jarray = if (text.trim().startsWith("["))
+            val parsed: JSONArray? = try {
+                if (text.trim().startsWith("["))
                     JSONArray(text)
                 else
                     JSONArray().put(JSONObject(text))
             } catch (ex: JSONException) {
                 Log.w(TAG, "Import: $ex")
+                null
+            }
+            if (parsed == null || parsed.length() == 0) {
                 Ui.message(activity, activity.getString(R.string.msg_no_hooks_file))
                 return@Task
             }
+            val jarray: JSONArray = parsed
             // Backups and exported definitions are both JSON files with a similar name, see Ui.datedFileName
             for (i in 0 until jarray.length()) {
                 val jhook = jarray.optJSONObject(i)
@@ -949,9 +952,10 @@ private fun HookGroupRow(
 
 @Composable
 private fun hookGroupMeta(hooks: List<XHook>): String {
-    val custom = hooks.count { !it.isBuiltin }
-    val disabled = hooks.count { !it.isEnabled }
-    val unavailable = hooks.count { !it.isForThisSdk }
+    // Not again for each recomposition of the header, which a group of hundreds of hooks would count three times
+    val (custom, disabled, unavailable) = remember(hooks) {
+        Triple(hooks.count { !it.isBuiltin }, hooks.count { !it.isEnabled }, hooks.count { !it.isForThisSdk })
+    }
     val parts = ArrayList<String>()
     parts.add(pluralStringResource(R.plurals.title_hook_count, hooks.size, hooks.size))
     if (custom > 0)
@@ -1074,6 +1078,8 @@ private fun HooksCompactBar(
 ) {
     var filterMenu by remember { mutableStateOf(false) }
     var moreMenu by remember { mutableStateOf(false) }
+    // Screen readers tell the filter
+    val filterDescription = stringResource(R.string.title_filter_by, stringResource(filter.title))
     CompactBar(alpha = alpha) {
         Column(Modifier.weight(1f)) {
             Text(
@@ -1098,7 +1104,7 @@ private fun HooksCompactBar(
             IconButton(onClick = { filterMenu = true }) {
                 Icon(
                     painterResource(R.drawable.ic_filter),
-                    contentDescription = stringResource(R.string.title_filter)
+                    contentDescription = filterDescription
                 )
             }
             DropdownMenu(expanded = filterMenu, onDismissRequest = { filterMenu = false }) {
