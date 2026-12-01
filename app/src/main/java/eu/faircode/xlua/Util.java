@@ -75,9 +75,11 @@ class Util {
         return UserHandle.getUserHandleForUid(getUserUid(userid, 0));
     }
 
+    // createPackageContextAsUser is @SystemApi, so it is missing from the SDK stubs and called by reflection. Context
+    // declares it and its subclasses override it, so it is looked up on Context: a ContextWrapper which does not
+    // declare it (like an Application) has it too
     static Context createContextForUser(Context context, int userid) throws Throwable {
-        // public Context createPackageContextAsUser(String packageName, int flags, UserHandle user)
-        Method c = context.getClass().getDeclaredMethod(
+        Method c = Context.class.getDeclaredMethod(
                 "createPackageContextAsUser", String.class, int.class, UserHandle.class);
         return (Context) c.invoke(context, "android", 0, getUserHandle(userid));
     }
