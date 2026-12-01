@@ -96,6 +96,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -106,7 +107,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import org.json.JSONObject
-import java.util.ArrayList
 
 // Community hook definitions of the repository (repo/), packaged with the app
 class ActivityDownloads : ActivityBase() {
@@ -114,6 +114,7 @@ class ActivityDownloads : ActivityBase() {
         private const val TAG = "XLua.Downloads"
         private const val STATE_OPEN = "open"
         private const val STATE_EXPANDED = "expanded"
+        private const val STATE_INSTALL = "install"
 
         private const val REPO = "repo/"
     }
@@ -126,11 +127,13 @@ class ActivityDownloads : ActivityBase() {
     private var open by mutableStateOf<String?>(null) // null: the first collection, empty: none
     private var expanded by mutableStateOf<Set<Int>>(emptySet())
     private var installRequest by mutableStateOf<InstallRequest?>(null)
+    private var askAgain = -1 // The id of the definition whose install dialog a recreation closed, asked again once loaded
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         open = savedInstanceState?.getString(STATE_OPEN)
         expanded = savedInstanceState?.getIntegerArrayList(STATE_EXPANDED)?.toSet() ?: emptySet()
+        askAgain = savedInstanceState?.getInt(STATE_INSTALL, -1) ?: -1
 
         setContentView(ComposeView(this).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
@@ -171,6 +174,7 @@ class ActivityDownloads : ActivityBase() {
         super.onSaveInstanceState(outState)
         outState.putString(STATE_OPEN, open)
         outState.putIntegerArrayList(STATE_EXPANDED, ArrayList(expanded))
+        installRequest?.let { outState.putInt(STATE_INSTALL, it.entry.id) }
     }
 
     // The first load, and again after it failed; the editor can change or delete an installed definition
@@ -229,6 +233,8 @@ class ActivityDownloads : ActivityBase() {
             postUnlessGone {
                 data = DownloadsData(entries, installed, builtinIds, collection, loaded = true)
                 loading = false
+                entries.firstOrNull { it.id == askAgain }?.let { confirmInstall(it) }
+                askAgain = -1
             }
         }, { ex ->
             postUnlessGone { loading = false }
@@ -856,6 +862,7 @@ private fun DownloadsHeader(
                 Column(Modifier.weight(1f).padding(start = 8.dp)) {
                     Text(
                         text = stringResource(R.string.title_downloads),
+                        modifier = Modifier.semantics { heading() },
                         style = MaterialTheme.typography.titleLarge.copy(
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -988,7 +995,10 @@ private fun DownloadsCompactBar(
                         onClick = {
                             filterMenu = false
                             onFilter(option)
-                        }
+                        },
+                        trailingIcon = if (option == filter) {
+                            { Icon(painterResource(R.drawable.ic_check), contentDescription = null) }
+                        } else null
                     )
                 }
             }
