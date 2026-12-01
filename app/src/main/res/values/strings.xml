@@ -527,7 +527,7 @@
         <item quantity="one">Updated %1$d hook</item>
         <item quantity="other">Updated %1$d hooks</item>
     </plurals>
-    <string name="title_version_change">v%1$d → v%2$d</string>
+    <string name="title_version_change" translatable="false">v%1$d → v%2$d</string>
     <plurals name="msg_hooks_imported">
         <item quantity="one">Imported %1$d hook</item>
         <item quantity="other">Imported %1$d hooks</item>
