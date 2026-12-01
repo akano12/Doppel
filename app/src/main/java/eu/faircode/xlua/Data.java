@@ -34,12 +34,12 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 
 // Client of the service, used by the screens of the app, by system server (see ReceiverPackage) and by the hook engine.
 // Calls block: the screens call from a background thread; the engine calls on the main thread at the start of an app.
@@ -254,13 +254,12 @@ final class Data {
         return hook;
     }
 
+    // The groups of the definitions, once each, by name
     static List<String> getGroupNames(List<XHook> hooks) {
-        List<String> groups = new ArrayList<>();
+        Set<String> groups = new TreeSet<>();
         for (XHook hook : hooks)
-            if (!groups.contains(hook.getGroup()))
-                groups.add(hook.getGroup());
-        Collections.sort(groups);
-        return groups;
+            groups.add(hook.getGroup());
+        return new ArrayList<>(groups);
     }
 
     // Apps and restrictions

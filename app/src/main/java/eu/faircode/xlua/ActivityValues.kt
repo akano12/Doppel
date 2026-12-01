@@ -564,22 +564,15 @@ class ActivityValues : ActivityBase() {
     }
 
     // What an empty field gives: for an app the value for all apps, else the default of the script, else none
-    private fun placeholder(field: Field): String {
-        val inherited = if (category == GLOBAL) null else globals[field.key]
-        return when {
-            inherited != null -> inherited
-            field.builtin != null -> field.builtin
-            field.key == FakeIds.ANDROID_ID -> getString(R.string.title_value_android_id_short)
-            else -> getString(if (field.title == 0) R.string.title_value_not_set else R.string.title_value_none)
-        }
-    }
+    private fun placeholder(field: Field): String =
+        getDefault(field, if (category == GLOBAL) null else globals[field.key])
 
-    // A fixed value which is not set: the value for all apps, else the default of the script
+    // A value which is not set: the value for all apps (inherited), else the default of the script, else none
     private fun getDefault(field: Field, inherited: String?): String = when {
         inherited != null -> inherited
         field.builtin != null -> field.builtin
         field.key == FakeIds.ANDROID_ID -> getString(R.string.title_value_android_id_short)
-        else -> getString(R.string.title_value_none)
+        else -> getString(if (field.title == 0) R.string.title_value_not_set else R.string.title_value_none)
     }
 
     // What applies in the row: the value entered or chosen, else the value for all apps or the default, with a tag
@@ -635,17 +628,13 @@ class ActivityValues : ActivityBase() {
                 // An app without its own value gets the one of all apps, also where that is the default
                 !global -> {
                     tag = R.string.title_tag_all_apps
-                    globals[field.key] ?: field.builtin ?: getString(
-                        if (field.title == 0) R.string.title_value_not_set else R.string.title_value_none
-                    )
+                    getDefault(field, globals[field.key])
                 }
                 field.builtin != null -> {
                     tag = R.string.title_tag_default
                     field.builtin
                 }
-                else -> getString(
-                    if (field.title == 0) R.string.title_value_not_set else R.string.title_value_none
-                )
+                else -> getDefault(field, null)
             }
         }
         return Triple(shown, tag, pill)

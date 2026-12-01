@@ -434,7 +434,7 @@ private fun LogScreen(
                 item {
                     LogHeader(
                         only = only,
-                        label = label,
+                        title = title,
                         data = data,
                         state = state,
                         showOverview = showOverview,
@@ -524,7 +524,7 @@ private fun LogScreen(
 @Composable
 private fun LogHeader(
     only: String?,
-    label: String?,
+    title: String,
     data: ScreenData,
     state: LogState,
     showOverview: Boolean,
@@ -567,7 +567,7 @@ private fun LogHeader(
                 )
             } else
                 Text(
-                    text = if (only == null) stringResource(R.string.nav_activity) else (label ?: ""),
+                    text = title,
                     modifier = Modifier.weight(1f),
                     style = if (only == null)
                         MaterialTheme.typography.headlineMedium.copy(color = MaterialTheme.colorScheme.onSurface)

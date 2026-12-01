@@ -436,14 +436,7 @@ class ActivityApp : ActivityBase() {
     }
 
     // Restrict all hooks of all groups, or remove all restrictions when all hooks are restricted
-    private fun restrictAll() {
-        val app = state.app ?: return
-        val groups = state.grouped.keys.toList()
-        if (isComplete(groups))
-            assign(groups, false)
-        else
-            Ui.restrictAll(this, app) { assign(groups, true) }
-    }
+    private fun restrictAll() = toggleSection(state.grouped.keys.toList())
 
     // The button of a section restricts or removes all of the section, like Restrict all
     private fun toggleSection(groups: List<String>) {
@@ -483,8 +476,6 @@ class ActivityApp : ActivityBase() {
         (state.app?.getAssignments(group)?.size ?: 0) >= (state.grouped[group]?.size ?: 0)
 
     private fun isComplete(groups: Collection<String>) = groups.all { isComplete(it) }
-
-    private fun assign(group: String, assign: Boolean) = assign(listOf(group), assign)
 
     private fun assign(groups: List<String>, assign: Boolean) {
         val candidates = ArrayList<XHook>()
@@ -1073,7 +1064,7 @@ private fun OverviewCard(
     onRestrictAll: () -> Unit
 ) {
     val progress by animateFloatAsState(
-        targetValue = if (total == 0) 0f else 100f * restricted / total,
+        targetValue = if (total == 0) 0f else restricted.toFloat() / total,
         animationSpec = tween(),
         label = "restricted"
     )
@@ -1119,7 +1110,7 @@ private fun OverviewCard(
             ) {
                 Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(
-                        progress = { progress / 100f },
+                        progress = { progress },
                         modifier = Modifier.fillMaxSize(),
                         strokeWidth = 5.dp,
                         color = MaterialTheme.colorScheme.primary,
@@ -1577,16 +1568,12 @@ private fun HookRow(
     val context = LocalContext.current
     val color = when {
         assignment == null -> MaterialTheme.colorScheme.onSurfaceVariant
-        assignment.exception != null -> themeColor(androidx.appcompat.R.attr.colorError)
+        assignment.exception != null -> MaterialTheme.colorScheme.error
         assignment.restricted && assignment.used > 0 -> MaterialTheme.colorScheme.primary
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
-    val dot = when {
-        assignment == null -> MaterialTheme.colorScheme.outline
-        assignment.exception != null -> themeColor(androidx.appcompat.R.attr.colorError)
-        assignment.restricted && assignment.used > 0 -> MaterialTheme.colorScheme.primary
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
+    // The dot of a hook which is not restricted is fainter than its text
+    val dot = if (assignment == null) MaterialTheme.colorScheme.outline else color
     val status = when {
         assignment == null -> stringResource(R.string.title_not_restricted)
         assignment.exception != null -> stringResource(R.string.title_hook_state_failed)

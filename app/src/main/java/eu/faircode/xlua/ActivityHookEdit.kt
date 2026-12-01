@@ -222,7 +222,14 @@ class ActivityHookEdit : ActivityBase() {
     private var scriptEditText: EditText? = null
     private var scriptHighlighter: LuaHighlighter? = null
 
-    private val focusRequesters = Field.values().associateWith { FocusRequester() }
+    private val focusRequesters = Field.entries.associateWith { FocusRequester() }
+
+    // The text fields and the switches, by the names their state is saved with, see onSaveInstanceState
+    private val texts = listOf(
+        ::collection, ::group, ::name, ::author, ::version, ::description, ::className, ::method, ::params,
+        ::returnType, ::minSdk, ::maxSdk, ::minApk, ::maxApk, ::exclude, ::settings, ::script
+    )
+    private val switches = listOf(::enabled, ::optional, ::usage, ::notify)
 
     private val exportLauncher: ActivityResultLauncher<String> = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -240,27 +247,8 @@ class ActivityHookEdit : ActivityBase() {
 
         if (savedInstanceState != null) {
             val fields = savedInstanceState.getBundle(STATE_FIELDS)
-            collection = fields?.getString("collection") ?: ""
-            group = fields?.getString("group") ?: ""
-            name = fields?.getString("name") ?: ""
-            author = fields?.getString("author") ?: ""
-            version = fields?.getString("version") ?: ""
-            description = fields?.getString("description") ?: ""
-            className = fields?.getString("className") ?: ""
-            method = fields?.getString("method") ?: ""
-            params = fields?.getString("params") ?: ""
-            returnType = fields?.getString("returnType") ?: ""
-            minSdk = fields?.getString("minSdk") ?: ""
-            maxSdk = fields?.getString("maxSdk") ?: ""
-            minApk = fields?.getString("minApk") ?: ""
-            maxApk = fields?.getString("maxApk") ?: ""
-            exclude = fields?.getString("exclude") ?: ""
-            settings = fields?.getString("settings") ?: ""
-            script = fields?.getString("script") ?: ""
-            enabled = fields?.getBoolean("enabled", false) ?: false
-            optional = fields?.getBoolean("optional", false) ?: false
-            usage = fields?.getBoolean("usage", false) ?: false
-            notify = fields?.getBoolean("notify", false) ?: false
+            texts.forEach { it.set(fields?.getString(it.name) ?: "") }
+            switches.forEach { it.set(fields?.getBoolean(it.name, false) ?: false) }
         } else if (hookId == null) {
             collection = Util.COLLECTION_DEFAULT
             group = GROUP_DEFAULT
@@ -303,27 +291,8 @@ class ActivityHookEdit : ActivityBase() {
             outState.putString(STATE_UNCHANGED, unchanged)
         outState.putInt(STATE_TAB, tab)
         outState.putBundle(STATE_FIELDS, Bundle().apply {
-            putString("collection", collection)
-            putString("group", group)
-            putString("name", name)
-            putString("author", author)
-            putString("version", version)
-            putString("description", description)
-            putString("className", className)
-            putString("method", method)
-            putString("params", params)
-            putString("returnType", returnType)
-            putString("minSdk", minSdk)
-            putString("maxSdk", maxSdk)
-            putString("minApk", minApk)
-            putString("maxApk", maxApk)
-            putString("exclude", exclude)
-            putString("settings", settings)
-            putString("script", script)
-            putBoolean("enabled", enabled)
-            putBoolean("optional", optional)
-            putBoolean("usage", usage)
-            putBoolean("notify", notify)
+            texts.forEach { putString(it.name, it.get()) }
+            switches.forEach { putBoolean(it.name, it.get()) }
         })
     }
 
@@ -349,12 +318,7 @@ class ActivityHookEdit : ActivityBase() {
             val hooks = Data.getAllHooks(context, id)
             val ids = Data.getBuiltinIds(context)
             val names = Data.getGroupNames(hooks)
-            var found: XHook? = null
-            if (id != null)
-                for (h in hooks)
-                    if (id == h.id)
-                        found = h
-            val loadedHook = found
+            val loadedHook = if (id == null) null else hooks.firstOrNull { it.id == id }
             val jhook = if (loadedHook == null) null else Data.toEditable(loadedHook)
             runOnUiThread {
                 builtinIds = ids.toSet()
@@ -410,12 +374,10 @@ class ActivityHookEdit : ActivityBase() {
     // state of its field has already, and the saved state of a screen is limited to about 1 MB
     private fun getEntered(): String {
         val text = StringBuilder()
-        for (value in arrayOf(collection, group, name, author, version, description,
-            className, method, params, returnType, minSdk, maxSdk, minApk, maxApk, exclude,
-            settings, script))
-            text.append(value).append('\u0000')
-        for (checked in arrayOf(enabled, optional, usage, notify))
-            text.append(checked)
+        for (field in texts)
+            text.append(field.get()).append('\u0000')
+        for (field in switches)
+            text.append(field.get())
         return UUID.nameUUIDFromBytes(text.toString().toByteArray(StandardCharsets.UTF_8)).toString()
     }
 

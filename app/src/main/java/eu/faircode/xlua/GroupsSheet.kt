@@ -107,7 +107,7 @@ internal fun GroupsSheet(
     val folds = remember(model) {
         val open = mutableStateMapOf<Int, Boolean>()
         for (section in model.sections) {
-            val restricted = section.groups.count { group -> group.hooks.any { it.id in model.assigned } }
+            val restricted = section.groups.restricted(model.assigned)
             open[section.title] = restricted > 0 && restricted < section.groups.size
         }
         open
@@ -168,7 +168,7 @@ internal fun GroupsSheet(
     }
 
     val total = model.groups.size
-    val restricted = model.groups.count { group -> group.hooks.any { it.id in assigned } }
+    val restricted = model.groups.restricted(assigned)
     val complete = model.available.all { it.id in assigned }
 
     ModalBottomSheet(
@@ -224,9 +224,7 @@ internal fun GroupsSheet(
                         val count = section.groups.size
                         if (count == 0)
                             continue
-                        val sectionRestricted = section.groups.count { group ->
-                            group.hooks.any { it.id in assigned }
-                        }
+                        val sectionRestricted = section.groups.restricted(assigned)
                         LinearProgressIndicator(
                             progress = { sectionRestricted / count.toFloat() },
                             modifier = Modifier
@@ -348,7 +346,7 @@ private fun SectionCard(
     onRestrict: (List<XHook>) -> Unit
 ) {
     val title = stringResource(section.title)
-    val restricted = section.groups.count { group -> group.hooks.any { it.id in assigned } }
+    val restricted = section.groups.restricted(assigned)
     val complete = section.hooks.all { it.id in assigned }
     val partial = restricted > 0 && !complete
     val size = section.groups.size
@@ -523,12 +521,15 @@ internal fun groupsBySection(context: Context, groups: Collection<String>): Map<
 }
 
 private class GroupModel(
-    val name: String,
     val title: String,
     val description: String?,
     @DrawableRes val icon: Int,
     val hooks: List<XHook>
 )
+
+// How many of the groups have a hook assigned
+private fun List<GroupModel>.restricted(assigned: Set<String>): Int =
+    count { group -> group.hooks.any { it.id in assigned } }
 
 private class SectionModel(@StringRes val title: Int, val groups: List<GroupModel>) {
     val hooks: List<XHook> = groups.flatMap { it.hooks }
@@ -550,7 +551,6 @@ private fun sheetModel(context: Context, app: XApp, hooks: List<XHook>, collecti
     val sections = groupsBySection(context, grouped.keys).map { (title, names) ->
         SectionModel(title, names.map { name ->
             GroupModel(
-                name,
                 Groups.getTitle(context, name),
                 Groups.getDescription(context, name),
                 Groups.getIcon(name),

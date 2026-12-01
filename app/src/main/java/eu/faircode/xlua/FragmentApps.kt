@@ -1143,17 +1143,13 @@ private fun CoveragePill(
     showGroups: String,
     onClick: () -> Unit
 ) {
-    val background = when {
-        row.restricted == 0 -> MaterialTheme.colorScheme.surfaceContainerHigh
-        row.unscoped -> themeColor(R.attr.colorWarningContainer)
-        row.restricted >= row.groups -> MaterialTheme.colorScheme.secondaryContainer
-        else -> themeColor(R.attr.colorWarningContainer)
-    }
-    val foreground = when {
-        row.restricted == 0 -> MaterialTheme.colorScheme.onSurfaceVariant
-        row.unscoped -> themeColor(R.attr.colorOnWarningContainer)
-        row.restricted >= row.groups -> MaterialTheme.colorScheme.onSecondaryContainer
-        else -> themeColor(R.attr.colorOnWarningContainer)
+    // An app outside the scope is not restricted at all, like one which restricts some groups only
+    val (background, foreground) = when {
+        row.restricted == 0 ->
+            MaterialTheme.colorScheme.surfaceContainerHigh to MaterialTheme.colorScheme.onSurfaceVariant
+        !row.unscoped && row.restricted >= row.groups ->
+            MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
+        else -> themeColor(R.attr.colorWarningContainer) to themeColor(R.attr.colorOnWarningContainer)
     }
     val text = when {
         row.restricted == 0 -> stringResource(R.string.title_off)
