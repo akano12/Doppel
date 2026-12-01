@@ -510,9 +510,12 @@ private fun LogScreen(
                 onBack = onBack,
                 onFilter = { state.filter = it },
                 onSearch = {
-                    scope.launch { listState.animateScrollToItem(0) }
-                    if (!state.queryOpen)
-                        state.updateSearchOpen(true)
+                    // The field of the search is in the header, which takes the focus once it is back in view
+                    scope.launch {
+                        listState.animateScrollToItem(0)
+                        if (!state.queryOpen)
+                            state.updateSearchOpen(true)
+                    }
                 }
             )
         }

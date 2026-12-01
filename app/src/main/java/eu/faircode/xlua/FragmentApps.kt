@@ -717,9 +717,12 @@ private fun AppsScreen(
                 largeText = largeText,
                 alpha = compactAlpha,
                 onSearch = {
-                    scope.launch { listState.animateScrollToItem(0) }
-                    if (!state.searchOpen)
-                        state.searchOpen = true
+                    // The field of the search is in the header, which takes the focus once it is back in view
+                    scope.launch {
+                        listState.animateScrollToItem(0)
+                        if (!state.searchOpen)
+                            state.searchOpen = true
+                    }
                 },
                 onBulk = onBulk
             )

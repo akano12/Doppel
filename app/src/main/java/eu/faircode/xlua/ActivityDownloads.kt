@@ -770,9 +770,12 @@ private fun DownloadsScreen(
                 onBack = onBack,
                 onFilter = selectFilter,
                 onSearch = {
-                    scope.launch { listState.animateScrollToItem(0) }
-                    if (!searchOpen)
-                        openSearch()
+                    // The field of the search is in the header, which takes the focus once it is back in view
+                    scope.launch {
+                        listState.animateScrollToItem(0)
+                        if (!searchOpen)
+                            openSearch()
+                    }
                 }
             )
 
