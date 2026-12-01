@@ -733,7 +733,7 @@
     <string name="channel_usage">Doppel restrictions</string>
 
     <!-- Service and data layer: the module of the service, files which are too large, restores which fail -->
-    <string name="msg_module_version">The module in system server is of version %1$d, this app is of version %2$d. Restart the device to load the new module.</string>
+    <string name="msg_module_version">The module in system server is of version %1$d, this app is of version %2$d. Restart the device to load the module of this app.</string>
     <string name="msg_file_too_large">This file is larger than %1$d MB, which Doppel does not read</string>
     <string name="msg_unhooked">Restrictions not applied</string>
     <string name="msg_restore_undone">The restore failed and was undone, nothing was changed: %1$s</string>

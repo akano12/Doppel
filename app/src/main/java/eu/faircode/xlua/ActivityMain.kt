@@ -22,6 +22,7 @@
 
 package eu.faircode.xlua
 
+import android.app.Dialog
 import android.content.Context
 import android.os.Bundle
 import android.view.View
@@ -81,6 +82,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -93,7 +95,6 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.ViewCompat
 import androidx.fragment.app.Fragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import java.util.function.Consumer
 
 // Top level screens: apps, activity, hooks and settings
 class ActivityMain : ActivityBase(), Ui.Anchored {
@@ -108,12 +109,14 @@ class ActivityMain : ActivityBase(), Ui.Anchored {
         private const val STATE_AVAILABLE = "available"
         private const val STATE_SELECTED = "selected"
 
-        // What to do, for the cases the app can tell apart: the module of the service is older, or the
+        // What to do, for the cases the app can tell apart: the module of the service is of another version than the
+        // app (older after an update, newer when an older app was installed after uninstalling, or with adb install -d;
+        // a restart loads the module of the installed app), or the
         // framework is connected, so the module is enabled; not connected can be no framework, a framework with the
         // legacy API or a module which is not enabled, the app cannot tell, so the text covers them all
         @JvmStatic
         fun helpFor(version: Int, bound: Boolean, systemInScope: Boolean): Int {
-            if (version >= 0 && version < BuildConfig.VERSION_CODE)
+            if (version >= 0 && version != BuildConfig.VERSION_CODE)
                 return R.string.msg_module_version
             if (version < 0 && bound)
                 return if (systemInScope) R.string.msg_no_service_restart else R.string.msg_no_service_scope
@@ -125,6 +128,7 @@ class ActivityMain : ActivityBase(), Ui.Anchored {
     private var available = false
     private var checked: Runnable? = null // What to show after checking the service, when the screen was left meanwhile
     private var anchor: View? = null // The bar of the tabs, which messages are shown above
+    private var firstRun: Dialog? = null // The license or the first steps, while they are shown
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // The masks on black while the app starts, then the theme of the app, see Theme.XLua.Starting
@@ -165,11 +169,17 @@ class ActivityMain : ActivityBase(), Ui.Anchored {
                 else
                     show.run()
             }
-        }, Consumer { ex ->
+        }) { ex ->
             // A failed check would else leave the screen blank; this screen has a button to try again
             postUnlessGone { showUnavailable(null) }
             error(TAG, ex)
-        })
+        }
+    }
+
+    override fun onDestroy() {
+        // A recreation would else leak the window, and checkFirstRun shows the dialog again
+        firstRun?.dismiss()
+        super.onDestroy()
     }
 
     override fun onStart() {
@@ -305,12 +315,12 @@ class ActivityMain : ActivityBase(), Ui.Anchored {
         if (!prefs.getBoolean("firstrun", true))
             return
 
-        Ui.getLicenseDialog(this)
+        firstRun = Ui.getLicenseDialog(this)
             .setCancelable(false)
             .setPositiveButton(R.string.title_accept) { _, _ ->
                 prefs.edit { putBoolean("firstrun", false) }
                 // Once: restricting is not enough, the app must also be in the framework scope
-                MaterialAlertDialogBuilder(this)
+                firstRun = MaterialAlertDialogBuilder(this)
                     .setTitle(R.string.title_first_steps)
                     .setMessage(R.string.msg_first_steps)
                     .setPositiveButton(android.R.string.ok, null)
@@ -391,16 +401,18 @@ private fun NavBarItems(selected: Int, onSelect: (Int) -> Unit) {
     val itemHeight = dimensionResource(R.dimen.nav_item_height)
 
     // The width a tab needs with its label, which the others leave it, in pixels
-    val fullWidths = titles.map { title ->
-        with(density) {
-            (itemPadding * 2 + iconSize + labelSpacing).toPx() +
-                    measurer.measure(
-                        AnnotatedString(title),
-                        style = style,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Clip
-                    ).size.width
+    val fullWidths = remember(titles, density, measurer, style, iconSize, labelSpacing, itemPadding) {
+        titles.map { title ->
+            with(density) {
+                (itemPadding * 2 + iconSize + labelSpacing).toPx() +
+                        measurer.measure(
+                            AnnotatedString(title),
+                            style = style,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Clip
+                        ).size.width
+            }
         }
     }
 
@@ -521,6 +533,7 @@ private fun UnavailableScreen(why: String?, onRetry: () -> Unit, onDocs: () -> U
             Spacer(Modifier.height(20.dp))
             Text(
                 stringResource(R.string.msg_no_service),
+                Modifier.semantics { heading() },
                 style = MaterialTheme.typography.headlineSmall,
                 textAlign = TextAlign.Center
             )

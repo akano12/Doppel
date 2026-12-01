@@ -30,7 +30,8 @@ public class UnavailableTest {
         assertEquals(R.string.msg_no_service_restart, ActivityMain.helpFor(-1, true, true));
         // No framework, a legacy one, a disabled module: not told apart
         assertEquals(R.string.msg_no_service_help, ActivityMain.helpFor(-1, false, false));
-        // A module newer than the app is not cured by a restart
-        assertEquals(R.string.msg_no_service_help, ActivityMain.helpFor(current + 1, true, true));
+        // A module newer than the app, after an older app was installed (uninstalled first, or adb install -d), is
+        // replaced by the module of the installed app at a restart too
+        assertEquals(R.string.msg_module_version, ActivityMain.helpFor(current + 1, true, true));
     }
 }
