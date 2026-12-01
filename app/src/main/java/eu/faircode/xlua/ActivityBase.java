@@ -21,6 +21,7 @@
 package eu.faircode.xlua;
 
 import android.app.Activity;
+import android.app.Dialog;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.os.Bundle;
@@ -129,9 +130,17 @@ public class ActivityBase extends AppCompatActivity {
         });
     }
 
+    // The dialogs which wait for an answer are closed with the screen, else a recreation, like for dark mode or the
+    // language, leaks their windows; the question is lost then, unless the screen asks again by itself
+    private final Ui.Dialogs dialogs = new Ui.Dialogs();
+
+    protected void track(Dialog dialog) {
+        dialogs.track(dialog, () -> { });
+    }
+
     // Discard changes which are not saved, or keep them
     protected void confirmDiscard(Runnable onDiscard, @Nullable Runnable onKeep) {
-        new MaterialAlertDialogBuilder(this)
+        track(new MaterialAlertDialogBuilder(this)
                 .setMessage(R.string.msg_discard_changes)
                 .setPositiveButton(R.string.title_discard, (dialog, which) -> onDiscard.run())
                 .setNegativeButton(android.R.string.cancel, (dialog, which) -> {
@@ -139,7 +148,7 @@ public class ActivityBase extends AppCompatActivity {
                         onKeep.run();
                 })
                 .setCancelable(false)
-                .show();
+                .show());
     }
 
     // Log an error and show it, from any thread
@@ -222,6 +231,7 @@ public class ActivityBase extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         Ui.closeVersionSkew(this);
+        dialogs.close();
         super.onDestroy();
     }
 }

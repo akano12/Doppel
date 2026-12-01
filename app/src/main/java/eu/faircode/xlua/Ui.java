@@ -35,6 +35,7 @@ import android.view.View;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
+import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.res.ResourcesCompat;
@@ -43,10 +44,13 @@ import com.google.android.material.snackbar.Snackbar;
 
 import java.lang.ref.WeakReference;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
@@ -254,13 +258,41 @@ final class Ui {
         }
     }
 
+    // The dialogs of a screen, which are closed with it, else a recreation (like for dark mode or the language) leaks
+    // their windows; the screen tracks the ones it shows, see FragmentBase.track and ActivityBase.track
+    static final class Dialogs {
+        private final Set<Dialog> shown = new LinkedHashSet<>();
+
+        // closed runs when the dialog is dismissed, by the user or by what it asked, not when the screen closes it
+        void track(Dialog dialog, Runnable closed) {
+            shown.add(dialog);
+            dialog.setOnDismissListener(d -> {
+                shown.remove(dialog);
+                closed.run();
+            });
+        }
+
+        boolean any() {
+            return !shown.isEmpty();
+        }
+
+        void close() {
+            List<Dialog> tracked = new ArrayList<>(shown);
+            shown.clear();
+            for (Dialog dialog : tracked) {
+                dialog.setOnDismissListener(null);
+                dialog.dismiss();
+            }
+        }
+    }
+
     // Selectable monospaced text, like an exception, in a view dialog, see the comment of dialog_text.xml
-    static void showText(Context context, CharSequence title, CharSequence text) {
+    static AlertDialog showText(Context context, CharSequence title, CharSequence text) {
         View view = LayoutInflater.from(context).inflate(R.layout.dialog_text, null, false);
         TextView tvText = view.findViewById(R.id.tvText);
         tvText.setText(text);
         tvText.setTypeface(ResourcesCompat.getFont(context, R.font.plex_mono));
-        new MaterialAlertDialogBuilder(context)
+        return new MaterialAlertDialogBuilder(context)
                 .setTitle(title)
                 .setView(view)
                 .setPositiveButton(android.R.string.ok, null)
@@ -331,11 +363,13 @@ final class Ui {
                 .show();
     }
 
-    // Restricting all of system server can make the device boot loop, so it asks first
-    static void restrictAll(Context context, XApp app, Runnable restrict) {
+    // Restricting all of system server can make the device boot loop, so it asks first; the question to track, or null
+    // when it did not ask
+    @Nullable
+    static AlertDialog restrictAll(Context context, XApp app, Runnable restrict) {
         if (app.isSystemServer())
-            areYouSure(context, context.getString(R.string.title_bootloop), R.string.title_restrict_all_groups, restrict);
-        else
-            restrict.run();
+            return areYouSure(context, context.getString(R.string.title_bootloop), R.string.title_restrict_all_groups, restrict);
+        restrict.run();
+        return null;
     }
 }

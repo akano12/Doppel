@@ -451,7 +451,7 @@ class ActivityApp : ActivityBase() {
         if (AssignmentIndex(app, state.grouped).isComplete(groups))
             assign(groups, false)
         else
-            Ui.restrictAll(this, app) { assign(groups, true) }
+            Ui.restrictAll(this, app) { assign(groups, true) }?.let(::track)
     }
 
     // The row of a group opens its hooks; a group the search found by its hooks opens them instead of the ones of the
@@ -541,7 +541,7 @@ class ActivityApp : ActivityBase() {
                 sb.append("\n\n")
             sb.append(assignment.id).append("\n\n").append(exception.trim())
         }
-        Ui.showText(this, Groups.getTitle(this, group), sb)
+        track(Ui.showText(this, Groups.getTitle(this, group), sb))
     }
 
     // A restriction tapped in the log of this app, which closed the log, see FragmentLog;

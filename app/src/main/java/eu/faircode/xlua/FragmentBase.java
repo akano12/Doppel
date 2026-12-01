@@ -28,8 +28,8 @@ import androidx.fragment.app.Fragment;
 public abstract class FragmentBase extends Fragment {
     private volatile boolean destroyed = false;
 
-    // The dialog of the tab which waits for an answer, see track
-    private Dialog dialog = null;
+    // The dialogs of the tab which wait for an answer, see track
+    private final Ui.Dialogs dialogs = new Ui.Dialogs();
 
     protected abstract void load();
 
@@ -53,27 +53,25 @@ public abstract class FragmentBase extends Fragment {
         super.onDestroy();
     }
 
-    // A dialog which asks or tells something is closed with the view, else a recreation, like for dark mode or the
-    // language, leaks its window; the tab shows it again from what it keeps, which closed tells to forget
+    // Dialogs which ask or tell something are closed with the view, else a recreation, like for dark mode or the
+    // language, leaks their windows; the tab shows one again from what it keeps, which closed tells to forget.
+    // Any number can be tracked, like a list whose item opens a question; closed does not run for the closing with the view
     protected void track(Dialog dialog, Runnable closed) {
-        this.dialog = dialog;
-        dialog.setOnDismissListener(d -> {
-            this.dialog = null;
-            closed.run();
-        });
+        dialogs.track(dialog, closed);
     }
 
+    protected void track(Dialog dialog) {
+        dialogs.track(dialog, () -> { });
+    }
+
+    // A dialog of the tab is shown
     protected boolean hasDialog() {
-        return dialog != null;
+        return dialogs.any();
     }
 
     @Override
     public void onDestroyView() {
-        if (dialog != null) {
-            dialog.setOnDismissListener(null);
-            dialog.dismiss();
-            dialog = null;
-        }
+        dialogs.close();
         super.onDestroyView();
     }
 

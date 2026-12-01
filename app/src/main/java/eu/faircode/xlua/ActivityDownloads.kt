@@ -270,11 +270,13 @@ class ActivityDownloads : ActivityBase() {
     private fun confirmInstall(entry: DownloadEntry) {
         // An update or installing again replaces the definition, also changes made to it with the editor
         if (downloadState(entry, data.installed) != DownloadState.AVAILABLE) {
-            Ui.areYouSure(
-                this,
-                getString(R.string.msg_update_sure, entry.key),
-                R.string.title_update
-            ) { install(entry, false) }
+            track(
+                Ui.areYouSure(
+                    this,
+                    getString(R.string.msg_update_sure, entry.key),
+                    R.string.title_update
+                ) { install(entry, false) }
+            )
             return
         }
 
@@ -358,7 +360,7 @@ class ActivityDownloads : ActivityBase() {
                     resources.getQuantityString(R.plurals.msg_updated, count, count)
                 )
             })
-        }
+        }.also(::track)
     }
 
     // Deleting an installed definition restores the built-in definition it replaced
@@ -381,7 +383,7 @@ class ActivityDownloads : ActivityBase() {
                 }
                 Ui.message(this, getString(R.string.msg_removed, entry.name))
             })
-        }
+        }.also(::track)
     }
 
     private fun enableCollection(name: String) {

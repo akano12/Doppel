@@ -575,7 +575,7 @@ class ActivityHookEdit : ActivityBase() {
                     getString(R.string.msg_hook_replaces, id),
                 R.string.menu_save,
                 store
-            )
+            ).also(::track)
     }
 
     // Deleting a definition which replaces a built-in one brings back the built-in one, which is shown then
@@ -609,7 +609,7 @@ class ActivityHookEdit : ActivityBase() {
                         runOnUiThread { finish() }
                 })
             }
-        )
+        ).also(::track)
     }
 
     private fun export(uri: Uri) {

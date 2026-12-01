@@ -22,7 +22,6 @@
 
 package eu.faircode.xlua
 
-import android.app.Dialog
 import android.content.Context
 import android.os.Bundle
 import android.view.View
@@ -128,7 +127,6 @@ class ActivityMain : ActivityBase(), Ui.Anchored {
     private var available = false
     private var checked: Runnable? = null // What to show after checking the service, when the screen was left meanwhile
     private var anchor: View? = null // The bar of the tabs, which messages are shown above
-    private var firstRun: Dialog? = null // The license or the first steps, while they are shown
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // The masks on black while the app starts, then the theme of the app, see Theme.XLua.Starting
@@ -174,12 +172,6 @@ class ActivityMain : ActivityBase(), Ui.Anchored {
             postUnlessGone { showUnavailable(null) }
             error(TAG, ex)
         }
-    }
-
-    override fun onDestroy() {
-        // A recreation would else leak the window, and checkFirstRun shows the dialog again
-        firstRun?.dismiss()
-        super.onDestroy()
     }
 
     override fun onStart() {
@@ -315,19 +307,20 @@ class ActivityMain : ActivityBase(), Ui.Anchored {
         if (!prefs.getBoolean("firstrun", true))
             return
 
-        firstRun = Ui.getLicenseDialog(this)
+        // A recreation closes them, and checkFirstRun shows the license again
+        track(Ui.getLicenseDialog(this)
             .setCancelable(false)
             .setPositiveButton(R.string.title_accept) { _, _ ->
                 prefs.edit { putBoolean("firstrun", false) }
                 // Once: restricting is not enough, the app must also be in the framework scope
-                firstRun = MaterialAlertDialogBuilder(this)
+                track(MaterialAlertDialogBuilder(this)
                     .setTitle(R.string.title_first_steps)
                     .setMessage(R.string.msg_first_steps)
                     .setPositiveButton(android.R.string.ok, null)
-                    .show()
+                    .show())
             }
             .setNegativeButton(R.string.title_deny) { _, _ -> finishAffinity() }
-            .show()
+            .show())
     }
 }
 

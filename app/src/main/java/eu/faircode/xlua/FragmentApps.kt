@@ -174,6 +174,7 @@ class FragmentApps : FragmentBase() {
                             collection = state.collection,
                             unscoped = sheetRow.unscoped,
                             onBackground = { run(TAG, it) },
+                            onDialog = ::track,
                             onChanged = { before, after, available ->
                                 sheetChanged(sheetRow.app, before, after, available)
                             },
@@ -297,7 +298,7 @@ class FragmentApps : FragmentBase() {
 
     private fun confirmRestrictAll(row: AdapterApp.Row) {
         val app = row.app
-        Ui.restrictAll(requireContext(), app) { restrictAll(app) }
+        Ui.restrictAll(requireContext(), app) { restrictAll(app) }?.let(::track)
     }
 
     private fun showGroups(row: AdapterApp.Row) {
@@ -368,23 +369,24 @@ class FragmentApps : FragmentBase() {
         if (groups.isEmpty()) return
         Groups.sortByTitle(requireContext(), groups)
         val titles = groups.map { Groups.getTitle(requireContext(), it) }.toTypedArray()
-        MaterialAlertDialogBuilder(requireContext())
+        // The list and the question of its item are closed with the view, else a recreation leaks their windows, see
+        // FragmentBase.track
+        track(MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.menu_bulk)
             .setItems(titles) { _, which ->
                 val group = groups[which]
                 val title = titles[which]
                 val shown = state.shownRows()
                 val restricting = AdapterApp.getRestricting(shown.map { it.app }, group)
-                // The question is closed with the view, else a recreation leaks its window, see FragmentBase.track
                 if (restricting.isEmpty()) {
                     val adding = shown.map { it.app }.filterNot { it.isSystemServer() }
                     if (adding.isNotEmpty()) track(Ui.areYouSure(requireContext(),
                         resources.getQuantityString(R.plurals.msg_bulk_add_sure, adding.size, title, adding.size),
-                        R.string.menu_add) { bulk(group, title, adding, true) }) { }
+                        R.string.menu_add) { bulk(group, title, adding, true) })
                 } else track(Ui.areYouSure(requireContext(),
                     resources.getQuantityString(R.plurals.msg_bulk_remove_sure, restricting.size, title, restricting.size, shown.size),
-                    R.string.title_remove) { bulk(group, title, restricting, false) }) { }
-            }.show()
+                    R.string.title_remove) { bulk(group, title, restricting, false) })
+            }.show())
     }
 
     private fun bulk(group: String, title: String, apps: List<XApp>, assign: Boolean) {
@@ -441,7 +443,7 @@ class FragmentApps : FragmentBase() {
                 }
                 .setNegativeButton(R.string.title_not_now, null)
                 .show()
-            track(dialog) { }
+            track(dialog)
         }
     }
 

@@ -22,6 +22,7 @@
 package eu.faircode.xlua
 
 import android.app.Activity
+import android.app.Dialog
 import android.content.Context
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -89,6 +90,8 @@ internal fun GroupsSheet(
     collection: List<String>,
     unscoped: Boolean,
     onBackground: (Ui.Task) -> Unit,
+    // The question of Restrict all, which the host closes with its view
+    onDialog: (Dialog) -> Unit,
     onChanged: (before: Set<String>, after: Set<String>, available: List<XHook>) -> Unit,
     onMore: () -> Unit,
     onClosed: () -> Unit
@@ -275,7 +278,7 @@ internal fun GroupsSheet(
                             if (complete)
                                 assign(model.available, false)
                             else
-                                Ui.restrictAll(activity, app) { assign(model.available, true) }
+                                Ui.restrictAll(activity, app) { assign(model.available, true) }?.let(onDialog)
                         },
                         modifier = Modifier.padding(start = 8.dp)
                     ) {
@@ -300,7 +303,7 @@ internal fun GroupsSheet(
                             onOpen = { folds[section.title] = folds[section.title] != true },
                             onAssign = ::assign,
                             onRestrict = { sectionHooks ->
-                                Ui.restrictAll(activity, app) { assign(sectionHooks, true) }
+                                Ui.restrictAll(activity, app) { assign(sectionHooks, true) }?.let(onDialog)
                             }
                         )
                     }
