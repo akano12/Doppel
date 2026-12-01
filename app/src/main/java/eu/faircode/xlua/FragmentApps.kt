@@ -509,18 +509,12 @@ private class AppsState(private val prefs: SharedPreferences) {
         }
         val uid = q.toIntOrNull()
         val queryObject = Ui.Query(q)
-        val result = rows.filter { row ->
+        return rows.filter { row ->
             val app = row.app
-            val passesFilter = when (filter) {
-                AdapterApp.Filter.USER -> !app.system
-                AdapterApp.Filter.SYSTEM -> app.system
-                AdapterApp.Filter.ALL -> true
-            }
-            passesFilter && !(restricted && !row.isRestricted()) && !(unrestricted && row.isRestricted()) &&
+            filter.includes(app) && !(restricted && !row.isRestricted()) && !(unrestricted && row.isRestricted()) &&
                     !(system && !app.system) && !(user && app.system) &&
                     (q.isEmpty() || app.uid == uid || row.matches(queryObject))
         }
-        return result
     }
 
     fun data(): List<AppListItem> {
@@ -596,11 +590,7 @@ private fun AppsScreen(
     val summary = remember(state.rows, state.filter) { state.summary() }
     // Each filter chip counts the apps of its filter, whatever the search
     val counts = remember(state.rows) {
-        intArrayOf(
-            state.rows.count { !it.app.system },
-            state.rows.count { it.app.system },
-            state.rows.size
-        )
+        AdapterApp.Filter.entries.map { filter -> state.rows.count { filter.includes(it.app) } }.toIntArray()
     }
 
     fun closeSearch() {

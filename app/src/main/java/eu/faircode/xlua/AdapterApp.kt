@@ -26,7 +26,15 @@ import java.util.HashSet
 
 // The rows, sections, order and summary of the Apps tab, apart from its screen for the unit tests
 internal class AdapterApp private constructor() {
-    enum class Filter { USER, SYSTEM, ALL }
+    enum class Filter {
+        USER, SYSTEM, ALL;
+
+        fun includes(app: XApp): Boolean = when (this) {
+            USER -> !app.system
+            SYSTEM -> app.system
+            ALL -> true
+        }
+    }
     enum class Section { ATTENTION, NEW, RECENT, ALL }
     enum class Sort { NAME, RECENT, INSTALLED }
 
@@ -148,14 +156,8 @@ internal class AdapterApp private constructor() {
             @JvmStatic
             fun of(rows: List<Row>, filter: Filter, now: Long): Summary {
                 val summary = Summary()
-                for (row in rows) {
-                    val app = row.app
-                    val included = when (filter) {
-                        Filter.USER -> !app.system
-                        Filter.SYSTEM -> app.system
-                        Filter.ALL -> true
-                    }
-                    if (included) {
+                for (row in rows)
+                    if (filter.includes(row.app)) {
                         summary.total++
                         if (row.isRestricted()) summary.restricted++
                         when (row.getSection(now)) {
@@ -164,7 +166,6 @@ internal class AdapterApp private constructor() {
                             Section.ALL -> Unit
                         }
                     }
-                }
                 return summary
             }
         }

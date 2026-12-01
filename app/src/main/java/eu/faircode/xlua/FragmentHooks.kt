@@ -112,7 +112,14 @@ private enum class HookFilter(@StringRes val title: Int) {
     ALL(R.string.title_all),
     CUSTOM(R.string.title_hook_custom),
     DISABLED(R.string.title_hook_disabled),
-    UNAVAILABLE(R.string.title_hook_unavailable)
+    UNAVAILABLE(R.string.title_hook_unavailable);
+
+    fun matches(hook: XHook): Boolean = when (this) {
+        ALL -> true
+        CUSTOM -> !hook.isBuiltin
+        DISABLED -> !hook.isEnabled
+        UNAVAILABLE -> !hook.isForThisSdk
+    }
 }
 
 private data class HooksUi(
@@ -394,28 +401,16 @@ private fun hookTarget(hook: XHook): String {
     return sb.append(')').toString()
 }
 
-private fun matches(filter: HookFilter, hook: XHook): Boolean = when (filter) {
-    HookFilter.ALL -> true
-    HookFilter.CUSTOM -> !hook.isBuiltin
-    HookFilter.DISABLED -> !hook.isEnabled
-    HookFilter.UNAVAILABLE -> !hook.isForThisSdk
-}
-
 // The corners of the card of a group and of the panel of its hooks
 private val CARD_RADIUS = 20.dp
 private val PANEL_RADIUS = 14.dp
 
-// The counts of the summary and of the filters: all, custom, disabled and unavailable definitions
+// The counts of the summary and of the filters, in the order of the filters
 private class HookStats(hooks: List<XHook>) {
     val builtin = hooks.count { it.isBuiltin }
     val custom = hooks.size - builtin
     val groups = hooks.mapTo(HashSet()) { it.group }.size
-    val counts = intArrayOf(
-        hooks.size,
-        custom,
-        hooks.count { !it.isEnabled },
-        hooks.count { !it.isForThisSdk }
-    )
+    val counts = HookFilter.entries.map { filter -> hooks.count(filter::matches) }.toIntArray()
 }
 
 // The groups shown, in the order of the hooks, which are sorted by group: the hooks of the filter which the search
@@ -439,7 +434,7 @@ private fun hookGroups(
             groups.add(HookGroup(key, Groups.getTitle(context, key), Groups.getIcon(key), LoadedList(current)))
     }
     for (hook in hooks) {
-        if (!matches(filter, hook))
+        if (!filter.matches(hook))
             continue
         if (q.isNotEmpty() &&
             !texts.getOrPut(hook) { Ui.Haystack(hook.id, hook.className) }.has(search) &&

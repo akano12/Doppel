@@ -394,14 +394,22 @@ class ActivityDownloads : ActivityBase() {
     }
 }
 
+private enum class DownloadState { AVAILABLE, INSTALLED, UPDATE }
+
 private enum class DownloadFilter(@StringRes val title: Int) {
     ALL(R.string.title_all),
     AVAILABLE(R.string.title_not_installed),
     INSTALLED(R.string.title_installed),
-    UPDATES(R.string.title_updates)
-}
+    UPDATES(R.string.title_updates);
 
-private enum class DownloadState { AVAILABLE, INSTALLED, UPDATE }
+    // An update is installed too
+    fun matches(state: DownloadState): Boolean = when (this) {
+        ALL -> true
+        AVAILABLE -> state == DownloadState.AVAILABLE
+        INSTALLED -> state != DownloadState.AVAILABLE
+        UPDATES -> state == DownloadState.UPDATE
+    }
+}
 
 // optString with a null fallback; unlike the one of Android, a JSON null is null too
 private fun JSONObject.optNullableString(name: String): String? {
@@ -586,12 +594,7 @@ private fun DownloadsScreen(
     var currentName: String? = null
     var currentEntries = ArrayList<DownloadEntry>()
     for (entry in data.all) {
-        val state = downloadState(entry, data.installed)
-        if (filter == DownloadFilter.AVAILABLE && state != DownloadState.AVAILABLE)
-            continue
-        if (filter == DownloadFilter.INSTALLED && state == DownloadState.AVAILABLE)
-            continue
-        if (filter == DownloadFilter.UPDATES && state != DownloadState.UPDATE)
+        if (!filter.matches(downloadState(entry, data.installed)))
             continue
         if (q.isNotEmpty() &&
             !search.`in`(entry.key) &&
