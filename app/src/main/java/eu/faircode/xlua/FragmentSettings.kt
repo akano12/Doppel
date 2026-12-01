@@ -22,6 +22,7 @@ package eu.faircode.xlua
 import android.content.Context
 import android.content.DialogInterface
 import android.graphics.Canvas
+import android.icu.util.ULocale
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -33,6 +34,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -96,9 +98,12 @@ import androidx.compose.ui.unit.em
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.net.toUri
+import androidx.core.os.LocaleListCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import org.json.JSONObject
+import org.xmlpull.v1.XmlPullParser
 import java.text.NumberFormat
+import java.util.Locale
 import java.util.TreeSet
 
 private data class SettingsUi(
@@ -109,6 +114,7 @@ private data class SettingsUi(
     val restrictNew: Boolean = false,
     val notifyNew: Boolean = false,
     val loaded: Boolean = false,
+    val language: String = "",
     val theme: String = ApplicationEx.THEME_SYSTEM,
     val palette: String = ApplicationEx.PALETTE_DEFAULT,
     val palettes: List<PaletteOption> = emptyList(),
@@ -131,6 +137,7 @@ class FragmentSettings : FragmentBase() {
     companion object {
         private const val TAG = "XLua.Settings"
         private const val STATE_RESTORING = "restoring"
+        private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
 
         // What the last restore did, shown by load once the restored colors do not recreate the screen anymore,
         // which would close the dialog
@@ -170,6 +177,9 @@ class FragmentSettings : FragmentBase() {
                 BuildConfig.VERSION_NAME,
                 BuildConfig.VERSION_CODE
             ),
+            // A new language recreates the screen, so it is read once here
+            language = currentLanguage(languageTags())?.let(::languageName)
+                ?: getString(R.string.title_language_system),
             palette = ApplicationEx.getPalette(context),
             palettes = buildPalettes(),
             iconSelected = LauncherIcons.getSelected(context, -1),
@@ -215,6 +225,7 @@ class FragmentSettings : FragmentBase() {
                                 Runnable {}
                             )
                         },
+                        onLanguage = ::selectLanguage,
                         onTheme = ::selectTheme,
                         onPalette = ::selectPalette,
                         onIcon = ::selectIcon,
@@ -325,6 +336,67 @@ class FragmentSettings : FragmentBase() {
     private fun setNotifyNew(checked: Boolean) {
         ui = ui.copy(notifyNew = checked)
         put(Data.NOTIFY_NEW_APPS, checked.toString())
+    }
+
+    // The languages of locales_config, which Android 13 and later also offer in the settings of the app; no tag is the
+    // language of the device
+    private fun languageTags(): List<String> {
+        val tags = ArrayList<String>()
+        val parser = resources.getXml(R.xml.locales_config)
+        try {
+            while (parser.next() != XmlPullParser.END_DOCUMENT)
+                if (parser.eventType == XmlPullParser.START_TAG && parser.name == "locale")
+                    parser.getAttributeValue(ANDROID_NS, "name")?.let { tags.add(it) }
+        } finally {
+            parser.close()
+        }
+        return tags
+    }
+
+    // The language chosen for the app, also in the settings of Android, of the tags; null for the language of the device
+    private fun currentLanguage(tags: List<String>): String? {
+        val current = AppCompatDelegate.getApplicationLocales()[0] ?: return null
+        return tags.firstOrNull { Locale.forLanguageTag(it) == current }
+            ?: tags.firstOrNull { Locale.forLanguageTag(it).language == current.language }
+    }
+
+    // A language in its own words, so it can be found whichever language is shown; a tag with a region is named by
+    // its script, like simplified Chinese for zh-CN
+    private fun languageName(tag: String): String {
+        val locale = ULocale.forLanguageTag(tag)
+        val name = if (locale.country.isEmpty())
+            locale.getDisplayLanguage(locale)
+        else
+            ULocale.addLikelySubtags(locale).let { ULocale(it.language + "_" + it.script) }.let { it.getDisplayName(it) }
+        return name.replaceFirstChar { it.titlecase(locale.toLocale()) }
+    }
+
+    // AppCompat applies the language before Android 13 and keeps it, see AppLocalesMetadataHolderService in the
+    // manifest; the screens are recreated in it, like for dark mode
+    private fun selectLanguage() {
+        val tags = languageTags()
+        val current = currentLanguage(tags)
+        val names = arrayOf(getString(R.string.title_language_system)) + tags.map(::languageName)
+        val checked = if (current == null) 0 else tags.indexOf(current) + 1
+        val dialog: AlertDialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.title_language)
+            .setSingleChoiceItems(names, checked) { d, which ->
+                d.dismiss()
+                if (which == checked)
+                    return@setSingleChoiceItems
+                val locales = if (which == 0)
+                    LocaleListCompat.getEmptyLocaleList()
+                else
+                    LocaleListCompat.forLanguageTags(tags[which - 1])
+                val activity = activity
+                if (activity is ActivityBase)
+                    activity.recreateSmoothly(Runnable { AppCompatDelegate.setApplicationLocales(locales) })
+                else
+                    AppCompatDelegate.setApplicationLocales(locales)
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+        track(dialog, Runnable {})
     }
 
     private fun selectTheme(theme: String) {
@@ -591,6 +663,7 @@ private fun SettingsScreen(
     onDocs: () -> Unit,
     onFaq: () -> Unit,
     onLicense: () -> Unit,
+    onLanguage: () -> Unit,
     onTheme: (String) -> Unit,
     onPalette: (String) -> Unit,
     onIcon: (Int) -> Unit,
@@ -675,6 +748,12 @@ private fun SettingsScreen(
 
                 SectionTitle(R.string.section_appearance)
                 SettingsCard {
+                    SettingsRow(
+                        title = R.string.title_language,
+                        extra = data.language,
+                        onClick = onLanguage
+                    ) { RowChevron() }
+                    RowDivider()
                     ThemeRow(data.theme, data.loaded, onTheme)
                     RowDivider()
                     PaletteRow(data.palettes, data.palette, onPalette)

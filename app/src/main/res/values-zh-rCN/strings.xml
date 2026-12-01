@@ -530,6 +530,8 @@
     <string name="title_notify_new_hint">安装应用时显示通知</string>
     <string name="title_collections">合集</string>
     <string name="title_collections_hint">合集是一组 Hook，例如内置 Hook；已关闭合集中的 Hook 不会被提供</string>
+    <string name="title_language">语言</string>
+    <string name="title_language_system">跟随系统</string>
     <string name="title_theme">主题</string>
     <string name="title_theme_system">跟随系统</string>
     <string name="title_theme_light">浅色</string>
