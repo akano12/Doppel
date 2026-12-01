@@ -25,8 +25,6 @@ import android.graphics.Canvas
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.text.TextUtils
-import android.util.TypedValue
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.View
@@ -384,7 +382,7 @@ class FragmentSettings : FragmentBase() {
     private fun selectBlack(black: Boolean) {
         ui = ui.copy(black = black)
         val context = requireContext().applicationContext
-        put(Data.BLACK, if (black) java.lang.Boolean.TRUE.toString() else null) {
+        put(Data.BLACK, if (black) true.toString() else null) {
             if (ApplicationEx.setBlack(context, black))
                 (requireActivity() as ActivityBase).recreateSmoothly()
         }
@@ -550,7 +548,7 @@ class FragmentSettings : FragmentBase() {
 
         return MaterialAlertDialogBuilder(context)
             .setTitle(R.string.title_restore_done)
-            .setMessage(TextUtils.join("\n\n", lines))
+            .setMessage(lines.joinToString("\n\n"))
             .setPositiveButton(android.R.string.ok, null)
             .show()
     }
@@ -559,7 +557,7 @@ class FragmentSettings : FragmentBase() {
     private fun names(context: Context, names: List<String>): String {
         val max = 5
         val separator = context.getString(R.string.title_list_separator)
-        val shown = TextUtils.join(separator, names.subList(0, minOf(max, names.size)))
+        val shown = names.take(max).joinToString(separator)
         return if (names.size > max) shown + separator + "…" else shown
     }
 

@@ -21,6 +21,7 @@ package eu.faircode.xlua
 
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
@@ -194,10 +195,10 @@ class FragmentHooks : FragmentBase() {
                         hidden = hidden,
                         dispatcher = requireActivity().onBackPressedDispatcher,
                         onAdd = {
-                            startActivity(android.content.Intent(requireContext(), ActivityHookEdit::class.java))
+                            startActivity(Intent(requireContext(), ActivityHookEdit::class.java))
                         },
                         onDownloads = {
-                            startActivity(android.content.Intent(requireContext(), ActivityDownloads::class.java))
+                            startActivity(Intent(requireContext(), ActivityDownloads::class.java))
                         },
                         onImport = {
                             Ui.pick(requireActivity(), importLauncher, Ui.MIME_JSON)
@@ -327,7 +328,7 @@ class FragmentHooks : FragmentBase() {
                     track(
                         Ui.areYouSure(
                             activity,
-                            android.text.TextUtils.join("\n\n", questions),
+                            questions.joinToString("\n\n"),
                             R.string.menu_import
                         ) { run(TAG, Ui.Task { putImported(activity, jarray) }) },
                         Runnable { importing = null }

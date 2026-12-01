@@ -107,7 +107,6 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.util.ArrayList
-import java.util.Collections
 
 // Community hook definitions of the repository (repo/), packaged with the app
 class ActivityDownloads : ActivityBase() {
@@ -218,7 +217,7 @@ class ActivityDownloads : ActivityBase() {
                     )
                 )
             }
-            Collections.sort(entries) { e1, e2 ->
+            entries.sortWith { e1, e2 ->
                 val c = e1.collection.compareTo(e2.collection, ignoreCase = true)
                 if (c == 0) e1.name.compareTo(e2.name, ignoreCase = true) else c
             }

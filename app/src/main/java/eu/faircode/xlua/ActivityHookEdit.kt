@@ -89,7 +89,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.colorResource
@@ -1430,7 +1430,7 @@ class ActivityHookEdit : ActivityBase() {
         val textColor = colorResource(R.color.c_code_text)
         val hintColor = colorResource(R.color.c_code_comment)
         val hint = stringResource(R.string.title_tab_script)
-        val context = androidx.compose.ui.platform.LocalContext.current
+        val context = LocalContext.current
         val font = remember(context) {
             ResourcesCompat.getFont(context, R.font.plex_mono)
         }
