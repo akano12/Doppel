@@ -87,9 +87,9 @@ public class UiTest {
 
     @Test
     public void searchIgnoresCaseAndNull() {
-        assertTrue(Ui.contains("Android System", "SYSTEM"));
-        assertFalse(Ui.contains("Android System", "systems"));
-        assertFalse(Ui.contains(null, "a"));
+        assertTrue(contains("Android System", "SYSTEM"));
+        assertFalse(contains("Android System", "systems"));
+        assertFalse(contains(null, "a"));
         assertTrue(new Ui.Query("").in("anything"));
     }
 
@@ -99,7 +99,7 @@ public class UiTest {
         Locale before = Locale.getDefault();
         try {
             Locale.setDefault(Locale.forLanguageTag("tr-TR"));
-            assertTrue(Ui.contains("ISPARTA", "ısparta"));
+            assertTrue(contains("ISPARTA", "ısparta"));
             assertTrue(new Ui.Haystack("com.example", "ISPARTA").has(new Ui.Query("ısparta")));
             // Ids are matched with the root locale too
             assertTrue(new Ui.Haystack("com.example.INFO", null).has(new Ui.Query("info")));
@@ -116,9 +116,13 @@ public class UiTest {
         for (String query : new String[]{"cam", "PICT", "droid.cam", "nothing", "x"}) {
             boolean one = false;
             for (String text : texts)
-                one |= Ui.contains(text, query);
+                one |= contains(text, query);
             assertEquals(query, one, haystack.has(new Ui.Query(query)));
         }
         assertFalse(haystack.has(new Ui.Query("cameracom")));
+    }
+
+    private static boolean contains(String text, String query) {
+        return new Ui.Query(query).in(text);
     }
 }

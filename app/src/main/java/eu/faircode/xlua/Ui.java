@@ -280,13 +280,8 @@ final class Ui {
                 .setView(view);
     }
 
-    // Search matching ignoring case: ids are matched with the root locale,
-    // labels in the language of the device (like the Turkish dotless i)
-    static boolean contains(String text, String query) {
-        return new Query(query).in(text);
-    }
-
-    // A search text lower-cased once, for the many texts of a list which it is matched with
+    // A search text lower-cased once, for the many texts of a list which it is matched with. Matching ignores case:
+    // ids are matched with the root locale, labels in the language of the device (like the Turkish dotless i)
     static final class Query {
         private final String root;
         private final String local;

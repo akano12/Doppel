@@ -118,6 +118,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.HashMap
 import java.util.HashSet
+import java.util.IdentityHashMap
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
@@ -295,6 +296,7 @@ class ActivityApp : ActivityBase() {
         val grouped = LinkedHashMap<String, MutableList<XHook>>()
         for (hook in hooks)
             grouped.getOrPut(hook.group) { ArrayList() }.add(hook)
+        state.names.clear()
         state.grouped = grouped
         state.sections = groupsBySection(this, grouped.keys)
             .entries.map { it.key to it.value }
@@ -457,7 +459,8 @@ class ActivityApp : ActivityBase() {
     // The row of a group opens its hooks; a group the search found by its hooks opens them instead of the ones of the
     // group, and can be closed again
     private fun toggleExpand(group: String) {
-        if (foundHooks(this, state, group) != null)
+        val query = if (state.query.isEmpty()) null else Ui.Query(state.query)
+        if (foundHooks(this, state, group, query) != null)
             state.toggled = if (group in state.toggled)
                 state.toggled - group
             else
@@ -587,6 +590,8 @@ private class AppState(val packageName: String, var uid: Int) {
     var app by mutableStateOf<XApp?>(null)
     var label by mutableStateOf(packageName)
     var grouped by mutableStateOf<Map<String, List<XHook>>>(emptyMap())
+    // The names of the hooks, lower-cased once for all searches
+    val names = IdentityHashMap<XHook, Ui.Haystack>()
     var sections by mutableStateOf<List<Pair<Int, List<String>>>>(emptyList())
     var expanded by mutableStateOf<Set<String>>(emptySet()) // Groups which show their hooks
     var toggled by mutableStateOf<Set<String>>(emptySet()) // Groups the search opened, which were closed again
@@ -656,10 +661,11 @@ private fun appItems(context: Context, state: AppState): List<AppItem> {
     items.add(AppItem.Options)
     items.add(AppItem.Banners)
     var any = false
+    val query = if (state.query.isEmpty()) null else Ui.Query(state.query)
     for ((section, allGroups) in state.sections) {
         val found = HashMap<String, List<XHook>?>()
         for (group in allGroups)
-            found[group] = foundHooks(context, state, group)
+            found[group] = foundHooks(context, state, group, query)
         val visible = allGroups.filter { group -> found[group]?.isNotEmpty() ?: true }
         if (visible.isEmpty())
             continue
@@ -1769,14 +1775,13 @@ private fun BubbleArrow(up: Boolean, offset: Dp) {
 
 // The hooks of a group which the search finds by their name; null without a search or when it finds the group
 // itself, by its title, name or description
-private fun foundHooks(context: Context, state: AppState, group: String): List<XHook>? {
+private fun foundHooks(context: Context, state: AppState, group: String, query: Ui.Query?): List<XHook>? {
     val hooks = state.grouped[group] ?: return null
-    val query = state.query
-    if (query.isEmpty() ||
-        Ui.contains(Groups.getTitle(context, group), query) ||
-        Ui.contains(group, query) ||
-        Ui.contains(Groups.getDescription(context, group), query)
+    if (query == null ||
+        query.`in`(Groups.getTitle(context, group)) ||
+        query.`in`(group) ||
+        query.`in`(Groups.getDescription(context, group))
     )
         return null
-    return hooks.filter { Ui.contains(it.name, query) }
+    return hooks.filter { hook -> state.names.getOrPut(hook) { Ui.Haystack(hook.name) }.has(query) }
 }
