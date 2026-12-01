@@ -1,0 +1,795 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_description">Менеджер конфиденциальности, подсовывающий приложениям поддельные данные вместо настоящих</string>
+    <string name="title_accept">Я согласен</string>
+    <string name="title_deny">Я не согласен</string>
+
+    <string name="title_all">Все</string>
+
+    <string name="title_notify_new">Уведомлять о новых приложениях</string>
+    <string name="title_restrict_new">Ограничивать новые приложения</string>
+    <string name="title_readme">Документация</string>
+    <string name="title_faq">Вопросы и ответы</string>
+    <string name="title_values">Поддельные значения</string>
+    <string name="title_backup">Резервная копия</string>
+    <string name="title_restore">Восстановить</string>
+    <string name="menu_save">Сохранить</string>
+    <string name="menu_add">Добавить</string>
+    <string name="menu_import">Импорт</string>
+    <string name="menu_export">Экспорт</string>
+    <string name="menu_delete">Удалить</string>
+
+    <string name="title_values_global">Поддельные значения для всех приложений</string>
+    <string name="title_values_identifiers">Идентификаторы</string>
+    <string name="title_values_location">Местоположение</string>
+    <string name="title_values_custom">Пользовательские хуки</string>
+    <string name="title_value_serial">Серийный номер</string>
+    <string name="title_value_android_id">Android ID</string>
+    <string name="title_value_imei">IMEI</string>
+    <string name="title_value_meid">MEID</string>
+    <string name="title_value_phone_number">Номер телефона</string>
+    <string name="title_value_email">Имя аккаунта (email)</string>
+    <string name="title_value_timezone">Часовой пояс, например Europe/Moscow</string>
+    <string name="title_value_locale">Языки, например ru-RU,en-US</string>
+    <string name="title_value_features">Показываемые функции устройства</string>
+    <string name="title_value_features_hint">Через запятую, например android.hardware.nfc*</string>
+    <string name="title_value_latitude">Широта</string>
+    <string name="title_value_longitude">Долгота</string>
+    <string name="title_value_accuracy">Грубая точность (метры)</string>
+    <string name="title_value_contacts">Контакты</string>
+    <string name="title_global">Все приложения: %1$s</string>
+    <string-array name="location_types">
+        <item>По умолчанию (0, 0)</item>
+        <item>Фиксированное местоположение</item>
+        <item>Приблизительное настоящее местоположение</item>
+    </string-array>
+    <string-array name="contacts_types">
+        <item>По умолчанию (скрыть все)</item>
+        <item>Только избранные контакты</item>
+        <item>Только не избранные контакты</item>
+    </string-array>
+
+    <string name="msg_saved">Сохранено</string>
+    <string name="msg_saved_restart">Сохранено, перезапустите приложения для применения</string>
+    <string name="msg_saved_reboot">Сохранено, перезагрузите устройство для применения</string>
+    <string name="msg_invalid">Недопустимое значение: %1$s</string>
+    <string name="rule_serial">От 6 до 20 букв и цифр</string>
+    <string name="rule_android_id">До 16 шестнадцатеричных цифр</string>
+    <string name="rule_imei">15 цифр с правильной контрольной цифрой</string>
+    <string name="rule_meid">14 шестнадцатеричных цифр</string>
+    <string name="rule_phone_number">До 15 цифр, с + в начале для международного номера</string>
+    <string name="rule_email">Адрес электронной почты, до 254 символов</string>
+    <string name="msg_invalid_max">Не может быть меньше минимума (%1$s)</string>
+    <string name="msg_required">Обязательно</string>
+    <string name="msg_collection_invalid">Без запятых и без пробелов вокруг имени</string>
+
+    <string name="title_hook_builtin">Встроенный</string>
+    <string name="title_hook_custom">Пользовательский</string>
+    <string name="title_hook_overridden">Пользовательский (заменяет встроенный)</string>
+    <string name="title_hook_disabled">Отключён</string>
+    <string name="title_hook_edit_builtin">Сохранение встроенного хука создаёт пользовательскую копию. Удаление копии восстанавливает встроенный хук.</string>
+    <string name="msg_hook_saved">Сохранено, перезапустите приложения для применения</string>
+    <string name="msg_hook_saved_as">Сохранено как %1$s, %2$s остаётся без изменений</string>
+    <string name="msg_hook_replaces">%1$s уже существует. Сохранение заменит его вместе со скриптом.</string>
+    <string name="msg_delete_sure">Удалить «%1$s»?</string>
+
+    <string name="msg_backup_done">Резервная копия сохранена · настройки: %1$d · пользовательские хуки: %2$d · приложения: %3$d</string>
+    <string name="title_restore_done">Резервная копия восстановлена</string>
+    <string name="title_restore_version">Создана сборкой %1$d, это сборка %2$d</string>
+    <plurals name="msg_groups_restricted">
+        <item quantity="one">%1$s: ограничена %2$d из %3$d группы</item>
+        <item quantity="few">%1$s: ограничено %2$d из %3$d групп</item>
+        <item quantity="many">%1$s: ограничено %2$d из %3$d групп</item>
+        <item quantity="other">%1$s: ограничено %2$d из %3$d групп</item>
+    </plurals>
+    <plurals name="title_changes">
+        <item quantity="one">%d изменение</item>
+        <item quantity="few">%d изменения</item>
+        <item quantity="many">%d изменений</item>
+        <item quantity="other">%d изменения</item>
+    </plurals>
+    <plurals name="title_restore_settings">
+        <item quantity="one">%1$d настройка</item>
+        <item quantity="few">%1$d настройки</item>
+        <item quantity="many">%1$d настроек</item>
+        <item quantity="other">%1$d настройки</item>
+    </plurals>
+    <plurals name="title_restore_hooks">
+        <item quantity="one">%1$d пользовательский хук</item>
+        <item quantity="few">%1$d пользовательских хука</item>
+        <item quantity="many">%1$d пользовательских хуков</item>
+        <item quantity="other">%1$d пользовательского хука</item>
+    </plurals>
+    <plurals name="title_restore_hooks_failed">
+        <item quantity="one">Пропущено пользовательских хуков, которые эта версия не может прочитать: %1$d</item>
+        <item quantity="few">Пропущено пользовательских хуков, которые эта версия не может прочитать: %1$d</item>
+        <item quantity="many">Пропущено пользовательских хуков, которые эта версия не может прочитать: %1$d</item>
+        <item quantity="other">Пропущено пользовательских хуков, которые эта версия не может прочитать: %1$d</item>
+    </plurals>
+    <plurals name="title_restore_failed">
+        <item quantity="one">Пропущено нечитаемых настроек или приложений: %1$d</item>
+        <item quantity="few">Пропущено нечитаемых настроек или приложений: %1$d</item>
+        <item quantity="many">Пропущено нечитаемых настроек или приложений: %1$d</item>
+        <item quantity="other">Пропущено нечитаемых настроек или приложений: %1$d</item>
+    </plurals>
+    <plurals name="title_restore_apps">
+        <item quantity="one">%1$d приложение, добавлено ограничений: %2$d</item>
+        <item quantity="few">%1$d приложения, добавлено ограничений: %2$d</item>
+        <item quantity="many">%1$d приложений, добавлено ограничений: %2$d</item>
+        <item quantity="other">%1$d приложения, добавлено ограничений: %2$d</item>
+    </plurals>
+    <plurals name="title_restore_missing">
+        <item quantity="one">%1$d приложение не установлено, пропущено: %2$s</item>
+        <item quantity="few">%1$d приложения не установлены, пропущены: %2$s</item>
+        <item quantity="many">%1$d приложений не установлено, пропущено: %2$s</item>
+        <item quantity="other">%1$d приложения не установлено, пропущено: %2$s</item>
+    </plurals>
+    <plurals name="title_restore_renamed">
+        <item quantity="one">Перенесено ограничений переименованных хуков: %1$d</item>
+        <item quantity="few">Перенесено ограничений переименованных хуков: %1$d</item>
+        <item quantity="many">Перенесено ограничений переименованных хуков: %1$d</item>
+        <item quantity="other">Перенесено ограничений переименованных хуков: %1$d</item>
+    </plurals>
+    <plurals name="title_restore_removed">
+        <item quantity="one">Пропущено ограничений хуков, которых больше нет: %1$d</item>
+        <item quantity="few">Пропущено ограничений хуков, которых больше нет: %1$d</item>
+        <item quantity="many">Пропущено ограничений хуков, которых больше нет: %1$d</item>
+        <item quantity="other">Пропущено ограничений хуков, которых больше нет: %1$d</item>
+    </plurals>
+    <plurals name="title_restore_completed">
+        <item quantity="one">Добавлено ограничений хуков, появившихся, перемещённых или применимых к большему числу приложений после создания копии, для групп, которые она ограничивала: %1$d</item>
+        <item quantity="few">Добавлено ограничений хуков, появившихся, перемещённых или применимых к большему числу приложений после создания копии, для групп, которые она ограничивала: %1$d</item>
+        <item quantity="many">Добавлено ограничений хуков, появившихся, перемещённых или применимых к большему числу приложений после создания копии, для групп, которые она ограничивала: %1$d</item>
+        <item quantity="other">Добавлено ограничений хуков, появившихся, перемещённых или применимых к большему числу приложений после создания копии, для групп, которые она ограничивала: %1$d</item>
+    </plurals>
+    <plurals name="title_restore_partial">
+        <item quantity="one">Частично ограничено групп: %1$d. Из копии не видно, какие хуки появились с тех пор, смотрите экраны приложений</item>
+        <item quantity="few">Частично ограничено групп: %1$d. Из копии не видно, какие хуки появились с тех пор, смотрите экраны приложений</item>
+        <item quantity="many">Частично ограничено групп: %1$d. Из копии не видно, какие хуки появились с тех пор, смотрите экраны приложений</item>
+        <item quantity="other">Частично ограничено групп: %1$d. Из копии не видно, какие хуки появились с тех пор, смотрите экраны приложений</item>
+    </plurals>
+    <string name="title_restore_stopped">Остановлено для применения ограничений: %1$s</string>
+    <string name="title_restore_reboot">Перезагрузите устройство, чтобы применить ограничения для: %1$s</string>
+    <string name="msg_restore_sure">Восстановить настройки, пользовательские хуки и ограничения из этой резервной копии? Существующие значения с теми же именами будут заменены.</string>
+    <string name="msg_restore_scripts">Эти хуки содержат скрипты, которые выполняются внутри ограничиваемых приложений с их правами; при ограничении самого Android они выполняются внутри system server с правами системы. Восстанавливайте только резервные копии, которым доверяете.%1$s</string>
+    <string name="msg_restore_android">Эта резервная копия ограничивает сам Android. Скрипты хуков, которые его ограничивают, выполняются внутри system server с правами системы и могут прочитать все данные устройства или вызвать бутлуп. Восстанавливайте только резервные копии, которым доверяете.</string>
+    <string name="msg_error">Ошибка: %1$s</string>
+    <string name="msg_error_unknown">Что-то пошло не так. Подробности в журнале приложения.</string>
+
+    <string name="msg_no_service">Модуль не запущен или был обновлён</string>
+    <string name="msg_review_settings">Проверьте настройки конфиденциальности</string>
+    <string name="msg_usage">Ограничено: «%1$s»</string>
+    <string name="msg_exception">Ошибка в %1$s</string>
+    <string name="msg_data_lost">Данные Doppel были повреждены и удалены</string>
+    <string name="msg_data_lost_hint">Приложения больше не ограничены. Восстановите резервную копию, чтобы вернуть настройки.</string>
+    <string name="msg_data_failed">Doppel не удалось загрузить свои данные</string>
+    <string name="msg_data_failed_hint">Ограниченные приложения, запущенные сейчас, работают без ограничений, пока их не запустят снова после загрузки данных. Причина указана в системном журнале.</string>
+    <string name="msg_no_browser">Нет браузера, чтобы открыть ссылку</string>
+    <string name="msg_no_picker">Нет приложения для выбора файла</string>
+
+    <string name="nav_apps">Приложения</string>
+    <string name="nav_activity">Активность</string>
+    <string name="nav_hooks">Хуки</string>
+    <string name="nav_settings">Настройки</string>
+    <string name="title_back">Назад</string>
+    <string name="title_loading">Загрузка</string>
+    <string name="title_more">Другие параметры</string>
+    <string name="title_retry">Повторить</string>
+    <string name="msg_no_service_help">Doppel требуется фреймворк Xposed с современным API (например, LSPosed или Vector). Включите в нём Doppel, добавьте System Framework в его область действия и перезагрузите устройство.</string>
+    <string name="msg_no_service_scope">Doppel включён в вашем фреймворке Xposed, но System Framework не входит в его область действия. Добавьте System Framework в область действия Doppel и перезагрузите устройство.</string>
+    <string name="msg_no_service_restart">Doppel включён в вашем фреймворке Xposed, и System Framework входит в его область действия, но он ещё не запущен. Перезагрузите устройство.</string>
+
+    <string name="title_search_apps">Имя, пакет или uid</string>
+    <string name="title_filter_user">Пользовательские</string>
+    <string name="title_filter_system">Системные</string>
+    <string name="title_count">%1$s · %2$d</string>
+    <string name="section_apps_attention">Требуют внимания</string>
+    <string name="section_apps_new">Недавно установленные</string>
+    <string name="section_apps_recent">Недавно ограниченные</string>
+    <string name="section_apps_all">Все приложения</string>
+    <string name="title_review_error">Сбой хука</string>
+    <string name="title_review">Проверить</string>
+    <string name="title_restrictions_added">Ограничения добавлены</string>
+    <string name="title_last_call">последний вызов %1$s, %2$s</string>
+    <string name="title_uid">uid %1$d</string>
+    <string name="title_of">%1$d из %2$d</string>
+    <string name="title_values_none">Всё из значений для всех приложений</string>
+    <plurals name="title_values_own">
+        <item quantity="one">%1$d своё значение, остальные от всех приложений</item>
+        <item quantity="few">%1$d своих значения, остальные от всех приложений</item>
+        <item quantity="many">%1$d своих значений, остальные от всех приложений</item>
+        <item quantity="other">%1$d своего значения, остальные от всех приложений</item>
+    </plurals>
+    <string name="title_no_calls">Ограниченных вызовов пока нет</string>
+    <string name="title_off">Выкл.</string>
+    <string name="title_sorted_by">Сортировка, %1$s</string>
+    <string name="sort_name">По имени</string>
+    <string name="sort_recent">По недавней активности</string>
+    <string name="sort_installed">По дате установки</string>
+    <string name="title_overview">Обзор, открывает вкладку «Активность»</string>
+    <plurals name="title_overview_user">
+        <item quantity="one">Ограничено пользовательских приложений: %1$d из %2$d</item>
+        <item quantity="few">Ограничено пользовательских приложений: %1$d из %2$d</item>
+        <item quantity="many">Ограничено пользовательских приложений: %1$d из %2$d</item>
+        <item quantity="other">Ограничено пользовательских приложений: %1$d из %2$d</item>
+    </plurals>
+    <plurals name="title_overview_system">
+        <item quantity="one">Ограничено системных приложений: %1$d из %2$d</item>
+        <item quantity="few">Ограничено системных приложений: %1$d из %2$d</item>
+        <item quantity="many">Ограничено системных приложений: %1$d из %2$d</item>
+        <item quantity="other">Ограничено системных приложений: %1$d из %2$d</item>
+    </plurals>
+    <plurals name="title_overview_all">
+        <item quantity="one">Ограничено приложений: %1$d из %2$d</item>
+        <item quantity="few">Ограничено приложений: %1$d из %2$d</item>
+        <item quantity="many">Ограничено приложений: %1$d из %2$d</item>
+        <item quantity="other">Ограничено приложений: %1$d из %2$d</item>
+    </plurals>
+    <plurals name="title_overview_review">
+        <item quantity="one">%1$d требует проверки</item>
+        <item quantity="few">%1$d требуют проверки</item>
+        <item quantity="many">%1$d требуют проверки</item>
+        <item quantity="other">%1$d требуют проверки</item>
+    </plurals>
+    <plurals name="title_overview_recent">
+        <item quantity="one">%1$d ограничено недавно</item>
+        <item quantity="few">%1$d ограничено недавно</item>
+        <item quantity="many">%1$d ограничено недавно</item>
+        <item quantity="other">%1$d ограничено недавно</item>
+    </plurals>
+    <string name="title_just_now">только что</string>
+    <string name="title_overview_none">Проверять нечего</string>
+    <string name="title_expand">Развернуть</string>
+    <string name="title_collapse">Свернуть</string>
+    <string name="msg_restricted_all">%1$s: все группы ограничены</string>
+    <string name="title_undo">Отменить</string>
+    <string name="menu_search">Поиск</string>
+    <string name="title_close_search">Закрыть поиск</string>
+    <string name="title_clear_search">Очистить поиск</string>
+    <string name="title_filter">Фильтр</string>
+    <string name="title_filter_by">Фильтр: %1$s</string>
+    <string name="title_compact_apps">Ограничено %1$d из %2$d</string>
+    <plurals name="title_compact_calls">
+        <item quantity="one">%1$d сегодня</item>
+        <item quantity="few">%1$d сегодня</item>
+        <item quantity="many">%1$d сегодня</item>
+        <item quantity="other">%1$d сегодня</item>
+    </plurals>
+    <plurals name="title_compact_all">
+        <item quantity="one">%1$d всего</item>
+        <item quantity="few">%1$d всего</item>
+        <item quantity="many">%1$d всего</item>
+        <item quantity="other">%1$d всего</item>
+    </plurals>
+    <plurals name="title_group_count">
+        <item quantity="one">%1$d группа</item>
+        <item quantity="few">%1$d группы</item>
+        <item quantity="many">%1$d групп</item>
+        <item quantity="other">%1$d группы</item>
+    </plurals>
+    <string name="title_no_apps">Нет приложений</string>
+    <string name="title_no_matches">Нет совпадений</string>
+    <string name="title_filter_empty">Нечего показать</string>
+    <string name="title_no_available_hooks">Для этого приложения нет доступных хуков</string>
+    <string name="title_pair">%1$s · %2$s</string>
+    <string name="title_described">%1$s, %2$s</string>
+    <string name="title_described3">%1$s, %2$s, %3$s</string>
+    <string name="title_list_separator">, </string>
+    <string name="title_android_sdk">%1$s · SDK %2$d</string>
+    <string name="title_not_restricted">Не ограничено</string>
+    <string name="badge_persistent">Постоянное</string>
+    <string name="menu_bulk">Переключить группу для показанных приложений</string>
+    <plurals name="msg_bulk_add_sure">
+        <item quantity="one">Добавить «%1$s» для %2$d показанного приложения?</item>
+        <item quantity="few">Добавить «%1$s» для %2$d показанных приложений?</item>
+        <item quantity="many">Добавить «%1$s» для %2$d показанных приложений?</item>
+        <item quantity="other">Добавить «%1$s» для %2$d показанного приложения?</item>
+    </plurals>
+    <plurals name="msg_bulk_remove_sure">
+        <item quantity="one">Удалить «%1$s» из показанных приложений, где она есть (%2$d из %3$d)?</item>
+        <item quantity="few">Удалить «%1$s» из показанных приложений, где она есть (%2$d из %3$d)?</item>
+        <item quantity="many">Удалить «%1$s» из показанных приложений, где она есть (%2$d из %3$d)?</item>
+        <item quantity="other">Удалить «%1$s» из показанных приложений, где она есть (%2$d из %3$d)?</item>
+    </plurals>
+    <plurals name="msg_bulk_added">
+        <item quantity="one">«%1$s» добавлена для %2$d приложения</item>
+        <item quantity="few">«%1$s» добавлена для %2$d приложений</item>
+        <item quantity="many">«%1$s» добавлена для %2$d приложений</item>
+        <item quantity="other">«%1$s» добавлена для %2$d приложения</item>
+    </plurals>
+    <plurals name="msg_bulk_removed">
+        <item quantity="one">«%1$s» удалена из %2$d приложения</item>
+        <item quantity="few">«%1$s» удалена из %2$d приложений</item>
+        <item quantity="many">«%1$s» удалена из %2$d приложений</item>
+        <item quantity="other">«%1$s» удалена из %2$d приложения</item>
+    </plurals>
+
+    <string name="title_restrict_all_groups">Ограничить все</string>
+    <string name="title_remove_all">Снять все</string>
+    <string name="title_groups">Группы</string>
+    <string name="title_show_groups">Показать группы</string>
+    <string name="title_done">Готово</string>
+    <string name="title_sheet_more">Открыть страницу приложения</string>
+    <string name="title_section_all">Все</string>
+    <string name="title_section_none">Ничего</string>
+    <string name="title_section_all_of">Ограничить всё в разделе %1$s</string>
+    <string name="title_section_none_of">Снять всё в разделе %1$s</string>
+    <plurals name="title_groups_restricted">
+        <item quantity="one">Ограничено групп: %1$d из %2$d</item>
+        <item quantity="few">Ограничено групп: %1$d из %2$d</item>
+        <item quantity="many">Ограничено групп: %1$d из %2$d</item>
+        <item quantity="other">Ограничено групп: %1$d из %2$d</item>
+    </plurals>
+    <string name="title_bootloop">Ограничение может вызвать бутлуп</string>
+    <string name="title_scope">В области действия фреймворка</string>
+    <string name="title_scope_hint">Загружать Doppel в приложение, чтобы его ограничения применялись</string>
+    <string name="msg_scope_requested">Подтвердите запрос фреймворка на добавление приложения</string>
+    <string name="msg_scope_failed">Не удалось изменить область действия: %1$s</string>
+    <string name="msg_scope_denied">Приложение не было добавлено в область действия</string>
+    <string name="title_not_in_scope">Вне области</string>
+    <string name="title_not_in_scope_hint">Ограничено, но не входит в область действия фреймворка: ничего не применяется</string>
+    <string name="title_add_to_scope">Добавить в область</string>
+    <string name="title_not_now">Не сейчас</string>
+    <plurals name="msg_scope_offer">
+        <item quantity="one">Ограничено, но не входит в область действия фреймворка, поэтому ничего не применяется, приложений: %2$d. Добавить их в область?</item>
+        <item quantity="few">Ограничено, но не входит в область действия фреймворка, поэтому ничего не применяется, приложений: %2$d. Добавить их в область?</item>
+        <item quantity="many">Ограничено, но не входит в область действия фреймворка, поэтому ничего не применяется, приложений: %2$d. Добавить их в область?</item>
+        <item quantity="other">Ограничено, но не входит в область действия фреймворка, поэтому ничего не применяется, приложений: %2$d. Добавить их в область?</item>
+    </plurals>
+    <string name="title_first_steps">Прежде чем начать</string>
+    <string name="msg_first_steps">Приложение защищено, когда оно ограничено здесь и также добавлено в область действия Doppel во фреймворке (LSPosed). Приложения вне области отмечены в списке как «Вне области».</string>
+    <string name="title_force_stop">Останавливать автоматически</string>
+    <string name="title_force_stop_hint">Останавливать приложение, чтобы изменения применились сразу</string>
+    <string name="title_notify_usage">Уведомлять об ограничении</string>
+    <string name="title_notify_usage_hint">Показывать уведомление, когда группа впервые что-то ограничивает</string>
+    <string name="title_force_stop_persistent">Постоянные приложения нельзя остановить</string>
+    <string name="title_force_stop_now">Остановить</string>
+    <string name="title_apply_restart">Изменения применятся при следующем запуске %1$s</string>
+    <string name="title_apply_reboot">Изменения применятся после перезагрузки устройства</string>
+    <string name="title_restricted_when">Ограничено · %1$s</string>
+    <plurals name="title_group_partial">
+        <item quantity="one">Частично ограничено · хуков: %1$d из %2$d</item>
+        <item quantity="few">Частично ограничено · хуков: %1$d из %2$d</item>
+        <item quantity="many">Частично ограничено · хуков: %1$d из %2$d</item>
+        <item quantity="other">Частично ограничено · хуков: %1$d из %2$d</item>
+    </plurals>
+    <string name="title_group_error">Сбой · см. подробности</string>
+    <string name="title_show_error">Показать ошибку</string>
+    <string name="title_show_hooks">Показать хуки группы %1$s</string>
+    <string name="title_group_info">Что охватывает %1$s</string>
+    <string name="title_hide_hooks">Скрыть хуки группы %1$s</string>
+    <string name="title_hook_not_used">Ещё не использовался</string>
+    <string name="title_hook_state_failed">Сбой</string>
+    <string name="title_values_app">Поддельные значения для этого приложения</string>
+    <string name="menu_launch">Открыть приложение</string>
+    <string name="menu_app_info">О приложении</string>
+    <string name="menu_view_log">Посмотреть активность</string>
+    <string name="title_log">Активность</string>
+    <string name="msg_stopped">%1$s остановлено</string>
+    <string name="msg_app_not_found">Приложение %1$s не найдено</string>
+    <string name="msg_cannot_open">У %1$s нет экрана, который можно открыть</string>
+    <string name="msg_discard_changes">Отменить изменения?</string>
+    <string name="title_discard">Отменить</string>
+    <string name="section_location">Местоположение и датчики</string>
+    <string name="section_identity">Идентификация устройства</string>
+    <string name="section_personal">Личные данные</string>
+    <string name="section_media">Камера и микрофон</string>
+    <string name="section_tracking">Отслеживание</string>
+    <string name="section_other">Прочее</string>
+
+    <string name="title_show_values">Показать полностью</string>
+    <string name="title_hide_values">Показать меньше</string>
+    <string name="title_real_value">Настоящее значение: %1$s</string>
+    <string name="title_fake_value">Поддельное значение: %1$s</string>
+    <string name="title_stat_errors">Ошибки</string>
+    <string name="title_show_errors">Показать ошибки</string>
+    <string name="title_bar">%1$s: %2$s</string>
+    <string name="title_today">Сегодня</string>
+    <string name="title_yesterday">Вчера</string>
+    <string name="title_hook_failed">Сбой хука: %1$s</string>
+    <string name="title_search_log">Приложение, группа или хук</string>
+    <string name="title_search_log_app">Группа или хук</string>
+    <!-- A label below the count, which is shown on its own -->
+    <plurals name="title_calls_today" tools:ignore="ImpliedQuantity">
+        <item quantity="one">хук ограничил сегодня</item>
+        <item quantity="few">хука ограничили сегодня</item>
+        <item quantity="many">хуков ограничили сегодня</item>
+        <item quantity="other">хука ограничили сегодня</item>
+    </plurals>
+    <!-- A label below the count, which is shown on its own -->
+    <plurals name="title_calls_all" tools:ignore="ImpliedQuantity">
+        <item quantity="one">хук, который ограничивал</item>
+        <item quantity="few">хука, которые ограничивали</item>
+        <item quantity="many">хуков, которые ограничивали</item>
+        <item quantity="other">хука, которые ограничивали</item>
+    </plurals>
+    <!-- A label below the count, which is shown on its own -->
+    <plurals name="title_failed_hooks" tools:ignore="ImpliedQuantity">
+        <item quantity="one">хук со сбоем</item>
+        <item quantity="few">хука со сбоем</item>
+        <item quantity="many">хуков со сбоем</item>
+        <item quantity="other">хука со сбоем</item>
+    </plurals>
+    <plurals name="title_stat_apps">
+        <item quantity="one">%1$d приложение</item>
+        <item quantity="few">%1$d приложения</item>
+        <item quantity="many">%1$d приложений</item>
+        <item quantity="other">%1$d приложения</item>
+    </plurals>
+    <plurals name="title_stat_errors_count">
+        <item quantity="one">%1$d ошибка</item>
+        <item quantity="few">%1$d ошибки</item>
+        <item quantity="many">%1$d ошибок</item>
+        <item quantity="other">%1$d ошибки</item>
+    </plurals>
+    <string name="title_calls_by_hour">Последнее ограничение каждого хука сегодня, по часам</string>
+    <string name="title_calls_by_day">Последнее ограничение каждого хука за последние 7 дней, по дням</string>
+    <string name="title_errors_by_day">Сбои хуков за последние 7 дней, по дням</string>
+    <string name="title_log_empty">Ограничения ещё не применялись</string>
+    <string name="title_log_no_errors">Сбоев хуков нет</string>
+
+    <string name="title_search_hooks">Класс или группа</string>
+    <plurals name="title_hook_count">
+        <item quantity="one">%1$d хук</item>
+        <item quantity="few">%1$d хука</item>
+        <item quantity="many">%1$d хуков</item>
+        <item quantity="other">%1$d хука</item>
+    </plurals>
+    <plurals name="title_hook_custom_count">
+        <item quantity="one">%1$d пользовательский</item>
+        <item quantity="few">%1$d пользовательских</item>
+        <item quantity="many">%1$d пользовательских</item>
+        <item quantity="other">%1$d пользовательского</item>
+    </plurals>
+    <plurals name="title_hook_disabled_count">
+        <item quantity="one">%1$d отключён</item>
+        <item quantity="few">%1$d отключено</item>
+        <item quantity="many">%1$d отключено</item>
+        <item quantity="other">%1$d отключено</item>
+    </plurals>
+    <plurals name="title_hook_unavailable_count">
+        <item quantity="one">%1$d нет в этой версии Android</item>
+        <item quantity="few">%1$d нет в этой версии Android</item>
+        <item quantity="many">%1$d нет в этой версии Android</item>
+        <item quantity="other">%1$d нет в этой версии Android</item>
+    </plurals>
+    <string name="title_hook_unavailable">Нет в этой версии Android</string>
+    <string name="title_no_custom_hooks">Нет пользовательских хуков</string>
+    <string name="msg_no_hooks_file">В этом файле нет хуков</string>
+    <string name="msg_import_replaces">Эти хуки заменяют встроенные хуки своими скриптами во всех приложениях, где они есть, в том числе в приложениях, которые уже их используют, и в самом Android (system server, где их скрипты выполняются с правами системы). Удаление восстанавливает встроенные.%1$s</string>
+    <string name="msg_import_existing">Эти хуки уже существуют. Импорт заменит их вместе со скриптами.%1$s</string>
+    <string name="title_restore_replaced">Встроенные хуки, заменённые пользовательскими: %1$s</string>
+    <string name="msg_import_backup">Этот файл — резервная копия, восстановите её в настройках</string>
+    <plurals name="title_hooks_summary">
+        <item quantity="one">Встроенных: %1$d · пользовательских: %2$d · групп: %3$d</item>
+        <item quantity="few">Встроенных: %1$d · пользовательских: %2$d · групп: %3$d</item>
+        <item quantity="many">Встроенных: %1$d · пользовательских: %2$d · групп: %3$d</item>
+        <item quantity="other">Встроенных: %1$d · пользовательских: %2$d · групп: %3$d</item>
+    </plurals>
+    <string name="title_no_hooks">Нет хуков</string>
+    <string name="title_hook_collection_off">%1$s выкл.</string>
+    <string name="menu_export_custom">Экспорт пользовательских хуков</string>
+    <string name="menu_restore_builtin">Восстановить встроенный</string>
+    <string name="msg_builtin_restored">Встроенный %1$s восстановлен</string>
+    <string name="title_hook_new">Новый хук</string>
+    <string name="title_tab_definition">Хук</string>
+    <string name="title_tab_script">Скрипт</string>
+    <string name="title_section_target">Цель</string>
+    <string name="title_section_availability">Доступность</string>
+    <string name="title_section_behavior">Поведение</string>
+    <string name="title_field_class">Класс</string>
+    <string name="title_field_member">Метод или поле</string>
+    <string name="title_field_member_hint">#имя для статического поля, поле:метод для метода объекта в статическом поле, пусто для конструктора</string>
+    <string name="title_field_params">Типы параметров</string>
+    <string name="title_field_params_hint">Через запятую, например java.lang.String, int</string>
+    <string name="title_field_return">Тип результата</string>
+    <string name="title_field_collection">Коллекция</string>
+    <string name="title_field_group">Группа</string>
+    <string name="title_field_name">Имя</string>
+    <string name="title_field_name_hint">ID: коллекция.имя</string>
+    <string name="title_field_author">Автор</string>
+    <string name="title_field_version">Версия</string>
+    <string name="title_field_description">Описание</string>
+    <string name="title_field_min_sdk">Минимальный SDK</string>
+    <string name="title_field_max_sdk">Максимальный SDK</string>
+    <string name="title_field_min_apk">Минимальная версия приложения</string>
+    <string name="title_field_max_apk">Максимальная версия приложения</string>
+    <string name="title_field_exclude">Исключённые пакеты</string>
+    <string name="title_field_comma">Через запятую</string>
+    <string name="title_field_settings">Настройки</string>
+    <string name="title_field_settings_hint">Имена значений, которые читает скрипт, через запятую</string>
+    <string name="title_hook_enabled">Включён</string>
+    <string name="title_hook_enabled_hint">Предлагать хук для приложений</string>
+    <string name="title_hook_optional">Необязательный</string>
+    <string name="title_hook_optional_hint">Без ошибки, если класс или метод не существует</string>
+    <string name="title_hook_usage">Показывать в активности</string>
+    <string name="title_hook_usage_hint">Записывать ограничения во вкладку «Активность»</string>
+    <string name="title_hook_notify">Уведомлять</string>
+    <string name="title_hook_notify_hint">Показывать уведомление о каждом ограничении</string>
+    <string name="title_check">Проверить</string>
+    <string name="title_check_hint">Проверить цель на этом устройстве</string>
+    <string name="title_checking">Проверка…</string>
+    <string name="title_check_found">Найдено: %1$s</string>
+    <string name="title_check_no_member">%1$s не найден в классе и его суперклассах</string>
+    <string name="title_check_no_class">Класс %1$s здесь не найден. Он всё же может существовать в приложении, для которого предназначен хук.</string>
+    <string name="title_check_return_type">Найдено: %1$s, но не с типом результата %2$s</string>
+    <string name="title_check_field_params">У полей нет типов параметров</string>
+    <string name="title_script_no_function">нет before() или after()</string>
+    <string name="title_script_api">param: getResult() setResult(v) getArgument(i) setArgument(i, v) getThis() getException() getSetting(name) getValue(name, scope) putValue(name, value, scope) findClass(name) isInstance(object, class) getPackageName() getUid()\nПри ограничении верните из before() или after() true, старое и новое значение.</string>
+
+    <string name="title_downloads">Загрузки</string>
+    <string name="title_search_downloads">Имя, группа или автор</string>
+    <string name="title_downloads_notice">Хуки сообщества, как есть и на ваш страх и риск</string>
+    <string name="title_not_installed">Не установлены</string>
+    <string name="title_installed">Установлены</string>
+    <string name="title_updates">Обновления</string>
+    <string name="title_install">Установить</string>
+    <string name="title_update">Обновить</string>
+    <string name="title_remove">Удалить</string>
+    <string name="msg_remove_sure">Удалить «%1$s»?</string>
+    <string name="msg_remove_restores">Удалить «%1$s»? Снова будет использоваться встроенный хук, который он заменял.</string>
+    <string name="msg_removed">%1$s удалён</string>
+    <string name="title_replaces_builtin">заменяет встроенный</string>
+    <string name="title_download_meta">%1$s · v%2$d · %3$s</string>
+    <plurals name="title_definition_count">
+        <item quantity="one">%1$d хук</item>
+        <item quantity="few">%1$d хука</item>
+        <item quantity="many">%1$d хуков</item>
+        <item quantity="other">%1$d хука</item>
+    </plurals>
+    <plurals name="title_installed_count">
+        <item quantity="one">%1$d установлен</item>
+        <item quantity="few">%1$d установлено</item>
+        <item quantity="many">%1$d установлено</item>
+        <item quantity="other">%1$d установлено</item>
+    </plurals>
+    <plurals name="title_update_count">
+        <item quantity="one">%1$d обновление</item>
+        <item quantity="few">%1$d обновления</item>
+        <item quantity="many">%1$d обновлений</item>
+        <item quantity="other">%1$d обновления</item>
+    </plurals>
+    <plurals name="title_collection_count">
+        <item quantity="one">%1$d коллекция</item>
+        <item quantity="few">%1$d коллекции</item>
+        <item quantity="many">%1$d коллекций</item>
+        <item quantity="other">%1$d коллекции</item>
+    </plurals>
+    <string name="title_collection_off">не применяется, коллекция выключена</string>
+    <string name="title_updates_snapshot">В снимке, входящем в эту версию</string>
+    <string name="title_no_updates">Нет обновлений</string>
+    <string name="title_update_all">Обновить все</string>
+    <string name="msg_update_sure">Установить %1$s заново? Внесённые в него изменения будут заменены.</string>
+    <plurals name="msg_update_all">
+        <item quantity="one">Обновить %1$d хук?</item>
+        <item quantity="few">Обновить %1$d хука?</item>
+        <item quantity="many">Обновить %1$d хуков?</item>
+        <item quantity="other">Обновить %1$d хука?</item>
+    </plurals>
+    <plurals name="msg_updated">
+        <item quantity="one">Обновлён %1$d хук</item>
+        <item quantity="few">Обновлено %1$d хука</item>
+        <item quantity="many">Обновлено %1$d хуков</item>
+        <item quantity="other">Обновлено %1$d хука</item>
+    </plurals>
+    <plurals name="msg_hooks_imported">
+        <item quantity="one">Импортирован %1$d хук</item>
+        <item quantity="few">Импортировано %1$d хука</item>
+        <item quantity="many">Импортировано %1$d хуков</item>
+        <item quantity="other">Импортировано %1$d хука</item>
+    </plurals>
+    <plurals name="msg_hooks_exported">
+        <item quantity="one">Экспортирован %1$d хук</item>
+        <item quantity="few">Экспортировано %1$d хука</item>
+        <item quantity="many">Экспортировано %1$d хуков</item>
+        <item quantity="other">Экспортировано %1$d хука</item>
+    </plurals>
+    <string name="title_enable">Включить</string>
+    <string name="msg_installed">%1$s установлен</string>
+    <string name="msg_installed_collection">%1$s установлен, коллекция %2$s выключена</string>
+    <string name="msg_collection_enabled">Коллекция %1$s включена</string>
+    <plurals name="title_overlaps">
+        <item quantity="one">тот же метод, что у %1$d хука</item>
+        <item quantity="few">тот же метод, что у %1$d хуков</item>
+        <item quantity="many">тот же метод, что у %1$d хуков</item>
+        <item quantity="other">тот же метод, что у %1$d хука</item>
+    </plurals>
+    <string name="title_install_name">Установить «%1$s»?</string>
+    <string name="title_install_restrict">Также ограничить для приложений, в которых ограничено: %1$s</string>
+    <plurals name="msg_installed_restricted">
+        <item quantity="one">%1$s установлен, ограничен для %2$d приложения при его следующем запуске</item>
+        <item quantity="few">%1$s установлен, ограничен для %2$d приложений при их следующем запуске</item>
+        <item quantity="many">%1$s установлен, ограничен для %2$d приложений при их следующем запуске</item>
+        <item quantity="other">%1$s установлен, ограничен для %2$d приложения при их следующем запуске</item>
+    </plurals>
+    <string name="title_restrict_too">Ограничить приложения</string>
+    <plurals name="msg_restricted_apps">
+        <item quantity="one">Ограничено для %1$d приложения с теми же группами, при его следующем запуске</item>
+        <item quantity="few">Ограничено для %1$d приложений с теми же группами, при их следующем запуске</item>
+        <item quantity="many">Ограничено для %1$d приложений с теми же группами, при их следующем запуске</item>
+        <item quantity="other">Ограничено для %1$d приложения с теми же группами, при их следующем запуске</item>
+    </plurals>
+    <string name="msg_restricted_no_apps">Ни одно приложение не ограничивает те же группы</string>
+    <string name="msg_install_replaces">Этот хук заменяет встроенный хук %1$s. Удаление восстанавливает встроенный хук.</string>
+    <string name="msg_install_overlaps">Этот хук изменяет тот же метод, что и хуки ниже. Для приложений, ограничивающих их группы, оба выполняются друг за другом, поэтому один может отменить или сломать изменения другого:</string>
+
+    <string name="title_all_apps">Все приложения</string>
+    <string name="title_values_global_hint">Используются ограниченными приложениями без собственных значений. Изменения применяются при запуске приложения.</string>
+    <string name="title_randomize_field">Случайное значение: %1$s</string>
+    <string name="title_mode_inherit">Все приложения</string>
+    <string name="title_mode_fixed">Фиксированное</string>
+    <string name="title_mode_boot">При каждой загрузке</string>
+    <string name="title_mode_all">Одинаковое для всех приложений</string>
+    <string name="title_box_boot">Новое после каждой перезагрузки устройства, разное для каждого разработчика приложений; приложение, которое его сохраняет, может это заметить</string>
+    <string name="title_box_boot_all">Новое после каждой перезагрузки устройства, одинаковое для всех приложений; приложение, которое его сохраняет, может это заметить</string>
+    <string name="title_box_inherit_fixed">Фиксированное для всех приложений</string>
+    <string name="title_box_inherit_boot">При каждой загрузке для всех приложений, своё для каждого разработчика; до перезагрузки устройства это приложение получает:</string>
+    <string name="title_box_inherit_boot_all">При каждой загрузке, одинаковое для всех приложений; до перезагрузки устройства это приложение получает:</string>
+    <string name="title_box_inherit_boot_short">При каждой загрузке для всех приложений, своё для каждого разработчика</string>
+    <string name="title_box_inherit_boot_all_short">При каждой загрузке, одинаковое для всех приложений</string>
+    <string name="title_box_saved">До перезагрузки устройства это приложение получает:</string>
+    <string name="title_clear_field">Очистить: %1$s</string>
+    <string name="title_reset">Очистить</string>
+    <string name="msg_no_changes">Нет изменений</string>
+    <string name="title_hint_no_apps">%1$s · не ограничено ни для одного приложения</string>
+    <string name="title_restrict">Ограничить</string>
+    <string name="section_region">Регион</string>
+    <string name="section_device">Устройство</string>
+    <string name="title_tag_default">по умолчанию</string>
+    <string name="title_tag_all_apps">все приложения</string>
+    <string name="title_value_none">нет</string>
+    <string name="title_value_android_id_short">свой для каждого разработчика</string>
+    <string name="title_value_not_set">не задано</string>
+    <string name="title_own_count">Свои · %1$d</string>
+    <string name="title_own_filter">Только значения этого приложения</string>
+    <string name="title_own_value">Своё значение для %1$s</string>
+    <string name="title_values_app_switch_hint">Включите значение, чтобы задать для %1$s собственное. Если выключено, используется значение для всех приложений.</string>
+    <string name="title_search_values">Значение или настройка</string>
+    <string name="title_reader_unrestricted">%1$s (не ограничено)</string>
+    <string name="title_random">Случайно</string>
+    <plurals name="title_reader_apps">
+        <item quantity="one">%1$s · %2$d приложение</item>
+        <item quantity="few">%1$s · %2$d приложения</item>
+        <item quantity="many">%1$s · %2$d приложений</item>
+        <item quantity="other">%1$s · %2$d приложения</item>
+    </plurals>
+    <string name="title_groups_of">Группы</string>
+    <string name="title_fraction">%1$d/%2$d</string>
+    <string name="title_expanded">Развёрнуто</string>
+    <string name="title_collapsed">Свёрнуто</string>
+    <plurals name="title_section_all_restricted">
+        <item quantity="one">Ограничены все %1$d</item>
+        <item quantity="few">Ограничены все %1$d</item>
+        <item quantity="many">Ограничены все %1$d</item>
+        <item quantity="other">Ограничены все %1$d</item>
+    </plurals>
+    <string name="title_section_none_restricted">Ничего не ограничено</string>
+    <string name="title_section_let_through">%1$d из %2$d · пропускается %3$s</string>
+    <string name="title_all_groups_restricted">Все группы ограничены</string>
+    <plurals name="title_groups_let_through">
+        <item quantity="one">Пропускается групп: %1$d</item>
+        <item quantity="few">Пропускается групп: %1$d</item>
+        <item quantity="many">Пропускается групп: %1$d</item>
+        <item quantity="other">Пропускается групп: %1$d</item>
+    </plurals>
+    <string name="msg_group_restricted">%1$s ограничено для %2$s</string>
+    <string name="title_value_used_with">Используется, только когда местоположение: %1$s</string>
+
+    <string name="title_module_active">Модуль активен</string>
+    <string name="title_version">Doppel %1$s (%2$d)</string>
+    <string name="title_status_service">Служба</string>
+    <string name="title_status_hooks">Хуки</string>
+    <string name="title_status_android">Android</string>
+    <string name="section_new_apps">Новые приложения</string>
+    <string name="section_hooks">Хуки</string>
+    <string name="section_appearance">Оформление</string>
+    <string name="section_data">Данные</string>
+    <string name="section_about">О приложении</string>
+    <string name="title_restrict_new_hint">Ограничивать все группы при установке приложения. Приложение также должно входить в область действия Doppel во фреймворке, см. его экран.</string>
+    <string name="title_notify_new_hint">Показывать уведомление при установке приложения</string>
+    <string name="title_collections">Коллекции</string>
+    <string name="title_collections_hint">Коллекция — это набор хуков, как встроенные; хуки выключенной коллекции не предлагаются</string>
+    <string name="title_theme">Тема</string>
+    <string name="title_theme_system">Системная</string>
+    <string name="title_theme_light">Светлая</string>
+    <string name="title_theme_dark">Тёмная</string>
+    <string name="title_palette">Акцент</string>
+    <string name="title_palette_ocean">Океан</string>
+    <string name="title_palette_berry">Ягода</string>
+    <string name="title_palette_sky">Небо</string>
+    <string name="title_palette_teal">Бирюза</string>
+    <string name="title_black">Чисто чёрный фон</string>
+    <string name="title_launcher_icon">Значок приложения</string>
+    <string name="title_icon_masks">Две маски</string>
+    <string name="title_icon_split">Разделённая маска</string>
+    <string name="title_icon_twod">Две D, одна маска</string>
+    <string name="title_icon_echo">Маска и её эхо</string>
+    <string name="msg_launcher_icon">Новый значок появится, когда вы выйдете из приложения; ярлык на главном экране нужно будет добавить заново</string>
+    <string name="title_black_hint">В тёмной теме, что экономит заряд на OLED-экранах</string>
+    <string name="title_backup_hint">Настройки, пользовательские хуки и ограничения</string>
+    <string name="title_restore_hint">Из файла резервной копии</string>
+    <string name="title_clear_data">Очистить ограничения и настройки</string>
+    <string name="title_clear_data_hint">Пользовательские хуки сохраняются</string>
+    <string name="title_working">Выполняется, подождите</string>
+    <string name="title_license_row">Лицензия</string>
+    <string name="msg_clear_sure">Очистить все ограничения и настройки, включая поддельные значения? Это действие нельзя отменить.</string>
+    <string name="msg_cleared">Ограничения и настройки очищены</string>
+    <string name="title_values_global_sub">Идентификаторы, местоположение, часовой пояс и другое</string>
+    <string name="msg_not_backup">Этот файл не является резервной копией Doppel</string>
+    <string name="msg_backup_format">У этой резервной копии формат %1$s, который эта версия не может восстановить</string>
+
+    <string name="group_determine_activity">Определение активности</string>
+    <string name="group_get_applications">Получение приложений</string>
+    <string name="group_get_calendars">Получение календарей</string>
+    <string name="group_get_call_log">Получение журнала звонков</string>
+    <string name="group_get_contacts">Получение контактов</string>
+    <string name="group_get_location">Получение местоположения</string>
+    <string name="group_get_messages">Получение сообщений</string>
+    <string name="group_get_sensors">Получение датчиков</string>
+    <string name="group_read_account">Чтение имени аккаунта</string>
+    <string name="group_read_battery">Чтение батареи</string>
+    <string name="group_read_biometrics">Чтение биометрических датчиков</string>
+    <string name="group_read_clipboard">Чтение буфера обмена</string>
+    <string name="group_learn_typing">Обучение на вводе</string>
+    <string name="group_read_debugging">Чтение состояния отладки</string>
+    <string name="group_read_resources">Чтение памяти и хранилища</string>
+    <string name="group_read_settings">Чтение настроек устройства</string>
+    <string name="group_read_identifiers">Чтение идентификаторов</string>
+    <string name="group_read_network">Чтение сетевых данных</string>
+    <string name="group_read_notifications">Чтение уведомлений</string>
+    <string name="group_read_sync">Чтение данных синхронизации</string>
+    <string name="group_read_telephony">Чтение данных телефонии</string>
+    <string name="group_read_timezone">Чтение часового пояса</string>
+    <string name="group_read_locale">Чтение языков</string>
+    <string name="group_read_features">Чтение функций устройства</string>
+    <string name="group_read_vpn">Чтение состояния VPN</string>
+    <string name="group_record_audio">Запись звука</string>
+    <string name="group_record_video">Запись видео</string>
+    <string name="group_run_commands">Выполнение команд</string>
+    <string name="group_send_messages">Отправка сообщений</string>
+    <string name="group_use_analytics">Использование аналитики</string>
+    <string name="group_use_camera">Использование камеры</string>
+    <string name="group_use_tracking">Использование отслеживания</string>
+
+    <string name="group_desc_determine_activity">Физическая активность, например ходьба или вождение</string>
+    <string name="group_desc_get_applications">Установленные приложения, проверки наличия определённых приложений, клавиатуры и службы специальных возможностей; к скрытым приложениям нельзя обратиться через их провайдеры, службы, экраны и широковещательные сообщения</string>
+    <string name="group_desc_get_calendars">Календари и события</string>
+    <string name="group_desc_get_call_log">Исходящие и входящие звонки</string>
+    <string name="group_desc_get_contacts">Контакты и их данные</string>
+    <string name="group_desc_get_location">Точное и приблизительное местоположение, в том числе фото и видео</string>
+    <string name="group_desc_get_messages">SMS, MMS и голосовая почта, в том числе входящие</string>
+    <string name="group_desc_get_sensors">Датчики движения и окружающей среды, в том числе как функции устройства</string>
+    <string name="group_desc_read_account">Аккаунты на устройстве, например адреса электронной почты</string>
+    <string name="group_desc_read_biometrics">Есть ли сканер отпечатков или фейс-анлок и зарегистрированы ли отпечатки</string>
+    <string name="group_desc_read_battery">Точный уровень заряда, зарядка и износ батареи, которые помогают узнать устройство</string>
+    <string name="group_desc_read_clipboard">Содержимое буфера обмена</string>
+    <string name="group_desc_learn_typing">То, чему клавиатура учится при вводе, хотя её просят этого не сохранять</string>
+    <string name="group_desc_read_debugging">Включены ли параметры разработчика и отладка по USB или Wi-Fi, а также su и Magisk</string>
+    <string name="group_desc_read_resources">Точный объём памяти и хранилища и свободное место, которые помогают узнать устройство</string>
+    <string name="group_desc_read_settings">Настройки вроде масштаба анимации окон, тайм-аута экрана и звука будильника, которые помогают узнать устройство</string>
+    <string name="group_desc_read_identifiers">ID устройства, DRM и рекламный ID, серийный номер, MAC-адреса, ID чипа, SD-карт и хранилища</string>
+    <string name="group_desc_read_network">Сети Wi-Fi и мобильные сети, адреса устройства, устройства Bluetooth и Wi-Fi Direct поблизости, обнаружение сетевых служб</string>
+    <string name="group_desc_read_notifications">Уведомления других приложений</string>
+    <string name="group_desc_read_sync">Синхронизируемые аккаунты</string>
+    <string name="group_desc_read_telephony">Номер телефона, IMEI и данные SIM-карты</string>
+    <string name="group_desc_read_timezone">Часовой пояс устройства</string>
+    <string name="group_desc_read_locale">Языки устройства и регион его продажи, а не язык приложения</string>
+    <string name="group_desc_read_features">Аппаратные и программные функции устройства, подключённые клавиатуры и контроллеры; функции камеры, микрофона, датчиков и биометрии скрывают их собственные группы</string>
+    <string name="group_desc_read_vpn">Подключён ли VPN, а также запуск собственного VPN приложения</string>
+    <string name="group_desc_record_audio">Запись с микрофона и наличие микрофона у устройства</string>
+    <string name="group_desc_record_video">Запись видео через медиарекордер Android</string>
+    <string name="group_desc_run_commands">Команды вроде su, id и getprop завершаются ошибкой; программы самого приложения по-прежнему работают; другие группы тоже отклоняют команды, см. вопросы и ответы</string>
+    <string name="group_desc_send_messages">Отправка SMS и MMS</string>
+    <string name="group_desc_use_analytics">Библиотеки аналитики и рекламы в приложении</string>
+    <string name="group_desc_use_camera">Использование камеры для фото и видео и наличие камеры у устройства</string>
+    <string name="group_desc_use_tracking">Модель устройства, прошивка, оператор связи и другие данные для распознавания устройства</string>
+
+    <string name="channel_alerts">Doppel: новые приложения и ошибки</string>
+    <string name="channel_usage">Doppel: ограничения</string>
+
+    <string name="msg_module_version">Модуль в system server версии %1$d, это приложение версии %2$d. Перезагрузите устройство, чтобы загрузить модуль этого приложения.</string>
+    <string name="msg_file_too_large">Этот файл больше %1$d МБ, Doppel такие не читает</string>
+    <string name="msg_unhooked">Ограничения не применены</string>
+    <string name="msg_restore_undone">Восстановление не удалось и было отменено, ничего не изменено: %1$s</string>
+    <string name="msg_restore_undone_partly">Восстановление не удалось и было отменено лишь частично (не возвращено: %1$d): %2$s</string>
+</resources>
