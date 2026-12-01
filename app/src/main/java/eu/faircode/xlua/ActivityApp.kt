@@ -895,8 +895,7 @@ private fun AppScreen(
                                         text = stringResource(R.string.title_bootloop)
                                     )
 
-                                val restart = state.dirty && (app.persistent || !app.forceStop)
-                                if (restart)
+                                if (state.dirty && !app.stopsAutomatically())
                                     Banner(
                                         icon = R.drawable.ic_restart,
                                         text = stringResource(

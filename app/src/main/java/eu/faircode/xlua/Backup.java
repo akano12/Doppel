@@ -605,7 +605,7 @@ class Backup {
             if (changed > 0) {
                 if (app.persistent)
                     result.reboot.add(app.getLabel());
-                else if (app.forceStop)
+                else if (app.stopsAutomatically())
                     result.stopped.add(app.getLabel());
             }
 
