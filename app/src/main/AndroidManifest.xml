@@ -40,9 +40,11 @@
             android:directBootAware="false"
             android:exported="false" />
 
+        <!-- Not exported: the launcher starts it through the exported aliases below, and the service starts it from
+             system server, which may start any component -->
         <activity
             android:name=".ActivityMain"
-            android:exported="true"
+            android:exported="false"
             android:theme="@style/Theme.XLua.Starting"
             android:configChanges="orientation|screenSize" />
 
