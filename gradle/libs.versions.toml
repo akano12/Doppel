@@ -1,11 +1,12 @@
 [versions]
-agp = "9.5.2"
+agp = "9.5.3"
 # Kotlin is built into AGP 9, which compiles with the Kotlin Gradle plugin of the build classpath; the Compose compiler
 # plugin has the same version
 kotlin = "2.4.21"
 appcompat = "1.8.0"
-# Compose UI 1.11 and 1.12 compile against compileSdk 37.0 and have not been taken yet; 1.13 needs compileSdk 37.1
-composeBom = "2026.03.01"
+# Compose 1.13 (BOM 2026.11.01) is the only newer stable release and needs compileSdk 37.1, so 2026.09.00 is the newest on compileSdk 37
+# https://developer.android.com/develop/ui/compose/bom/bom-mapping?bom=2026.09.00
+composeBom = "2026.09.00"
 core = "1.19.1"
 # The tabs are fragments of their own, see FragmentBase
 fragment = "1.9.1"
