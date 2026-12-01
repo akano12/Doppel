@@ -1455,6 +1455,8 @@ class ActivityHookEdit : ActivityBase() {
                     isVerticalScrollBarEnabled = true
                     isHorizontalScrollBarEnabled = true
                     textDirection = View.TEXT_DIRECTION_LTR
+                    // No drawable draws the cursor in the color of the text, which the dark background of the code
+                    // needs; before Android 10 it has the color of the theme
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
                         textCursorDrawable = null
                     setText(script)
