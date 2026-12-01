@@ -61,6 +61,7 @@ final class FakeIds {
     static String baseKey(String key) {
         return (key.endsWith(MODE) ? key.substring(0, key.length() - MODE.length()) : key);
     }
+
     static final String FIXED = "fixed";
     static final String BOOT = "boot"; // New each boot, a value of its own for each developer, see getBootValues
     static final String BOOT_ALL = "boot_all"; // The same value for all apps

@@ -1105,8 +1105,12 @@ class ActivityValues : ActivityBase() {
         Column {
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 60.dp).alpha(if (dimmed) 0.6f else 1f)
-                    .clickable { if (global || own) expanded = if (open) expanded - field.key else expanded + field.key
-                                 else setOwn(field, true) }
+                    .clickable {
+                        if (global || own)
+                            expanded = if (open) expanded - field.key else expanded + field.key
+                        else
+                            setOwn(field, true)
+                    }
                     .padding(start = 16.dp, top = 10.dp, end = 12.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {

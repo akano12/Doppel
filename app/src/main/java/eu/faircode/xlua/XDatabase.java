@@ -32,6 +32,7 @@ import androidx.annotation.VisibleForTesting;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
@@ -40,7 +41,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
-import java.io.IOException;
 
 // Database of the service in system server: hook assignments, settings and custom hook definitions
 class XDatabase {

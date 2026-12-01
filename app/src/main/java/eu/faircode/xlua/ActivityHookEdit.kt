@@ -1199,10 +1199,9 @@ class ActivityHookEdit : ActivityBase() {
                     else Modifier.semantics { error(errorMessage) }
                 ),
             label = { Text(stringResource(label)) },
-                        supportingText = if (supporting == null) null else {
+            supportingText = if (supporting == null) null else {
                 { Text(supporting) }
             },
-
             isError = (errorMessage != null),
             singleLine = singleLine,
             maxLines = maxLines,
