@@ -33,6 +33,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -52,7 +53,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -91,6 +91,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.ComposeView
@@ -115,8 +116,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import java.util.HashMap
-import java.util.HashSet
 import java.util.IdentityHashMap
 import kotlin.math.max
 import kotlin.math.min
@@ -135,7 +134,7 @@ class ActivityApp : ActivityBase() {
         private const val EXTRA_HOOK = "hook"
 
         // Settings of an app which are no fake values, see ActivityValues
-        private val OPTIONS = HashSet(listOf(Data.FORCE_STOP, Data.NOTIFY))
+        private val OPTIONS = setOf(Data.FORCE_STOP, Data.NOTIFY)
 
         @JvmStatic
         fun getIntent(context: Context, packageName: String, uid: Int): Intent {
@@ -244,7 +243,7 @@ class ActivityApp : ActivityBase() {
                 }
                 val hooks = Data.getAvailable(Data.getHooks(context), app, Data.getCollection(context), null)
                 val settings = Data.getSettings(context, app.packageName)
-                val notify = java.lang.Boolean.parseBoolean(settings[Data.NOTIFY])
+                val notify = settings[Data.NOTIFY].toBoolean()
                 // The fake values of the app itself, the rest come from the values for all apps;
                 // a value and its mode count once
                 val own = HashSet<String>()
@@ -253,7 +252,7 @@ class ActivityApp : ActivityBase() {
                         own.add(FakeIds.baseKey(name))
                 val values = own.size
                 // Most system apps cannot be opened
-                val launchable = (context.packageManager.getLaunchIntentForPackage(app.packageName) != null)
+                val launchable = context.packageManager.getLaunchIntentForPackage(app.packageName) != null
                 val version = getVersionName(context, app.packageName)
                 postUnlessGone {
                     // Changed while loading, which was sent after the data was read, on the same background thread;
@@ -363,7 +362,15 @@ class ActivityApp : ActivityBase() {
             }
         } else {
             state.scopeChecked = false
-            scopeChanged { Scope.remove(pkg) }
+            scopeChanged {
+                Scope.remove(pkg)
+                // A removal which failed leaves the app in the scope, which the box must show
+                val inScope = Scope.inScope(pkg)
+                postUnlessGone {
+                    if (state.app?.packageName == pkg)
+                        setScope(inScope)
+                }
+            }
         }
     }
 
@@ -441,7 +448,7 @@ class ActivityApp : ActivityBase() {
     // The button of a section restricts or removes all of the section, like Restrict all
     private fun toggleSection(groups: List<String>) {
         val app = state.app ?: return
-        if (isComplete(groups))
+        if (AssignmentIndex(app, state.grouped).isComplete(groups))
             assign(groups, false)
         else
             Ui.restrictAll(this, app) { assign(groups, true) }
@@ -465,17 +472,12 @@ class ActivityApp : ActivityBase() {
 
     // A switch with a dash applies all hooks of the group, like Restrict all; only a complete group is switched off
     private fun toggleGroup(group: String) {
-        assign(listOf(group), !isComplete(group))
+        assign(listOf(group), !AssignmentIndex(state.app, state.grouped).isComplete(group))
     }
 
     private fun toggleHook(group: String, hook: XHook, assign: Boolean) {
         assign(listOf(group), listOf(hook), assign)
     }
-
-    private fun isComplete(group: String) =
-        (state.app?.getAssignments(group)?.size ?: 0) >= (state.grouped[group]?.size ?: 0)
-
-    private fun isComplete(groups: Collection<String>) = groups.all { isComplete(it) }
 
     private fun assign(groups: List<String>, assign: Boolean) {
         val candidates = ArrayList<XHook>()
@@ -609,7 +611,7 @@ private class AppState(val packageName: String, var uid: Int) {
 
 // The assignments of an app by hook and by group, which the rows look up, made again when they change (tick); else
 // each row of a group of hundreds of hooks would go through the thousands of assignments of an app
-private class AssignmentIndex(app: XApp?) {
+private class AssignmentIndex(app: XApp?, private val grouped: Map<String, List<XHook>>) {
     val byId: Map<String, XAssignment>
     private val byGroup: Map<String, List<XAssignment>>
 
@@ -620,6 +622,11 @@ private class AssignmentIndex(app: XApp?) {
     }
 
     fun of(group: String): List<XAssignment> = byGroup[group] ?: emptyList()
+
+    // Whether all hooks of the group are assigned
+    fun isComplete(group: String): Boolean = of(group).size >= (grouped[group]?.size ?: 0)
+
+    fun isComplete(groups: Collection<String>): Boolean = groups.all { isComplete(it) }
 }
 
 private data class GroupInfo(val title: String, val description: String, val anchor: Rect)
@@ -652,9 +659,7 @@ private fun appItems(context: Context, state: AppState): List<AppItem> {
     var any = false
     val query = if (state.query.isEmpty()) null else Ui.Query(state.query)
     for ((section, allGroups) in state.sections) {
-        val found = HashMap<String, List<XHook>?>()
-        for (group in allGroups)
-            found[group] = foundHooks(context, state, group, query)
+        val found = allGroups.associateWith { foundHooks(context, state, it, query) }
         val visible = allGroups.filter { group -> found[group]?.isNotEmpty() ?: true }
         if (visible.isEmpty())
             continue
@@ -800,9 +805,9 @@ private fun AppScreen(
 
     val app = state.app
     val groups = state.grouped
-    val lookup = remember(tick, app) { AssignmentIndex(app) }
+    val lookup = remember(tick, app, groups) { AssignmentIndex(app, groups) }
     val restricted = groups.keys.count { lookup.of(it).isNotEmpty() }
-    val complete = groups.keys.all { lookup.of(it).size >= (groups[it]?.size ?: 0) }
+    val complete = lookup.isComplete(groups.keys)
     val baseSummary = pluralStringResource(
         R.plurals.title_groups_restricted, groups.size, restricted, groups.size
     )
@@ -903,7 +908,6 @@ private fun AppScreen(
                             is AppItem.Section -> SectionHeader(
                                 section = item.title,
                                 allGroups = item.groups,
-                                state = state,
                                 lookup = lookup,
                                 onSection = onSection
                             )
@@ -944,8 +948,7 @@ private fun AppScreen(
         }
     }
 
-    if (info != null)
-        InfoBubble(info!!) { info = null }
+    info?.let { InfoBubble(it) { info = null } }
 }
 
 @Composable
@@ -1319,13 +1322,12 @@ private fun Banner(
 private fun SectionHeader(
     section: Int,
     allGroups: List<String>,
-    state: AppState,
     lookup: AssignmentIndex,
     onSection: (List<String>) -> Unit
 ) {
     val title = stringResource(section)
     val restricted = allGroups.count { lookup.of(it).isNotEmpty() }
-    val complete = allGroups.all { lookup.of(it).size >= (state.grouped[it]?.size ?: 0) }
+    val complete = lookup.isComplete(allGroups)
     val button = stringResource(if (complete) R.string.title_section_none else R.string.title_section_all)
     val described = stringResource(
         if (complete) R.string.title_section_none_of else R.string.title_section_all_of,
@@ -1448,7 +1450,8 @@ private fun GroupRow(
         animationSpec = tween(durationMillis = 200),
         label = "expand"
     )
-    var iconBounds by remember(group) { mutableStateOf(Rect.Zero) }
+    // The icon is placed again by each scroll: its place is asked when it is tapped, not kept up to date
+    var iconPlace by remember(group) { mutableStateOf<LayoutCoordinates?>(null) }
     val groupInfo = if (description == null) null else stringResource(R.string.title_group_info, title)
     val switchDescription = title
     val errorDescription = stringResource(R.string.title_described, stringResource(R.string.title_show_error), title)
@@ -1478,7 +1481,11 @@ private fun GroupRow(
                     .then(
                         if (groupInfo == null) Modifier
                         else Modifier
-                            .clickable { onInfo(GroupInfo(title, description ?: "", iconBounds)) }
+                            .clickable {
+                                iconPlace?.takeIf { it.isAttached }?.let {
+                                    onInfo(GroupInfo(title, description ?: "", it.boundsInRoot()))
+                                }
+                            }
                             .semantics { contentDescription = groupInfo }
                     ),
                 contentAlignment = Alignment.Center
@@ -1488,7 +1495,7 @@ private fun GroupRow(
                         .size(36.dp)
                         .clip(CircleShape)
                         .background(background)
-                        .onGloballyPositioned { iconBounds = it.boundsInRoot() },
+                        .onGloballyPositioned { iconPlace = it },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
