@@ -516,7 +516,7 @@ class ActivityHookEdit : ActivityBase() {
     private fun getDefinitionOrShowError(): JSONObject? = try {
         getDefinition()
     } catch (ex: Throwable) {
-        Ui.message(this, getString(R.string.msg_error, ex.message))
+        Ui.message(this, getString(R.string.msg_error, Ui.describe(this, ex)))
         null
     }
 
