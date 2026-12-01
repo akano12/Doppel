@@ -831,17 +831,15 @@ class ActivityValues : ActivityBase() {
 
         // The sections which have a row to show, by the search and the filter of own values
         val visible = remember(form, drafts.toMap(), modes.toMap(), opened, query, ownOnly) {
-            val text = query.trim().lowercase(Locale.ROOT)
+            // By the title shown, in the language of the device, or by the key
+            val search = query.trim().let { if (it.isEmpty()) null else Ui.Query(it) }
             val sections = mutableListOf<Pair<Section, MutableList<Field>>>()
             for (item in form) when (item) {
                 is Section -> sections.add(item to mutableListOf())
-                is Field -> {
-                    val own = isOwn(item)
-                    val title = fieldTitle(item).lowercase(Locale.ROOT)
-                    if ((!ownOnly || own) &&
-                        (text.isEmpty() || title.contains(text) || item.key.lowercase(Locale.ROOT).contains(text))
+                is Field ->
+                    if ((!ownOnly || isOwn(item)) &&
+                        (search == null || search.`in`(fieldTitle(item)) || search.`in`(item.key))
                     ) sections.last().second.add(item)
-                }
             }
             sections.filter { it.second.isNotEmpty() }
         }
