@@ -151,7 +151,7 @@ public class ReceiverPackage extends BroadcastReceiver {
         return false;
     }
 
-    // Hidden PackageManager.MATCH_ANY_USER (Android 8 and later): installed for any user, which system server may ask;
+    // Hidden PackageManager.MATCH_ANY_USER, of the same value on Android 9 to 17: installed for any user, which system server may ask;
     // also see XProvider.loadHooks and XCore
     static final int MATCH_ANY_USER = 0x00400000;
 

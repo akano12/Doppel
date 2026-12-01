@@ -299,7 +299,8 @@ class XProvider {
     }
 
     // Also the apps removed with their data kept, like archived apps on Android 15, which keep their
-    // restrictions, see ReceiverPackage.added
+    // restrictions, see ReceiverPackage.added. The documentation of MATCH_ARCHIVED_PACKAGES says archived apps are a subset of
+    // the uninstalled ones, so the flag only names them, which keeps them if a later version tells them apart.
     private static long knownPackages() {
         return PackageManager.MATCH_UNINSTALLED_PACKAGES |
                 (Util.SDK >= Build.VERSION_CODES.VANILLA_ICE_CREAM ? PackageManager.MATCH_ARCHIVED_PACKAGES : 0);
@@ -1086,7 +1087,7 @@ class XProvider {
     }
 
     // All apps of a user are sent in rows of a CursorWindow of 2 MB (config_cursorWindowSize), each app in one row which
-    // must fit, with strings in UTF-16. A hooked app can store an error of MAX_EXCEPTION chars in each of its over 2000
+    // must fit, as a parcel, which holds its strings in UTF-16. A hooked app can store an error of MAX_EXCEPTION chars in each of its over 2000
     // assignments, see Report, so the errors of an app are cut, still as errors, which the log lists by their first line.
     // shortcut: an error which no longer fits in MAX_ERRORS chars per app is sent as its first line, in the order of the
     // query, which sets none; upgrade to loading one assignment's full error on demand when users need full traces of
@@ -1275,8 +1276,9 @@ class XProvider {
 
     // The reports of a call, a list of Bundles; any app with assignments can call, so a list of something else, which
     // reading it whole finds, is an invalid call like the others, not an error of the service with its trace in the log.
-    // The typed getter checks the class of each item, from Android 14, where its check of Android 13 is fixed; it answers
-    // none for such a list from the binder, which is refused as missing.
+    // The typed getter, which Android 13 has, checks the class of each item and answers none for such a list from the
+    // binder, which is refused as missing. It is used from Android 14, where XProviderDataTest.reportList checks it; the
+    // source of Android 13 reads the items with the same check (Parcel.readValue), which no test ran there.
     @SuppressWarnings("deprecation") // getParcelableArrayList: the getter of before Android 14
     static List<Bundle> reportList(Bundle extras) {
         List<?> items;

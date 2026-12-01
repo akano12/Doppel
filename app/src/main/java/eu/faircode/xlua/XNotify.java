@@ -54,8 +54,9 @@ import java.util.concurrent.ConcurrentHashMap;
 final class XNotify {
     private static final String TAG = "XLua.Notify";
 
-    // New apps and errors, which pop up; restrictions, which do not. The importance of a channel cannot be changed,
-    // so the former channel of all notifications is the channel which pops up.
+    // New apps and errors, which pop up; restrictions, which do not. An app cannot raise the importance of a channel, and
+    // lowers it only while the user changed nothing on it, so the former channel of all notifications is the channel
+    // which pops up.
     private static final String CHANNEL_ALERTS = "xlua";
     private static final String CHANNEL_USAGE = "xlua_usage";
 
