@@ -38,7 +38,6 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -57,9 +56,9 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -79,12 +78,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -101,24 +101,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import androidx.core.graphics.createBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-// The colors of the XML theme, which the dialogs use too, and the fonts and text styles of the Compose screens;
-// the palette and the black background are overlays of the theme, see ApplicationEx.applyPalette
+// The colors of the XML theme, which the dialogs use too, and the fonts and text styles of the Compose screens, which are
+// those of the text appearances of the theme (see XLua.TextAppearance in styles.xml); the palette and the black
+// background are overlays of the theme, see ApplicationEx.applyPalette
 private val Sans = FontFamily(Font(R.font.plex_sans))
 private val SansTitle = FontFamily(Font(R.font.plex_sans_title))
 internal val Mono = FontFamily(Font(R.font.plex_mono))
 
 private val BaseTypography = Typography()
 private val DoppelTypography = BaseTypography.copy(
-    displayLarge = BaseTypography.displayLarge.copy(fontFamily = SansTitle),
-    displayMedium = BaseTypography.displayMedium.copy(fontFamily = SansTitle),
-    displaySmall = BaseTypography.displaySmall.copy(fontFamily = SansTitle),
-    headlineLarge = BaseTypography.headlineLarge.copy(fontFamily = SansTitle, letterSpacing = (-0.01).sp),
-    headlineMedium = BaseTypography.headlineMedium.copy(fontFamily = SansTitle, letterSpacing = (-0.01).sp),
+    headlineLarge = BaseTypography.headlineLarge.copy(fontFamily = SansTitle, letterSpacing = (-0.01).em),
+    headlineMedium = BaseTypography.headlineMedium.copy(fontFamily = SansTitle, letterSpacing = (-0.01).em),
     headlineSmall = BaseTypography.headlineSmall.copy(fontFamily = SansTitle),
     titleLarge = BaseTypography.titleLarge.copy(fontFamily = SansTitle),
     titleMedium = BaseTypography.titleMedium.copy(fontFamily = SansTitle),
@@ -226,9 +223,12 @@ internal fun AppIcon(packageName: String, icon: Int, size: Dp, modifier: Modifie
 
 // The insets a screen keeps its content out of: the bars, the cutouts and the keyboard
 @Composable
-internal fun screenInsets(): WindowInsets = WindowInsets.systemBars
-    .union(WindowInsets.displayCutout)
-    .union(WindowInsets.ime)
+internal fun screenInsets(): WindowInsets {
+    val bars = WindowInsets.systemBars
+    val cutout = WindowInsets.displayCutout
+    val ime = WindowInsets.ime
+    return remember(bars, cutout, ime) { bars.union(cutout).union(ime) }
+}
 
 // The shared frame of a compact screen bar; callers provide only its screen-specific row content
 @Composable
@@ -271,8 +271,8 @@ internal fun compactHeaderAlpha(
     else -> ((scrollOffset - headerHeight * 0.6f) / (headerHeight * 0.4f)).coerceIn(0f, 1f)
 }
 
-// The search of a screen, which replaces the title while it is shown: its icon, a way to clear it, and what the
-// search key of the keyboard does, when the screen gives it
+// The search of a screen, which replaces the title while it is shown: its icon, a way to clear it, and the search key
+// of the keyboard, which closes the keyboard, then does what the screen gives; the list is filtered while typing
 @Composable
 internal fun SearchField(
     query: String,
@@ -282,11 +282,11 @@ internal fun SearchField(
     focusRequester: FocusRequester? = null,
     onSearch: (() -> Unit)? = null
 ) {
+    val keyboard = LocalSoftwareKeyboardController.current
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
         modifier = modifier
-            .heightIn(min = 48.dp)
             .then(if (focusRequester == null) Modifier else Modifier.focusRequester(focusRequester)),
         textStyle = MaterialTheme.typography.bodyMedium,
         singleLine = true,
@@ -308,8 +308,10 @@ internal fun SearchField(
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest
         ),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = if (onSearch == null) KeyboardActions.Default
-        else KeyboardActions(onSearch = { onSearch() })
+        keyboardActions = KeyboardActions(onSearch = {
+            keyboard?.hide()
+            onSearch?.invoke()
+        })
     )
 }
 
@@ -431,49 +433,63 @@ internal fun AppSwitch(
     )
 }
 
+// The color scheme of the screens: the roles of the XML theme, read once for a context and the light or dark theme
+private fun doppelColorScheme(context: Context, night: Boolean): ColorScheme {
+    fun color(@AttrRes attr: Int) = resolveColor(context, attr)
+    val surface = color(com.google.android.material.R.attr.colorSurface)
+    val highest = color(com.google.android.material.R.attr.colorSurfaceContainerHighest)
+    // The roles which the theme does not have, like the scrim, keep the values of the base scheme
+    return (if (night) darkColorScheme() else lightColorScheme()).copy(
+        primary = color(androidx.appcompat.R.attr.colorPrimary),
+        onPrimary = color(com.google.android.material.R.attr.colorOnPrimary),
+        primaryContainer = color(com.google.android.material.R.attr.colorPrimaryContainer),
+        onPrimaryContainer = color(com.google.android.material.R.attr.colorOnPrimaryContainer),
+        inversePrimary = color(com.google.android.material.R.attr.colorPrimaryInverse),
+        secondary = color(com.google.android.material.R.attr.colorSecondary),
+        onSecondary = color(com.google.android.material.R.attr.colorOnSecondary),
+        secondaryContainer = color(com.google.android.material.R.attr.colorSecondaryContainer),
+        onSecondaryContainer = color(com.google.android.material.R.attr.colorOnSecondaryContainer),
+        tertiary = color(com.google.android.material.R.attr.colorTertiary),
+        onTertiary = color(com.google.android.material.R.attr.colorOnTertiary),
+        tertiaryContainer = color(com.google.android.material.R.attr.colorTertiaryContainer),
+        onTertiaryContainer = color(com.google.android.material.R.attr.colorOnTertiaryContainer),
+        background = surface,
+        onBackground = color(com.google.android.material.R.attr.colorOnSurface),
+        surface = surface,
+        onSurface = color(com.google.android.material.R.attr.colorOnSurface),
+        // The palette has no attributes for these three, which are the ends of the scale of surfaces in Material 3: the
+        // variant is as light as the highest container in the light theme, the bright surface is the surface itself in
+        // the light theme and as light as the highest container in the dark theme, the dim surface the other way round
+        // (Material 1.14: m3_sys_color_light_surface_variant is neutral 90, _light_surface_container_highest 90,
+        // _light_surface_bright 98 like _light_surface, _light_surface_dim 87; _dark_surface 6, _dark_surface_dim 6,
+        // _dark_surface_bright 24, _dark_surface_container_highest 22)
+        surfaceVariant = highest,
+        onSurfaceVariant = color(com.google.android.material.R.attr.colorOnSurfaceVariant),
+        surfaceTint = color(androidx.appcompat.R.attr.colorPrimary),
+        inverseSurface = color(com.google.android.material.R.attr.colorSurfaceInverse),
+        inverseOnSurface = color(com.google.android.material.R.attr.colorOnSurfaceInverse),
+        outline = color(com.google.android.material.R.attr.colorOutline),
+        outlineVariant = color(com.google.android.material.R.attr.colorOutlineVariant),
+        surfaceBright = if (night) highest else surface,
+        surfaceDim = if (night) surface else highest,
+        surfaceContainer = color(com.google.android.material.R.attr.colorSurfaceContainer),
+        surfaceContainerHigh = color(com.google.android.material.R.attr.colorSurfaceContainerHigh),
+        surfaceContainerHighest = highest,
+        surfaceContainerLow = color(com.google.android.material.R.attr.colorSurfaceContainerLow),
+        surfaceContainerLowest = color(com.google.android.material.R.attr.colorSurfaceContainerLowest),
+        error = color(androidx.appcompat.R.attr.colorError),
+        onError = color(com.google.android.material.R.attr.colorOnError),
+        errorContainer = color(com.google.android.material.R.attr.colorErrorContainer),
+        onErrorContainer = color(com.google.android.material.R.attr.colorOnErrorContainer)
+    )
+}
+
 @Composable
 internal fun DoppelTheme(content: @Composable () -> Unit) {
-    // Picks the light or dark base scheme; a change of the night mode recreates the screen,
-    // which reads the colors of the theme again
+    // A change of the night mode recreates the screen, which reads the colors of the theme again
+    val context = LocalContext.current
     val night = ApplicationEx.isNight(LocalConfiguration.current)
-    val base: ColorScheme = if (night) darkColorScheme() else lightColorScheme()
-    val scheme = base.copy(
-        primary = themeColor(androidx.appcompat.R.attr.colorPrimary),
-        onPrimary = themeColor(com.google.android.material.R.attr.colorOnPrimary),
-        primaryContainer = themeColor(com.google.android.material.R.attr.colorPrimaryContainer),
-        onPrimaryContainer = themeColor(com.google.android.material.R.attr.colorOnPrimaryContainer),
-        inversePrimary = themeColor(com.google.android.material.R.attr.colorPrimaryInverse),
-        secondary = themeColor(com.google.android.material.R.attr.colorSecondary),
-        onSecondary = themeColor(com.google.android.material.R.attr.colorOnSecondary),
-        secondaryContainer = themeColor(com.google.android.material.R.attr.colorSecondaryContainer),
-        onSecondaryContainer = themeColor(com.google.android.material.R.attr.colorOnSecondaryContainer),
-        tertiary = themeColor(com.google.android.material.R.attr.colorTertiary),
-        onTertiary = themeColor(com.google.android.material.R.attr.colorOnTertiary),
-        tertiaryContainer = themeColor(com.google.android.material.R.attr.colorTertiaryContainer),
-        onTertiaryContainer = themeColor(com.google.android.material.R.attr.colorOnTertiaryContainer),
-        background = themeColor(com.google.android.material.R.attr.colorSurface),
-        onBackground = themeColor(com.google.android.material.R.attr.colorOnSurface),
-        surface = themeColor(com.google.android.material.R.attr.colorSurface),
-        onSurface = themeColor(com.google.android.material.R.attr.colorOnSurface),
-        surfaceVariant = themeColor(com.google.android.material.R.attr.colorSurfaceContainerHighest),
-        onSurfaceVariant = themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant),
-        surfaceTint = themeColor(androidx.appcompat.R.attr.colorPrimary),
-        inverseSurface = themeColor(com.google.android.material.R.attr.colorSurfaceInverse),
-        inverseOnSurface = themeColor(com.google.android.material.R.attr.colorOnSurfaceInverse),
-        outline = themeColor(com.google.android.material.R.attr.colorOutline),
-        outlineVariant = themeColor(com.google.android.material.R.attr.colorOutlineVariant),
-        surfaceBright = themeColor(com.google.android.material.R.attr.colorSurfaceContainerHigh),
-        surfaceDim = themeColor(com.google.android.material.R.attr.colorSurfaceContainerLow),
-        surfaceContainer = themeColor(com.google.android.material.R.attr.colorSurfaceContainer),
-        surfaceContainerHigh = themeColor(com.google.android.material.R.attr.colorSurfaceContainerHigh),
-        surfaceContainerHighest = themeColor(com.google.android.material.R.attr.colorSurfaceContainerHighest),
-        surfaceContainerLow = themeColor(com.google.android.material.R.attr.colorSurfaceContainerLow),
-        surfaceContainerLowest = themeColor(com.google.android.material.R.attr.colorSurfaceContainerLowest),
-        error = themeColor(androidx.appcompat.R.attr.colorError),
-        onError = themeColor(com.google.android.material.R.attr.colorOnError),
-        errorContainer = themeColor(com.google.android.material.R.attr.colorErrorContainer),
-        onErrorContainer = themeColor(com.google.android.material.R.attr.colorOnErrorContainer)
-    )
+    val scheme = remember(context, night) { doppelColorScheme(context, night) }
     MaterialTheme(colorScheme = scheme, typography = DoppelTypography) {
         CompositionLocalProvider(LocalContentColor provides scheme.onSurface) {
             content()

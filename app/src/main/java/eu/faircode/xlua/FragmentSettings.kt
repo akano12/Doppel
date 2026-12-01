@@ -30,7 +30,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.res.ResourcesCompat
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.compose.foundation.Image
@@ -53,12 +53,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -77,7 +77,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.core.graphics.createBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.ComposeView
@@ -94,6 +93,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.core.content.res.ResourcesCompat
+import androidx.core.graphics.createBitmap
+import androidx.core.net.toUri
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import org.json.JSONObject
 import java.text.NumberFormat
@@ -193,19 +195,25 @@ class FragmentSettings : FragmentBase() {
                             Ui.pick(requireActivity(), restoreLauncher, Ui.MIME_JSON)
                         },
                         onClear = {
-                            Ui.areYouSure(
-                                requireActivity(),
-                                getString(R.string.msg_clear_sure),
-                                R.string.title_reset,
-                                ::clear
+                            track(
+                                Ui.areYouSure(
+                                    requireActivity(),
+                                    getString(R.string.msg_clear_sure),
+                                    R.string.title_reset,
+                                    ::clear
+                                ),
+                                Runnable {}
                             )
                         },
                         onDocs = { Ui.browse(requireActivity(), Ui.URL_README) },
                         onFaq = { Ui.browse(requireActivity(), Ui.URL_FAQ) },
                         onLicense = {
-                            Ui.getLicenseDialog(requireActivity())
-                                .setPositiveButton(android.R.string.ok, null)
-                                .show()
+                            track(
+                                Ui.getLicenseDialog(requireActivity())
+                                    .setPositiveButton(android.R.string.ok, null)
+                                    .show(),
+                                Runnable {}
+                            )
                         },
                         onTheme = ::selectTheme,
                         onPalette = ::selectPalette,
@@ -219,14 +227,12 @@ class FragmentSettings : FragmentBase() {
 
     override fun onViewStateRestored(savedInstanceState: Bundle?) {
         super.onViewStateRestored(savedInstanceState)
-        if (savedInstanceState != null && savedInstanceState.getString(STATE_RESTORING) != null)
-            confirmRestore(Uri.parse(savedInstanceState.getString(STATE_RESTORING)))
+        savedInstanceState?.getString(STATE_RESTORING)?.let { confirmRestore(it.toUri()) }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        if (restoring != null)
-            outState.putString(STATE_RESTORING, restoring.toString())
+        restoring?.let { outState.putString(STATE_RESTORING, it.toString()) }
     }
 
     override fun load() {
@@ -299,8 +305,7 @@ class FragmentSettings : FragmentBase() {
                         loaded = true,
                         theme = if (current) theme else ui.theme,
                         palette = ApplicationEx.getPalette(context),
-                        palettes = buildPalettes(),
-                        iconSelected = LauncherIcons.getSelected(requireContext(), icon),
+                        iconSelected = LauncherIcons.getSelected(context, icon),
                         black = if (current) colors.black else ui.black,
                         blackEnabled = dark,
                         working = working
@@ -382,7 +387,7 @@ class FragmentSettings : FragmentBase() {
     private fun selectBlack(black: Boolean) {
         ui = ui.copy(black = black)
         val context = requireContext().applicationContext
-        put(Data.BLACK, if (black) true.toString() else null) {
+        put(Data.BLACK, if (black) "true" else null) {
             if (ApplicationEx.setBlack(context, black))
                 (requireActivity() as ActivityBase).recreateSmoothly()
         }
@@ -410,11 +415,11 @@ class FragmentSettings : FragmentBase() {
         if (collections.isEmpty())
             return
         val names = collections.toTypedArray()
-        val checked = BooleanArray(names.size) { enabled.contains(names[it]) }
+        val checked = BooleanArray(names.size) { names[it] in enabled }
         // At least one collection, because no setting is the default collection
         val dialog: AlertDialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.title_collections)
-            .setMultiChoiceItems(names, checked) { d: DialogInterface, which: Int, isChecked: Boolean ->
+            .setMultiChoiceItems(names, checked) { d, which, isChecked ->
                 checked[which] = isChecked
                 (d as AlertDialog).getButton(DialogInterface.BUTTON_POSITIVE).isEnabled = checked.any { it }
             }
@@ -429,6 +434,7 @@ class FragmentSettings : FragmentBase() {
             .setNegativeButton(android.R.string.cancel, null)
             .show()
         dialog.getButton(DialogInterface.BUTTON_POSITIVE).isEnabled = checked.any { it }
+        track(dialog, Runnable {})
     }
 
     private fun backup(uri: Uri) {
@@ -572,7 +578,6 @@ class FragmentSettings : FragmentBase() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SettingsScreen(
     data: SettingsUi,
@@ -591,8 +596,7 @@ private fun SettingsScreen(
     onIcon: (Int) -> Unit,
     onBlack: (Boolean) -> Unit
 ) {
-    val density = LocalDensity.current
-    val largeText = density.fontScale > 1.3f
+    val largeText = LocalDensity.current.fontScale > 1.3f
     val scroll = rememberScrollState()
     val workingLabel = stringResource(R.string.title_working)
     val navSpace = rememberNavSpace()
@@ -635,7 +639,7 @@ private fun SettingsScreen(
             }
 
             Column(Modifier.padding(horizontal = 16.dp)) {
-                StatusCard(data)
+                StatusCard(data, largeText)
 
                 SectionTitle(R.string.section_new_apps)
                 SettingsCard {
@@ -682,7 +686,6 @@ private fun SettingsScreen(
                         subtitle = R.string.title_black_hint,
                         checked = data.black,
                         enabled = data.blackEnabled,
-                        alpha = if (data.blackEnabled) 1f else 0.38f,
                         onChange = onBlack
                     )
                 }
@@ -705,16 +708,14 @@ private fun SettingsScreen(
                         title = R.string.title_backup,
                         subtitle = R.string.title_backup_hint,
                         onClick = onBackup,
-                        enabled = !data.working,
-                        alpha = if (data.working) 0.38f else 1f
+                        enabled = !data.working
                     ) { RowChevron() }
                     RowDivider()
                     SettingsRow(
                         title = R.string.title_restore,
                         subtitle = R.string.title_restore_hint,
                         onClick = onRestore,
-                        enabled = !data.working,
-                        alpha = if (data.working) 0.38f else 1f
+                        enabled = !data.working
                     ) { RowChevron() }
                     RowDivider()
                     SettingsRow(
@@ -722,9 +723,7 @@ private fun SettingsScreen(
                         subtitle = R.string.title_clear_data_hint,
                         titleColor = MaterialTheme.colorScheme.error,
                         onClick = onClear,
-                        enabled = !data.working,
-                        alpha = if (data.working) 0.38f else 1f,
-                        trailing = null
+                        enabled = !data.working
                     )
                 }
 
@@ -733,12 +732,12 @@ private fun SettingsScreen(
                     SettingsRow(
                         title = R.string.title_readme,
                         onClick = onDocs
-                    ) { Icon(painterResource(R.drawable.ic_open), null, Modifier.size(18.dp)) }
+                    ) { RowChevron(R.drawable.ic_open) }
                     RowDivider()
                     SettingsRow(
                         title = R.string.title_faq,
                         onClick = onFaq
-                    ) { Icon(painterResource(R.drawable.ic_open), null, Modifier.size(18.dp)) }
+                    ) { RowChevron(R.drawable.ic_open) }
                     RowDivider()
                     SettingsRow(
                         title = R.string.title_license_row,
@@ -761,8 +760,7 @@ private fun SettingsScreen(
 }
 
 @Composable
-private fun StatusCard(data: SettingsUi) {
-    val largeText = LocalDensity.current.fontScale > 1.3f
+private fun StatusCard(data: SettingsUi, largeText: Boolean) {
     val available = data.statusRes == R.string.title_module_active
     val container = if (available)
         MaterialTheme.colorScheme.primaryContainer
@@ -877,23 +875,26 @@ private fun ColumnScope.RowDivider() {
     )
 }
 
+// A row which is not available, dimmed to the 38% of Material 3 for disabled content
+private fun Modifier.dimmed(enabled: Boolean): Modifier =
+    if (enabled) this else graphicsLayer { alpha = 0.38f }
+
 @Composable
 private fun SettingsRow(
     @StringRes title: Int,
+    onClick: () -> Unit,
     @StringRes subtitle: Int? = null,
     extra: String? = null,
     titleColor: Color? = null,
     enabled: Boolean = true,
-    alpha: Float = 1f,
-    onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null
 ) {
     Row(
         Modifier
             .fillMaxWidth()
-            .graphicsLayer { this.alpha = alpha }
+            .dimmed(enabled)
             .heightIn(min = 56.dp)
-            .clickable(enabled = enabled && onClick != null) { onClick?.invoke() }
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(start = 16.dp, top = 8.dp, end = 12.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -932,22 +933,21 @@ private fun SettingsSwitchRow(
     @StringRes subtitle: Int,
     checked: Boolean,
     enabled: Boolean,
-    alpha: Float = 1f,
     onChange: (Boolean) -> Unit
 ) {
-    val label = stringResource(title)
+    // The row toggles, so screen readers get the switch with its title
     Row(
         Modifier
             .fillMaxWidth()
-            .graphicsLayer { this.alpha = alpha }
+            .dimmed(enabled)
             .heightIn(min = 56.dp)
-            .clickable(enabled = enabled) { onChange(!checked) }
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
             .padding(start = 16.dp, top = 8.dp, end = 12.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
             Text(
-                text = label,
+                text = stringResource(title),
                 style = MaterialTheme.typography.bodyLarge.copy(
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -959,32 +959,29 @@ private fun SettingsSwitchRow(
                 )
             )
         }
-        Switch(
-            checked = checked,
-            onCheckedChange = onChange,
-            enabled = enabled,
-            modifier = Modifier.semantics { contentDescription = label }
-        )
+        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }
 
+// What the end of a row which opens something shows: a chevron, or another icon like the one of a link
 @Composable
-private fun RowChevron() {
+private fun RowChevron(@DrawableRes icon: Int = R.drawable.ic_chevron_right) {
     Icon(
-        painterResource(R.drawable.ic_chevron_right),
+        painterResource(icon),
         contentDescription = null,
         modifier = Modifier.size(18.dp),
         tint = MaterialTheme.colorScheme.outline
     )
 }
 
+private val THEMES = listOf(
+    ApplicationEx.THEME_SYSTEM to R.string.title_theme_system,
+    ApplicationEx.THEME_LIGHT to R.string.title_theme_light,
+    ApplicationEx.THEME_DARK to R.string.title_theme_dark
+)
+
 @Composable
 private fun ThemeRow(selected: String, enabled: Boolean, onTheme: (String) -> Unit) {
-    val themes = arrayOf(
-        ApplicationEx.THEME_SYSTEM to R.string.title_theme_system,
-        ApplicationEx.THEME_LIGHT to R.string.title_theme_light,
-        ApplicationEx.THEME_DARK to R.string.title_theme_dark
-    )
     Row(
         Modifier
             .fillMaxWidth()
@@ -1005,7 +1002,7 @@ private fun ThemeRow(selected: String, enabled: Boolean, onTheme: (String) -> Un
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            themes.forEach { (theme, title) ->
+            THEMES.forEach { (theme, title) ->
                 FilterChip(
                     selected = selected == theme,
                     onClick = { onTheme(theme) },
@@ -1087,7 +1084,7 @@ private fun PaletteRow(
 }
 
 @Composable
-private fun LauncherIcon(icon: Int, modifier: Modifier = Modifier) {
+private fun LauncherIcon(@DrawableRes icon: Int, modifier: Modifier = Modifier) {
     val resources = LocalResources.current
     val density = LocalDensity.current
     val size = with(density) { 40.dp.roundToPx() }
