@@ -161,8 +161,9 @@ final class Ui {
             // started the work, so it is left out when that screen is gone, else tapping it would do nothing
             if (action != null && activity == started)
                 snackbar.setAction(action, view -> onAction.run());
+            // A message which waits for its action would stay for good without it
             if (action != null)
-                snackbar.setDuration(duration);
+                snackbar.setDuration(activity != started && duration == Snackbar.LENGTH_INDEFINITE ? ERROR_DURATION : duration);
             snackbar.show();
         });
     }
