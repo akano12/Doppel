@@ -1,0 +1,636 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_description">向应用提供虚假数据而非真实数据的隐私管理器</string>
+    <string name="title_accept">我同意</string>
+    <string name="title_deny">我不同意</string>
+
+    <string name="title_all">全部</string>
+
+    <string name="title_notify_new">新应用通知</string>
+    <string name="title_restrict_new">限制新应用</string>
+    <string name="title_readme">文档</string>
+    <string name="title_faq">常见问题</string>
+    <string name="title_values">虚假值</string>
+    <string name="title_backup">备份</string>
+    <string name="title_restore">恢复</string>
+    <string name="menu_save">保存</string>
+    <string name="menu_add">添加</string>
+    <string name="menu_import">导入</string>
+    <string name="menu_export">导出</string>
+    <string name="menu_delete">移除</string>
+
+    <string name="title_values_global">所有应用的虚假值</string>
+    <string name="title_values_identifiers">标识符</string>
+    <string name="title_values_location">位置</string>
+    <string name="title_values_custom">自定义 Hook</string>
+    <string name="title_value_serial">序列号</string>
+    <string name="title_value_android_id">Android ID</string>
+    <string name="title_value_imei">IMEI</string>
+    <string name="title_value_meid">MEID</string>
+    <string name="title_value_phone_number">电话号码</string>
+    <string name="title_value_email">帐号名称（邮箱）</string>
+    <string name="title_value_timezone">时区，例如 Asia/Shanghai</string>
+    <string name="title_value_locale">语言，例如 zh-CN,en-US</string>
+    <string name="title_value_features">显示的设备功能</string>
+    <string name="title_value_features_hint">以逗号分隔，例如 android.hardware.nfc*</string>
+    <string name="title_value_latitude">纬度</string>
+    <string name="title_value_longitude">经度</string>
+    <string name="title_value_accuracy">粗略精度（米）</string>
+    <string name="title_value_contacts">联系人</string>
+    <string name="title_global">所有应用：%1$s</string>
+    <string-array name="location_types">
+        <item>默认 (0, 0)</item>
+        <item>固定位置</item>
+        <item>粗略真实位置</item>
+    </string-array>
+    <string-array name="contacts_types">
+        <item>默认（全部隐藏）</item>
+        <item>仅已加星标的联系人</item>
+        <item>仅未加星标的联系人</item>
+    </string-array>
+
+    <string name="msg_saved">已保存</string>
+    <string name="msg_saved_restart">已保存，重启应用后生效</string>
+    <string name="msg_saved_reboot">已保存，重启设备后生效</string>
+    <string name="msg_invalid">无效值：%1$s</string>
+    <string name="rule_serial">6 到 20 个字母和数字</string>
+    <string name="rule_android_id">最多 16 位十六进制数字</string>
+    <string name="rule_imei">15 位数字，校验位须有效</string>
+    <string name="rule_meid">14 位十六进制数字</string>
+    <string name="rule_phone_number">最多 15 位数字，国际号码前加 +</string>
+    <string name="rule_email">邮箱地址，最多 254 个字符</string>
+    <string name="msg_invalid_max">不能低于最小值（%1$s）</string>
+    <string name="msg_required">必填</string>
+    <string name="msg_collection_invalid">不能有逗号，名称前后不能有空格</string>
+
+    <string name="title_hook_builtin">内置</string>
+    <string name="title_hook_custom">自定义</string>
+    <string name="title_hook_overridden">自定义（替换内置）</string>
+    <string name="title_hook_disabled">已停用</string>
+    <string name="title_hook_edit_builtin">保存内置 Hook 会创建一个自定义副本。移除该副本即可恢复内置 Hook。</string>
+    <string name="msg_hook_saved">已保存，重启应用后生效</string>
+    <string name="msg_hook_saved_as">已另存为 %1$s，%2$s 保持不变</string>
+    <string name="msg_hook_replaces">%1$s 已存在。保存将替换它及其脚本。</string>
+    <string name="msg_delete_sure">移除“%1$s”？</string>
+
+    <string name="msg_backup_done">备份已保存 · 设置：%1$d · 自定义 Hook：%2$d · 应用：%3$d</string>
+    <string name="title_restore_done">备份已恢复</string>
+    <string name="title_restore_version">由版本号 %1$d 创建，当前版本号为 %2$d</string>
+    <plurals name="msg_groups_restricted">
+        <item quantity="other">%1$s：已限制 %2$d/%3$d 个分组</item>
+    </plurals>
+    <plurals name="title_changes">
+        <item quantity="other">%d 项更改</item>
+    </plurals>
+    <plurals name="title_restore_settings">
+        <item quantity="other">%1$d 项设置</item>
+    </plurals>
+    <plurals name="title_restore_hooks">
+        <item quantity="other">%1$d 个自定义 Hook</item>
+    </plurals>
+    <plurals name="title_restore_hooks_failed">
+        <item quantity="other">%1$d 个此版本无法读取的自定义 Hook，已跳过</item>
+    </plurals>
+    <plurals name="title_restore_failed">
+        <item quantity="other">%1$d 项无法读取的设置或应用，已跳过</item>
+    </plurals>
+    <plurals name="title_restore_apps">
+        <item quantity="other">%1$d 个应用，新增限制：%2$d</item>
+    </plurals>
+    <plurals name="title_restore_missing">
+        <item quantity="other">%1$d 个应用未安装，已跳过：%2$s</item>
+    </plurals>
+    <plurals name="title_restore_renamed">
+        <item quantity="other">已沿用 %1$d 项已重命名 Hook 的限制</item>
+    </plurals>
+    <plurals name="title_restore_removed">
+        <item quantity="other">已跳过 %1$d 项已不存在的 Hook 的限制</item>
+    </plurals>
+    <plurals name="title_restore_completed">
+        <item quantity="other">按备份中限制的分组，补充了 %1$d 项自备份以来新增、移动或适用于更多应用的 Hook 的限制</item>
+    </plurals>
+    <plurals name="title_restore_partial">
+        <item quantity="other">%1$d 个分组部分受限：备份无法得知此后新增了哪些 Hook，请查看各应用的页面</item>
+    </plurals>
+    <string name="title_restore_stopped">为应用限制已停止：%1$s</string>
+    <string name="title_restore_reboot">重启设备以应用以下应用的限制：%1$s</string>
+    <string name="msg_restore_sure">要从此备份恢复设置、自定义 Hook 和限制吗？同名的现有值将被替换。</string>
+    <string name="msg_restore_scripts">这些 Hook 附带脚本，脚本在其限制的应用内以该应用的权限运行；限制 Android 本身时，脚本在 system server 内以系统权限运行。请只恢复你信任的备份。%1$s</string>
+    <string name="msg_restore_android">此备份会限制 Android 本身。限制它的 Hook 脚本在 system server 内以系统权限运行，可以读取设备上的所有数据，或导致无限重启。请只恢复你信任的备份。</string>
+    <string name="msg_error">错误：%1$s</string>
+    <string name="msg_error_unknown">出了点问题。详情请查看应用日志。</string>
+
+    <string name="msg_no_service">模块未运行或已更新</string>
+    <string name="msg_review_settings">检查隐私设置</string>
+    <string name="msg_usage">已限制“%1$s”</string>
+    <string name="msg_exception">%1$s 中出错</string>
+    <string name="msg_data_lost">Doppel 的数据已损坏并被删除</string>
+    <string name="msg_data_lost_hint">应用不再受限制。恢复备份以找回你的设置。</string>
+    <string name="msg_data_failed">Doppel 无法加载其数据</string>
+    <string name="msg_data_failed_hint">现在启动的受限应用将在没有限制的情况下运行，直到数据加载完成后再次启动。原因请查看系统日志。</string>
+    <string name="msg_no_browser">没有可用于打开链接的浏览器</string>
+    <string name="msg_no_picker">没有可用于选择文件的应用</string>
+
+    <string name="nav_apps">应用</string>
+    <string name="nav_activity">活动</string>
+    <string name="nav_hooks">Hook</string>
+    <string name="nav_settings">设置</string>
+    <string name="title_back">返回</string>
+    <string name="title_loading">正在加载</string>
+    <string name="title_more">更多选项</string>
+    <string name="title_retry">重试</string>
+    <string name="msg_no_service_help">Doppel 需要支持现代 API 的 Xposed 框架（如 LSPosed 或 Vector）。在其中启用 Doppel，将 System Framework 加入其作用域，然后重启设备。</string>
+    <string name="msg_no_service_scope">Doppel 已在 Xposed 框架中启用，但 System Framework 不在其作用域中。将 System Framework 加入 Doppel 的作用域，然后重启设备。</string>
+    <string name="msg_no_service_restart">Doppel 已在 Xposed 框架中启用，且 System Framework 已在其作用域中，但尚未运行。请重启设备。</string>
+
+    <string name="title_search_apps">名称、包名或 uid</string>
+    <string name="title_filter_user">用户</string>
+    <string name="title_filter_system">系统</string>
+    <string name="title_count">%1$s · %2$d</string>
+    <string name="section_apps_attention">需要注意</string>
+    <string name="section_apps_new">最近安装</string>
+    <string name="section_apps_recent">最近限制</string>
+    <string name="section_apps_all">所有应用</string>
+    <string name="title_review_error">有 Hook 失败</string>
+    <string name="title_review">检查</string>
+    <string name="title_restrictions_added">已添加限制</string>
+    <string name="title_last_call">上次调用 %1$s，%2$s</string>
+    <string name="title_uid">uid %1$d</string>
+    <string name="title_of">%1$d/%2$d</string>
+    <string name="title_values_none">全部来自所有应用的值</string>
+    <plurals name="title_values_own">
+        <item quantity="other">%1$d 个自有值，其余来自所有应用</item>
+    </plurals>
+    <string name="title_no_calls">尚无被限制的调用</string>
+    <string name="title_off">关闭</string>
+    <string name="title_sorted_by">排序，%1$s</string>
+    <string name="sort_name">按名称</string>
+    <string name="sort_recent">按最近活动</string>
+    <string name="sort_installed">按安装日期</string>
+    <string name="title_overview">概览，打开“活动”标签页</string>
+    <plurals name="title_overview_user">
+        <item quantity="other">已限制 %1$d/%2$d 个用户应用</item>
+    </plurals>
+    <plurals name="title_overview_system">
+        <item quantity="other">已限制 %1$d/%2$d 个系统应用</item>
+    </plurals>
+    <plurals name="title_overview_all">
+        <item quantity="other">已限制 %1$d/%2$d 个应用</item>
+    </plurals>
+    <plurals name="title_overview_review">
+        <item quantity="other">%1$d 个需要检查</item>
+    </plurals>
+    <plurals name="title_overview_recent">
+        <item quantity="other">最近限制了 %1$d 个</item>
+    </plurals>
+    <string name="title_just_now">刚刚</string>
+    <string name="title_overview_none">没有需要检查的</string>
+    <string name="title_expand">展开</string>
+    <string name="title_collapse">收起</string>
+    <string name="msg_restricted_all">%1$s：已限制所有分组</string>
+    <string name="title_undo">撤消</string>
+    <string name="menu_search">搜索</string>
+    <string name="title_close_search">关闭搜索</string>
+    <string name="title_clear_search">清除搜索</string>
+    <string name="title_filter">筛选</string>
+    <string name="title_filter_by">筛选：%1$s</string>
+    <string name="title_compact_apps">已限制 %1$d/%2$d</string>
+    <plurals name="title_compact_calls">
+        <item quantity="other">今天 %1$d</item>
+    </plurals>
+    <plurals name="title_compact_all">
+        <item quantity="other">共 %1$d</item>
+    </plurals>
+    <plurals name="title_group_count">
+        <item quantity="other">%1$d 个分组</item>
+    </plurals>
+    <string name="title_no_apps">没有应用</string>
+    <string name="title_no_matches">没有匹配项</string>
+    <string name="title_filter_empty">没有可显示的内容</string>
+    <string name="title_no_available_hooks">此应用没有可用的 Hook</string>
+    <string name="title_pair">%1$s · %2$s</string>
+    <string name="title_described">%1$s，%2$s</string>
+    <string name="title_described3">%1$s，%2$s，%3$s</string>
+    <string name="title_list_separator">、</string>
+    <string name="title_android_sdk">%1$s · SDK %2$d</string>
+    <string name="title_not_restricted">未限制</string>
+    <string name="badge_persistent">常驻</string>
+    <string name="menu_bulk">为显示的应用切换分组</string>
+    <plurals name="msg_bulk_add_sure">
+        <item quantity="other">将“%1$s”添加到 %2$d 个显示的应用？</item>
+    </plurals>
+    <plurals name="msg_bulk_remove_sure">
+        <item quantity="other">从拥有“%1$s”的显示应用中移除它（%2$d/%3$d）？</item>
+    </plurals>
+    <plurals name="msg_bulk_added">
+        <item quantity="other">已将“%1$s”添加到 %2$d 个应用</item>
+    </plurals>
+    <plurals name="msg_bulk_removed">
+        <item quantity="other">已从 %2$d 个应用中移除“%1$s”</item>
+    </plurals>
+
+    <string name="title_restrict_all_groups">全部限制</string>
+    <string name="title_remove_all">全部移除</string>
+    <string name="title_groups">分组</string>
+    <string name="title_show_groups">显示分组</string>
+    <string name="title_done">完成</string>
+    <string name="title_sheet_more">打开应用页面</string>
+    <string name="title_section_all">全部</string>
+    <string name="title_section_none">无</string>
+    <string name="title_section_all_of">限制 %1$s 的全部</string>
+    <string name="title_section_none_of">移除 %1$s 的全部</string>
+    <plurals name="title_groups_restricted">
+        <item quantity="other">已限制 %1$d/%2$d 个分组</item>
+    </plurals>
+    <string name="title_bootloop">限制可能导致无限重启</string>
+    <string name="title_scope">在框架作用域中</string>
+    <string name="title_scope_hint">将 Doppel 加载到应用中，使其限制生效</string>
+    <string name="msg_scope_requested">请批准框架添加该应用的请求</string>
+    <string name="msg_scope_failed">无法更改作用域：%1$s</string>
+    <string name="msg_scope_denied">该应用未被添加到作用域</string>
+    <string name="title_not_in_scope">无作用域</string>
+    <string name="title_not_in_scope_hint">已限制，但不在框架作用域中：不会应用任何限制</string>
+    <string name="title_add_to_scope">添加到作用域</string>
+    <string name="title_not_now">以后再说</string>
+    <plurals name="msg_scope_offer">
+        <item quantity="other">%2$d 个应用已被限制，但不在框架作用域中，因此不会对其应用任何限制。要将它们添加到作用域吗？</item>
+    </plurals>
+    <string name="title_first_steps">开始之前</string>
+    <string name="msg_first_steps">当应用在此处被限制，并且在框架（LSPosed）中被加入 Doppel 的作用域时，它才受到保护。不在作用域中的应用会在列表中显示“无作用域”。</string>
+    <string name="title_force_stop">自动停止</string>
+    <string name="title_force_stop_hint">停止应用以立即应用更改</string>
+    <string name="title_notify_usage">限制时通知</string>
+    <string name="title_notify_usage_hint">每个分组首次限制某项内容时显示通知</string>
+    <string name="title_force_stop_persistent">常驻应用无法停止</string>
+    <string name="title_force_stop_now">停止</string>
+    <string name="title_apply_restart">更改将在 %1$s 下次启动时生效</string>
+    <string name="title_apply_reboot">更改将在重启设备后生效</string>
+    <string name="title_restricted_when">已限制 · %1$s</string>
+    <plurals name="title_group_partial">
+        <item quantity="other">部分限制 · %1$d/%2$d 个 Hook</item>
+    </plurals>
+    <string name="title_group_error">失败 · 查看详情</string>
+    <string name="title_show_error">显示错误</string>
+    <string name="title_show_hooks">显示 %1$s 的 Hook</string>
+    <string name="title_group_info">%1$s 涵盖的内容</string>
+    <string name="title_hide_hooks">隐藏 %1$s 的 Hook</string>
+    <string name="title_hook_not_used">尚未使用</string>
+    <string name="title_hook_state_failed">失败</string>
+    <string name="title_values_app">此应用的虚假值</string>
+    <string name="menu_launch">打开应用</string>
+    <string name="menu_app_info">应用信息</string>
+    <string name="menu_view_log">查看活动</string>
+    <string name="title_log">活动</string>
+    <string name="msg_stopped">已停止 %1$s</string>
+    <string name="msg_app_not_found">未找到应用 %1$s</string>
+    <string name="msg_cannot_open">%1$s 没有可打开的界面</string>
+    <string name="msg_discard_changes">放弃更改？</string>
+    <string name="title_discard">放弃</string>
+    <string name="section_location">位置和传感器</string>
+    <string name="section_identity">设备身份</string>
+    <string name="section_personal">个人数据</string>
+    <string name="section_media">相机和麦克风</string>
+    <string name="section_tracking">追踪</string>
+    <string name="section_other">其他</string>
+
+    <string name="title_show_values">完整显示</string>
+    <string name="title_hide_values">收起</string>
+    <string name="title_real_value">真实值：%1$s</string>
+    <string name="title_fake_value">虚假值：%1$s</string>
+    <string name="title_stat_errors">错误</string>
+    <string name="title_show_errors">显示错误</string>
+    <string name="title_bar">%1$s：%2$s</string>
+    <string name="title_today">今天</string>
+    <string name="title_yesterday">昨天</string>
+    <string name="title_hook_failed">Hook 失败：%1$s</string>
+    <string name="title_search_log">应用、分组或 Hook</string>
+    <string name="title_search_log_app">分组或 Hook</string>
+    <plurals name="title_calls_today">
+        <item quantity="other">个 Hook 今天进行了限制</item>
+    </plurals>
+    <plurals name="title_calls_all">
+        <item quantity="other">个进行过限制的 Hook</item>
+    </plurals>
+    <plurals name="title_failed_hooks">
+        <item quantity="other">个失败的 Hook</item>
+    </plurals>
+    <plurals name="title_stat_apps">
+        <item quantity="other">%1$d 个应用</item>
+    </plurals>
+    <plurals name="title_stat_errors_count">
+        <item quantity="other">%1$d 个错误</item>
+    </plurals>
+    <string name="title_calls_by_hour">今天每个 Hook 的最后一次限制，按小时</string>
+    <string name="title_calls_by_day">最近 7 天每个 Hook 的最后一次限制，按天</string>
+    <string name="title_errors_by_day">最近 7 天失败的 Hook，按天</string>
+    <string name="title_log_empty">尚未应用任何限制</string>
+    <string name="title_log_no_errors">没有失败的 Hook</string>
+
+    <string name="title_search_hooks">类或分组</string>
+    <plurals name="title_hook_count">
+        <item quantity="other">%1$d 个 Hook</item>
+    </plurals>
+    <plurals name="title_hook_custom_count">
+        <item quantity="other">%1$d 个自定义</item>
+    </plurals>
+    <plurals name="title_hook_disabled_count">
+        <item quantity="other">%1$d 个已停用</item>
+    </plurals>
+    <plurals name="title_hook_unavailable_count">
+        <item quantity="other">%1$d 个不适用于此 Android</item>
+    </plurals>
+    <string name="title_hook_unavailable">不适用于此 Android</string>
+    <string name="title_no_custom_hooks">没有自定义 Hook</string>
+    <string name="msg_no_hooks_file">此文件中没有 Hook</string>
+    <string name="msg_import_replaces">这些 Hook 会用自己的脚本替换所有拥有它们的应用中的内置 Hook，包括已在使用它们的应用以及 Android 本身（system server，其脚本在其中以系统权限运行）。移除它们即可恢复内置 Hook。%1$s</string>
+    <string name="msg_import_existing">这些 Hook 已存在。导入将替换它们及其脚本。%1$s</string>
+    <string name="title_restore_replaced">被自定义 Hook 替换的内置 Hook：%1$s</string>
+    <string name="msg_import_backup">此文件是备份，请在设置中恢复</string>
+    <plurals name="title_hooks_summary">
+        <item quantity="other">%1$d 个内置 · %2$d 个自定义 · %3$d 个分组</item>
+    </plurals>
+    <string name="title_no_hooks">没有 Hook</string>
+    <string name="title_hook_collection_off">%1$s 已关闭</string>
+    <string name="menu_export_custom">导出自定义 Hook</string>
+    <string name="menu_restore_builtin">恢复内置</string>
+    <string name="msg_builtin_restored">已恢复内置 %1$s</string>
+    <string name="title_hook_new">新建 Hook</string>
+    <string name="title_tab_definition">Hook</string>
+    <string name="title_tab_script">脚本</string>
+    <string name="title_section_target">目标</string>
+    <string name="title_section_availability">可用性</string>
+    <string name="title_section_behavior">行为</string>
+    <string name="title_field_class">类</string>
+    <string name="title_field_member">方法或字段</string>
+    <string name="title_field_member_hint">静态字段用 #name，静态字段中对象的方法用 field:method，构造函数留空</string>
+    <string name="title_field_params">参数类型</string>
+    <string name="title_field_params_hint">以逗号分隔，例如 java.lang.String, int</string>
+    <string name="title_field_return">返回类型</string>
+    <string name="title_field_collection">合集</string>
+    <string name="title_field_group">分组</string>
+    <string name="title_field_name">名称</string>
+    <string name="title_field_name_hint">ID 为 合集.名称</string>
+    <string name="title_field_author">作者</string>
+    <string name="title_field_version">版本</string>
+    <string name="title_field_description">描述</string>
+    <string name="title_field_min_sdk">最低 SDK</string>
+    <string name="title_field_max_sdk">最高 SDK</string>
+    <string name="title_field_min_apk">最低应用版本</string>
+    <string name="title_field_max_apk">最高应用版本</string>
+    <string name="title_field_exclude">排除的包</string>
+    <string name="title_field_comma">以逗号分隔</string>
+    <string name="title_field_settings">设置</string>
+    <string name="title_field_settings_hint">脚本读取的值的名称，以逗号分隔</string>
+    <string name="title_hook_enabled">已启用</string>
+    <string name="title_hook_enabled_hint">为应用提供此 Hook</string>
+    <string name="title_hook_optional">可选</string>
+    <string name="title_hook_optional_hint">类或方法不存在时不报错</string>
+    <string name="title_hook_usage">在活动中显示</string>
+    <string name="title_hook_usage_hint">在“活动”标签页中记录限制</string>
+    <string name="title_hook_notify">通知</string>
+    <string name="title_hook_notify_hint">每次限制时显示通知</string>
+    <string name="title_check">检查</string>
+    <string name="title_check_hint">在此设备上检查目标</string>
+    <string name="title_checking">正在检查…</string>
+    <string name="title_check_found">找到 %1$s</string>
+    <string name="title_check_no_member">在该类或其父类中未找到 %1$s</string>
+    <string name="title_check_no_class">此处未找到类 %1$s。它仍可能存在于该 Hook 所针对的应用中。</string>
+    <string name="title_check_return_type">找到 %1$s，但返回类型不是 %2$s</string>
+    <string name="title_check_field_params">字段没有参数类型</string>
+    <string name="title_script_no_function">没有 before() 或 after()</string>
+    <string name="title_script_api">param: getResult() setResult(v) getArgument(i) setArgument(i, v) getThis() getException() getSetting(name) getValue(name, scope) putValue(name, value, scope) findClass(name) isInstance(object, class) getPackageName() getUid()\n进行限制时，从 before() 或 after() 返回 true、旧值和新值。</string>
+
+    <string name="title_downloads">下载</string>
+    <string name="title_search_downloads">名称、分组或作者</string>
+    <string name="title_downloads_notice">社区 Hook，按原样提供，风险自负</string>
+    <string name="title_not_installed">未安装</string>
+    <string name="title_installed">已安装</string>
+    <string name="title_updates">更新</string>
+    <string name="title_install">安装</string>
+    <string name="title_update">更新</string>
+    <string name="title_remove">移除</string>
+    <string name="msg_remove_sure">移除“%1$s”？</string>
+    <string name="msg_remove_restores">移除“%1$s”？将重新使用被它替换的内置 Hook。</string>
+    <string name="msg_removed">已移除 %1$s</string>
+    <string name="title_replaces_builtin">替换内置</string>
+    <string name="title_download_meta">%1$s · v%2$d · %3$s</string>
+    <plurals name="title_definition_count">
+        <item quantity="other">%1$d 个 Hook</item>
+    </plurals>
+    <plurals name="title_installed_count">
+        <item quantity="other">已安装 %1$d 个</item>
+    </plurals>
+    <plurals name="title_update_count">
+        <item quantity="other">%1$d 个更新</item>
+    </plurals>
+    <plurals name="title_collection_count">
+        <item quantity="other">%1$d 个合集</item>
+    </plurals>
+    <string name="title_collection_off">未应用，合集已关闭</string>
+    <string name="title_updates_snapshot">在此版本附带的快照中</string>
+    <string name="title_no_updates">没有更新</string>
+    <string name="title_update_all">全部更新</string>
+    <string name="msg_update_sure">重新安装 %1$s？对它所做的更改将被替换。</string>
+    <plurals name="msg_update_all">
+        <item quantity="other">更新 %1$d 个 Hook？</item>
+    </plurals>
+    <plurals name="msg_updated">
+        <item quantity="other">已更新 %1$d 个 Hook</item>
+    </plurals>
+    <plurals name="msg_hooks_imported">
+        <item quantity="other">已导入 %1$d 个 Hook</item>
+    </plurals>
+    <plurals name="msg_hooks_exported">
+        <item quantity="other">已导出 %1$d 个 Hook</item>
+    </plurals>
+    <string name="title_enable">启用</string>
+    <string name="msg_installed">已安装 %1$s</string>
+    <string name="msg_installed_collection">已安装 %1$s，合集 %2$s 已关闭</string>
+    <string name="msg_collection_enabled">合集 %1$s 已开启</string>
+    <plurals name="title_overlaps">
+        <item quantity="other">与 %1$d 个 Hook 方法相同</item>
+    </plurals>
+    <string name="title_install_name">安装“%1$s”？</string>
+    <string name="title_install_restrict">同时为限制了 %1$s 的应用进行限制</string>
+    <plurals name="msg_installed_restricted">
+        <item quantity="other">已安装 %1$s，%2$d 个应用再次启动时将受到限制</item>
+    </plurals>
+    <string name="title_restrict_too">限制应用</string>
+    <plurals name="msg_restricted_apps">
+        <item quantity="other">已为 %1$d 个限制了相同分组的应用进行限制，在其再次启动时生效</item>
+    </plurals>
+    <string name="msg_restricted_no_apps">没有应用限制了相同的分组</string>
+    <string name="msg_install_replaces">此 Hook 会替换内置 Hook %1$s。移除它即可恢复内置 Hook。</string>
+    <string name="msg_install_overlaps">此 Hook 修改的方法与下方的 Hook 相同。对于限制了其分组的应用，两者会先后运行，因此一个可能撤消或破坏另一个所做的更改：</string>
+
+    <string name="title_all_apps">所有应用</string>
+    <string name="title_values_global_hint">由没有自有值的受限应用使用。更改在应用启动时生效。</string>
+    <string name="title_randomize_field">随机生成%1$s</string>
+    <string name="title_mode_inherit">所有应用</string>
+    <string name="title_mode_fixed">固定</string>
+    <string name="title_mode_boot">每次开机</string>
+    <string name="title_mode_all">所有应用相同</string>
+    <string name="title_box_boot">每次设备重启后更新，每个应用开发者各不相同；保存了该值的应用可以察觉</string>
+    <string name="title_box_boot_all">每次设备重启后更新，所有应用相同；保存了该值的应用可以察觉</string>
+    <string name="title_box_inherit_fixed">所有应用固定</string>
+    <string name="title_box_inherit_boot">所有应用每次开机更新，每个应用开发者一个；在设备重启前，此应用获得：</string>
+    <string name="title_box_inherit_boot_all">每次开机更新，所有应用相同；在设备重启前，此应用获得：</string>
+    <string name="title_box_inherit_boot_short">所有应用每次开机更新，每个应用开发者一个</string>
+    <string name="title_box_inherit_boot_all_short">每次开机更新，所有应用相同</string>
+    <string name="title_box_saved">在设备重启前，此应用获得：</string>
+    <string name="title_clear_field">清除%1$s</string>
+    <string name="title_reset">清除</string>
+    <string name="msg_no_changes">没有更改</string>
+    <string name="title_hint_no_apps">%1$s · 未对任何应用限制</string>
+    <string name="title_restrict">限制</string>
+    <string name="section_region">地区</string>
+    <string name="section_device">设备</string>
+    <string name="title_tag_default">默认</string>
+    <string name="title_tag_all_apps">所有应用</string>
+    <string name="title_value_none">无</string>
+    <string name="title_value_android_id_short">每个开发者一个</string>
+    <string name="title_value_not_set">未设置</string>
+    <string name="title_own_count">自有 · %1$d</string>
+    <string name="title_own_filter">仅此应用的值</string>
+    <string name="title_own_value">%1$s 的自有值</string>
+    <string name="title_values_app_switch_hint">打开某个值的开关，为 %1$s 设置自有值。关闭时，它使用所有应用的值。</string>
+    <string name="title_search_values">值或设置</string>
+    <string name="title_reader_unrestricted">%1$s（未限制）</string>
+    <string name="title_random">随机</string>
+    <plurals name="title_reader_apps">
+        <item quantity="other">%1$s · %2$d 个应用</item>
+    </plurals>
+    <string name="title_groups_of">分组</string>
+    <string name="title_fraction">%1$d/%2$d</string>
+    <string name="title_expanded">已展开</string>
+    <string name="title_collapsed">已收起</string>
+    <plurals name="title_section_all_restricted">
+        <item quantity="other">已全部限制 %1$d 个</item>
+    </plurals>
+    <string name="title_section_none_restricted">未限制任何项</string>
+    <string name="title_section_let_through">%1$d/%2$d · 放行 %3$s</string>
+    <string name="title_all_groups_restricted">已限制所有分组</string>
+    <plurals name="title_groups_let_through">
+        <item quantity="other">放行 %1$d 个分组</item>
+    </plurals>
+    <string name="msg_group_restricted">已为 %2$s 限制 %1$s</string>
+    <string name="title_value_used_with">仅当位置为 %1$s 时使用</string>
+
+    <string name="title_module_active">模块已激活</string>
+    <string name="title_version">Doppel %1$s (%2$d)</string>
+    <string name="title_status_service">服务</string>
+    <string name="title_status_hooks">Hook</string>
+    <string name="title_status_android">Android</string>
+    <string name="section_new_apps">新应用</string>
+    <string name="section_hooks">Hook</string>
+    <string name="section_appearance">外观</string>
+    <string name="section_data">数据</string>
+    <string name="section_about">关于</string>
+    <string name="title_restrict_new_hint">安装应用时限制所有分组。该应用还需在框架中加入 Doppel 的作用域，请查看其页面。</string>
+    <string name="title_notify_new_hint">安装应用时显示通知</string>
+    <string name="title_collections">合集</string>
+    <string name="title_collections_hint">合集是一组 Hook，例如内置 Hook；已关闭合集中的 Hook 不会被提供</string>
+    <string name="title_theme">主题</string>
+    <string name="title_theme_system">跟随系统</string>
+    <string name="title_theme_light">浅色</string>
+    <string name="title_theme_dark">深色</string>
+    <string name="title_palette">强调色</string>
+    <string name="title_palette_ocean">海洋</string>
+    <string name="title_palette_berry">浆果</string>
+    <string name="title_palette_sky">天空</string>
+    <string name="title_palette_teal">青绿</string>
+    <string name="title_black">纯黑背景</string>
+    <string name="title_launcher_icon">应用图标</string>
+    <string name="title_icon_masks">两张面具</string>
+    <string name="title_icon_split">分裂面具</string>
+    <string name="title_icon_twod">两个 D，一张面具</string>
+    <string name="title_icon_echo">面具与回声</string>
+    <string name="msg_launcher_icon">离开应用后将显示新图标；主屏幕上的快捷方式需要重新添加</string>
+    <string name="title_black_hint">用于深色主题，可在 OLED 屏幕上省电</string>
+    <string name="title_backup_hint">设置、自定义 Hook 和限制</string>
+    <string name="title_restore_hint">从备份文件</string>
+    <string name="title_clear_data">清除限制和设置</string>
+    <string name="title_clear_data_hint">保留自定义 Hook</string>
+    <string name="title_working">正在处理，请稍候</string>
+    <string name="title_license_row">许可</string>
+    <string name="msg_clear_sure">清除所有限制和设置，包括虚假值？此操作无法撤消。</string>
+    <string name="msg_cleared">已清除限制和设置</string>
+    <string name="title_values_global_sub">标识符、位置、时区等</string>
+    <string name="msg_not_backup">此文件不是 Doppel 的备份</string>
+    <string name="msg_backup_format">此备份的格式为 %1$s，此版本无法恢复</string>
+
+    <string name="group_determine_activity">判断活动</string>
+    <string name="group_get_applications">获取应用</string>
+    <string name="group_get_calendars">获取日历</string>
+    <string name="group_get_call_log">获取通话记录</string>
+    <string name="group_get_contacts">获取联系人</string>
+    <string name="group_get_location">获取位置</string>
+    <string name="group_get_messages">获取短信</string>
+    <string name="group_get_sensors">获取传感器</string>
+    <string name="group_read_account">读取帐号名称</string>
+    <string name="group_read_battery">读取电池</string>
+    <string name="group_read_biometrics">读取生物识别传感器</string>
+    <string name="group_read_clipboard">读取剪贴板</string>
+    <string name="group_learn_typing">学习输入</string>
+    <string name="group_read_debugging">读取调试状态</string>
+    <string name="group_read_resources">读取内存和存储</string>
+    <string name="group_read_settings">读取设备设置</string>
+    <string name="group_read_identifiers">读取标识符</string>
+    <string name="group_read_network">读取网络数据</string>
+    <string name="group_read_notifications">读取通知</string>
+    <string name="group_read_sync">读取同步数据</string>
+    <string name="group_read_telephony">读取电话数据</string>
+    <string name="group_read_timezone">读取时区</string>
+    <string name="group_read_locale">读取语言</string>
+    <string name="group_read_features">读取设备功能</string>
+    <string name="group_read_vpn">读取 VPN 状态</string>
+    <string name="group_record_audio">录制音频</string>
+    <string name="group_record_video">录制视频</string>
+    <string name="group_run_commands">运行命令</string>
+    <string name="group_send_messages">发送短信</string>
+    <string name="group_use_analytics">使用分析</string>
+    <string name="group_use_camera">使用相机</string>
+    <string name="group_use_tracking">使用追踪</string>
+
+    <string name="group_desc_determine_activity">身体活动，例如步行或驾车</string>
+    <string name="group_desc_get_applications">已安装的应用、对特定应用的检查、键盘和无障碍服务；隐藏的应用无法通过其提供程序、服务、界面和广播访问</string>
+    <string name="group_desc_get_calendars">日历和日程</string>
+    <string name="group_desc_get_call_log">拨出和接听的电话</string>
+    <string name="group_desc_get_contacts">联系人及其详细信息</string>
+    <string name="group_desc_get_location">精确和大致位置，包括照片和视频的位置</string>
+    <string name="group_desc_get_messages">短信、彩信和语音信箱消息，包括收到的消息</string>
+    <string name="group_desc_get_sensors">运动和环境传感器，包括作为设备功能的传感器</string>
+    <string name="group_desc_read_account">设备上的帐号，例如邮箱地址</string>
+    <string name="group_desc_read_biometrics">是否有指纹传感器或人脸解锁，以及是否已录入指纹</string>
+    <string name="group_desc_read_battery">精确的电量、充电状态和损耗，可用于识别设备</string>
+    <string name="group_desc_read_clipboard">剪贴板内容</string>
+    <string name="group_desc_learn_typing">键盘从输入中学习的内容，即使已要求它不保留</string>
+    <string name="group_desc_read_debugging">开发者选项以及 USB 或无线调试是否开启，以及 su 和 Magisk</string>
+    <string name="group_desc_read_resources">内存和存储的精确大小及可用空间，可用于识别设备</string>
+    <string name="group_desc_read_settings">窗口动画缩放、屏幕超时和闹钟铃声等设置，可用于识别设备</string>
+    <string name="group_desc_read_identifiers">设备 ID、DRM ID 和广告 ID、序列号、MAC 地址、芯片、SD 卡和存储的 ID</string>
+    <string name="group_desc_read_network">WLAN 和移动网络、设备地址、附近的蓝牙和 WLAN 直连设备、网络服务发现</string>
+    <string name="group_desc_read_notifications">其他应用的通知</string>
+    <string name="group_desc_read_sync">正在同步的帐号</string>
+    <string name="group_desc_read_telephony">电话号码、IMEI 和 SIM 卡详细信息</string>
+    <string name="group_desc_read_timezone">设备的时区</string>
+    <string name="group_desc_read_locale">设备的语言及其销售地区，而非应用的语言</string>
+    <string name="group_desc_read_features">设备的硬件和软件功能、连接的键盘和手柄；相机、麦克风、传感器和生物识别的功能由各自的分组隐藏</string>
+    <string name="group_desc_read_vpn">是否连接了 VPN，以及启动应用自己的 VPN</string>
+    <string name="group_desc_record_audio">使用麦克风录音，以及设备是否有麦克风</string>
+    <string name="group_desc_record_video">使用 Android 的媒体录制器录制视频</string>
+    <string name="group_desc_run_commands">su、id 和 getprop 等命令会失败；应用自身的程序仍可运行；其他分组也会拒绝命令，请参阅常见问题</string>
+    <string name="group_desc_send_messages">发送短信和彩信</string>
+    <string name="group_desc_use_analytics">应用中的分析和广告库</string>
+    <string name="group_desc_use_camera">使用相机拍照和录像，以及设备是否有相机</string>
+    <string name="group_desc_use_tracking">设备型号、固件、移动运营商及其他用于识别设备的数据</string>
+
+    <string name="channel_alerts">Doppel 新应用和错误</string>
+    <string name="channel_usage">Doppel 限制</string>
+
+    <string name="msg_module_version">system server 中的模块版本为 %1$d，此应用版本为 %2$d。请重启设备以加载此应用的模块。</string>
+    <string name="msg_file_too_large">此文件大于 %1$d MB，Doppel 不会读取</string>
+    <string name="msg_unhooked">未应用限制</string>
+    <string name="msg_restore_undone">恢复失败并已撤消，未做任何更改：%1$s</string>
+    <string name="msg_restore_undone_partly">恢复失败，且只能部分撤消（未还原：%1$d）：%2$s</string>
+</resources>
