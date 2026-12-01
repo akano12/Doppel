@@ -37,8 +37,14 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 // The migrations of the database of the service, which upgrade the database of every user on an update; SQLite is
@@ -113,6 +119,74 @@ public class XDatabaseTest {
             assertTrue(names(d, "table").containsAll(set("assignment", "setting", "hook", "group")));
             return null;
         });
+    }
+
+    // A lookup goes on during a write and sees what was committed before it, never a part of the write; a read waits for
+    // the write and sees all of it; the writes of other threads wait for each other
+    @Test
+    public void lookupsDoNotWaitForAWrite() throws Throwable {
+        db = XDatabase.open(file);
+        db.write(d -> {
+            d.execSQL("INSERT INTO setting VALUES (0, 'global', 'a', '1')");
+            return null;
+        });
+
+        CountDownLatch inWrite = new CountDownLatch(1);
+        CountDownLatch endWrite = new CountDownLatch(1);
+        ExecutorService threads = Executors.newCachedThreadPool();
+        try {
+            Future<?> write = submit(threads, () -> db.write(d -> {
+                d.execSQL("INSERT INTO setting VALUES (0, 'global', 'b', '2')");
+                inWrite.countDown();
+                assertTrue(endWrite.await(10, TimeUnit.SECONDS));
+                return null;
+            }));
+            assertTrue(inWrite.await(10, TimeUnit.SECONDS));
+
+            Future<Integer> lookup = submit(threads, () -> db.lookup(XDatabaseTest::settings));
+            Future<Integer> read = submit(threads, () -> db.read(XDatabaseTest::settings));
+            Future<?> other = submit(threads, () -> db.write(d -> {
+                d.execSQL("INSERT INTO setting VALUES (0, 'global', 'c', '3')");
+                return null;
+            }));
+
+            assertEquals(1, (int) lookup.get(5, TimeUnit.SECONDS));
+            Thread.sleep(300);
+            assertFalse("A read waits for the write", read.isDone());
+            assertFalse("A write waits for the write", other.isDone());
+
+            endWrite.countDown();
+            write.get(10, TimeUnit.SECONDS);
+            other.get(10, TimeUnit.SECONDS);
+            // All of the write, and of the other write too when that one was first
+            assertTrue(read.get(10, TimeUnit.SECONDS) >= 2);
+            assertEquals(3, (int) db.lookup(XDatabaseTest::settings));
+        } finally {
+            endWrite.countDown();
+            threads.shutdownNow();
+        }
+    }
+
+    private interface Task<T> {
+        T run() throws Throwable;
+    }
+
+    private static <T> Future<T> submit(ExecutorService threads, Task<T> task) {
+        return threads.submit(() -> {
+            try {
+                return task.run();
+            } catch (Exception | Error ex) {
+                throw ex;
+            } catch (Throwable ex) {
+                throw new RuntimeException(ex);
+            }
+        });
+    }
+
+    private static int settings(SQLiteDatabase d) {
+        try (Cursor c = d.rawQuery("SELECT name FROM setting", null)) {
+            return c.getCount();
+        }
     }
 
     // Settings no script reads anymore are removed on each start, of all users and apps; others are kept

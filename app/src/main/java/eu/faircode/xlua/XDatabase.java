@@ -531,7 +531,8 @@ class XDatabase {
         db.close();
     }
 
-    // Reads do not need a transaction; returned cursors should be filled before returning
+    // Reads do not need a transaction, and no write runs during one, so its statements see one state; returned cursors
+    // should be filled before returning. Not for what a lookup can do.
     <T> T read(Operation<T> operation) throws Throwable {
         lock.readLock().lock();
         try {
@@ -539,6 +540,17 @@ class XDatabase {
         } finally {
             lock.readLock().unlock();
         }
+    }
+
+    // A read which does not wait for a write, and which a write does not wait for: one statement, which sees what was
+    // committed when it started. Write-ahead logging gives it a connection of its own while a write runs (see open), and it
+    // never sees a write in progress. What read adds is one state for all statements of the read and for all windows of a
+    // cursor, which Android fills by running the statement again (a row which moved meanwhile would show twice and another
+    // not); so a lookup is one statement of which the rows fit the first window (2 MB), read into memory before returning.
+    // The calls of apps which start (settings, the assignments of one app) are lookups: behind a write they waited some
+    // milliseconds, and tens of them when the disk stalls.
+    <T> T lookup(Operation<T> operation) throws Throwable {
+        return operation.run(db);
     }
 
     // A write in a transaction

@@ -117,8 +117,8 @@ class XProvider {
         boolean loaded = false;
         try {
             // Once everything is loaded the calls do not take this lock, which a write of a definition holds (their database
-            // reads still wait for the write); the reads here are of volatile fields, and a reload sets reload first, under
-            // the lock
+            // reads, other than lookups, still wait for the write); the reads here are of volatile fields, and a reload
+            // sets reload first, under the lock
             XDatabase current = db;
             if (current == null || !current.isOpen() || hooks == null || reload)
                 synchronized (lock) {
@@ -1211,7 +1211,7 @@ class XProvider {
         // with the first hook which has it; each row tells the number of its script, see Data.getAssignedHooks
         final MatrixCursor result = new MatrixCursor(new String[]{"blob", "lua", "script"});
         final Map<String, Integer> scripts = new HashMap<>();
-        db.read(d -> {
+        db.lookup(d -> {
             try (Cursor cursor = d.query("assignment", new String[]{"hook"},
                     WHERE_APP, new String[]{packageName, Integer.toString(uid)},
                     null, null, "hook")) {
@@ -1536,7 +1536,7 @@ class XProvider {
     private static Cursor getAssignments(Context context, String[] selection, boolean permitted) throws Throwable {
         if (selection != null) {
             final String[] where = {selection[0], Integer.toString(ownUid(context, "getAssignments", selection, permitted))};
-            return db.read(d -> copy(d.query("assignment", new String[]{"package", "uid", "hook"},
+            return db.lookup(d -> copy(d.query("assignment", new String[]{"package", "uid", "hook"},
                     WHERE_APP, where, null, null, "hook")));
         }
         final String[] range = getUidRange(Util.getUserId(Binder.getCallingUid()));
@@ -1566,8 +1566,9 @@ class XProvider {
             }
     }
 
-    // The rows of a query, all read while holding the lock: a cursor of the database reads the rows after its first
-    // window again later, from the rows of then, so a row which moved meanwhile would show twice and another not
+    // The rows of a query, all read before the read ends: a cursor of the database reads the rows after its first
+    // window again later, from the rows of then, so a row which moved meanwhile would show twice and another not; no write
+    // runs during a read, and the rows of a lookup fit the first window, see XDatabase.lookup
     private static Cursor copy(Cursor cursor) {
         try (Cursor c = cursor) {
             MatrixCursor result = new MatrixCursor(c.getColumnNames(), c.getCount());
@@ -1696,11 +1697,11 @@ class XProvider {
     // Settings
 
     private static List<String> getCollection(int userid) throws Throwable {
-        return db.read(d -> readCollection(d, userid));
+        return db.lookup(d -> readCollection(d, userid));
     }
 
     private static String getSettingValue(final int userid, final String category, final String name) throws Throwable {
-        String value = db.read(d -> readSetting(d, userid, category, name));
+        String value = db.lookup(d -> readSetting(d, userid, category, name));
         if (BuildConfig.DEBUG)
             Log.d(TAG, "Get setting " + userid + ":" + category + ":" + name + "=" + value);
         return value;
@@ -1859,7 +1860,7 @@ class XProvider {
     static String keptDeveloper(XDatabase db, String packageName, String developer) {
         String name = "developer." + packageName;
         try {
-            String kept = db.read(d -> readSetting(d, -1, "service", name));
+            String kept = db.lookup(d -> readSetting(d, -1, "service", name));
             if (developer == null)
                 return kept;
             if (!developer.equals(kept))
@@ -1874,7 +1875,7 @@ class XProvider {
     }
 
     private static Map<String, String> readSettings(int userid, String category) throws Throwable {
-        return db.read(d -> {
+        return db.lookup(d -> {
             Map<String, String> result = new HashMap<>();
             try (Cursor cursor = d.query("setting", new String[]{"name", "value"},
                     WHERE_CATEGORY, new String[]{Integer.toString(userid), category},
@@ -2021,7 +2022,7 @@ class XProvider {
         args.addAll(Arrays.asList(packages));
         final String where = "uid = ? AND package IN (" +
                 TextUtils.join(",", Collections.nCopies(packages.length, "?")) + ")";
-        return db.read(d -> {
+        return db.lookup(d -> {
             try (Cursor cursor = d.query("assignment", new String[]{"uid"}, where,
                     args.toArray(new String[0]), null, null, null, "1")) {
                 return cursor.moveToFirst();
