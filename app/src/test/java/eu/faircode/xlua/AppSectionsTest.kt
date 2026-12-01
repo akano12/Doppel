@@ -148,6 +148,34 @@ class AppSectionsTest {
         assertEquals(listOf(newer, older, never), rows)
     }
 
+    @Test fun sectionsAreOrderedOnceForTheRows() {
+        val collator = Collator.getInstance(Locale.ENGLISH)
+        val failedB = row().apply { app.label = "Beta"; restricted = 2; error = true }
+        val failedA = row().apply { app.label = "alpha"; restricted = 2; error = true }
+        val olderNew = row().apply { app.label = "Delta"; app.installed = NOW - 3 * DAY }
+        val newerNew = row().apply { app.label = "Eta"; app.installed = NOW - DAY }
+        val usedEarlier = row().apply { app.label = "Zeta"; restricted = 1; used = NOW - 5 * HOUR }
+        val usedLater = row().apply { app.label = "Theta"; restricted = 1; used = NOW - HOUR }
+        val idle = row().apply { app.label = "Gamma" }
+        val rows = listOf(failedB, olderNew, usedEarlier, idle, newerNew, failedA, usedLater)
+
+        val sections = AdapterApp.bySection(rows, AdapterApp.Sort.NAME, collator, NOW)
+        assertEquals(listOf(failedA, failedB), sections.getValue(AdapterApp.Section.ATTENTION))
+        assertEquals(listOf(newerNew, olderNew), sections.getValue(AdapterApp.Section.NEW))
+        assertEquals(listOf(usedLater, usedEarlier), sections.getValue(AdapterApp.Section.RECENT))
+        // All of the rows, also the ones of the other sections, by the sort
+        assertEquals(
+            listOf("alpha", "Beta", "Delta", "Eta", "Gamma", "Theta", "Zeta"),
+            sections.getValue(AdapterApp.Section.ALL).map { it.app.label }
+        )
+
+        // The sort of the tab does not change the order of the other sections
+        val byInstall = AdapterApp.bySection(rows, AdapterApp.Sort.INSTALLED, collator, NOW)
+        assertEquals(listOf(failedA, failedB), byInstall.getValue(AdapterApp.Section.ATTENTION))
+        assertEquals(listOf(newerNew, olderNew), byInstall.getValue(AdapterApp.Section.NEW))
+        assertEquals(7, byInstall.getValue(AdapterApp.Section.ALL).size)
+    }
+
     companion object {
         private const val NOW = 1_800_000_000_000L
         private const val HOUR = 60 * 60 * 1000L

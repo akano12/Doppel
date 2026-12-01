@@ -116,8 +116,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
-import java.util.HashSet
-import java.util.Locale
+import kotlin.enums.enumEntries
 
 private const val TAG = "XLua.Apps"
 private const val PREF_FILTER = "apps_filter"
@@ -274,16 +273,16 @@ class FragmentApps : FragmentBase() {
         override fun onReceive(context: Context, intent: Intent) {
             Log.i(TAG, "Received $intent")
             AppIcons.clear()
-            handlerReload(delayed = true)
+            scheduleReload()
         }
     }
 
     // One load for a burst of changes, like a store updating many apps, instead of one load each
     private val handler = Handler(Looper.getMainLooper())
 
-    private fun handlerReload(delayed: Boolean = false) {
+    private fun scheduleReload() {
         handler.removeCallbacks(reload)
-        if (delayed) handler.postDelayed(reload, 500) else handler.post(reload)
+        handler.postDelayed(reload, 500)
     }
 
     private val reload = Runnable {
@@ -376,14 +375,15 @@ class FragmentApps : FragmentBase() {
                 val title = titles[which]
                 val shown = state.shownRows()
                 val restricting = AdapterApp.getRestricting(shown.map { it.app }, group)
+                // The question is closed with the view, else a recreation leaks its window, see FragmentBase.track
                 if (restricting.isEmpty()) {
                     val adding = shown.map { it.app }.filterNot { it.isSystemServer() }
-                    if (adding.isNotEmpty()) Ui.areYouSure(requireContext(),
+                    if (adding.isNotEmpty()) track(Ui.areYouSure(requireContext(),
                         resources.getQuantityString(R.plurals.msg_bulk_add_sure, adding.size, title, adding.size),
-                        R.string.menu_add) { bulk(group, title, adding, true) }
-                } else Ui.areYouSure(requireContext(),
+                        R.string.menu_add) { bulk(group, title, adding, true) }) { }
+                } else track(Ui.areYouSure(requireContext(),
                     resources.getQuantityString(R.plurals.msg_bulk_remove_sure, restricting.size, title, restricting.size, shown.size),
-                    R.string.title_remove) { bulk(group, title, restricting, false) }
+                    R.string.title_remove) { bulk(group, title, restricting, false) }) { }
             }.show()
     }
 
@@ -423,28 +423,36 @@ class FragmentApps : FragmentBase() {
         val missing = apps.filter { Scope.isMissing(it, scope) }
         if (missing.isEmpty()) return
         activity.runOnUiThread {
-            if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
-            MaterialAlertDialogBuilder(activity)
-                .setMessage(resources.getQuantityString(R.plurals.msg_scope_offer, missing.size, missing.first().getLabel(), missing.size))
+            // Not for a tab without its view, whose dialog would not be closed with it, see FragmentBase.track
+            if (activity.isFinishing || activity.isDestroyed || view == null) return@runOnUiThread
+            val dialog = MaterialAlertDialogBuilder(activity)
+                .setMessage(activity.resources.getQuantityString(R.plurals.msg_scope_offer, missing.size, missing.first().getLabel(), missing.size))
                 .setPositiveButton(R.string.title_add_to_scope) { _, _ ->
-                    Ui.message(activity, getString(R.string.msg_scope_requested))
+                    Ui.message(activity, activity.getString(R.string.msg_scope_requested))
                     run(TAG) {
+                        // The framework answers when it likes, also when the tab is gone: not through the fragment
                         Scope.add(missing.map { it.packageName }) { inScope, failure ->
                             if (inScope) missing.filter { it.stopsAutomatically() }.forEach {
                                 runCatching { Data.forceStop(activity.applicationContext, it) }.onFailure { ex -> error(TAG, ex) }
-                            } else if (failure != null) Ui.message(activity, getString(R.string.msg_scope_failed, failure))
+                            } else if (failure != null) Ui.message(activity, activity.getString(R.string.msg_scope_failed, failure))
                             post { load() }
                         }
                     }
                 }
                 .setNegativeButton(R.string.title_not_now, null)
                 .show()
+            track(dialog) { }
         }
     }
 
     private data class Bulked(val app: XApp, val available: List<XHook>, val before: Set<String>, val after: Set<String>)
 }
 
+// What a preference stored as the name of a value, or the default when it has none or the value no longer exists
+private inline fun <reified E : Enum<E>> SharedPreferences.getEnum(key: String, default: E): E {
+    val name = getString(key, null)
+    return enumEntries<E>().firstOrNull { it.name == name } ?: default
+}
 
 private class AppsState(private val prefs: SharedPreferences) {
     fun restore(bundle: Bundle) {
@@ -456,6 +464,7 @@ private class AppsState(private val prefs: SharedPreferences) {
     fun save(bundle: Bundle) {
         bundle.putString("apps_query", query)
     }
+
     var rows by mutableStateOf<List<AdapterApp.Row>>(emptyList())
     var hooks by mutableStateOf<List<XHook>>(emptyList())
     var collection by mutableStateOf<List<String>>(emptyList())
@@ -465,13 +474,9 @@ private class AppsState(private val prefs: SharedPreferences) {
     var scopeUnknown by mutableStateOf(false)
     var changes by mutableIntStateOf(0)
     // A stored filter which no longer exists falls back to user apps, like the former filter restricted
-    var filter by mutableStateOf(runCatching {
-        AdapterApp.Filter.valueOf(prefs.getString(PREF_FILTER, AdapterApp.Filter.USER.name)!!)
-    }.getOrDefault(AdapterApp.Filter.USER))
+    var filter by mutableStateOf(prefs.getEnum(PREF_FILTER, AdapterApp.Filter.USER))
         private set
-    var sort by mutableStateOf(runCatching {
-        AdapterApp.Sort.valueOf(prefs.getString(PREF_SORT, AdapterApp.Sort.NAME.name)!!)
-    }.getOrDefault(AdapterApp.Sort.NAME))
+    var sort by mutableStateOf(prefs.getEnum(PREF_SORT, AdapterApp.Sort.NAME))
         private set
     val collapsed = mutableStateListOf<AdapterApp.Section>().apply {
         val saved = prefs.getString(PREF_COLLAPSED, AdapterApp.Section.ALL.name) ?: AdapterApp.Section.ALL.name
@@ -490,14 +495,15 @@ private class AppsState(private val prefs: SharedPreferences) {
         sort = value
         prefs.edit { putString(PREF_SORT, value.name) }
     }
+
     fun toggle(section: AdapterApp.Section) {
         if (!collapsed.remove(section)) collapsed.add(section)
         prefs.edit { putString(PREF_COLLAPSED, collapsed.joinToString(",") { it.name }) }
     }
 
-    // The rows the filter and the search show, like the bulk action takes them; read only, so the list can call it while
-    // it is composed
-    fun shownRows(): List<AdapterApp.Row> {
+    // Whether the filter and the search show a row, like the bulk action takes them; read only, so the list can call it
+    // while it is composed
+    private fun shows(): (AdapterApp.Row) -> Boolean {
         var q = query.trim()
         var restricted = false; var unrestricted = false; var system = false; var user = false
         while (q.isNotEmpty()) when (q.first()) {
@@ -509,7 +515,8 @@ private class AppsState(private val prefs: SharedPreferences) {
         }
         val uid = q.toIntOrNull()
         val queryObject = Ui.Query(q)
-        return rows.filter { row ->
+        val filter = filter
+        return { row ->
             val app = row.app
             filter.includes(app) && !(restricted && !row.isRestricted()) && !(unrestricted && row.isRestricted()) &&
                     !(system && !app.system) && !(user && app.system) &&
@@ -517,29 +524,15 @@ private class AppsState(private val prefs: SharedPreferences) {
         }
     }
 
-    fun data(): List<AppListItem> {
-        val result = shownRows()
-        val now = System.currentTimeMillis()
-        val all = linkedMapOf<AdapterApp.Section, MutableList<AdapterApp.Row>>()
-        AdapterApp.Section.entries.forEach { all[it] = mutableListOf() }
-        result.forEach { row ->
-            val section = row.getSection(now)
-            if (section != AdapterApp.Section.ALL) all.getValue(section).add(row)
-            all.getValue(AdapterApp.Section.ALL).add(row)
-        }
-        AdapterApp.Section.entries.forEach { section ->
-            val rows = all.getValue(section)
-            when (section) {
-                AdapterApp.Section.ATTENTION -> rows.sortWith(AdapterApp.comparator(AdapterApp.Sort.NAME, Groups.collator()))
-                AdapterApp.Section.NEW -> rows.sortByDescending { it.app.installed }
-                AdapterApp.Section.RECENT -> rows.sortByDescending { it.getRecent() }
-                AdapterApp.Section.ALL -> rows.sortWith(AdapterApp.comparator(sort, Groups.collator()))
-            }
-        }
+    fun shownRows(): List<AdapterApp.Row> = rows.filter(shows())
+
+    // The list of the sections the rows are in, see AdapterApp.bySection, which the filter and the search leave rows out of
+    fun data(sections: Map<AdapterApp.Section, List<AdapterApp.Row>>): List<AppListItem> {
+        val shows = shows()
         val searching = query.isNotBlank()
         val items = ArrayList<AppListItem>()
         AdapterApp.Section.entries.forEach { section ->
-            val sectionRows = all.getValue(section)
+            val sectionRows = sections.getValue(section).filter(shows)
             if (sectionRows.isEmpty()) return@forEach
             val open = if (searching) section !in searchClosed else section !in collapsed
             items.add(AppListItem.Header(section, sectionRows.size, open))
@@ -583,10 +576,14 @@ private fun AppsScreen(
     val largeText = density.fontScale > 1.3f
     val showOverview = remember(configuration) { resources.getBoolean(R.bool.show_overview) }
 
+    // The order of the rows, which a letter typed in the search does not change
+    val sections = remember(state.rows, state.sort) {
+        AdapterApp.bySection(state.rows, state.sort, Groups.collator(), System.currentTimeMillis())
+    }
     val items = remember(
-        state.rows, state.filter, state.sort, state.query,
+        sections, state.filter, state.query,
         state.collapsed.toList(), state.searchClosed
-    ) { state.data() }
+    ) { state.data(sections) }
     val summary = remember(state.rows, state.filter) { state.summary() }
     // Each filter chip counts the apps of its filter, whatever the search
     val counts = remember(state.rows) {
@@ -1154,7 +1151,8 @@ private fun CoveragePill(
     val text = when {
         row.restricted == 0 -> stringResource(R.string.title_off)
         row.unscoped -> stringResource(R.string.title_not_in_scope)
-        else -> String.format(Locale.getDefault(), "%d/%d", row.restricted, row.groups)
+        // The digits of the language shown, read so the pill follows a change of the language
+        else -> String.format(LocalConfiguration.current.locales[0], "%d/%d", row.restricted, row.groups)
     }
     val described = stringResource(R.string.title_described, description, showGroups)
     Box(

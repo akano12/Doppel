@@ -22,7 +22,8 @@ package eu.faircode.xlua
 
 import android.text.format.DateUtils
 import java.text.Collator
-import java.util.HashSet
+import java.util.EnumMap
+import kotlin.math.roundToInt
 
 // The rows, sections, order and summary of the Apps tab, apart from its screen for the unit tests
 internal class AdapterApp private constructor() {
@@ -150,7 +151,7 @@ internal class AdapterApp private constructor() {
         @JvmField var recent: Int = 0
 
         val percent: Int
-            get() = if (total == 0) 0 else Math.round(100f * restricted / total)
+            get() = if (total == 0) 0 else (100f * restricted / total).roundToInt()
 
         companion object {
             @JvmStatic
@@ -211,6 +212,25 @@ internal class AdapterApp private constructor() {
                     if (order == 0) byName.compare(r1, r2) else order
                 }
                 Sort.NAME -> byName
+            }
+        }
+
+        // The rows of each section in the order the tab shows them: the ones to look at by name, new apps by their
+        // install time and recent ones by their last use, all apps in the chosen order. A row of another section is
+        // also in All. Independent of the filter and the search, which only leave rows out of a list, so the sort is
+        // done once for the rows and not for each letter typed; rows alike in a section stay in the chosen order
+        @JvmStatic
+        fun bySection(rows: List<Row>, sort: Sort, collator: Collator, now: Long): Map<Section, List<Row>> {
+            val all = rows.sortedWith(comparator(sort, collator))
+            val shown = all.groupBy { it.getSection(now) }
+            return Section.entries.associateWithTo(EnumMap<Section, List<Row>>(Section::class.java)) { section ->
+                val members = if (section == Section.ALL) all else shown[section].orEmpty()
+                when (section) {
+                    Section.ATTENTION -> members.sortedWith(comparator(Sort.NAME, collator))
+                    Section.NEW -> members.sortedByDescending { it.app.installed }
+                    Section.RECENT -> members.sortedByDescending { it.getRecent() }
+                    Section.ALL -> members
+                }
             }
         }
     }
