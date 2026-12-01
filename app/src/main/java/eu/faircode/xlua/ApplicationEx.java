@@ -119,7 +119,8 @@ public class ApplicationEx extends Application {
         return (now != then);
     }
 
-    private static boolean isNight(Configuration configuration) {
+    // Whether a configuration shows the screens dark
+    static boolean isNight(Configuration configuration) {
         return ((configuration.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES);
     }
 

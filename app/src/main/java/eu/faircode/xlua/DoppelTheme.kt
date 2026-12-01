@@ -20,7 +20,6 @@
 package eu.faircode.xlua
 
 import android.content.Context
-import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.util.LruCache
@@ -132,7 +131,8 @@ private val DoppelTypography = BaseTypography.copy(
     labelSmall = BaseTypography.labelSmall.copy(fontFamily = SansTitle)
 )
 
-private fun resolveColor(context: Context, @AttrRes attr: Int): Color {
+// A color of the theme of a context, like the swatch of a palette which is not applied
+internal fun resolveColor(context: Context, @AttrRes attr: Int): Color {
     val value = TypedValue()
     if (!context.theme.resolveAttribute(attr, value, true))
         return Color.Unspecified
@@ -435,9 +435,7 @@ internal fun AppSwitch(
 internal fun DoppelTheme(content: @Composable () -> Unit) {
     // Picks the light or dark base scheme; a change of the night mode recreates the screen,
     // which reads the colors of the theme again
-    val configuration = LocalConfiguration.current
-    val night = (configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
+    val night = ApplicationEx.isNight(LocalConfiguration.current)
     val base: ColorScheme = if (night) darkColorScheme() else lightColorScheme()
     val scheme = base.copy(
         primary = themeColor(androidx.appcompat.R.attr.colorPrimary),

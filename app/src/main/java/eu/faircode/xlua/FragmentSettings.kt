@@ -21,7 +21,6 @@ package eu.faircode.xlua
 
 import android.content.Context
 import android.content.DialogInterface
-import android.content.res.Configuration
 import android.graphics.Canvas
 import android.net.Uri
 import android.os.Build
@@ -34,7 +33,6 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.res.ResourcesCompat
-import androidx.annotation.AttrRes
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.compose.foundation.Image
@@ -292,7 +290,7 @@ class FragmentSettings : FragmentBase() {
                     }
                     // Only the dark theme has a black background, also when the system theme is dark;
                     // the screen is recreated when a theme or the system theme changes between light and dark
-                    val dark = isDark()
+                    val dark = ApplicationEx.isNight(resources.configuration)
 
                     ui = ui.copy(
                         statusRes = if (available) R.string.title_module_active else R.string.msg_no_service,
@@ -351,17 +349,11 @@ class FragmentSettings : FragmentBase() {
             PaletteOption(
                 palette = palette,
                 title = ApplicationEx.PALETTE_TITLES[index],
-                container = paletteColor(colors, com.google.android.material.R.attr.colorPrimaryContainer),
-                primary = paletteColor(colors, androidx.appcompat.R.attr.colorPrimary),
-                onPrimary = paletteColor(colors, com.google.android.material.R.attr.colorOnPrimary)
+                container = resolveColor(colors, com.google.android.material.R.attr.colorPrimaryContainer),
+                primary = resolveColor(colors, androidx.appcompat.R.attr.colorPrimary),
+                onPrimary = resolveColor(colors, com.google.android.material.R.attr.colorOnPrimary)
             )
         }
-    }
-
-    private fun paletteColor(context: Context, @AttrRes attr: Int): Color {
-        val value = TypedValue()
-        return if (context.theme.resolveAttribute(attr, value, true)) Color(value.data)
-        else Color.Unspecified
     }
 
     private fun selectIcon(index: Int) {
@@ -507,10 +499,6 @@ class FragmentSettings : FragmentBase() {
         ui = ui.copy(working = working)
     }
 
-    private fun isDark(): Boolean =
-        (requireContext().resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-                Configuration.UI_MODE_NIGHT_YES
-
     // What a restore did, a line each; the lines without anything to say are left out
     private fun showRestored(context: Context, r: Backup.Result): AlertDialog {
         val lines = ArrayList<String>()
@@ -605,14 +593,11 @@ private fun SettingsScreen(
     onIcon: (Int) -> Unit,
     onBlack: (Boolean) -> Unit
 ) {
-    val configuration = LocalConfiguration.current
     val density = LocalDensity.current
     val largeText = density.fontScale > 1.3f
     val scroll = rememberScrollState()
     val workingLabel = stringResource(R.string.title_working)
     val navSpace = rememberNavSpace()
-    val dark = (configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
 
     // The header scrolls away; the compact bar fades in over the last part of it, see SettingsCompactBar
     var headerHeight by remember { mutableIntStateOf(0) }
@@ -699,7 +684,7 @@ private fun SettingsScreen(
                         subtitle = R.string.title_black_hint,
                         checked = data.black,
                         enabled = data.blackEnabled,
-                        alpha = if (dark) 1f else 0.38f,
+                        alpha = if (data.blackEnabled) 1f else 0.38f,
                         onChange = onBlack
                     )
                 }
