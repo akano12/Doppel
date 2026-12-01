@@ -717,9 +717,9 @@ private fun Stats(data: ScreenData, modifier: Modifier, state: LogState) {
 
 @Composable
 private fun Bars(values: IntArray, description: String?, modifier: Modifier) {
-    val none = themeColor(com.google.android.material.R.attr.colorSurfaceContainerHigh)
-    val some = themeColor(com.google.android.material.R.attr.colorPrimaryContainer)
-    val most = themeColor(androidx.appcompat.R.attr.colorPrimary)
+    val none = MaterialTheme.colorScheme.surfaceContainerHigh
+    val some = MaterialTheme.colorScheme.primaryContainer
+    val most = MaterialTheme.colorScheme.primary
     val rtl = LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     Canvas(
         modifier.semantics {

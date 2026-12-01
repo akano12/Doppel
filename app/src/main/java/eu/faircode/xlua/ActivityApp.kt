@@ -1440,17 +1440,17 @@ private fun GroupRow(
     }
     val restricted = assignments.isNotEmpty()
     val background = when {
-        failed -> themeColor(com.google.android.material.R.attr.colorErrorContainer)
+        failed -> MaterialTheme.colorScheme.errorContainer
         restricted -> MaterialTheme.colorScheme.secondaryContainer
         else -> MaterialTheme.colorScheme.surfaceContainerHigh
     }
     val foreground = when {
-        failed -> themeColor(com.google.android.material.R.attr.colorOnErrorContainer)
+        failed -> MaterialTheme.colorScheme.onErrorContainer
         restricted -> MaterialTheme.colorScheme.onSecondaryContainer
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     val metaColor = when {
-        failed -> themeColor(androidx.appcompat.R.attr.colorError)
+        failed -> MaterialTheme.colorScheme.error
         restricted -> MaterialTheme.colorScheme.primary
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
@@ -1557,7 +1557,7 @@ private fun GroupRow(
                     Icon(
                         painterResource(R.drawable.ic_error),
                         contentDescription = null,
-                        tint = themeColor(androidx.appcompat.R.attr.colorError)
+                        tint = MaterialTheme.colorScheme.error
                     )
                 }
 

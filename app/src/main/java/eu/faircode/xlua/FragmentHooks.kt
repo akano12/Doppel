@@ -837,10 +837,10 @@ private fun HookGroupHeader(
         group.title
     )
     val described = stringResource(R.string.title_described3, group.title, meta, description)
-    val accent = themeColor(com.google.android.material.R.attr.colorSecondaryContainer)
-    val accentText = themeColor(com.google.android.material.R.attr.colorOnSecondaryContainer)
-    val neutral = themeColor(com.google.android.material.R.attr.colorSurfaceContainerHigh)
-    val neutralText = themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant)
+    val accent = MaterialTheme.colorScheme.secondaryContainer
+    val accentText = MaterialTheme.colorScheme.onSecondaryContainer
+    val neutral = MaterialTheme.colorScheme.surfaceContainerHigh
+    val neutralText = MaterialTheme.colorScheme.onSurfaceVariant
     val bottom = if (expanded) 0.dp else CARD_RADIUS
 
     Box(

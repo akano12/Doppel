@@ -1002,8 +1002,8 @@ private fun AppRow(
     val scheme = MaterialTheme.colorScheme
     // The apps of a section form one rounded block: failed hooks on the error color, new apps on the warning color
     val (background, metaColor) = when (item.section) {
-        AdapterApp.Section.ATTENTION -> themeColor(com.google.android.material.R.attr.colorErrorContainer) to
-                themeColor(com.google.android.material.R.attr.colorOnErrorContainer)
+        AdapterApp.Section.ATTENTION -> MaterialTheme.colorScheme.errorContainer to
+                MaterialTheme.colorScheme.onErrorContainer
         AdapterApp.Section.NEW -> themeColor(R.attr.colorWarningContainer) to
                 themeColor(R.attr.colorOnWarningContainer)
         else -> scheme.surfaceContainerLowest to scheme.onSurfaceVariant

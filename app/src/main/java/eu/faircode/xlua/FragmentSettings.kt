@@ -782,10 +782,10 @@ private fun StatusCard(data: SettingsUi) {
     val largeText = LocalDensity.current.fontScale > 1.3f
     val available = data.statusRes == R.string.title_module_active
     val container = if (available)
-        themeColor(com.google.android.material.R.attr.colorPrimaryContainer)
+        MaterialTheme.colorScheme.primaryContainer
     else themeColor(R.attr.colorWarningContainer)
     val content = if (available)
-        themeColor(com.google.android.material.R.attr.colorOnPrimaryContainer)
+        MaterialTheme.colorScheme.onPrimaryContainer
     else themeColor(R.attr.colorOnWarningContainer)
 
     SettingsCard {
