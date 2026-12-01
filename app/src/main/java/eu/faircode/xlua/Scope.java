@@ -111,30 +111,21 @@ class Scope {
 
     // Whether the app is in Doppel's scope; the service is told when it changed
     static boolean inScope(String packageName) {
-        XposedService s = service.get();
-        if (s == null)
-            return false;
-        try {
-            List<String> scope = s.getScope();
-            if (!new TreeSet<>(scope).equals(told))
-                tell(scope);
-            return scope.contains(packageName);
-        } catch (Throwable ex) {
-            Log.w(TAG, "getScope: " + ex);
-            return false;
-        }
+        Set<String> scope = getScope();
+        return (scope != null && scope.contains(packageName));
     }
 
-    // The packages in the scope, or null when it cannot be read (no modern framework); one call for many apps
+    // The packages in the scope, or null when it cannot be read (no modern framework); one call for many apps.
+    // The service is told when it changed
     static Set<String> getScope() {
         XposedService s = service.get();
         if (s == null)
             return null;
         try {
-            List<String> scope = s.getScope();
-            if (!new TreeSet<>(scope).equals(told))
+            Set<String> scope = new TreeSet<>(s.getScope());
+            if (!scope.equals(told))
                 tell(scope);
-            return new TreeSet<>(scope);
+            return scope;
         } catch (Throwable ex) {
             Log.w(TAG, "getScope: " + ex);
             return null;
