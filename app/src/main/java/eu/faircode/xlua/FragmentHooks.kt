@@ -103,6 +103,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import java.util.IdentityHashMap
 
 // The group which shows its hooks, the others show only their row
 private const val PREF_EXPANDED = "hooks_group"
@@ -419,7 +420,13 @@ private class HookStats(hooks: List<XHook>) {
 
 // The groups shown, in the order of the hooks, which are sorted by group: the hooks of the filter which the search
 // finds by their id, their class or their group, by name and by the title shown, like 'call log' for Get.Call.log
-private fun hookGroups(context: Context, hooks: List<XHook>, filter: HookFilter, q: String): List<HookGroup> {
+private fun hookGroups(
+    context: Context,
+    hooks: List<XHook>,
+    filter: HookFilter,
+    q: String,
+    texts: MutableMap<XHook, Ui.Haystack>
+): List<HookGroup> {
     val search = Ui.Query(q)
     val groupTexts = HashMap<String, Ui.Haystack>()
     val groups = ArrayList<HookGroup>()
@@ -435,9 +442,8 @@ private fun hookGroups(context: Context, hooks: List<XHook>, filter: HookFilter,
         if (!matches(filter, hook))
             continue
         if (q.isNotEmpty() &&
-            !search.`in`(hook.id) &&
-            !groupTexts.getOrPut(hook.group) { Ui.Haystack(hook.group, Groups.getTitle(context, hook.group)) }.has(search) &&
-            !search.`in`(hook.className)
+            !texts.getOrPut(hook) { Ui.Haystack(hook.id, hook.className) }.has(search) &&
+            !groupTexts.getOrPut(hook.group) { Ui.Haystack(hook.group, Groups.getTitle(context, hook.group)) }.has(search)
         )
             continue
         if (hook.group != currentKey) {
@@ -508,7 +514,9 @@ private fun HooksScreen(
     val counts = stats.counts
 
     val q = query.trim()
-    val groups = remember(data.hooks, filter, q) { hookGroups(context, data.hooks, filter, q) }
+    // Each definition is lower-cased once for all searches of a load, instead of for each letter typed
+    val texts = remember(data.hooks) { IdentityHashMap<XHook, Ui.Haystack>() }
+    val groups = remember(data.hooks, filter, q) { hookGroups(context, data.hooks, filter, q, texts) }
 
     val preferences = remember { ApplicationEx.getPreferences(context) }
     var open by rememberSaveable {
