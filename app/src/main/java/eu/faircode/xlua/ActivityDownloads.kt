@@ -738,11 +738,10 @@ private fun DownloadsScreen(
                         state = downloadState(row.entry, data.installed),
                         installedHook = data.installed[row.entry.key],
                         builtin = data.builtinIds.contains(row.entry.key),
-                        overlaps = downloadOverlaps(
-                            row.entry,
-                            data.installed,
-                            data.collection
-                        ),
+                        // Of thousands of installed definitions, so not again for each frame of the header's fade
+                        overlaps = remember(row.entry, data.installed, data.collection) {
+                            downloadOverlaps(row.entry, data.installed, data.collection)
+                        },
                         expanded = row.entry.id in expanded,
                         onOpen = {
                             if (downloadState(row.entry, data.installed) != DownloadState.AVAILABLE)
