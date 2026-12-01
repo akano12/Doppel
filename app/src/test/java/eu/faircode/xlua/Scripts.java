@@ -20,7 +20,6 @@
 package eu.faircode.xlua;
 
 import org.luaj.vm2.Globals;
-import org.luaj.vm2.LuaValue;
 import org.luaj.vm2.Varargs;
 import org.luaj.vm2.lib.jse.JsePlatform;
 
@@ -70,14 +69,6 @@ final class Scripts {
         if (start < 0 || end < start)
             throw new AssertionError(script + " " + name);
         return source.substring(start, end);
-    }
-
-    // Strings as a Lua list
-    static LuaValue strings(String[] values) {
-        LuaValue[] lua = new LuaValue[values.length];
-        for (int i = 0; i < values.length; i++)
-            lua[i] = LuaValue.valueOf(values[i]);
-        return LuaValue.listOf(lua);
     }
 
     // Runs Lua code in the globals and returns what it returns

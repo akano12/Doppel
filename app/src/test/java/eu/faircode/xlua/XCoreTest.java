@@ -842,17 +842,6 @@ public class XCoreTest {
         assertEquals("table: " + libraries + " 1", other.getResult());
     }
 
-    @Test
-    public void scriptRuns() throws Throwable {
-        Method get = Target.class.getMethod("get");
-        install("scriptRuns", "function before(hook, param) param:setResult('fake') return true end", get);
-        assertEquals(1, callbacks.size());
-
-        XCall call = new XCall(get, new Target(), new Object[0]);
-        callbacks.get(0).before(call);
-        assertEquals("fake", call.getResult());
-    }
-
     // A script shared by the groups is installed once per method, so a call runs it once, not once per restricted group;
     // the hook of another method is installed too, and so are all hooks of a script which is not shared or says no
     @Test

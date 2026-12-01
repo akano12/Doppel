@@ -115,20 +115,4 @@ public class LuaClassCacheTest {
         assertSame(CoerceJavaToLua.coerce(c), CoerceJavaToLua.coerce(c));
         assertSame(first.get("self"), again.get("self"));
     }
-
-    // numbers only, run by hand: MEASURE=1
-    @Test
-    public void measure() throws Exception {
-        if (System.getenv("MEASURE") == null)
-            return;
-        Globals g = JsePlatform.standardGlobals();
-        LuaValue f = g.load("local o = ... return o:one()");
-        for (int r = 0; r < 5; r++) {
-            long t = System.nanoTime();
-            int n = 0;
-            for (int i = 0; i < 1000000; i++)
-                n += f.call(CoerceJavaToLua.coerce(new Probe())).toint();
-            System.out.println("MEASURE " + (System.nanoTime() - t) / 1000000 + " ns per coerce+call " + n);
-        }
-    }
 }

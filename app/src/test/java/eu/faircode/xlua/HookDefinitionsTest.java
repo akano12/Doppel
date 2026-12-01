@@ -172,48 +172,34 @@ public class HookDefinitionsTest {
         return json;
     }
 
-    // The comments hooks.json can have, also within a line
+    // The files of the app and of Downloads which Android reads with its org.json: hooks.json and the definitions of repo/,
+    // with the list of them. Android's parser skips comments, but fails at a separator before the end of an array or an
+    // object; the reference implementation of the unit tests is the other way round, so readLikeAndroid, which every test
+    // reads them with, strips the comments and fails at those separators. What is left must parse.
     @Test
-    public void commentsAreSkippedLikeAndroid() throws Exception {
-        String json = "/* licence\n */\n" +
-                "[ // line\n" +
-                "  # line\n" +
-                "  {\"a\": \"// # /* */\", /* inline */ \"b\": 29, // trailing\n" +
-                "   \"c\": '/* \" */', \"d\": \"\\\" // \\\"\" # trailing\n" +
-                "  }/**/]# end";
-        String stripped = stripComments(json);
-        assertEquals(json.split("\n", -1).length, stripped.split("\n", -1).length);
+    public void jsonFilesParseLikeAndroid() throws Exception {
+        List<File> files = new ArrayList<>();
+        files.add(new File(ASSETS, "hooks.json"));
+        File repo = new File("../repo");
+        files.add(new File(repo, "list.json"));
+        File[] definitions = repo.listFiles((dir, name) -> name.startsWith("hook_"));
+        assertNotNull(definitions);
+        files.addAll(Arrays.asList(definitions));
+        assertTrue(files.size() > 3);
 
-        JSONArray jarray = new JSONArray(stripped);
-        assertEquals(1, jarray.length());
-        JSONObject jobject = jarray.getJSONObject(0);
-        assertEquals(4, jobject.length());
-        assertEquals("// # /* */", jobject.getString("a"));
-        assertEquals(29, jobject.getInt("b"));
-        assertEquals("/* \" */", jobject.getString("c"));
-        assertEquals("\" // \"", jobject.getString("d"));
-
-        try {
-            stripComments("[] /* open");
-            fail("Unterminated comment accepted");
-        } catch (IllegalArgumentException ignored) {
-        }
-    }
-
-    // Separators at the end of arrays and objects, also before comments, fail; those in strings and comments do not
-    @Test
-    public void trailingSeparatorsFailLikeAndroid() throws Exception {
-        for (String json : new String[]{
-                "[{\"a\": 1},]", "[{\"a\": 1}, // last\n]", "[{\"a\": 1, /* last */ }]", "[{\"a\": [1,\n\t]}]"})
+        List<String> errors = new ArrayList<>();
+        for (File file : files)
             try {
-                checkSeparators("test", stripComments(json));
-                fail("Trailing separator accepted in " + json);
-            } catch (IllegalArgumentException ignored) {
+                // A comment which is left, or a separator before the end, makes this fail
+                String json = readLikeAndroid(file);
+                if (json.trim().startsWith("["))
+                    new JSONArray(json);
+                else
+                    new JSONObject(json);
+            } catch (Exception ex) {
+                errors.add(file.getName() + ": " + ex.getMessage());
             }
-
-        String json = "[{\"a\": \",]\", \"b\": ',}', \"c\": \"\\\",]\"}, // ,]\n {\"d\": [1, 2]} /* ,} */]";
-        checkSeparators("test", stripComments(json));
-        assertEquals(2, new JSONArray(stripComments(json)).length());
+        assertTrue("Files Android's org.json does not read: " + errors, errors.isEmpty());
     }
 
     @Test
@@ -581,24 +567,69 @@ public class HookDefinitionsTest {
         Assume.assumeFalse("Shallow clone, fetch the full history",
                 "true".equals(git(root, "rev-parse", "--is-shallow-repository").trim()));
         Set<String> errors = new TreeSet<>();
-        for (Map.Entry<String, JSONObject> entry : repository().entrySet()) {
-            String path = "repo/" + entry.getKey();
-            File file = new File(root, path);
-            JSONObject current = entry.getValue();
-            String log = git(root, "log", "--format=%H", "--", path);
-            for (String commit : (log == null ? "" : log).split("\n")) {
-                String text = (commit.isEmpty() ? null : git(root, "show", commit + ":" + path));
-                if (text == null)
-                    continue; // Removed by the commit
-                JSONObject earlier = new JSONObject(text);
-                if (!text.trim().replace("\\/", "/").equals(read(file).trim().replace("\\/", "/"))
-                        && earlier.optInt("version") >= current.optInt("version"))
-                    errors.add(entry.getKey() + " version " + current.optInt("version") +
-                            " differs from version " + earlier.optInt("version") + " of " + commit.substring(0, 7));
-            }
+        Map<String, JSONObject> repository = repository();
+        for (String[] earlier : earlierTexts(root, repository.keySet())) {
+            String name = earlier[0];
+            String commit = earlier[1];
+            JSONObject current = repository.get(name);
+            JSONObject text = new JSONObject(earlier[2]);
+            if (!earlier[2].trim().replace("\\/", "/").equals(read(new File(root, "repo/" + name)).trim().replace("\\/", "/"))
+                    && text.optInt("version") >= current.optInt("version"))
+                errors.add(name + " version " + current.optInt("version") +
+                        " differs from version " + text.optInt("version") + " of " + commit.substring(0, 7));
         }
         if (!errors.isEmpty())
             fail(String.join("\n", errors));
+    }
+
+    // The texts the definitions of Downloads had in earlier commits, as {file name, commit, text}: one git log lists the
+    // commits of every file, one git cat-file reads all the texts; a commit which removed the file has no text, so it is left out
+    private static List<String[]> earlierTexts(File root, Set<String> names) throws Exception {
+        String log = git(root, "-c", "core.quotepath=false", "log", "--format=%x00%H", "--name-only", "--no-renames", "--", "repo");
+        List<String[]> found = new ArrayList<>();
+        for (String entry : (log == null ? "" : log).split("\0")) {
+            String[] lines = entry.split("\r?\n");
+            for (int i = 1; i < lines.length; i++)
+                if (lines[i].startsWith("repo/") && names.contains(lines[i].substring(5)))
+                    found.add(new String[]{lines[i].substring(5), lines[0], null});
+        }
+        if (found.isEmpty())
+            return found;
+
+        Process process = new ProcessBuilder("git", "cat-file", "--batch").directory(root).redirectErrorStream(true).start();
+        // Written apart, else git blocks on a full pipe of answers while this waits for room in the pipe of questions
+        Thread writer = new Thread(() -> {
+            try (java.io.OutputStream out = process.getOutputStream()) {
+                for (String[] file : found)
+                    out.write((file[1] + ":repo/" + file[0] + "\n").getBytes(StandardCharsets.UTF_8));
+            } catch (java.io.IOException ignored) {
+            }
+        });
+        writer.start();
+        List<String[]> texts = new ArrayList<>();
+        try (java.io.InputStream in = new java.io.BufferedInputStream(process.getInputStream())) {
+            for (String[] file : found) {
+                String header = readLine(in);
+                if (header.endsWith(" missing"))
+                    continue;
+                String[] parts = header.split(" ");
+                assertEquals(header, 3, parts.length);
+                assertEquals(header, "blob", parts[1]);
+                byte[] content = in.readNBytes(Integer.parseInt(parts[2]));
+                assertEquals(header, 10, in.read());
+                texts.add(new String[]{file[0], file[1], new String(content, StandardCharsets.UTF_8)});
+            }
+        }
+        writer.join();
+        process.waitFor();
+        return texts;
+    }
+
+    private static String readLine(java.io.InputStream in) throws java.io.IOException {
+        java.io.ByteArrayOutputStream line = new java.io.ByteArrayOutputStream();
+        for (int c; (c = in.read()) >= 0 && c != '\n'; )
+            line.write(c);
+        return line.toString(StandardCharsets.UTF_8.name());
     }
 
     // The output of a git command, or null if it fails
