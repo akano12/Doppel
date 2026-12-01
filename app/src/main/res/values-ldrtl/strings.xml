@@ -2,4 +2,8 @@
 <resources>
     <!-- The values of the log are shown from right to left -->
     <string name="title_value_arrow" translatable="false">←</string>
+    <!-- The old version is read first, so it is on the right and the arrow points to the new one on the left; each version
+         is isolated, else the digits of some languages (Latin, Persian) would run the whole text left to right and the
+         arrow would point to the old version -->
+    <string name="title_version_change">&#x2067;v%1$d&#x2069; ← &#x2067;v%2$d&#x2069;</string>
 </resources>
