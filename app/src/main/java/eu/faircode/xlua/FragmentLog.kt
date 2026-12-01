@@ -52,6 +52,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -63,6 +66,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -98,6 +102,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextAlign
@@ -112,7 +117,6 @@ import androidx.lifecycle.ViewModelProvider
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Calendar
-import java.util.LinkedHashMap
 import java.util.Locale
 
 // What hooks did: the last restriction of each hook per app, and hooks which failed; of all apps or of one app.
@@ -241,6 +245,10 @@ class FragmentLog : FragmentBase() {
                     }
                 }
                 errors.sortByDescending { it.time }
+                for (entry in entries)
+                    entry.prepare(appContext)
+                for (entry in errors)
+                    entry.prepare(appContext)
 
                 post {
                     state.entries = entries
@@ -278,8 +286,9 @@ internal class Entry {
     var exception: String? = null
     private var haystack: Ui.Haystack? = null
 
-    // Lower-cased once, since a search matches each entry for each letter typed
-    fun matches(context: Context, query: Ui.Query): Boolean {
+    // Lower-cased once, since a search matches each entry for each letter typed; made by the load, which is not on the
+    // main thread, so the first letter typed does not wait for the thousands of entries
+    fun prepare(context: Context): Ui.Haystack {
         var haystack = this.haystack
         if (haystack == null) {
             haystack = Ui.Haystack(
@@ -291,8 +300,10 @@ internal class Entry {
             )
             this.haystack = haystack
         }
-        return haystack.has(query)
+        return haystack
     }
+
+    fun matches(context: Context, query: Ui.Query): Boolean = prepare(context).has(query)
 }
 
 private fun entryKey(entry: Entry): String =
@@ -300,7 +311,7 @@ private fun entryKey(entry: Entry): String =
 
 // Not private, since the ViewModel factory creates it by reflection
 class LogState(private val saved: SavedStateHandle) : ViewModel() {
-    internal var filter by mutableStateOf(LogFilter.ALL)
+    internal var filter by mutableStateOf(LogFilter.entries.getOrElse(saved.get<Int>(STATE_FILTER) ?: 0) { LogFilter.ALL })
     internal var queryOpen by mutableStateOf(saved.get<Boolean>(STATE_SEARCH) ?: false)
     internal var query by mutableStateOf(saved.get<String>(STATE_QUERY) ?: "")
     internal var loading by mutableStateOf(true)
@@ -308,11 +319,23 @@ class LogState(private val saved: SavedStateHandle) : ViewModel() {
     internal var loadedOnce by mutableStateOf(false)
     internal var entries by mutableStateOf<List<Entry>>(emptyList())
     internal var errors by mutableStateOf<List<Entry>>(emptyList())
+    // The key of the entry whose error is shown in full, see entryKey
+    internal var detail by mutableStateOf(saved.get<String>(STATE_DETAIL))
     internal val expanded = mutableStateListOf<String>().apply {
         saved.get<ArrayList<String>>(STATE_EXPANDED)?.let { addAll(it) }
     }
     // Entries with a text cut off, so a reload shows their arrow at once instead of after the layout, which jumps
     internal val clipped = mutableStateMapOf<String, Boolean>()
+
+    internal fun updateFilter(value: LogFilter) {
+        filter = value
+        saved[STATE_FILTER] = value.ordinal
+    }
+
+    internal fun updateDetail(key: String?) {
+        detail = key
+        saved[STATE_DETAIL] = key
+    }
 
     internal fun updateQuery(text: String) {
         query = text
@@ -331,6 +354,8 @@ class LogState(private val saved: SavedStateHandle) : ViewModel() {
     }
 
     companion object {
+        private const val STATE_FILTER = "filter"
+        private const val STATE_DETAIL = "detail"
         private const val STATE_SEARCH = "search"
         private const val STATE_QUERY = "query"
         private const val STATE_EXPANDED = "expanded"
@@ -395,8 +420,10 @@ private fun LogScreen(
     // The keyboard opens when the search is opened, not when it is restored with the screen
     var wasOpen by remember { mutableStateOf(state.queryOpen) }
     LaunchedEffect(state.queryOpen) {
-        if (state.queryOpen && !wasOpen)
+        if (state.queryOpen && !wasOpen) {
             focusRequester.requestFocus()
+            keyboard?.show()
+        }
         if (!state.queryOpen)
             keyboard?.hide()
         wasOpen = state.queryOpen
@@ -480,6 +507,7 @@ private fun LogScreen(
                                     clipped = state.clipped[key] == true,
                                     only = only,
                                     onToggle = { state.toggleExpanded(key) },
+                                    onShowError = { state.updateDetail(key) },
                                     onClipped = {
                                         if (state.clipped[key] != true)
                                             state.clipped[key] = true
@@ -501,7 +529,7 @@ private fun LogScreen(
                 largeText = largeText,
                 alpha = compactAlpha,
                 onBack = onBack,
-                onFilter = { state.filter = it },
+                onFilter = { state.updateFilter(it) },
                 onSearch = {
                     // The field of the search is in the header, which takes the focus once it is back in view
                     scope.launch {
@@ -518,6 +546,36 @@ private fun LogScreen(
         else if (data.items.isEmpty())
             EmptyMessage(stringResource(data.emptyText), Modifier.align(Alignment.Center))
     }
+
+    // Shown again after a recreation, which a dialog of the platform would leak its window for; gone with a reload
+    // which no longer has the error
+    val detail = state.detail
+    val failed = if (detail == null) null else state.errors.firstOrNull { entryKey(it) == detail }
+    if (failed != null)
+        ErrorDialog(failed) { state.updateDetail(null) }
+}
+
+// The error of a hook in full, selectable
+@Composable
+private fun ErrorDialog(entry: Entry, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(entry.hook) },
+        text = {
+            SelectionContainer {
+                Text(
+                    text = entry.exception.orEmpty().trim(),
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = Mono)
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(android.R.string.ok))
+            }
+        }
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -534,6 +592,7 @@ private fun LogHeader(
     onBack: () -> Unit,
     onToggleSearch: () -> Unit
 ) {
+    val keyboard = LocalSoftwareKeyboardController.current
     Column(
         Modifier
             .fillMaxWidth()
@@ -563,12 +622,15 @@ private fun LogHeader(
                     hint = stringResource(if (only == null) R.string.title_search_log else R.string.title_search_log_app),
                     focusRequester = focusRequester,
                     onQueryChange = state::updateQuery,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    onSearch = { keyboard?.hide() }
                 )
             } else
                 Text(
                     text = title,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { heading() },
                     style = if (only == null)
                         MaterialTheme.typography.headlineMedium.copy(color = MaterialTheme.colorScheme.onSurface)
                     else
@@ -660,7 +722,7 @@ private fun LogHeader(
             LogFilter.entries.forEach { filter ->
                 FilterChip(
                     selected = state.filter == filter,
-                    onClick = { state.filter = filter },
+                    onClick = { state.updateFilter(filter) },
                     label = { Text(stringResource(FILTER_TITLES[filter.ordinal])) },
                     shape = CircleShape,
                     colors = chipColors(),
@@ -698,7 +760,7 @@ private fun Stats(data: ScreenData, modifier: Modifier, state: LogState) {
             .heightIn(min = 48.dp)
             .clickable(
                 onClickLabel = stringResource(R.string.title_show_errors),
-                onClick = { state.filter = LogFilter.ERRORS }
+                onClick = { state.updateFilter(LogFilter.ERRORS) }
             )
             .padding(start = 4.dp, end = 4.dp, bottom = 5.dp),
         style = MaterialTheme.typography.bodySmall.copy(
@@ -754,6 +816,8 @@ private fun LogCompactBar(
     onSearch: () -> Unit
 ) {
     var menu by remember { mutableStateOf(false) }
+    // Screen readers tell the filter
+    val filterDescription = stringResource(R.string.title_filter_by, stringResource(FILTER_TITLES[filter.ordinal]))
     CompactBar(
         alpha = alpha,
         startPadding = if (only == null) 20.dp else 4.dp
@@ -796,7 +860,7 @@ private fun LogCompactBar(
             IconButton(onClick = { menu = true }) {
                 Icon(
                     painterResource(R.drawable.ic_filter),
-                    contentDescription = stringResource(R.string.title_filter)
+                    contentDescription = filterDescription
                 )
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -837,6 +901,7 @@ private fun LogRow(
     clipped: Boolean,
     only: String?,
     onToggle: () -> Unit,
+    onShowError: () -> Unit,
     onClipped: () -> Unit
 ) {
     val context = LocalContext.current
@@ -863,7 +928,7 @@ private fun LogRow(
             .background(background)
             .clickable {
                 if (exception != null)
-                    Ui.showText(context, entry.hook, exception.trim())
+                    onShowError()
                 else {
                     // The screen of the app with the hook; the log of one app is opened from that screen,
                     // which is shown again instead of another one on top of the log
