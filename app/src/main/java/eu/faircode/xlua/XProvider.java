@@ -1000,7 +1000,7 @@ class XProvider {
         db.read(d -> {
             // Force stop settings
             try (Cursor cursor = d.query("setting", new String[]{"category", "value"},
-                    "user = ? AND name = '" + Data.FORCE_STOP + "'", new String[]{Integer.toString(userid)},
+                    "user = ? AND name = ?", new String[]{Integer.toString(userid), Data.FORCE_STOP},
                     null, null, null)) {
                 while (cursor.moveToNext()) {
                     XApp app = apps.get(cursor.getString(0));
