@@ -417,8 +417,6 @@ class ActivityValues : ActivityBase() {
             else Data.getBootValues(context, requested, loadedApp.uid)
 
             runOnUiThread {
-                // The scope was switched meanwhile, its form is built by the load which followed
-                if (requested != category) return@runOnUiThread
                 // What is entered stays, like values not saved or typed during a save
                 if (restored == null) restored = getChanges()
 
