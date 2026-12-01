@@ -1169,6 +1169,9 @@ private fun OptionsCard(
     onNotify: (Boolean) -> Unit
 ) {
     val app = state.app ?: return
+    // The setting changes in the app itself, like its assignments, which tick tells; else the card would be skipped and
+    // keep showing the setting of before
+    val stops = remember(state.tick, app) { app.stopsAutomatically() }
     val scopeDescription = stringResource(R.string.title_scope)
     val stopDescription = stringResource(R.string.title_force_stop)
     val notifyDescription = stringResource(R.string.title_notify_usage)
@@ -1204,10 +1207,10 @@ private fun OptionsCard(
                 subtitle = stringResource(
                     if (app.persistent) R.string.title_force_stop_persistent else R.string.title_force_stop_hint
                 ),
-                onClick = { if (!app.persistent) onForceStop(!app.stopsAutomatically()) }
+                onClick = { if (!app.persistent) onForceStop(!stops) }
             ) {
                 Checkbox(
-                    checked = app.stopsAutomatically(),
+                    checked = stops,
                     onCheckedChange = onForceStop,
                     enabled = !app.persistent,
                     modifier = Modifier.semantics { contentDescription = stopDescription }
