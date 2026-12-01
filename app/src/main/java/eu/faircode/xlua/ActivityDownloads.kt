@@ -713,7 +713,16 @@ private fun DownloadsScreen(
                     )
                 }
 
-            items(rows.size) { index ->
+            // Keyed, so a row keeps its state when the rows before it change, like when a collection opens
+            items(
+                rows.size,
+                key = { index ->
+                    when (val row = rows[index]) {
+                        is DownloadRow.Header -> "collection:" + row.collection.name
+                        is DownloadRow.Item -> "entry:" + row.entry.id
+                    }
+                }
+            ) { index ->
                 when (val row = rows[index]) {
                     is DownloadRow.Header -> DownloadGroupRow(
                         collection = row.collection,
