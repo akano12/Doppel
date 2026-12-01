@@ -1,0 +1,688 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_description">Datenschutz-Manager, der Apps falsche statt echter Daten liefert</string>
+    <string name="title_accept">Ich stimme zu</string>
+    <string name="title_deny">Ich lehne ab</string>
+
+    <string name="title_all">Alle</string>
+
+    <string name="title_notify_new">Bei neuen Apps benachrichtigen</string>
+    <string name="title_restrict_new">Neue Apps einschränken</string>
+    <string name="title_readme">Dokumentation</string>
+    <string name="title_faq">FAQ</string>
+    <string name="title_values">Falsche Werte</string>
+    <string name="title_backup">Sicherung</string>
+    <string name="title_restore">Wiederherstellen</string>
+    <string name="menu_save">Speichern</string>
+    <string name="menu_add">Hinzufügen</string>
+    <string name="menu_import">Importieren</string>
+    <string name="menu_export">Exportieren</string>
+    <string name="menu_delete">Entfernen</string>
+
+    <string name="title_values_global">Falsche Werte für alle Apps</string>
+    <string name="title_values_identifiers">Kennungen</string>
+    <string name="title_values_location">Standort</string>
+    <string name="title_values_custom">Benutzerdefinierte Hooks</string>
+    <string name="title_value_serial">Seriennummer</string>
+    <string name="title_value_android_id">Android-ID</string>
+    <string name="title_value_imei">IMEI</string>
+    <string name="title_value_meid">MEID</string>
+    <string name="title_value_phone_number">Telefonnummer</string>
+    <string name="title_value_email">Kontoname (E-Mail)</string>
+    <string name="title_value_timezone">Zeitzone, z. B. Europe/Paris</string>
+    <string name="title_value_locale">Sprachen, z. B. en-US,de-DE</string>
+    <string name="title_value_features">Angezeigte Gerätefunktionen</string>
+    <string name="title_value_features_hint">Kommagetrennt, z. B. android.hardware.nfc*</string>
+    <string name="title_value_latitude">Breitengrad</string>
+    <string name="title_value_longitude">Längengrad</string>
+    <string name="title_value_accuracy">Grobe Genauigkeit (Meter)</string>
+    <string name="title_value_contacts">Kontakte</string>
+    <string name="title_global">Alle Apps: %1$s</string>
+    <string-array name="location_types">
+        <item>Standard (0, 0)</item>
+        <item>Fester Standort</item>
+        <item>Ungefährer echter Standort</item>
+    </string-array>
+    <string-array name="contacts_types">
+        <item>Standard (alle verbergen)</item>
+        <item>Nur markierte Kontakte</item>
+        <item>Nur nicht markierte Kontakte</item>
+    </string-array>
+
+    <string name="msg_saved">Gespeichert</string>
+    <string name="msg_saved_restart">Gespeichert, starte die Apps neu, um es anzuwenden</string>
+    <string name="msg_saved_reboot">Gespeichert, starte das Gerät neu, um es anzuwenden</string>
+    <string name="msg_invalid">Ungültiger Wert: %1$s</string>
+    <string name="rule_serial">6 bis 20 Buchstaben und Ziffern</string>
+    <string name="rule_android_id">Bis zu 16 Hexadezimalziffern</string>
+    <string name="rule_imei">15 Ziffern mit gültiger Prüfziffer</string>
+    <string name="rule_meid">14 Hexadezimalziffern</string>
+    <string name="rule_phone_number">Bis zu 15 Ziffern, mit vorangestelltem + für eine internationale Nummer</string>
+    <string name="rule_email">Eine E-Mail-Adresse, bis zu 254 Zeichen</string>
+    <string name="msg_invalid_max">Darf nicht unter dem Minimum (%1$s) liegen</string>
+    <string name="msg_required">Erforderlich</string>
+    <string name="msg_collection_invalid">Keine Kommas und keine Leerzeichen um den Namen</string>
+
+    <string name="title_hook_builtin">Integriert</string>
+    <string name="title_hook_custom">Benutzerdefiniert</string>
+    <string name="title_hook_overridden">Benutzerdefiniert (ersetzt integrierten)</string>
+    <string name="title_hook_disabled">Deaktiviert</string>
+    <string name="title_hook_edit_builtin">Beim Speichern eines integrierten Hooks entsteht eine benutzerdefinierte Kopie. Durch Entfernen der Kopie wird der integrierte Hook wiederhergestellt.</string>
+    <string name="msg_hook_saved">Gespeichert, starte die Apps neu, um es anzuwenden</string>
+    <string name="msg_hook_saved_as">Als %1$s gespeichert, %2$s bleibt unverändert</string>
+    <string name="msg_hook_replaces">%1$s existiert bereits. Speichern ersetzt ihn samt seinem Skript.</string>
+    <string name="msg_delete_sure">„%1$s“ entfernen?</string>
+
+    <string name="msg_backup_done">Sicherung gespeichert · Einstellungen: %1$d · benutzerdefinierte Hooks: %2$d · Apps: %3$d</string>
+    <string name="title_restore_done">Sicherung wiederhergestellt</string>
+    <string name="title_restore_version">Erstellt mit Build %1$d, dies ist Build %2$d</string>
+    <plurals name="msg_groups_restricted">
+        <item quantity="one">%1$s: %2$d von %3$d Gruppe eingeschränkt</item>
+        <item quantity="other">%1$s: %2$d von %3$d Gruppen eingeschränkt</item>
+    </plurals>
+    <plurals name="title_changes">
+        <item quantity="one">%d Änderung</item>
+        <item quantity="other">%d Änderungen</item>
+    </plurals>
+    <plurals name="title_restore_settings">
+        <item quantity="one">%1$d Einstellung</item>
+        <item quantity="other">%1$d Einstellungen</item>
+    </plurals>
+    <plurals name="title_restore_hooks">
+        <item quantity="one">%1$d benutzerdefinierter Hook</item>
+        <item quantity="other">%1$d benutzerdefinierte Hooks</item>
+    </plurals>
+    <plurals name="title_restore_hooks_failed">
+        <item quantity="one">%1$d benutzerdefinierter Hook, den diese Version nicht lesen kann, ausgelassen</item>
+        <item quantity="other">%1$d benutzerdefinierte Hooks, die diese Version nicht lesen kann, ausgelassen</item>
+    </plurals>
+    <plurals name="title_restore_failed">
+        <item quantity="one">%1$d nicht lesbare Einstellung oder App ausgelassen</item>
+        <item quantity="other">%1$d nicht lesbare Einstellungen oder Apps ausgelassen</item>
+    </plurals>
+    <plurals name="title_restore_apps">
+        <item quantity="one">%1$d App, hinzugefügte Einschränkungen: %2$d</item>
+        <item quantity="other">%1$d Apps, hinzugefügte Einschränkungen: %2$d</item>
+    </plurals>
+    <plurals name="title_restore_missing">
+        <item quantity="one">%1$d App nicht installiert, ausgelassen: %2$s</item>
+        <item quantity="other">%1$d Apps nicht installiert, ausgelassen: %2$s</item>
+    </plurals>
+    <plurals name="title_restore_renamed">
+        <item quantity="one">%1$d Einschränkung eines umbenannten Hooks übernommen</item>
+        <item quantity="other">%1$d Einschränkungen umbenannter Hooks übernommen</item>
+    </plurals>
+    <plurals name="title_restore_removed">
+        <item quantity="one">%1$d Einschränkung eines nicht mehr vorhandenen Hooks ausgelassen</item>
+        <item quantity="other">%1$d Einschränkungen nicht mehr vorhandener Hooks ausgelassen</item>
+    </plurals>
+    <plurals name="title_restore_completed">
+        <item quantity="one">%1$d Einschränkung eines seit der Sicherung hinzugekommenen, verschobenen oder auf mehr Apps anwendbaren Hooks, für die damals eingeschränkten Gruppen</item>
+        <item quantity="other">%1$d Einschränkungen von seit der Sicherung hinzugekommenen, verschobenen oder auf mehr Apps anwendbaren Hooks, für die damals eingeschränkten Gruppen</item>
+    </plurals>
+    <plurals name="title_restore_partial">
+        <item quantity="one">%1$d Gruppe teilweise eingeschränkt: Die Sicherung verrät nicht, welche Hooks seitdem hinzugekommen sind, siehe die Seiten der Apps</item>
+        <item quantity="other">%1$d Gruppen teilweise eingeschränkt: Die Sicherung verrät nicht, welche Hooks seitdem hinzugekommen sind, siehe die Seiten der Apps</item>
+    </plurals>
+    <string name="title_restore_stopped">Beendet, um die Einschränkungen anzuwenden: %1$s</string>
+    <string name="title_restore_reboot">Starte das Gerät neu, um die Einschränkungen anzuwenden für: %1$s</string>
+    <string name="msg_restore_sure">Einstellungen, benutzerdefinierte Hooks und Einschränkungen aus dieser Sicherung wiederherstellen? Vorhandene Werte mit gleichem Namen werden ersetzt.</string>
+    <string name="msg_restore_scripts">Diese Hooks bringen Skripte mit, die innerhalb der eingeschränkten Apps mit deren Rechten laufen; beim Einschränken von Android selbst laufen sie im System-Server mit den Rechten des Systems. Stelle nur Sicherungen wieder her, denen du vertraust.%1$s</string>
+    <string name="msg_restore_android">Diese Sicherung schränkt Android selbst ein. Die Skripte der Hooks, die es einschränken, laufen im System-Server mit den Rechten des Systems und können alle Daten des Geräts lesen oder einen Bootloop verursachen. Stelle nur Sicherungen wieder her, denen du vertraust.</string>
+    <string name="msg_error">Fehler: %1$s</string>
+    <string name="msg_error_unknown">Etwas ist schiefgelaufen. Das Protokoll der App enthält die Details.</string>
+
+    <string name="msg_no_service">Modul läuft nicht oder wurde aktualisiert</string>
+    <string name="msg_review_settings">Datenschutzeinstellungen prüfen</string>
+    <string name="msg_usage">„%1$s“ eingeschränkt</string>
+    <string name="msg_exception">Fehler in %1$s</string>
+    <string name="msg_data_lost">Die Daten von Doppel waren beschädigt und wurden gelöscht</string>
+    <string name="msg_data_lost_hint">Apps werden nicht mehr eingeschränkt. Stelle eine Sicherung wieder her, um deine Einstellungen zurückzubekommen.</string>
+    <string name="msg_data_failed">Doppel konnte seine Daten nicht laden</string>
+    <string name="msg_data_failed_hint">Eingeschränkte Apps, die jetzt starten, laufen ohne ihre Einschränkungen, bis sie nach dem Laden der Daten erneut gestartet werden. Das Systemprotokoll nennt den Grund.</string>
+    <string name="msg_no_browser">Kein Browser zum Öffnen des Links verfügbar</string>
+    <string name="msg_no_picker">Keine App zum Auswählen einer Datei verfügbar</string>
+
+    <string name="nav_apps">Apps</string>
+    <string name="nav_activity">Aktivität</string>
+    <string name="nav_hooks">Hooks</string>
+    <string name="nav_settings">Einstellungen</string>
+    <string name="title_back">Zurück</string>
+    <string name="title_loading">Wird geladen</string>
+    <string name="title_more">Weitere Optionen</string>
+    <string name="title_retry">Erneut versuchen</string>
+    <string name="msg_no_service_help">Doppel benötigt ein Xposed-Framework mit der modernen API (wie LSPosed oder Vector). Aktiviere Doppel darin, füge System Framework zu seinem Bereich hinzu und starte dann das Gerät neu.</string>
+    <string name="msg_no_service_scope">Doppel ist in deinem Xposed-Framework aktiviert, aber System Framework ist nicht in seinem Bereich. Füge System Framework zum Bereich von Doppel hinzu und starte dann das Gerät neu.</string>
+    <string name="msg_no_service_restart">Doppel ist in deinem Xposed-Framework mit System Framework im Bereich aktiviert, läuft aber noch nicht. Starte das Gerät neu.</string>
+
+    <string name="title_search_apps">Name, Paket oder UID</string>
+    <string name="title_filter_user">Benutzer</string>
+    <string name="title_filter_system">System</string>
+    <string name="title_count">%1$s · %2$d</string>
+    <string name="section_apps_attention">Erfordert Aufmerksamkeit</string>
+    <string name="section_apps_new">Kürzlich installiert</string>
+    <string name="section_apps_recent">Kürzlich eingeschränkt</string>
+    <string name="section_apps_all">Alle Apps</string>
+    <string name="title_review_error">Ein Hook ist fehlgeschlagen</string>
+    <string name="title_review">Prüfen</string>
+    <string name="title_restrictions_added">Einschränkungen hinzugefügt</string>
+    <string name="title_last_call">letzter Aufruf %1$s, %2$s</string>
+    <string name="title_uid">UID %1$d</string>
+    <string name="title_of">%1$d von %2$d</string>
+    <string name="title_values_none">Alle aus den Werten für alle Apps</string>
+    <plurals name="title_values_own">
+        <item quantity="one">%1$d eigener Wert, der Rest von allen Apps</item>
+        <item quantity="other">%1$d eigene Werte, der Rest von allen Apps</item>
+    </plurals>
+    <string name="title_no_calls">Noch kein eingeschränkter Aufruf</string>
+    <string name="title_off">Aus</string>
+    <string name="title_sorted_by">Sortieren, %1$s</string>
+    <string name="sort_name">Nach Name</string>
+    <string name="sort_recent">Nach letzter Aktivität</string>
+    <string name="sort_installed">Nach Installationsdatum</string>
+    <string name="title_overview">Übersicht, öffnet den Tab Aktivität</string>
+    <plurals name="title_overview_user">
+        <item quantity="one">%1$d von %2$d Benutzer-App eingeschränkt</item>
+        <item quantity="other">%1$d von %2$d Benutzer-Apps eingeschränkt</item>
+    </plurals>
+    <plurals name="title_overview_system">
+        <item quantity="one">%1$d von %2$d System-App eingeschränkt</item>
+        <item quantity="other">%1$d von %2$d System-Apps eingeschränkt</item>
+    </plurals>
+    <plurals name="title_overview_all">
+        <item quantity="one">%1$d von %2$d App eingeschränkt</item>
+        <item quantity="other">%1$d von %2$d Apps eingeschränkt</item>
+    </plurals>
+    <plurals name="title_overview_review">
+        <item quantity="one">%1$d muss geprüft werden</item>
+        <item quantity="other">%1$d müssen geprüft werden</item>
+    </plurals>
+    <plurals name="title_overview_recent">
+        <item quantity="one">%1$d kürzlich eingeschränkt</item>
+        <item quantity="other">%1$d kürzlich eingeschränkt</item>
+    </plurals>
+    <string name="title_just_now">gerade eben</string>
+    <string name="title_overview_none">Nichts zu prüfen</string>
+    <string name="title_expand">Ausklappen</string>
+    <string name="title_collapse">Einklappen</string>
+    <string name="msg_restricted_all">%1$s: alle Gruppen eingeschränkt</string>
+    <string name="title_undo">Rückgängig</string>
+    <string name="menu_search">Suchen</string>
+    <string name="title_close_search">Suche schließen</string>
+    <string name="title_clear_search">Suche löschen</string>
+    <string name="title_filter">Filter</string>
+    <string name="title_filter_by">Filter: %1$s</string>
+    <string name="title_compact_apps">%1$d von %2$d eingeschränkt</string>
+    <plurals name="title_compact_calls">
+        <item quantity="one">%1$d heute</item>
+        <item quantity="other">%1$d heute</item>
+    </plurals>
+    <plurals name="title_compact_all">
+        <item quantity="one">%1$d insgesamt</item>
+        <item quantity="other">%1$d insgesamt</item>
+    </plurals>
+    <plurals name="title_group_count">
+        <item quantity="one">%1$d Gruppe</item>
+        <item quantity="other">%1$d Gruppen</item>
+    </plurals>
+    <string name="title_no_apps">Keine Apps</string>
+    <string name="title_no_matches">Keine Treffer</string>
+    <string name="title_filter_empty">Nichts anzuzeigen</string>
+    <string name="title_no_available_hooks">Keine Hooks für diese App verfügbar</string>
+    <string name="title_pair">%1$s · %2$s</string>
+    <string name="title_described">%1$s, %2$s</string>
+    <string name="title_described3">%1$s, %2$s, %3$s</string>
+    <string name="title_list_separator">, </string>
+    <string name="title_android_sdk">%1$s · SDK %2$d</string>
+    <string name="title_not_restricted">Nicht eingeschränkt</string>
+    <string name="badge_persistent">Dauerhaft</string>
+    <string name="menu_bulk">Eine Gruppe für die angezeigten Apps umschalten</string>
+    <plurals name="msg_bulk_add_sure">
+        <item quantity="one">„%1$s“ zu %2$d angezeigten App hinzufügen?</item>
+        <item quantity="other">„%1$s“ zu %2$d angezeigten Apps hinzufügen?</item>
+    </plurals>
+    <plurals name="msg_bulk_remove_sure">
+        <item quantity="one">„%1$s“ von der angezeigten App entfernen, die sie hat (%2$d von %3$d)?</item>
+        <item quantity="other">„%1$s“ von den angezeigten Apps entfernen, die sie haben (%2$d von %3$d)?</item>
+    </plurals>
+    <plurals name="msg_bulk_added">
+        <item quantity="one">„%1$s“ zu %2$d App hinzugefügt</item>
+        <item quantity="other">„%1$s“ zu %2$d Apps hinzugefügt</item>
+    </plurals>
+    <plurals name="msg_bulk_removed">
+        <item quantity="one">„%1$s“ von %2$d App entfernt</item>
+        <item quantity="other">„%1$s“ von %2$d Apps entfernt</item>
+    </plurals>
+
+    <string name="title_restrict_all_groups">Alle einschränken</string>
+    <string name="title_remove_all">Alle entfernen</string>
+    <string name="title_groups">Gruppen</string>
+    <string name="title_show_groups">Gruppen anzeigen</string>
+    <string name="title_done">Fertig</string>
+    <string name="title_sheet_more">App-Seite öffnen</string>
+    <string name="title_section_all">Alle</string>
+    <string name="title_section_none">Keine</string>
+    <string name="title_section_all_of">Alle von %1$s einschränken</string>
+    <string name="title_section_none_of">Alle von %1$s entfernen</string>
+    <plurals name="title_groups_restricted">
+        <item quantity="one">%1$d von %2$d Gruppe eingeschränkt</item>
+        <item quantity="other">%1$d von %2$d Gruppen eingeschränkt</item>
+    </plurals>
+    <string name="title_bootloop">Einschränken kann einen Bootloop verursachen</string>
+    <string name="title_scope">Im Framework-Bereich</string>
+    <string name="title_scope_hint">Doppel in die App laden, damit ihre Einschränkungen gelten</string>
+    <string name="msg_scope_requested">Bestätige die Anfrage des Frameworks, die App hinzuzufügen</string>
+    <string name="msg_scope_failed">Der Bereich konnte nicht geändert werden: %1$s</string>
+    <string name="msg_scope_denied">Die App wurde nicht zum Bereich hinzugefügt</string>
+    <string name="title_not_in_scope">Kein Bereich</string>
+    <string name="title_not_in_scope_hint">Eingeschränkt, aber nicht im Framework-Bereich: Nichts wird angewendet</string>
+    <string name="title_add_to_scope">Zum Bereich hinzufügen</string>
+    <string name="title_not_now">Nicht jetzt</string>
+    <plurals name="msg_scope_offer">
+        <item quantity="one">%1$s ist eingeschränkt, aber nicht im Framework-Bereich, daher wird nichts darauf angewendet. Zum Bereich hinzufügen?</item>
+        <item quantity="other">%2$d Apps sind eingeschränkt, aber nicht im Framework-Bereich, daher wird nichts auf sie angewendet. Zum Bereich hinzufügen?</item>
+    </plurals>
+    <string name="title_first_steps">Bevor du anfängst</string>
+    <string name="msg_first_steps">Eine App ist geschützt, wenn sie hier eingeschränkt und außerdem im Framework (LSPosed) zum Bereich von Doppel hinzugefügt ist. Apps außerhalb des Bereichs zeigen „Kein Bereich“ in der Liste.</string>
+    <string name="title_force_stop">Automatisch beenden</string>
+    <string name="title_force_stop_hint">Die App beenden, um Änderungen sofort anzuwenden</string>
+    <string name="title_notify_usage">Bei Einschränkung benachrichtigen</string>
+    <string name="title_notify_usage_hint">Eine Benachrichtigung anzeigen, wenn eine Gruppe zum ersten Mal etwas einschränkt</string>
+    <string name="title_force_stop_persistent">Dauerhafte Apps können nicht beendet werden</string>
+    <string name="title_force_stop_now">Beenden</string>
+    <string name="title_apply_restart">Änderungen gelten beim nächsten Start von %1$s</string>
+    <string name="title_apply_reboot">Änderungen gelten nach einem Neustart des Geräts</string>
+    <string name="title_restricted_when">Eingeschränkt · %1$s</string>
+    <plurals name="title_group_partial">
+        <item quantity="one">Teilweise eingeschränkt · %1$d von %2$d Hook</item>
+        <item quantity="other">Teilweise eingeschränkt · %1$d von %2$d Hooks</item>
+    </plurals>
+    <string name="title_group_error">Fehlgeschlagen · siehe Details</string>
+    <string name="title_show_error">Fehler anzeigen</string>
+    <string name="title_show_hooks">Hooks von %1$s anzeigen</string>
+    <string name="title_group_info">Was %1$s abdeckt</string>
+    <string name="title_hide_hooks">Hooks von %1$s ausblenden</string>
+    <string name="title_hook_not_used">Noch nicht verwendet</string>
+    <string name="title_hook_state_failed">Fehlgeschlagen</string>
+    <string name="title_values_app">Falsche Werte für diese App</string>
+    <string name="menu_launch">App öffnen</string>
+    <string name="menu_app_info">App-Info</string>
+    <string name="menu_view_log">Aktivität ansehen</string>
+    <string name="title_log">Aktivität</string>
+    <string name="msg_stopped">%1$s beendet</string>
+    <string name="msg_app_not_found">App %1$s nicht gefunden</string>
+    <string name="msg_cannot_open">%1$s hat keinen Bildschirm zum Öffnen</string>
+    <string name="msg_discard_changes">Änderungen verwerfen?</string>
+    <string name="title_discard">Verwerfen</string>
+    <string name="section_location">Standort und Sensoren</string>
+    <string name="section_identity">Geräteidentität</string>
+    <string name="section_personal">Persönliche Daten</string>
+    <string name="section_media">Kamera und Mikrofon</string>
+    <string name="section_tracking">Tracking</string>
+    <string name="section_other">Sonstiges</string>
+
+    <string name="title_show_values">Vollständig anzeigen</string>
+    <string name="title_hide_values">Weniger anzeigen</string>
+    <string name="title_real_value">Echter Wert: %1$s</string>
+    <string name="title_fake_value">Falscher Wert: %1$s</string>
+    <string name="title_stat_errors">Fehler</string>
+    <string name="title_show_errors">Fehler anzeigen</string>
+    <string name="title_bar">%1$s: %2$s</string>
+    <string name="title_today">Heute</string>
+    <string name="title_yesterday">Gestern</string>
+    <string name="title_hook_failed">Hook fehlgeschlagen: %1$s</string>
+    <string name="title_search_log">App, Gruppe oder Hook</string>
+    <string name="title_search_log_app">Gruppe oder Hook</string>
+    <plurals name="title_calls_today">
+        <item quantity="one">Hook heute eingeschränkt</item>
+        <item quantity="other">Hooks heute eingeschränkt</item>
+    </plurals>
+    <plurals name="title_calls_all">
+        <item quantity="one">Hook, der eingeschränkt hat</item>
+        <item quantity="other">Hooks, die eingeschränkt haben</item>
+    </plurals>
+    <plurals name="title_failed_hooks">
+        <item quantity="one">fehlgeschlagener Hook</item>
+        <item quantity="other">fehlgeschlagene Hooks</item>
+    </plurals>
+    <plurals name="title_stat_apps">
+        <item quantity="one">%1$d App</item>
+        <item quantity="other">%1$d Apps</item>
+    </plurals>
+    <plurals name="title_stat_errors_count">
+        <item quantity="one">%1$d Fehler</item>
+        <item quantity="other">%1$d Fehler</item>
+    </plurals>
+    <string name="title_calls_by_hour">Letzte Einschränkung jedes Hooks heute, nach Stunde</string>
+    <string name="title_calls_by_day">Letzte Einschränkung jedes Hooks in den letzten 7 Tagen, nach Tag</string>
+    <string name="title_errors_by_day">Fehlgeschlagene Hooks der letzten 7 Tage, nach Tag</string>
+    <string name="title_log_empty">Noch keine Einschränkungen angewendet</string>
+    <string name="title_log_no_errors">Keine Hooks fehlgeschlagen</string>
+
+    <string name="title_search_hooks">Klasse oder Gruppe</string>
+    <plurals name="title_hook_count">
+        <item quantity="one">%1$d Hook</item>
+        <item quantity="other">%1$d Hooks</item>
+    </plurals>
+    <plurals name="title_hook_custom_count">
+        <item quantity="one">%1$d benutzerdefiniert</item>
+        <item quantity="other">%1$d benutzerdefiniert</item>
+    </plurals>
+    <plurals name="title_hook_disabled_count">
+        <item quantity="one">%1$d deaktiviert</item>
+        <item quantity="other">%1$d deaktiviert</item>
+    </plurals>
+    <plurals name="title_hook_unavailable_count">
+        <item quantity="one">%1$d nicht auf diesem Android</item>
+        <item quantity="other">%1$d nicht auf diesem Android</item>
+    </plurals>
+    <string name="title_hook_unavailable">Nicht auf diesem Android</string>
+    <string name="title_no_custom_hooks">Keine benutzerdefinierten Hooks</string>
+    <string name="msg_no_hooks_file">Diese Datei enthält keine Hooks</string>
+    <string name="msg_import_replaces">Diese Hooks ersetzen integrierte Hooks durch ihre eigenen Skripte, in allen Apps, die sie haben, auch in Apps, die sie bereits verwenden, und in Android selbst (System-Server, wo ihre Skripte mit den Rechten des Systems laufen). Durch Entfernen werden die integrierten wiederhergestellt.%1$s</string>
+    <string name="msg_import_existing">Diese Hooks existieren bereits. Importieren ersetzt sie samt ihren Skripten.%1$s</string>
+    <string name="title_restore_replaced">Durch benutzerdefinierte ersetzte integrierte Hooks: %1$s</string>
+    <string name="msg_import_backup">Diese Datei ist eine Sicherung, stelle sie in den Einstellungen wieder her</string>
+    <plurals name="title_hooks_summary">
+        <item quantity="one">%1$d integriert · %2$d benutzerdefiniert · %3$d Gruppe</item>
+        <item quantity="other">%1$d integriert · %2$d benutzerdefiniert · %3$d Gruppen</item>
+    </plurals>
+    <string name="title_no_hooks">Keine Hooks</string>
+    <string name="title_hook_collection_off">%1$s aus</string>
+    <string name="menu_export_custom">Benutzerdefinierte Hooks exportieren</string>
+    <string name="menu_restore_builtin">Integrierten wiederherstellen</string>
+    <string name="msg_builtin_restored">Integrierter Hook %1$s wiederhergestellt</string>
+    <string name="title_hook_new">Neuer Hook</string>
+    <string name="title_tab_definition">Hook</string>
+    <string name="title_tab_script">Skript</string>
+    <string name="title_section_target">Ziel</string>
+    <string name="title_section_availability">Verfügbarkeit</string>
+    <string name="title_section_behavior">Verhalten</string>
+    <string name="title_field_class">Klasse</string>
+    <string name="title_field_member">Methode oder Feld</string>
+    <string name="title_field_member_hint">#name für ein statisches Feld, field:method für eine Methode eines Objekts in einem statischen Feld, leer für einen Konstruktor</string>
+    <string name="title_field_params">Parametertypen</string>
+    <string name="title_field_params_hint">Kommagetrennt, z. B. java.lang.String, int</string>
+    <string name="title_field_return">Rückgabetyp</string>
+    <string name="title_field_collection">Sammlung</string>
+    <string name="title_field_group">Gruppe</string>
+    <string name="title_field_name">Name</string>
+    <string name="title_field_name_hint">Die ID ist sammlung.name</string>
+    <string name="title_field_author">Autor</string>
+    <string name="title_field_version">Version</string>
+    <string name="title_field_description">Beschreibung</string>
+    <string name="title_field_min_sdk">Minimales SDK</string>
+    <string name="title_field_max_sdk">Maximales SDK</string>
+    <string name="title_field_min_apk">Minimale App-Version</string>
+    <string name="title_field_max_apk">Maximale App-Version</string>
+    <string name="title_field_exclude">Ausgeschlossene Pakete</string>
+    <string name="title_field_comma">Kommagetrennt</string>
+    <string name="title_field_settings">Einstellungen</string>
+    <string name="title_field_settings_hint">Namen der Werte, die das Skript liest, kommagetrennt</string>
+    <string name="title_hook_enabled">Aktiviert</string>
+    <string name="title_hook_enabled_hint">Den Hook für Apps anbieten</string>
+    <string name="title_hook_optional">Optional</string>
+    <string name="title_hook_optional_hint">Kein Fehler, wenn die Klasse oder Methode nicht existiert</string>
+    <string name="title_hook_usage">In Aktivität anzeigen</string>
+    <string name="title_hook_usage_hint">Einschränkungen im Tab Aktivität aufzeichnen</string>
+    <string name="title_hook_notify">Benachrichtigen</string>
+    <string name="title_hook_notify_hint">Für jede Einschränkung eine Benachrichtigung anzeigen</string>
+    <string name="title_check">Prüfen</string>
+    <string name="title_check_hint">Das Ziel auf diesem Gerät prüfen</string>
+    <string name="title_checking">Wird geprüft…</string>
+    <string name="title_check_found">%1$s gefunden</string>
+    <string name="title_check_no_member">%1$s nicht in der Klasse oder ihren Oberklassen gefunden</string>
+    <string name="title_check_no_class">Klasse %1$s hier nicht gefunden. Sie kann trotzdem in der App existieren, für die der Hook gedacht ist.</string>
+    <string name="title_check_return_type">%1$s gefunden, aber nicht mit dem Rückgabetyp %2$s</string>
+    <string name="title_check_field_params">Felder haben keine Parametertypen</string>
+    <string name="title_script_no_function">kein before() oder after()</string>
+    <string name="title_script_api">param: getResult() setResult(v) getArgument(i) setArgument(i, v) getThis() getException() getSetting(name) getValue(name, scope) putValue(name, value, scope) findClass(name) isInstance(object, class) getPackageName() getUid()\nGib bei einer Einschränkung true, den alten und den neuen Wert aus before() oder after() zurück.</string>
+
+    <string name="title_downloads">Downloads</string>
+    <string name="title_search_downloads">Name, Gruppe oder Autor</string>
+    <string name="title_downloads_notice">Community-Hooks, ohne Gewähr und auf eigenes Risiko</string>
+    <string name="title_not_installed">Nicht installiert</string>
+    <string name="title_installed">Installiert</string>
+    <string name="title_updates">Updates</string>
+    <string name="title_install">Installieren</string>
+    <string name="title_update">Aktualisieren</string>
+    <string name="title_remove">Entfernen</string>
+    <string name="msg_remove_sure">„%1$s“ entfernen?</string>
+    <string name="msg_remove_restores">„%1$s“ entfernen? Der integrierte Hook, den er ersetzt hat, wird wieder verwendet.</string>
+    <string name="msg_removed">%1$s entfernt</string>
+    <string name="title_replaces_builtin">ersetzt integrierten</string>
+    <string name="title_download_meta">%1$s · v%2$d · %3$s</string>
+    <plurals name="title_definition_count">
+        <item quantity="one">%1$d Hook</item>
+        <item quantity="other">%1$d Hooks</item>
+    </plurals>
+    <plurals name="title_installed_count">
+        <item quantity="one">%1$d installiert</item>
+        <item quantity="other">%1$d installiert</item>
+    </plurals>
+    <plurals name="title_update_count">
+        <item quantity="one">%1$d Update</item>
+        <item quantity="other">%1$d Updates</item>
+    </plurals>
+    <plurals name="title_collection_count">
+        <item quantity="one">%1$d Sammlung</item>
+        <item quantity="other">%1$d Sammlungen</item>
+    </plurals>
+    <string name="title_collection_off">nicht angewendet, die Sammlung ist aus</string>
+    <string name="title_updates_snapshot">Im Snapshot, der dieser Version beiliegt</string>
+    <string name="title_no_updates">Keine Updates</string>
+    <string name="title_update_all">Alle aktualisieren</string>
+    <string name="msg_update_sure">%1$s erneut installieren? Daran vorgenommene Änderungen werden ersetzt.</string>
+    <plurals name="msg_update_all">
+        <item quantity="one">%1$d Hook aktualisieren?</item>
+        <item quantity="other">%1$d Hooks aktualisieren?</item>
+    </plurals>
+    <plurals name="msg_updated">
+        <item quantity="one">%1$d Hook aktualisiert</item>
+        <item quantity="other">%1$d Hooks aktualisiert</item>
+    </plurals>
+    <plurals name="msg_hooks_imported">
+        <item quantity="one">%1$d Hook importiert</item>
+        <item quantity="other">%1$d Hooks importiert</item>
+    </plurals>
+    <plurals name="msg_hooks_exported">
+        <item quantity="one">%1$d Hook exportiert</item>
+        <item quantity="other">%1$d Hooks exportiert</item>
+    </plurals>
+    <string name="title_enable">Aktivieren</string>
+    <string name="msg_installed">%1$s installiert</string>
+    <string name="msg_installed_collection">%1$s installiert, die Sammlung %2$s ist aus</string>
+    <string name="msg_collection_enabled">Sammlung %1$s an</string>
+    <plurals name="title_overlaps">
+        <item quantity="one">gleiche Methode wie %1$d Hook</item>
+        <item quantity="other">gleiche Methode wie %1$d Hooks</item>
+    </plurals>
+    <string name="title_install_name">„%1$s“ installieren?</string>
+    <string name="title_install_restrict">Auch für die Apps einschränken, die %1$s einschränken</string>
+    <plurals name="msg_installed_restricted">
+        <item quantity="one">%1$s installiert, für %2$d App eingeschränkt, sobald sie erneut startet</item>
+        <item quantity="other">%1$s installiert, für %2$d Apps eingeschränkt, sobald sie erneut starten</item>
+    </plurals>
+    <string name="title_restrict_too">Apps einschränken</string>
+    <plurals name="msg_restricted_apps">
+        <item quantity="one">Für %1$d App eingeschränkt, die dieselben Gruppen einschränkt, sobald sie erneut startet</item>
+        <item quantity="other">Für %1$d Apps eingeschränkt, die dieselben Gruppen einschränken, sobald sie erneut starten</item>
+    </plurals>
+    <string name="msg_restricted_no_apps">Keine Apps schränken dieselben Gruppen ein</string>
+    <string name="msg_install_replaces">Dieser Hook ersetzt den integrierten Hook %1$s. Durch Entfernen wird der integrierte Hook wiederhergestellt.</string>
+    <string name="msg_install_overlaps">Dieser Hook patcht dieselbe Methode wie die Hooks unten. Bei Apps, die ihre Gruppen einschränken, laufen beide nacheinander, sodass einer die Änderungen des anderen rückgängig machen oder stören kann:</string>
+
+    <string name="title_all_apps">Alle Apps</string>
+    <string name="title_values_global_hint">Wird von eingeschränkten Apps ohne eigene Werte verwendet. Änderungen gelten, wenn eine App startet.</string>
+    <string name="title_randomize_field">%1$s zufällig erzeugen</string>
+    <string name="title_mode_inherit">Alle Apps</string>
+    <string name="title_mode_fixed">Fest</string>
+    <string name="title_mode_boot">Bei jedem Start</string>
+    <string name="title_mode_all">Gleich für alle Apps</string>
+    <string name="title_box_boot">Neu nach jedem Geräteneustart, ein anderer für jeden App-Entwickler; eine App, die ihn speichert, kann es bemerken</string>
+    <string name="title_box_boot_all">Neu nach jedem Geräteneustart, derselbe für jede App; eine App, die ihn speichert, kann es bemerken</string>
+    <string name="title_box_inherit_fixed">Fest für alle Apps</string>
+    <string name="title_box_inherit_boot">Bei jedem Start für alle Apps, einer pro App-Entwickler; bis zum Neustart des Geräts erhält diese App:</string>
+    <string name="title_box_inherit_boot_all">Bei jedem Start, derselbe für alle Apps; bis zum Neustart des Geräts erhält diese App:</string>
+    <string name="title_box_inherit_boot_short">Bei jedem Start für alle Apps, einer pro App-Entwickler</string>
+    <string name="title_box_inherit_boot_all_short">Bei jedem Start, derselbe für alle Apps</string>
+    <string name="title_box_saved">Bis zum Neustart des Geräts erhält diese App:</string>
+    <string name="title_clear_field">%1$s löschen</string>
+    <string name="title_reset">Löschen</string>
+    <string name="msg_no_changes">Keine Änderungen</string>
+    <string name="title_hint_no_apps">%1$s · für keine App eingeschränkt</string>
+    <string name="title_restrict">Einschränken</string>
+    <string name="section_region">Region</string>
+    <string name="section_device">Gerät</string>
+    <string name="title_tag_default">Standard</string>
+    <string name="title_tag_all_apps">alle Apps</string>
+    <string name="title_value_none">keiner</string>
+    <string name="title_value_android_id_short">einer pro Entwickler</string>
+    <string name="title_value_not_set">nicht gesetzt</string>
+    <string name="title_own_count">Eigene · %1$d</string>
+    <string name="title_own_filter">Nur die Werte dieser App</string>
+    <string name="title_own_value">Eigener Wert für %1$s</string>
+    <string name="title_values_app_switch_hint">Schalte einen Wert ein, um %1$s einen eigenen zu geben. Ausgeschaltet erhält sie den Wert für alle Apps.</string>
+    <string name="title_search_values">Wert oder Einstellung</string>
+    <string name="title_reader_unrestricted">%1$s (nicht eingeschränkt)</string>
+    <string name="title_random">Zufällig</string>
+    <plurals name="title_reader_apps">
+        <item quantity="one">%1$s · %2$d App</item>
+        <item quantity="other">%1$s · %2$d Apps</item>
+    </plurals>
+    <string name="title_groups_of">Gruppen von</string>
+    <string name="title_fraction">%1$d/%2$d</string>
+    <string name="title_expanded">Ausgeklappt</string>
+    <string name="title_collapsed">Eingeklappt</string>
+    <plurals name="title_section_all_restricted">
+        <item quantity="one">%1$d eingeschränkt</item>
+        <item quantity="other">Alle %1$d eingeschränkt</item>
+    </plurals>
+    <string name="title_section_none_restricted">Keine eingeschränkt</string>
+    <string name="title_section_let_through">%1$d von %2$d · %3$s durchgelassen</string>
+    <string name="title_all_groups_restricted">Alle Gruppen eingeschränkt</string>
+    <plurals name="title_groups_let_through">
+        <item quantity="one">%1$d Gruppe durchgelassen</item>
+        <item quantity="other">%1$d Gruppen durchgelassen</item>
+    </plurals>
+    <string name="msg_group_restricted">%1$s für %2$s eingeschränkt</string>
+    <string name="title_value_used_with">Nur verwendet, wenn Standort %1$s ist</string>
+
+    <string name="title_module_active">Modul aktiv</string>
+    <string name="title_version">Doppel %1$s (%2$d)</string>
+    <string name="title_status_service">Dienst</string>
+    <string name="title_status_hooks">Hooks</string>
+    <string name="title_status_android">Android</string>
+    <string name="section_new_apps">Neue Apps</string>
+    <string name="section_hooks">Hooks</string>
+    <string name="section_appearance">Darstellung</string>
+    <string name="section_data">Daten</string>
+    <string name="section_about">Über</string>
+    <string name="title_restrict_new_hint">Alle Gruppen einschränken, wenn eine App installiert wird. Die App muss außerdem im Framework-Bereich von Doppel sein, siehe ihre Seite.</string>
+    <string name="title_notify_new_hint">Eine Benachrichtigung anzeigen, wenn eine App installiert wird</string>
+    <string name="title_collections">Sammlungen</string>
+    <string name="title_collections_hint">Eine Sammlung ist ein Satz von Hooks, wie die integrierten; die Hooks einer ausgeschalteten Sammlung werden nicht angeboten</string>
+    <string name="title_theme">Design</string>
+    <string name="title_theme_system">System</string>
+    <string name="title_theme_light">Hell</string>
+    <string name="title_theme_dark">Dunkel</string>
+    <string name="title_palette">Akzent</string>
+    <string name="title_palette_ocean">Ozean</string>
+    <string name="title_palette_berry">Beere</string>
+    <string name="title_palette_sky">Himmel</string>
+    <string name="title_palette_teal">Petrol</string>
+    <string name="title_black">Rein schwarzer Hintergrund</string>
+    <string name="title_launcher_icon">App-Symbol</string>
+    <string name="title_icon_masks">Zwei Masken</string>
+    <string name="title_icon_split">Geteilte Maske</string>
+    <string name="title_icon_twod">Zwei Ds, eine Maske</string>
+    <string name="title_icon_echo">Maske und ihr Echo</string>
+    <string name="msg_launcher_icon">Das neue Symbol erscheint, wenn du die App verlässt; eine Verknüpfung auf dem Startbildschirm muss erneut hinzugefügt werden</string>
+    <string name="title_black_hint">Im dunklen Design, was auf OLED-Bildschirmen Strom spart</string>
+    <string name="title_backup_hint">Einstellungen, benutzerdefinierte Hooks und Einschränkungen</string>
+    <string name="title_restore_hint">Aus einer Sicherungsdatei</string>
+    <string name="title_clear_data">Einschränkungen und Einstellungen löschen</string>
+    <string name="title_clear_data_hint">Benutzerdefinierte Hooks bleiben erhalten</string>
+    <string name="title_working">Wird ausgeführt, bitte warten</string>
+    <string name="title_license_row">Lizenz</string>
+    <string name="msg_clear_sure">Alle Einschränkungen und Einstellungen löschen, einschließlich der falschen Werte? Dies kann nicht rückgängig gemacht werden.</string>
+    <string name="msg_cleared">Einschränkungen und Einstellungen gelöscht</string>
+    <string name="title_values_global_sub">Kennungen, Standort, Zeitzone und mehr</string>
+    <string name="msg_not_backup">Diese Datei ist keine Sicherung von Doppel</string>
+    <string name="msg_backup_format">Diese Sicherung hat das Format %1$s, das diese Version nicht wiederherstellen kann</string>
+
+    <string name="group_determine_activity">Aktivität erkennen</string>
+    <string name="group_get_applications">Apps abrufen</string>
+    <string name="group_get_calendars">Kalender abrufen</string>
+    <string name="group_get_call_log">Anrufliste abrufen</string>
+    <string name="group_get_contacts">Kontakte abrufen</string>
+    <string name="group_get_location">Standort abrufen</string>
+    <string name="group_get_messages">Nachrichten abrufen</string>
+    <string name="group_get_sensors">Sensoren abrufen</string>
+    <string name="group_read_account">Kontonamen lesen</string>
+    <string name="group_read_battery">Akku lesen</string>
+    <string name="group_read_biometrics">Biometrische Sensoren lesen</string>
+    <string name="group_read_clipboard">Zwischenablage lesen</string>
+    <string name="group_learn_typing">Tippen lernen</string>
+    <string name="group_read_debugging">Debugging-Status lesen</string>
+    <string name="group_read_resources">Arbeitsspeicher und Speicherplatz lesen</string>
+    <string name="group_read_settings">Geräteeinstellungen lesen</string>
+    <string name="group_read_identifiers">Kennungen lesen</string>
+    <string name="group_read_network">Netzwerkdaten lesen</string>
+    <string name="group_read_notifications">Benachrichtigungen lesen</string>
+    <string name="group_read_sync">Synchronisierungsdaten lesen</string>
+    <string name="group_read_telephony">Telefoniedaten lesen</string>
+    <string name="group_read_timezone">Zeitzone lesen</string>
+    <string name="group_read_locale">Sprachen lesen</string>
+    <string name="group_read_features">Gerätefunktionen lesen</string>
+    <string name="group_read_vpn">VPN-Status lesen</string>
+    <string name="group_record_audio">Audio aufnehmen</string>
+    <string name="group_record_video">Video aufnehmen</string>
+    <string name="group_run_commands">Befehle ausführen</string>
+    <string name="group_send_messages">Nachrichten senden</string>
+    <string name="group_use_analytics">Analysen verwenden</string>
+    <string name="group_use_camera">Kamera verwenden</string>
+    <string name="group_use_tracking">Tracking verwenden</string>
+
+    <string name="group_desc_determine_activity">Körperliche Aktivität, wie Gehen oder Fahren</string>
+    <string name="group_desc_get_applications">Installierte Apps, Prüfungen auf bestimmte Apps, Tastaturen und Bedienungshilfen; verborgene Apps sind über ihre Provider, Dienste, Bildschirme und Broadcasts nicht erreichbar</string>
+    <string name="group_desc_get_calendars">Kalender und Termine</string>
+    <string name="group_desc_get_call_log">Getätigte und empfangene Anrufe</string>
+    <string name="group_desc_get_contacts">Kontakte und ihre Details</string>
+    <string name="group_desc_get_location">Genauer und ungefährer Standort, auch von Fotos und Videos</string>
+    <string name="group_desc_get_messages">SMS-, MMS- und Mailbox-Nachrichten, auch eingehende</string>
+    <string name="group_desc_get_sensors">Bewegungs- und Umgebungssensoren, auch als Funktionen des Geräts</string>
+    <string name="group_desc_read_account">Konten auf dem Gerät, wie E-Mail-Adressen</string>
+    <string name="group_desc_read_biometrics">Ob es einen Fingerabdrucksensor oder Gesichtsentsperrung gibt und ob Fingerabdrücke eingerichtet sind</string>
+    <string name="group_desc_read_battery">Genauer Akkustand, Ladung und Verschleiß, die helfen, das Gerät wiederzuerkennen</string>
+    <string name="group_desc_read_clipboard">Inhalt der Zwischenablage</string>
+    <string name="group_desc_learn_typing">Was die Tastatur beim Tippen lernt, obwohl sie gebeten wird, es nicht zu behalten</string>
+    <string name="group_desc_read_debugging">Ob Entwickleroptionen und USB- oder WLAN-Debugging aktiv sind, sowie su und Magisk</string>
+    <string name="group_desc_read_resources">Genaue Größe von Arbeitsspeicher und Speicherplatz und der freie Platz, die helfen, das Gerät wiederzuerkennen</string>
+    <string name="group_desc_read_settings">Einstellungen wie Fensteranimationsmaßstab, Bildschirm-Timeout und Weckton, die helfen, das Gerät wiederzuerkennen</string>
+    <string name="group_desc_read_identifiers">Geräte-, DRM- und Werbe-IDs, Seriennummer, MAC-Adressen, IDs des Chips, der SD-Karten und des Speichers</string>
+    <string name="group_desc_read_network">WLAN- und Mobilfunknetze, Adressen des Geräts, Bluetooth- und Wi-Fi-Direct-Geräte in der Nähe, Erkennung von Netzwerkdiensten</string>
+    <string name="group_desc_read_notifications">Benachrichtigungen anderer Apps</string>
+    <string name="group_desc_read_sync">Konten, die synchronisiert werden</string>
+    <string name="group_desc_read_telephony">Telefonnummer, IMEI und Details der SIM-Karte</string>
+    <string name="group_desc_read_timezone">Zeitzone des Geräts</string>
+    <string name="group_desc_read_locale">Sprachen des Geräts und seine Verkaufsregion, nicht die Sprache der App</string>
+    <string name="group_desc_read_features">Hardware- und Softwarefunktionen des Geräts, angeschlossene Tastaturen und Controller; die Funktionen von Kamera, Mikrofon, Sensoren und Biometrie verbergen ihre eigenen Gruppen</string>
+    <string name="group_desc_read_vpn">Ob ein VPN verbunden ist, und das Starten eines eigenen VPN der App</string>
+    <string name="group_desc_record_audio">Aufnahmen mit dem Mikrofon und ob das Gerät eines hat</string>
+    <string name="group_desc_record_video">Videoaufnahmen mit dem Media Recorder von Android</string>
+    <string name="group_desc_run_commands">Befehle wie su, id und getprop schlagen fehl; Programme der App selbst laufen weiter; auch andere Gruppen verweigern Befehle, siehe FAQ</string>
+    <string name="group_desc_send_messages">Senden von SMS- und MMS-Nachrichten</string>
+    <string name="group_desc_use_analytics">Analyse- und Werbebibliotheken in der App</string>
+    <string name="group_desc_use_camera">Nutzung der Kamera für Fotos und Videos und ob das Gerät eine hat</string>
+    <string name="group_desc_use_tracking">Gerätemodell, Firmware, Mobilfunkanbieter und andere Daten, um das Gerät wiederzuerkennen</string>
+
+    <string name="channel_alerts">Doppel: neue Apps und Fehler</string>
+    <string name="channel_usage">Doppel: Einschränkungen</string>
+
+    <string name="msg_module_version">Das Modul im System-Server hat Version %1$d, diese App hat Version %2$d. Starte das Gerät neu, um das Modul dieser App zu laden.</string>
+    <string name="msg_file_too_large">Diese Datei ist größer als %1$d MB, was Doppel nicht liest</string>
+    <string name="msg_unhooked">Einschränkungen nicht angewendet</string>
+    <string name="msg_restore_undone">Die Wiederherstellung ist fehlgeschlagen und wurde rückgängig gemacht, nichts wurde geändert: %1$s</string>
+    <string name="msg_restore_undone_partly">Die Wiederherstellung ist fehlgeschlagen und konnte nur teilweise rückgängig gemacht werden (nicht zurückgesetzt: %1$d): %2$s</string>
+</resources>
