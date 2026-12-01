@@ -75,6 +75,9 @@ public class ActivityValuesTest {
 
         assertTrue(ActivityValues.isValid(FakeIds.ANDROID_ID, "078e0d3ba5c4ee62"));
         assertFalse(ActivityValues.isValid(FakeIds.ANDROID_ID, "078e0d3ba5c4ee621"));
+        // Without leading zeros, like Android made the id before Android 8, which a device updated from it keeps
+        assertTrue(ActivityValues.isValid(FakeIds.ANDROID_ID, "8e0d3ba5c4ee62"));
+        assertFalse(ActivityValues.isValid(FakeIds.ANDROID_ID, "078E0D3BA5C4EE62"));
 
         assertTrue(ActivityValues.isValid("value.phone_number", "+31612345678"));
         assertTrue(ActivityValues.isValid("value.phone_number", "0612345678"));
@@ -83,6 +86,14 @@ public class ActivityValuesTest {
 
         assertTrue(ActivityValues.isValid("value.email", "private@example.com"));
         assertFalse(ActivityValues.isValid("value.email", "private"));
+    }
+
+    // Time zones are those which Java has, by their exact name
+    @Test
+    public void timeZones() {
+        assertTrue(ActivityValues.isValid("value.timezone", "Europe/Amsterdam"));
+        assertFalse(ActivityValues.isValid("value.timezone", "europe/amsterdam"));
+        assertFalse(ActivityValues.isValid("value.timezone", "Mars/Olympus"));
     }
 
     // The random button makes values which the checks take
@@ -102,5 +113,10 @@ public class ActivityValuesTest {
         assertEquals("49015", ActivityValues.filtered(FakeIds.IMEI, "49 01 5x"));
         assertEquals("R58M41", ActivityValues.filtered(FakeIds.SERIAL, "r58-m41"));
         assertEquals("+4312", ActivityValues.filtered("value.phone_number", "+43 (1) 2"));
+        // A plus sign only in front, and no more digits than E.164 has, so what a field takes is valid
+        assertEquals("4312", ActivityValues.filtered("value.phone_number", "43+12"));
+        assertEquals("123456789012345", ActivityValues.filtered("value.phone_number", "1234567890123456"));
+        assertEquals("+123456789012345", ActivityValues.filtered("value.phone_number", "+1234567890123456"));
+        assertTrue(ActivityValues.isValid("value.phone_number", ActivityValues.filtered("value.phone_number", "+1234567890123456")));
     }
 }

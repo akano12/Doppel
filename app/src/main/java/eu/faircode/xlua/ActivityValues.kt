@@ -17,8 +17,6 @@
     Copyright 2026 akano12
  */
 
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
-
 package eu.faircode.xlua
 
 import android.content.Context
@@ -57,6 +55,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -81,6 +80,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -107,20 +107,18 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.security.SecureRandom
-import java.util.HashSet
 import java.util.Locale
 import java.util.TimeZone
 import java.util.TreeSet
@@ -138,10 +136,11 @@ class ActivityValues : ActivityBase() {
 
         private const val GLOBAL = Data.GLOBAL
 
-        // A recreation, like for another theme, keeps the scope and the values entered, see onSaveInstanceState
-        private const val STATE_CATEGORY = "category"
+        // A recreation, like for another theme, keeps the values entered and the rows open, see onSaveInstanceState
         private const val STATE_KEYS = "keys"
         private const val STATE_VALUES = "values"
+        private const val STATE_EXPANDED = "expanded"
+        private const val STATE_OPENED = "opened"
 
         private const val TYPE_TEXT = 0
         private const val TYPE_NUMBER = 1
@@ -153,8 +152,9 @@ class ActivityValues : ActivityBase() {
 
         // The longest value of an identifier, which its field takes, and which characters it takes; a value of another
         // form would tell the app it is fake. The serial number is that of the compatibility test of Android (CTS
-        // BuildTest.SERIAL_NUMBER_PATTERN), an IMEI that of 3GPP TS 23.003, a phone number that of ITU E.164 and an
-        // email address that of RFC 5321
+        // BuildTest.SERIAL_NUMBER_PATTERN, 6 to 20 letters and digits), an IMEI that of 3GPP TS 23.003 (14 digits and a
+        // Luhn check digit), a phone number that of ITU E.164 (up to 15 digits) and an email address that of RFC 5321
+        // (254 characters, which are the 256 of a path without its angle brackets)
         private const val SERIAL_MAX = 20
         private const val ANDROID_ID_MAX = 16
         private const val IMEI_LENGTH = 15
@@ -220,21 +220,36 @@ class ActivityValues : ActivityBase() {
             FakeIds.ANDROID_ID -> text.filter { it in HEX }.take(ANDROID_ID_MAX).lowercase(Locale.ROOT)
             FakeIds.IMEI -> text.filter { it in DIGITS }.take(IMEI_LENGTH)
             FakeIds.MEID -> text.filter { it in HEX }.take(MEID_LENGTH).uppercase(Locale.ROOT)
-            "value.phone_number" -> text.filter { it in DIGITS || it == '+' }.take(PHONE_MAX + 1)
+            // A plus sign only in front, like E.164 writes it
+            "value.phone_number" ->
+                (if (text.startsWith('+')) "+" else "") + text.filter { it in DIGITS }.take(PHONE_MAX)
             "value.email" -> text.take(EMAIL_MAX)
             else -> text
         }
 
+        private val SERIAL_RULE = Regex("[0-9A-Za-z]{6,$SERIAL_MAX}")
+        private val IMEI_RULE = Regex("[0-9]{$IMEI_LENGTH}")
+        private val MEID_RULE = Regex("[0-9A-Fa-f]{$MEID_LENGTH}")
+        private val PHONE_RULE = Regex("\\+?[0-9]{1,$PHONE_MAX}")
+        private val EMAIL_RULE = Regex("[^@\\s]+@[^@\\s]+")
+        // Lowercase hexadecimal like Android gives, 16 digits, fewer for the id which a device updated from before
+        // Android 8 keeps for the apps it had: Android made it with Long.toHexString, without leading zeros
+        // (SettingsProvider.java at android-7.1.2_r1, and at android-9.0.0_r1 the step of settings version 136)
+        private val ANDROID_ID_RULE = Regex("[0-9a-f]{1,$ANDROID_ID_MAX}")
+
+        // The time zones of Java, which a call of getAvailableIDs would copy each time
+        private val TIMEZONES: List<String> by lazy { TimeZone.getAvailableIDs().asList() }
+
         @JvmStatic
         fun isValid(key: String, value: String): Boolean = try {
             when (key) {
-                FakeIds.SERIAL -> value.matches(Regex("[0-9A-Za-z]{6,$SERIAL_MAX}"))
-                FakeIds.IMEI -> value.matches(Regex("[0-9]{$IMEI_LENGTH}")) &&
+                FakeIds.SERIAL -> value.matches(SERIAL_RULE)
+                FakeIds.IMEI -> value.matches(IMEI_RULE) &&
                         FakeIds.luhn(value.substring(0, IMEI_LENGTH - 1)) == value.last() - '0'
-                FakeIds.MEID -> value.matches(Regex("[0-9A-Fa-f]{$MEID_LENGTH}"))
-                "value.phone_number" -> value.matches(Regex("\\+?[0-9]{1,$PHONE_MAX}"))
-                "value.email" -> value.length <= EMAIL_MAX && value.matches(Regex("[^@\\s]+@[^@\\s]+"))
-                "value.timezone" -> TimeZone.getAvailableIDs().contains(value)
+                FakeIds.MEID -> value.matches(MEID_RULE)
+                "value.phone_number" -> value.matches(PHONE_RULE)
+                "value.email" -> value.length <= EMAIL_MAX && value.matches(EMAIL_RULE)
+                "value.timezone" -> value in TIMEZONES
                 "value.locale" -> {
                     // Tags of languages (BCP 47) without repeats, like locale.lua reads them
                     val tags = HashSet<String>()
@@ -246,9 +261,7 @@ class ActivityValues : ActivityBase() {
                 "location.latitude" -> abs(finite(value)) <= 90
                 "location.longitude" -> abs(finite(value)) <= 180
                 "location.accuracy" -> finite(value) > 0
-                // Lowercase hexadecimal like Android gives, 16 digits, fewer for an id kept from before Android 8,
-                // which had no leading zeros
-                FakeIds.ANDROID_ID -> value.matches(Regex("[0-9a-f]{1,16}"))
+                FakeIds.ANDROID_ID -> value.matches(ANDROID_ID_RULE)
                 else -> true
             }
         } catch (_: NumberFormatException) {
@@ -263,12 +276,13 @@ class ActivityValues : ActivityBase() {
             return number
         }
 
-        private fun limitOf(key: String): Int = when (key) {
+        // The length which a field takes for the text in it, 0 for no limit
+        private fun limitOf(key: String, text: String): Int = when (key) {
             FakeIds.SERIAL -> SERIAL_MAX
             FakeIds.ANDROID_ID -> ANDROID_ID_MAX
             FakeIds.IMEI -> IMEI_LENGTH
             FakeIds.MEID -> MEID_LENGTH
-            "value.phone_number" -> PHONE_MAX + 1
+            "value.phone_number" -> if (text.startsWith('+')) PHONE_MAX + 1 else PHONE_MAX
             "value.email" -> EMAIL_MAX
             else -> 0
         }
@@ -289,17 +303,19 @@ class ActivityValues : ActivityBase() {
 
     private var packageName: String? = null // null for the values of all apps
     private var label: String = ""
-    private var category: String = GLOBAL
+    private val category: String get() = packageName ?: GLOBAL
 
-    private val values = HashMap<String, String>()
-    private val globals = HashMap<String, String>()
-    private val bootValues = HashMap<String, String>() // Of the app, see FakeIds
+    // What the form shows besides what is entered, which a load replaces: state, so the rows show a new load
+    private val values = mutableStateMapOf<String, String>()
+    private val globals = mutableStateMapOf<String, String>()
+    private val bootValues = mutableStateMapOf<String, String>() // Of the app, see FakeIds
     private var restored: Map<String, String?>? = null // Entered for the scope, until its form is built
+    private var restoredOpened: Set<String> = emptySet() // The same for the values switched on, see opened
     private val random = SecureRandom()
 
     // The groups which read a value, by its key, and whether they restrict the app, or how many apps they restrict
-    private val readers = HashMap<String, List<String>>()
-    private val restricting = HashMap<String, Int>()
+    private val readers = mutableStateMapOf<String, List<String>>()
+    private val restricting = mutableStateMapOf<String, Int>()
     private var app: XApp? = null // The app of the values, when they are of one app
     private var hooks: List<XHook> = emptyList()
     private var collection: List<String> = emptyList()
@@ -319,41 +335,28 @@ class ActivityValues : ActivityBase() {
     private var errorKey by mutableStateOf<String?>(null)
     private var errorText by mutableStateOf<String?>(null)
     private var focusKey by mutableStateOf<String?>(null) // A value switched on, whose field takes the keyboard
-    private var query by mutableStateOf("")
-    private var ownOnly by mutableStateOf(false)
-    private var searchOpen by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         packageName = intent.getStringExtra(EXTRA_PACKAGE)
         label = intent.getStringExtra(EXTRA_LABEL) ?: packageName.orEmpty()
-        category = packageName ?: GLOBAL
 
         // The values entered are put back in the form when it is built, see load
         if (savedInstanceState != null) {
-            category = savedInstanceState.getString(STATE_CATEGORY, category)
             val keys = savedInstanceState.getStringArray(STATE_KEYS)
             val entered = savedInstanceState.getStringArray(STATE_VALUES)
             if (keys != null && entered != null && keys.size == entered.size)
                 restored = keys.indices.associateTo(HashMap()) { keys[it] to entered[it] }
+            expanded = savedInstanceState.getStringArray(STATE_EXPANDED).orEmpty().toSet()
+            restoredOpened = savedInstanceState.getStringArray(STATE_OPENED).orEmpty().toSet()
         }
 
-        // Values of an app replace the values for all apps; a scope of all apps kept by an older version of this
-        // screen, which could switch to it, opens as the values of the app, without what was entered there
-        if (packageName != null && packageName != category) {
-            category = packageName!!
-            restored = null
-        }
-
-        // Back closes the search first, as it did for the views; then changes which are not saved
+        // Changes which are not saved ask first; the search closes before, see ValuesScreen
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                when {
-                    searchOpen -> closeSearch()
-                    hasChanges() -> confirmDiscard(this@ActivityValues::finish, null)
-                    else -> finish()
-                }
+                if (hasChanges()) confirmDiscard(this@ActivityValues::finish, null)
+                else finish()
             }
         })
 
@@ -369,17 +372,26 @@ class ActivityValues : ActivityBase() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         val changes = restored ?: getChanges()
-        outState.putString(STATE_CATEGORY, category)
         outState.putStringArray(STATE_KEYS, changes.keys.toTypedArray())
         outState.putStringArray(STATE_VALUES, changes.values.toTypedArray())
+        outState.putStringArray(STATE_EXPANDED, expanded.toTypedArray())
+        outState.putStringArray(STATE_OPENED, (opened + restoredOpened).toTypedArray())
     }
 
-    // The form cannot be saved until it is built (see validateAndSave), so a failed load is retried
+    // Also when the screen comes back, so the values of all apps, which it shows for an app, are those which another
+    // screen may have saved meanwhile; what is entered stays, see load
+    override fun onRestart() {
+        super.onRestart()
+        load()
+    }
+
+    // The form cannot be saved until it is built (see validateAndSave), so a failed load is retried; only the first
+    // load shows that it loads, later ones show the form as it is until they are done
     private fun load() {
         val requested = category
         val global = requested == GLOBAL
         val context = applicationContext
-        loading = true
+        loading = form.isEmpty()
         Ui.submit(Ui.Task {
             val settings = Data.getSettings(context, requested)
             val globalSettings = if (global) HashMap() else Data.getSettings(context, GLOBAL)
@@ -428,7 +440,8 @@ class ActivityValues : ActivityBase() {
                 collection = loadedCollection
                 form = buildForm(custom)
                 fillDrafts()
-                opened = emptySet()
+                opened = opened + restoredOpened
+                restoredOpened = emptySet()
 
                 restored?.forEach { (key, value) -> setEntered(key, value) }
                 restored = null
@@ -459,7 +472,7 @@ class ActivityValues : ActivityBase() {
         return changed
     }
 
-    private fun hasChanges(): Boolean = !(restored ?: getChanges()).isEmpty()
+    private fun hasChanges(): Boolean = (restored ?: getChanges()).isNotEmpty()
 
     // The mode saved for the scope, of all apps with their default, else of the app, INHERIT for none
     private fun savedMode(key: String): String = FakeIds.getSavedMode(key, values, category == GLOBAL)
@@ -687,20 +700,12 @@ class ActivityValues : ActivityBase() {
                 // Like for restrictions, the app is stopped when it is stopped automatically
                 target = if (savedCategory == GLOBAL) null else Data.getApp(context, savedCategory, -1)
                 stop = target != null && target.stopsAutomatically()
-                try {
-                    changed.forEach { (key, entered) -> Data.putSetting(context, savedCategory, key, entered) }
-                } catch (ex: Throwable) {
-                    // The values saved before the error apply too, so the app is stopped
-                    if (stop) try {
-                        Data.forceStop(context, target)
-                    } catch (_: Throwable) {
-                    }
-                    throw ex
-                }
+                // In one transaction: a failure saves none of them, so the app does not need to be stopped for it
+                Data.putSettings(context, changed.map { (key, entered) -> arrayOf(savedCategory, key, entered) })
                 // Stop the app once, so it starts with the new values
                 if (stop) Data.forceStop(context, target)
             } finally {
-                // Also after a failure: the form shows what was saved, the values not saved stay entered, see load
+                // Also after a failure: the form shows what is saved, the values not saved stay entered, see load
                 postUnlessGone {
                     saving = false
                     load()
@@ -720,13 +725,14 @@ class ActivityValues : ActivityBase() {
     // All hooks of the group for the app, like the switch of the group on the screen of the app
     private fun restrict(group: String) {
         val current = app ?: return
-        val available = Data.getAvailable(hooks, current, collection, group)
         val title = Groups.getTitle(this, group)
         restricted.add(group)
         val context = applicationContext
+        val loadedHooks = hooks
+        val enabled = collection
         run(TAG, Ui.Task {
             try {
-                Data.assign(context, current, available, true)
+                Data.assign(context, current, Data.getAvailable(loadedHooks, current, enabled, group), true)
             } catch (ex: Throwable) {
                 // Else the hint would say restricted while nothing was assigned
                 postUnlessGone { restricted.remove(group) }
@@ -801,15 +807,6 @@ class ActivityValues : ActivityBase() {
         setDraft(field, FakeIds.generate(field.key, random))
     }
 
-    private fun openSearch() {
-        searchOpen = true
-    }
-
-    private fun closeSearch() {
-        searchOpen = false
-        query = ""
-    }
-
     @Composable
     private fun ValuesScreen() {
         val resources = LocalResources.current
@@ -819,6 +816,11 @@ class ActivityValues : ActivityBase() {
         val chips = rememberLazyListState()
         val searchFocus = remember { FocusRequester() }
 
+        // A search restored with the screen is shown again, without the keyboard, like in Downloads
+        var query by rememberSaveable { mutableStateOf("") }
+        var searchOpen by remember { mutableStateOf(query.isNotEmpty()) }
+        var focusRequests by remember { mutableIntStateOf(0) }
+        var ownOnly by rememberSaveable { mutableStateOf(false) }
         var selected by remember { mutableIntStateOf(0) }
         var jumping by remember { mutableStateOf(false) }
         var headerBottom by remember { mutableIntStateOf(0) }
@@ -829,19 +831,35 @@ class ActivityValues : ActivityBase() {
         // Positions in the scroll content, for the chips; plain map, since layout writes it without a repaint
         val sectionTop = remember { HashMap<Int, Int>() }
 
-        // The sections which have a row to show, by the search and the filter of own values
-        val visible = remember(form, drafts.toMap(), modes.toMap(), opened, query, ownOnly) {
-            // By the title shown, in the language of the device, or by the key
-            val search = query.trim().let { if (it.isEmpty()) null else Ui.Query(it) }
-            val sections = mutableListOf<Pair<Section, MutableList<Field>>>()
-            for (item in form) when (item) {
-                is Section -> sections.add(item to mutableListOf())
-                is Field ->
-                    if ((!ownOnly || isOwn(item)) &&
-                        (search == null || search.`in`(fieldTitle(item)) || search.`in`(item.key))
-                    ) sections.last().second.add(item)
+        val closeSearch = {
+            searchOpen = false
+            query = ""
+            keyboard?.hide()
+        }
+        // Back closes the search first, then asks about the changes which are not saved, see onCreate
+        BackCallback(onBackPressedDispatcher, searchOpen) { closeSearch() }
+
+        // The sections which have a row to show, by the search and the filter of own values; it reads the drafts and
+        // modes only for the filter, so it is done again when those change while the filter is on
+        val visible by remember {
+            derivedStateOf {
+                // By the title shown, in the language of the device, or by the key
+                val search = query.trim().let { if (it.isEmpty()) null else Ui.Query(it) }
+                val sections = mutableListOf<Pair<Section, MutableList<Field>>>()
+                for (item in form) when (item) {
+                    is Section -> sections.add(item to mutableListOf())
+                    is Field ->
+                        if ((!ownOnly || isOwn(item)) &&
+                            (search == null || search.`in`(fieldTitle(item)) || search.`in`(item.key))
+                        ) sections.last().second.add(item)
+                }
+                sections.filter { it.second.isNotEmpty() }
             }
-            sections.filter { it.second.isNotEmpty() }
+        }
+        // How many values changed, for the bar of the changes; worked out when what it reads changes, not at each
+        // recomposition
+        val changed by remember {
+            derivedStateOf { getChanges().keys.map(FakeIds::baseKey).toSet().size }
         }
         val selectedIndex = selected.coerceIn(0, (visible.size - 1).coerceAtLeast(0))
         val ownAt = if (packageName != null) 1 else 0
@@ -867,12 +885,12 @@ class ActivityValues : ActivityBase() {
                 chips.animateScrollToItem(index)
         }
 
-        // Opening the search shows the keyboard, closing it hides it
-        LaunchedEffect(searchOpen) {
-            if (searchOpen) {
+        // Opening the search shows the keyboard
+        LaunchedEffect(focusRequests) {
+            if (focusRequests > 0) {
                 searchFocus.requestFocus()
                 keyboard?.show()
-            } else keyboard?.hide()
+            }
         }
 
         fun jumpTo(index: Int) {
@@ -901,7 +919,13 @@ class ActivityValues : ActivityBase() {
                 summaryShown = scrolled,
                 focus = searchFocus,
                 onBack = { onBackPressedDispatcher.onBackPressed() },
-                onSearch = { if (searchOpen) closeSearch() else openSearch() },
+                onSearch = {
+                    if (searchOpen) closeSearch()
+                    else {
+                        searchOpen = true
+                        focusRequests++
+                    }
+                },
                 onQuery = { query = it }
             )
 
@@ -924,14 +948,20 @@ class ActivityValues : ActivityBase() {
                                 },
                                 modifier = Modifier.semantics {
                                     contentDescription = resources.getString(R.string.title_own_filter)
-                                }
+                                },
+                                shape = CircleShape,
+                                colors = chipColors(),
+                                border = null
                             )
                         }
                     items(visible.size, key = { visible[it].first.title }) { index ->
                         FilterChip(
                             selected = selectedIndex == index,
                             onClick = { jumpTo(index) },
-                            label = { Text(stringResource(visible[index].first.title)) }
+                            label = { Text(stringResource(visible[index].first.title)) },
+                            shape = CircleShape,
+                            colors = chipColors(),
+                            border = null
                         )
                     }
                 }
@@ -964,14 +994,7 @@ class ActivityValues : ActivityBase() {
                     }
 
                     if (!loading && form.isNotEmpty() && visible.isEmpty())
-                        Text(
-                            stringResource(R.string.title_no_matches),
-                            Modifier.fillMaxWidth().padding(top = 32.dp),
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            ),
-                            textAlign = TextAlign.Center
-                        )
+                        EmptyMessage(stringResource(R.string.title_no_matches), Modifier.fillMaxWidth())
                 }
 
                 if (loading)
@@ -979,7 +1002,6 @@ class ActivityValues : ActivityBase() {
             }
 
             // The bar of the changes, while there are some, with how many values changed
-            val changed = getChanges().keys.map(FakeIds::baseKey).toSet().size
             if (!loading && changed > 0)
                 ChangesBar(
                     count = changed,
@@ -997,12 +1019,13 @@ class ActivityValues : ActivityBase() {
     else buildAnnotatedString {
         append(stringResource(R.string.title_values_app_switch_hint, label))
         append(" ")
-        withLink(LinkAnnotation.Clickable("global") {
-            startActivity(getIntent(this@ActivityValues, null, null))
-        }) {
-            withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary)) {
-                append(stringResource(R.string.title_values_global))
-            }
+        withLink(
+            LinkAnnotation.Clickable(
+                "global",
+                TextLinkStyles(SpanStyle(color = MaterialTheme.colorScheme.primary))
+            ) { startActivity(getIntent(this@ActivityValues, null, null)) }
+        ) {
+            append(stringResource(R.string.title_values_global))
         }
     }
 
@@ -1017,7 +1040,6 @@ class ActivityValues : ActivityBase() {
         onSearch: () -> Unit,
         onQuery: (String) -> Unit
     ) {
-        val keyboard = LocalSoftwareKeyboardController.current
         Row(
             Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 4.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -1031,8 +1053,7 @@ class ActivityValues : ActivityBase() {
                     hint = stringResource(R.string.title_search_values),
                     onQueryChange = onQuery,
                     modifier = Modifier.weight(1f).padding(start = 4.dp),
-                    focusRequester = focus,
-                    onSearch = { keyboard?.hide() }
+                    focusRequester = focus
                 )
             else
                 Column(Modifier.weight(1f).padding(start = 16.dp)) {
@@ -1041,7 +1062,8 @@ class ActivityValues : ActivityBase() {
                         style = MaterialTheme.typography.titleLarge.copy(
                             color = MaterialTheme.colorScheme.onSurface
                         ),
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     // The summary of the top while that is scrolled away
                     if (summaryShown)
@@ -1189,9 +1211,7 @@ class ActivityValues : ActivityBase() {
                         field.type == TYPE_TIMEZONE -> SelectValue(
                             field,
                             drafts[field.key].orEmpty(),
-                            TimeZone.getAvailableIDs().filter {
-                                it.startsWith(drafts[field.key].orEmpty(), ignoreCase = true)
-                            },
+                            TIMEZONES.filter { it.startsWith(drafts[field.key].orEmpty(), ignoreCase = true) },
                             error,
                             onPick = { setDraft(field, it) },
                             onText = { setDraft(field, it) }
@@ -1268,15 +1288,16 @@ class ActivityValues : ActivityBase() {
 
     @Composable
     private fun ModeOption(label: String, selected: Boolean, onClick: () -> Unit) {
+        // The padding is inside the surface, so the selected option is a pill and the whole of it is the target
         Surface(
             Modifier.clip(RoundedCornerShape(11.dp))
-                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-                .padding(horizontal = 10.dp, vertical = 7.dp),
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
             shape = RoundedCornerShape(11.dp),
             color = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
         ) {
             Text(
                 label,
+                Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
                 style = MaterialTheme.typography.labelLarge.copy(
                     color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
                     else MaterialTheme.colorScheme.onSurfaceVariant
@@ -1379,7 +1400,7 @@ class ActivityValues : ActivityBase() {
         val label = fieldTitle(field)
         val focus = remember(field.key) { FocusRequester() }
         val keyboard = LocalSoftwareKeyboardController.current
-        val limit = limitOf(field.key)
+        val limit = limitOf(field.key, text)
         val support = error ?: helper
         OutlinedTextField(
             value = text,
@@ -1443,6 +1464,7 @@ class ActivityValues : ActivityBase() {
     }
 
     // A choice of a list, or a value of a list of time zones, which is typed
+    @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     private fun SelectValue(
         field: Field,
