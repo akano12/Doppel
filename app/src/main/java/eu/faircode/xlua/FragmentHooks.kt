@@ -52,7 +52,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -87,7 +86,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -404,10 +402,6 @@ private fun hookTarget(hook: XHook): String {
     return sb.append(')').toString()
 }
 
-// The corners of the card of a group and of the panel of its hooks
-private val CARD_RADIUS = 20.dp
-private val PANEL_RADIUS = 14.dp
-
 // The counts of the summary and of the filters, in the order of the filters
 private class HookStats(hooks: List<XHook>) {
     val builtin = hooks.count { it.isBuiltin }
@@ -469,7 +463,6 @@ private fun HooksScreen(
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
-    val keyboard = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val largeText = density.fontScale > 1.3f
@@ -480,28 +473,14 @@ private fun HooksScreen(
     var filterIndex by rememberSaveable { mutableIntStateOf(0) }
     val filter = HookFilter.entries[filterIndex]
     val focusRequester = remember { FocusRequester() }
-    var focusRequests by remember { mutableIntStateOf(0) }
 
     val closeSearch = {
         query = ""
         searchOpen = false
-        keyboard?.hide()
     }
-    val openSearch = {
-        searchOpen = true
-        focusRequests++
-    }
+    val openSearch = { searchOpen = true }
     BackCallback(dispatcher, searchOpen && !hidden) { closeSearch() }
-    LaunchedEffect(focusRequests) {
-        if (focusRequests > 0) {
-            focusRequester.requestFocus()
-            keyboard?.show()
-        }
-    }
-    LaunchedEffect(searchOpen) {
-        if (!searchOpen)
-            keyboard?.hide()
-    }
+    SearchKeyboard(searchOpen, focusRequester)
 
     // Of the thousands of definitions once per load, filter and search, not again for each frame of a scroll, which
     // changes the header of the screen
@@ -707,7 +686,6 @@ private fun HooksHeader(
     onImport: () -> Unit,
     onExport: () -> Unit
 ) {
-    val keyboard = LocalSoftwareKeyboardController.current
     var menu by remember { mutableStateOf(false) }
     Column(
         Modifier
@@ -728,8 +706,7 @@ private fun HooksHeader(
                     hint = stringResource(R.string.title_search_hooks),
                     onQueryChange = onQuery,
                     modifier = Modifier.weight(1f),
-                    focusRequester = focusRequester,
-                    onSearch = { keyboard?.hide() }
+                    focusRequester = focusRequester
                 )
             else
                 Column(Modifier.weight(1f)) {
@@ -754,14 +731,7 @@ private fun HooksHeader(
                     contentDescription = stringResource(R.string.title_downloads)
                 )
             }
-            IconButton(onClick = onSearch) {
-                Icon(
-                    painterResource(if (searchOpen) R.drawable.ic_close else R.drawable.ic_search),
-                    contentDescription = stringResource(
-                        if (searchOpen) R.string.title_close_search else R.string.menu_search
-                    )
-                )
-            }
+            SearchToggleButton(searchOpen, onSearch)
             Box {
                 IconButton(onClick = { menu = true }) {
                     Icon(
@@ -839,13 +809,12 @@ private fun HookGroupHeader(
     val accentText = MaterialTheme.colorScheme.onSecondaryContainer
     val neutral = MaterialTheme.colorScheme.surfaceContainerHigh
     val neutralText = MaterialTheme.colorScheme.onSurfaceVariant
-    val bottom = if (expanded) 0.dp else CARD_RADIUS
 
     Box(
         Modifier
             .fillMaxWidth()
             .padding(start = 16.dp, top = 10.dp, end = 16.dp)
-            .clip(RoundedCornerShape(CARD_RADIUS, CARD_RADIUS, bottom, bottom))
+            .clip(blockShape(first = true, last = !expanded))
             .background(MaterialTheme.colorScheme.surfaceContainerLowest)
     ) {
         Row(
@@ -917,21 +886,18 @@ private fun HookGroupRow(
     collection: List<String>,
     onOpen: (String) -> Unit
 ) {
-    val card = if (last) CARD_RADIUS else 0.dp
-    val panelTop = if (first) PANEL_RADIUS else 0.dp
-    val panelBottom = if (last) PANEL_RADIUS else 0.dp
     Box(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .clip(RoundedCornerShape(0.dp, 0.dp, card, card))
+            .clip(blockShape(first = false, last = last))
             .background(MaterialTheme.colorScheme.surfaceContainerLowest)
             .padding(start = 10.dp, end = 10.dp, bottom = if (last) 10.dp else 0.dp)
     ) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(panelTop, panelTop, panelBottom, panelBottom))
+                .clip(panelShape(first, last))
                 .background(MaterialTheme.colorScheme.surface)
         ) {
             if (!first)

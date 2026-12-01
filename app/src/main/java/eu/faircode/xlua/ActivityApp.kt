@@ -98,7 +98,6 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -170,7 +169,6 @@ class ActivityApp : ActivityBase() {
             savedInstanceState.getStringArrayList(STATE_EXPANDED)?.let { state.expanded = it.toSet() }
             state.text = savedInstanceState.getString(STATE_QUERY) ?: ""
             state.searching = state.text.isNotEmpty()
-            state.searchRestored = state.searching
         }
 
         setContentView(ComposeView(this).apply {
@@ -588,7 +586,6 @@ private class AppState(val packageName: String, var uid: Int) {
     var toggled by mutableStateOf<Set<String>>(emptySet()) // Groups the search opened, which were closed again
     var text by mutableStateOf("") // Of the search
     var searching by mutableStateOf(false) // The search replaces the title
-    var searchRestored by mutableStateOf(false) // Shown again with the screen, without the keyboard
     var dirty by mutableStateOf(false) // Changed restrictions which do not apply yet
     var changes by mutableIntStateOf(0) // Changes made here, which a reload started before does not show yet
     var scopeRequests by mutableIntStateOf(0) // Scope requests made here, a newer one supersedes the ones before
@@ -685,10 +682,6 @@ private fun appItems(context: Context, state: AppState): List<AppItem> {
     return items
 }
 
-// The corners of the cards and of the panels of the hooks in them
-private val CARD_RADIUS = 20.dp
-private val PANEL_RADIUS = 14.dp
-
 @Composable
 private fun AppScreen(
     state: AppState,
@@ -710,7 +703,6 @@ private fun AppScreen(
     onShowErrors: (String) -> Unit
 ) {
     val context = LocalContext.current
-    val keyboard = LocalSoftwareKeyboardController.current
     val focusRequester = remember { FocusRequester() }
     val listState = rememberLazyListState()
     val tick = state.tick
@@ -731,7 +723,6 @@ private fun AppScreen(
         state.text = ""
         state.toggled = emptySet()
         state.searching = false
-        keyboard?.hide()
     }
 
     // Back closes the search first, like it did for the views
@@ -740,17 +731,7 @@ private fun AppScreen(
     // A tap outside the bubble and back close it
     BackCallback(dispatcher, info != null) { info = null }
 
-    // The keyboard opens when the search is opened, not when it is restored with the screen
-    LaunchedEffect(state.searching) {
-        if (state.searching) {
-            if (state.searchRestored)
-                state.searchRestored = false
-            else {
-                focusRequester.requestFocus()
-                keyboard?.show()
-            }
-        }
-    }
+    SearchKeyboard(state.searching, focusRequester)
 
     // A hook tapped in the log: its group is expanded, the hook scrolled to the middle and highlighted for a moment;
     // a hook which is not available anymore, like of a disabled collection, shows the screen only
@@ -774,7 +755,6 @@ private fun AppScreen(
         state.text = ""
         state.searching = false
         state.toggled = emptySet()
-        keyboard?.hide()
         state.expanded = state.expanded + group
         state.tick++
 
@@ -963,7 +943,6 @@ private fun AppBar(
     onToggleSearch: () -> Unit
 ) {
     var menu by remember { mutableStateOf(false) }
-    val keyboard = LocalSoftwareKeyboardController.current
     Row(
         Modifier
             .fillMaxWidth()
@@ -987,8 +966,7 @@ private fun AppBar(
                     state.toggled = emptySet()
                 },
                 modifier = Modifier.weight(1f),
-                focusRequester = focusRequester,
-                onSearch = { keyboard?.hide() }
+                focusRequester = focusRequester
             )
         else
             Column(
@@ -1014,14 +992,7 @@ private fun AppBar(
                         overflow = TextOverflow.Ellipsis
                     )
             }
-        IconButton(onClick = onToggleSearch) {
-            Icon(
-                painterResource(if (state.searching) R.drawable.ic_close else R.drawable.ic_search),
-                contentDescription = stringResource(
-                    if (state.searching) R.string.title_close_search else R.string.menu_search
-                )
-            )
-        }
+        SearchToggleButton(state.searching, onToggleSearch)
         if (state.launchable)
             IconButton(onClick = onLaunch) {
                 Icon(
@@ -1360,20 +1331,17 @@ private fun SectionHeader(
 // A hook of an open group: a row of the panel of the hooks inside the card, which the last hook of the card closes
 @Composable
 private fun HookPanelRow(item: AppItem.Hook, content: @Composable () -> Unit) {
-    val card = if (item.lastOfCard) CARD_RADIUS else 0.dp
-    val top = if (item.first) PANEL_RADIUS else 0.dp
-    val bottom = if (item.last) PANEL_RADIUS else 0.dp
     Box(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(0.dp, 0.dp, card, card))
+            .clip(blockShape(first = false, last = item.lastOfCard))
             .background(MaterialTheme.colorScheme.surfaceContainerLowest)
             .padding(start = 14.dp, end = 14.dp, bottom = if (item.last) 12.dp else 0.dp)
     ) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(top, top, bottom, bottom))
+                .clip(panelShape(item.first, item.last))
                 .background(MaterialTheme.colorScheme.surface)
                 .padding(
                     start = 4.dp,
@@ -1456,12 +1424,10 @@ private fun GroupRow(
     val switchDescription = title
     val errorDescription = stringResource(R.string.title_described, stringResource(R.string.title_show_error), title)
 
-    val top = if (item.first) CARD_RADIUS else 0.dp
-    val bottom = if (item.last && !open) CARD_RADIUS else 0.dp
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(top, top, bottom, bottom))
+            .clip(blockShape(item.first, item.last && !open))
             .background(MaterialTheme.colorScheme.surfaceContainerLowest)
     ) {
         if (!item.first)

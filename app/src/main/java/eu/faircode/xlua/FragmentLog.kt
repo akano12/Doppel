@@ -69,7 +69,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -88,7 +87,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalConfiguration
@@ -96,7 +94,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -396,7 +393,6 @@ private fun LogScreen(
     val resources = LocalResources.current
     val configuration = LocalConfiguration.current
     val density = LocalDensity.current
-    val keyboard = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val focusRequester = remember { FocusRequester() }
@@ -411,23 +407,12 @@ private fun LogScreen(
     fun closeSearch() {
         state.updateQuery("")
         state.updateSearchOpen(false)
-        keyboard?.hide()
     }
 
     // Back closes the search first, like it did for the views
     BackCallback(dispatcher, state.queryOpen && !hidden) { closeSearch() }
 
-    // The keyboard opens when the search is opened, not when it is restored with the screen
-    var wasOpen by remember { mutableStateOf(state.queryOpen) }
-    LaunchedEffect(state.queryOpen) {
-        if (state.queryOpen && !wasOpen) {
-            focusRequester.requestFocus()
-            keyboard?.show()
-        }
-        if (!state.queryOpen)
-            keyboard?.hide()
-        wasOpen = state.queryOpen
-    }
+    SearchKeyboard(state.queryOpen, focusRequester)
 
     // The header scrolls away; the compact bar fades in over the last part of it, see LogCompactBar
     var headerHeight by remember { mutableIntStateOf(0) }
@@ -592,7 +577,6 @@ private fun LogHeader(
     onBack: () -> Unit,
     onToggleSearch: () -> Unit
 ) {
-    val keyboard = LocalSoftwareKeyboardController.current
     Column(
         Modifier
             .fillMaxWidth()
@@ -622,8 +606,7 @@ private fun LogHeader(
                     hint = stringResource(if (only == null) R.string.title_search_log else R.string.title_search_log_app),
                     focusRequester = focusRequester,
                     onQueryChange = state::updateQuery,
-                    modifier = Modifier.weight(1f),
-                    onSearch = { keyboard?.hide() }
+                    modifier = Modifier.weight(1f)
                 )
             } else
                 Text(
@@ -639,14 +622,7 @@ private fun LogHeader(
                     overflow = TextOverflow.Ellipsis
                 )
 
-            IconButton(onClick = onToggleSearch) {
-                Icon(
-                    painterResource(if (state.queryOpen) R.drawable.ic_close else R.drawable.ic_search),
-                    contentDescription = stringResource(
-                        if (state.queryOpen) R.string.title_close_search else R.string.menu_search
-                    )
-                )
-            }
+            SearchToggleButton(state.queryOpen, onToggleSearch)
         }
 
         if (showOverview) {
@@ -910,12 +886,7 @@ private fun LogRow(
     val error = exception != null
     val background = if (error) scheme.errorContainer else scheme.surfaceContainerLowest
     val meta = if (error) scheme.onErrorContainer else scheme.onSurfaceVariant
-    val shape = RoundedCornerShape(
-        topStart = if (first) 20.dp else 0.dp,
-        topEnd = if (first) 20.dp else 0.dp,
-        bottomStart = if (last) 20.dp else 0.dp,
-        bottomEnd = if (last) 20.dp else 0.dp
-    )
+    val shape = blockShape(first, last)
     val onLayout: (TextLayoutResult) -> Unit = { result ->
         if (!error && !full && result.hasVisualOverflow)
             onClipped()
@@ -943,7 +914,7 @@ private fun LogRow(
             HorizontalDivider(
                 modifier = Modifier.padding(horizontal = 14.dp),
                 thickness = 1.dp,
-                color = lerp(background, scheme.onSurface, 0.08f)
+                color = blockDividerColor(background)
             )
 
         Row(

@@ -74,7 +74,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -90,14 +89,12 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -570,7 +567,6 @@ private fun AppsScreen(
     val density = LocalDensity.current
     val configuration = LocalConfiguration.current
     val resources = LocalResources.current
-    val keyboard = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val focusRequester = remember { FocusRequester() }
@@ -595,23 +591,12 @@ private fun AppsScreen(
     fun closeSearch() {
         state.query = ""
         state.searchOpen = false
-        keyboard?.hide()
     }
 
     // Back closes the search first, like it did for the views
     BackCallback(dispatcher, state.searchOpen && !hidden) { closeSearch() }
 
-    // The keyboard opens when the search is opened, not when it is restored with the screen
-    var wasOpen by remember { mutableStateOf(state.searchOpen) }
-    LaunchedEffect(state.searchOpen) {
-        if (state.searchOpen && !wasOpen) {
-            focusRequester.requestFocus()
-            keyboard?.show()
-        }
-        if (!state.searchOpen)
-            keyboard?.hide()
-        wasOpen = state.searchOpen
-    }
+    SearchKeyboard(state.searchOpen, focusRequester)
 
     // The header scrolls away; the compact bar fades in over the last part of it, see AppsCompactBar
     var headerHeight by remember { mutableIntStateOf(0) }
@@ -658,7 +643,6 @@ private fun AppsScreen(
                             else
                                 state.searchOpen = true
                         },
-                        onSearchAction = { keyboard?.hide() },
                         onBulk = onBulk
                     )
                 }
@@ -739,7 +723,6 @@ private fun AppsHeader(
     onHeight: (Int) -> Unit,
     onOverview: () -> Unit,
     onToggleSearch: () -> Unit,
-    onSearchAction: () -> Unit,
     onBulk: () -> Unit
 ) {
     var sortMenu by remember { mutableStateOf(false) }
@@ -771,23 +754,17 @@ private fun AppsHeader(
                         state.searchClosed = emptySet()
                     },
                     modifier = Modifier.weight(1f),
-                    focusRequester = focusRequester,
-                    onSearch = onSearchAction
+                    focusRequester = focusRequester
                 )
             else
                 Text(
                     text = stringResource(R.string.nav_apps),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { heading() },
                     style = MaterialTheme.typography.headlineMedium.copy(color = MaterialTheme.colorScheme.onSurface)
                 )
-            IconButton(onClick = onToggleSearch) {
-                Icon(
-                    painterResource(if (state.searchOpen) R.drawable.ic_close else R.drawable.ic_search),
-                    contentDescription = stringResource(
-                        if (state.searchOpen) R.string.title_close_search else R.string.menu_search
-                    )
-                )
-            }
+            SearchToggleButton(state.searchOpen, onToggleSearch)
             Box {
                 IconButton(onClick = { moreMenu = true }) {
                     Icon(
@@ -997,12 +974,7 @@ private fun AppRow(
                 themeColor(R.attr.colorOnWarningContainer)
         else -> scheme.surfaceContainerLowest to scheme.onSurfaceVariant
     }
-    val shape = RoundedCornerShape(
-        topStart = if (item.first) 20.dp else 0.dp,
-        topEnd = if (item.first) 20.dp else 0.dp,
-        bottomStart = if (item.last) 20.dp else 0.dp,
-        bottomEnd = if (item.last) 20.dp else 0.dp
-    )
+    val shape = blockShape(item.first, item.last)
     val appName = app.getLabel()
     val summary = when (item.section) {
         AdapterApp.Section.ATTENTION, AdapterApp.Section.NEW ->
@@ -1051,7 +1023,7 @@ private fun AppRow(
         if (!item.first)
             HorizontalDivider(
                 modifier = Modifier.padding(horizontal = 14.dp),
-                color = lerp(background, scheme.onSurface, 0.08f)
+                color = blockDividerColor(background)
             )
         Row(
             Modifier

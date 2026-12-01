@@ -66,8 +66,10 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -80,6 +82,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -272,15 +275,14 @@ internal fun compactHeaderAlpha(
 }
 
 // The search of a screen, which replaces the title while it is shown: its icon, a way to clear it, and the search key
-// of the keyboard, which closes the keyboard, then does what the screen gives; the list is filtered while typing
+// of the keyboard, which closes the keyboard; the list is filtered while typing
 @Composable
 internal fun SearchField(
     query: String,
     hint: String,
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    focusRequester: FocusRequester? = null,
-    onSearch: (() -> Unit)? = null
+    focusRequester: FocusRequester? = null
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
     OutlinedTextField(
@@ -308,12 +310,65 @@ internal fun SearchField(
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest
         ),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = {
-            keyboard?.hide()
-            onSearch?.invoke()
-        })
+        keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() })
     )
 }
+
+// The search of a screen: its field takes the focus and the keyboard opens when the search opens, not when the screen is
+// created again with the search open, and the keyboard closes with the search
+@Composable
+internal fun SearchKeyboard(open: Boolean, focusRequester: FocusRequester) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    // What the search was in the composition before, which the keyboard does not open for
+    var wasOpen by remember { mutableStateOf(open) }
+    LaunchedEffect(open) {
+        if (open && !wasOpen) {
+            focusRequester.requestFocus()
+            keyboard?.show()
+        }
+        if (!open)
+            keyboard?.hide()
+        wasOpen = open
+    }
+}
+
+// The button of the search of a screen, which opens it and closes it again
+@Composable
+internal fun SearchToggleButton(open: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(
+            painterResource(if (open) R.drawable.ic_close else R.drawable.ic_search),
+            contentDescription = stringResource(
+                if (open) R.string.title_close_search else R.string.menu_search
+            )
+        )
+    }
+}
+
+// The corners of a block of rows: rounded at the top of the first row and at the bottom of the last one
+internal fun blockShape(first: Boolean, last: Boolean) = RoundedCornerShape(
+    topStart = if (first) 20.dp else 0.dp,
+    topEnd = if (first) 20.dp else 0.dp,
+    bottomStart = if (last) 20.dp else 0.dp,
+    bottomEnd = if (last) 20.dp else 0.dp
+)
+
+// The corners of a panel of rows inside a block or a card, like the hooks of a group
+internal fun panelShape(first: Boolean, last: Boolean) = RoundedCornerShape(
+    topStart = if (first) 14.dp else 0.dp,
+    topEnd = if (first) 14.dp else 0.dp,
+    bottomStart = if (last) 14.dp else 0.dp,
+    bottomEnd = if (last) 14.dp else 0.dp
+)
+
+// The hairline between the rows of a block, a shade of the background of its rows, which differs by section
+@Composable
+internal fun blockDividerColor(background: Color): Color =
+    lerp(background, MaterialTheme.colorScheme.onSurface, 0.08f)
+
+// The hairline between the rows of a panel, whose rows are on the surface
+@Composable
+internal fun panelDividerColor(): Color = blockDividerColor(MaterialTheme.colorScheme.surface)
 
 // The colors of the filter chips of the tabs and of Downloads: the selected one in the primary color
 @Composable

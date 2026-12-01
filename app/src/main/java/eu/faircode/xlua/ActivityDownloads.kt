@@ -66,7 +66,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -82,14 +81,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -513,7 +509,6 @@ private fun DownloadsScreen(
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
-    val keyboard = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val largeText = density.fontScale > 1.3f
@@ -524,13 +519,11 @@ private fun DownloadsScreen(
     var filter by rememberSaveable { mutableStateOf(DownloadFilter.ALL) }
     val closed = remember { mutableStateListOf<String>() }
     val focusRequester = remember { FocusRequester() }
-    var focusRequests by remember { mutableIntStateOf(0) }
 
     val closeSearch = {
         closed.clear()
         query = ""
         searchOpen = false
-        keyboard?.hide()
     }
     val selectFilter: (DownloadFilter) -> Unit = { option ->
         // Checking the chip which is checked changes nothing
@@ -539,18 +532,10 @@ private fun DownloadsScreen(
             filter = option
         }
     }
-    val openSearch = {
-        searchOpen = true
-        focusRequests++
-    }
+    val openSearch = { searchOpen = true }
     // Back closes the search first, like it did for the views
     BackCallback(dispatcher, searchOpen) { closeSearch() }
-    LaunchedEffect(focusRequests) {
-        if (focusRequests > 0) {
-            focusRequester.requestFocus()
-            keyboard?.show()
-        }
-    }
+    SearchKeyboard(searchOpen, focusRequester)
 
     // The summary, the chips and the updates count all definitions, whatever the search
     var available = 0
@@ -831,7 +816,6 @@ private fun DownloadsHeader(
     onSearch: () -> Unit,
     onBack: () -> Unit
 ) {
-    val keyboard = LocalSoftwareKeyboardController.current
     Column(
         Modifier
             .fillMaxWidth()
@@ -857,8 +841,7 @@ private fun DownloadsHeader(
                     hint = stringResource(R.string.title_search_downloads),
                     onQueryChange = onQuery,
                     modifier = Modifier.weight(1f).padding(start = 4.dp),
-                    focusRequester = focusRequester,
-                    onSearch = { keyboard?.hide() }
+                    focusRequester = focusRequester
                 )
             else
                 Column(Modifier.weight(1f).padding(start = 8.dp)) {
@@ -880,14 +863,7 @@ private fun DownloadsHeader(
                             overflow = TextOverflow.Ellipsis
                         )
                 }
-            IconButton(onClick = onSearch) {
-                Icon(
-                    painterResource(if (searchOpen) R.drawable.ic_close else R.drawable.ic_search),
-                    contentDescription = stringResource(
-                        if (searchOpen) R.string.title_close_search else R.string.menu_search
-                    )
-                )
-            }
+            SearchToggleButton(searchOpen, onSearch)
         }
 
         Row(
@@ -1179,7 +1155,7 @@ private fun DownloadGroupRow(
                 HorizontalDivider(
                     modifier = Modifier.padding(horizontal = 14.dp),
                     thickness = 1.dp,
-                    color = blockDividerColor()
+                    color = blockDividerColor(MaterialTheme.colorScheme.surfaceContainerLowest)
                 )
             Row(
                 Modifier
@@ -1554,34 +1530,3 @@ private fun InstallDialog(
         }
     )
 }
-
-private fun blockShape(first: Boolean, last: Boolean) = RoundedCornerShape(
-    topStart = if (first) 20.dp else 0.dp,
-    topEnd = if (first) 20.dp else 0.dp,
-    bottomStart = if (last) 20.dp else 0.dp,
-    bottomEnd = if (last) 20.dp else 0.dp
-)
-
-private fun panelShape(first: Boolean, last: Boolean) = RoundedCornerShape(
-    topStart = if (first) 14.dp else 0.dp,
-    topEnd = if (first) 14.dp else 0.dp,
-    bottomStart = if (last) 14.dp else 0.dp,
-    bottomEnd = if (last) 14.dp else 0.dp
-)
-
-// The hairline between the rows of a block, a shade of their background
-@Composable
-private fun blockDividerColor(): Color =
-    lerp(
-        MaterialTheme.colorScheme.surfaceContainerLowest,
-        MaterialTheme.colorScheme.onSurface,
-        0.08f
-    )
-
-@Composable
-private fun panelDividerColor(): Color =
-    lerp(
-        MaterialTheme.colorScheme.surface,
-        MaterialTheme.colorScheme.onSurface,
-        0.08f
-    )

@@ -810,7 +810,6 @@ class ActivityValues : ActivityBase() {
     @Composable
     private fun ValuesScreen() {
         val resources = LocalResources.current
-        val keyboard = LocalSoftwareKeyboardController.current
         val scope = rememberCoroutineScope()
         val scroll = rememberScrollState()
         val chips = rememberLazyListState()
@@ -819,7 +818,6 @@ class ActivityValues : ActivityBase() {
         // A search restored with the screen is shown again, without the keyboard, like in Downloads
         var query by rememberSaveable { mutableStateOf("") }
         var searchOpen by remember { mutableStateOf(query.isNotEmpty()) }
-        var focusRequests by remember { mutableIntStateOf(0) }
         var ownOnly by rememberSaveable { mutableStateOf(false) }
         var selected by remember { mutableIntStateOf(0) }
         var jumping by remember { mutableStateOf(false) }
@@ -834,7 +832,6 @@ class ActivityValues : ActivityBase() {
         val closeSearch = {
             searchOpen = false
             query = ""
-            keyboard?.hide()
         }
         // Back closes the search first, then asks about the changes which are not saved, see onCreate
         BackCallback(onBackPressedDispatcher, searchOpen) { closeSearch() }
@@ -885,13 +882,7 @@ class ActivityValues : ActivityBase() {
                 chips.animateScrollToItem(index)
         }
 
-        // Opening the search shows the keyboard
-        LaunchedEffect(focusRequests) {
-            if (focusRequests > 0) {
-                searchFocus.requestFocus()
-                keyboard?.show()
-            }
-        }
+        SearchKeyboard(searchOpen, searchFocus)
 
         fun jumpTo(index: Int) {
             selected = index
@@ -921,10 +912,7 @@ class ActivityValues : ActivityBase() {
                 onBack = { onBackPressedDispatcher.onBackPressed() },
                 onSearch = {
                     if (searchOpen) closeSearch()
-                    else {
-                        searchOpen = true
-                        focusRequests++
-                    }
+                    else searchOpen = true
                 },
                 onQuery = { query = it }
             )
@@ -1077,12 +1065,7 @@ class ActivityValues : ActivityBase() {
                             overflow = TextOverflow.Ellipsis
                         )
                 }
-            IconButton(onClick = onSearch) {
-                Icon(
-                    painterResource(if (searchOpen) R.drawable.ic_close else R.drawable.ic_search),
-                    stringResource(if (searchOpen) R.string.title_close_search else R.string.menu_search)
-                )
-            }
+            SearchToggleButton(searchOpen, onSearch)
         }
     }
 
