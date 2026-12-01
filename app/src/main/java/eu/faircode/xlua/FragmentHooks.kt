@@ -94,7 +94,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -1005,7 +1004,7 @@ private fun HookRow(
             Text(
                 text = hook.name,
                 style = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = Mono,
                     color = if (runs) MaterialTheme.colorScheme.onSurface
                     else MaterialTheme.colorScheme.onSurfaceVariant
                 ),
@@ -1016,7 +1015,7 @@ private fun HookRow(
                 text = hookTarget(hook),
                 modifier = Modifier.padding(top = 2.dp),
                 style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = Mono,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 11.sp
                 ),
@@ -1116,7 +1115,10 @@ private fun HooksCompactBar(
                         onClick = {
                             filterMenu = false
                             onFilter(option)
-                        }
+                        },
+                        trailingIcon = if (option == filter) {
+                            { Icon(painterResource(R.drawable.ic_check), contentDescription = null) }
+                        } else null
                     )
                 }
             }
