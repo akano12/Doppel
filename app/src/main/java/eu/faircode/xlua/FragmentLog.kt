@@ -98,7 +98,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextAlign
@@ -106,7 +105,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -464,16 +462,11 @@ private fun LogScreen(
                     contentType = { index -> if (data.items[index] is LogItem.Header) "header" else "row" }
                 ) { index ->
                     when (val item = data.items[index]) {
-                        is LogItem.Header -> Text(
-                            text = item.text.uppercase(),
-                            modifier = Modifier
+                        is LogItem.Header -> SectionLabel(
+                            item.text,
+                            Modifier
                                 .fillMaxWidth()
                                 .padding(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 6.dp)
-                                .semantics { heading() },
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                color = MaterialTheme.colorScheme.primary,
-                                letterSpacing = 0.08.em
-                            )
                         )
 
                         is LogItem.Row -> {

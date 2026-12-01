@@ -91,6 +91,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.Font
@@ -100,6 +101,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.createBitmap
 import kotlinx.coroutines.Dispatchers
@@ -345,6 +347,21 @@ internal fun Loading(modifier: Modifier = Modifier) {
             contentDescription = description
             liveRegion = LiveRegionMode.Polite
         }
+    )
+}
+
+// The title of a section of a screen, in capitals of the language shown, which screen readers name a heading; a text
+// beside it, like a count, has the same look without being a heading
+@Composable
+internal fun SectionLabel(text: String, modifier: Modifier = Modifier, heading: Boolean = true) {
+    val locale = LocalConfiguration.current.locales[0]
+    Text(
+        text.uppercase(locale),
+        if (heading) modifier.semantics { heading() } else modifier,
+        style = MaterialTheme.typography.labelMedium.copy(
+            color = MaterialTheme.colorScheme.primary,
+            letterSpacing = 0.08.em
+        )
     )
 }
 

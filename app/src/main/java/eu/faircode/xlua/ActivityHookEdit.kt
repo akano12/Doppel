@@ -98,7 +98,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -106,7 +105,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.res.ResourcesCompat
@@ -1180,17 +1178,7 @@ class ActivityHookEdit : ActivityBase() {
 
     @Composable
     private fun SectionTitle(@StringRes title: Int) {
-        val locale = LocalConfiguration.current.locales[0]
-        Text(
-            stringResource(title).uppercase(locale),
-            Modifier
-                .padding(start = 4.dp, top = 20.dp, bottom = 6.dp)
-                .semantics { heading() },
-            style = MaterialTheme.typography.labelMedium.copy(
-                color = MaterialTheme.colorScheme.primary,
-                letterSpacing = 0.08.em
-            )
-        )
+        SectionLabel(stringResource(title), Modifier.padding(start = 4.dp, top = 20.dp, bottom = 6.dp))
     }
 
     @Composable

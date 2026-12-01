@@ -94,7 +94,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -104,7 +103,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.LinkAnnotation
@@ -118,7 +116,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -832,7 +829,6 @@ class ActivityValues : ActivityBase() {
         val scroll = rememberScrollState()
         val chips = rememberLazyListState()
         val searchFocus = remember { FocusRequester() }
-        val locale = LocalConfiguration.current.locales[0]
 
         var selected by remember { mutableIntStateOf(0) }
         var jumping by remember { mutableStateOf(false) }
@@ -976,7 +972,6 @@ class ActivityValues : ActivityBase() {
                         ValueSection(
                             section = section,
                             fields = fields,
-                            locale = locale,
                             onPosition = { y -> sectionTop[index] = y }
                         )
                     }
@@ -1083,18 +1078,11 @@ class ActivityValues : ActivityBase() {
     }
 
     @Composable
-    private fun ValueSection(section: Section, fields: List<Field>, locale: Locale, onPosition: (Int) -> Unit) {
+    private fun ValueSection(section: Section, fields: List<Field>, onPosition: (Int) -> Unit) {
         Column(Modifier.fillMaxWidth().onGloballyPositioned {
             onPosition(it.positionInParent().y.toInt())
         }) {
-            Text(
-                stringResource(section.title).uppercase(locale),
-                Modifier.padding(start = 4.dp, top = 20.dp, bottom = 6.dp).semantics { heading() },
-                style = MaterialTheme.typography.labelMedium.copy(
-                    color = MaterialTheme.colorScheme.primary,
-                    letterSpacing = 0.08.em
-                )
-            )
+            SectionLabel(stringResource(section.title), Modifier.padding(start = 4.dp, top = 20.dp, bottom = 6.dp))
             Card(
                 Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),

@@ -110,7 +110,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -119,7 +118,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.util.HashMap
 import java.util.HashSet
 import java.util.IdentityHashMap
-import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -1343,29 +1341,17 @@ private fun SectionHeader(
         if (complete) R.string.title_section_none_of else R.string.title_section_all_of,
         title
     )
-    val sectionStyle = MaterialTheme.typography.labelMedium.copy(
-        color = MaterialTheme.colorScheme.primary,
-        letterSpacing = 0.08.em
-    )
-
     Row(
         Modifier
             .fillMaxWidth()
             .padding(start = 4.dp, top = 20.dp, end = 4.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            title.uppercase(Locale.getDefault()),
-            Modifier
-                .weight(1f)
-                .semantics { heading() },
-            style = sectionStyle
-        )
-        Text(
-            stringResource(R.string.title_of, restricted, allGroups.size)
-                .uppercase(Locale.getDefault()),
+        SectionLabel(title, Modifier.weight(1f))
+        SectionLabel(
+            stringResource(R.string.title_of, restricted, allGroups.size),
             Modifier.padding(start = 8.dp),
-            style = sectionStyle
+            heading = false
         )
         OutlinedButton(
             onClick = { onSection(allGroups) },

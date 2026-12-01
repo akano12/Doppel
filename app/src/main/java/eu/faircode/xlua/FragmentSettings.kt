@@ -851,7 +851,7 @@ private fun StatCell(@StringRes key: Int, value: String, modifier: Modifier) {
         modifier.padding(top = 4.dp, end = 8.dp, bottom = 4.dp)
     ) {
         Text(
-            text = stringResource(key).uppercase(),
+            text = stringResource(key).uppercase(LocalConfiguration.current.locales[0]),
             style = MaterialTheme.typography.labelSmall.copy(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 letterSpacing = 0.06.em
@@ -869,16 +869,7 @@ private fun StatCell(@StringRes key: Int, value: String, modifier: Modifier) {
 
 @Composable
 private fun SectionTitle(@StringRes title: Int) {
-    Text(
-        text = stringResource(title).uppercase(),
-        modifier = Modifier
-            .padding(start = 4.dp, top = 20.dp, bottom = 6.dp)
-            .semantics { heading() },
-        style = MaterialTheme.typography.labelMedium.copy(
-            color = MaterialTheme.colorScheme.primary,
-            letterSpacing = 0.08.em
-        )
-    )
+    SectionLabel(stringResource(title), Modifier.padding(start = 4.dp, top = 20.dp, bottom = 6.dp))
 }
 
 @Composable
