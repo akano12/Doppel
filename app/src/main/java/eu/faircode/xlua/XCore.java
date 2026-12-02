@@ -902,7 +902,7 @@ class XCore {
         // missing, like of an SDK the app does not have, which all hooks of it name
         Map<String, Script> scripts = new HashMap<>();
         Map<String, Object> classes = new HashMap<>();
-        for (final XHook hook : assigned.hooks)
+        for (final XHook hook : installOrder(assigned.hooks))
             try {
                 if (!hook.isAvailable(assigned.versionCode))
                     continue;
@@ -928,6 +928,25 @@ class XCore {
         // The hooks keep their script, which would keep the runtime of its filter
         for (Script script : scripts.values())
             script.evaluation = null;
+    }
+
+    // The hooks of the file system last: the framework makes a class loader for each method it hooks, which looks at
+    // files (BlockGuardOs.stat, UnixFileSystem.getBooleanAttributes0; LSPosed 2.2.1, API 36), so each later hook would
+    // pass through the interceptors of those installed before it, about 66 thousand calls for all groups. The hooks of
+    // one method have the same class, so they keep their order, and run in the same order as before.
+    static List<XHook> installOrder(List<XHook> hooks) {
+        List<XHook> ordered = new ArrayList<>(hooks.size());
+        List<XHook> files = new ArrayList<>();
+        for (XHook hook : hooks)
+            (isFileSystem(hook.getResolvedClassName()) ? files : ordered).add(hook);
+        ordered.addAll(files);
+        return ordered;
+    }
+
+    // The classes of the hooks which the framework calls itself when it hooks a method, see installOrder
+    static boolean isFileSystem(String cls) {
+        return (cls != null && (cls.startsWith("libcore.io.") || cls.startsWith("java.io.") ||
+                cls.startsWith("sun.nio.fs.") || cls.equals("android.system.Os")));
     }
 
     // Whether the service runs the module of this version, which an app with assignments is told; false for an app
@@ -1129,7 +1148,7 @@ class XCore {
             }
             filter = getFilter(installed, hook, member);
         }
-        backend.hook(member, new XBackend.Callback() {
+        XBackend.Callback callback = new XBackend.Callback() {
             // The Lua runtime of this hook per thread, without a lock on each call
             private final ThreadLocal<Globals> threadGlobals = new ThreadLocal<>();
             private final LuaValue luaHook = CoerceJavaToLua.coerce(hook);
@@ -1189,10 +1208,24 @@ class XCore {
                     failed(context, hook, function, ex, member, call);
                 }
             }
-        });
+        };
+        // What the framework does to hook the method, like making a class loader which looks at files, is no call of the
+        // app: the hooks installed before skip it like the engine's own calls, so their scripts do not run for it
+        enterService();
+        try {
+            backend.hook(member, callback);
+        } finally {
+            leaveService();
+        }
         if (once)
             sharedHooks.add(key);
-        deoptimize(context, hook);
+        // The same for the framework deoptimizing the callers
+        enterService();
+        try {
+            deoptimize(context, hook);
+        } finally {
+            leaveService();
+        }
     }
 
     // An error of a script, reported, in the callbacks of hooks which an error would reach the hooked method from, see

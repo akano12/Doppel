@@ -888,6 +888,55 @@ public class XCoreTest {
         assertEquals("fake", call.getResult());
     }
 
+    // The calls the framework makes to hook a method and to deoptimize its callers, like the stat of the class loader it
+    // makes for the hook, are no calls of the app: the hooks installed before do not run their scripts for them
+    @Test
+    public void notForTheFrameworkHooking() throws Throwable {
+        Method get = Target.class.getMethod("get");
+        install("notForTheFrameworkHooking", "function before(hook, param) param:setResult('fake') return true end", get);
+
+        XCall during = new XCall(get, new Target(), new Object[0]);
+        gate = () -> {
+            try {
+                callbacks.get(0).before(during);
+            } catch (Throwable ex) {
+                throw new IllegalStateException(ex);
+            }
+        };
+        try {
+            install("notForTheFrameworkHooking2", "", Target.class.getMethod("inherited"),
+                    ", \"deoptimize\": [\"" + Target.class.getName() + ".open\"]");
+        } finally {
+            gate = null;
+        }
+        assertNull(during.getResult());
+        assertFalse(during.isReturnEarly());
+        assertFalse(XCore.inService());
+
+        // The app's own calls still run the script
+        XCall after = new XCall(get, new Target(), new Object[0]);
+        callbacks.get(0).before(after);
+        assertEquals("fake", after.getResult());
+    }
+
+    // The hooks of the file system are installed after the others, and the hooks of one method keep their order
+    @Test
+    public void fileSystemHooksLast() throws Throwable {
+        List<XHook> hooks = new ArrayList<>();
+        String[][] defined = {
+                {"stat1", "libcore.io.BlockGuardOs"}, {"get1", "android.os.Build"}, {"exists", "java.io.UnixFileSystem"},
+                {"stat2", "libcore.io.BlockGuardOs"}, {"path", "sun.nio.fs.UnixNativeDispatcher"},
+                {"access", "android.system.Os"}, {"get2", "android.os.Build"}, {"getString", "android.provider.Settings$Secure"}};
+        for (String[] hook : defined)
+            hooks.add(XHook.fromJSON("{\"collection\": \"Test\", \"group\": \"Test.Group\", \"name\": \"" + hook[0] + "\"," +
+                    " \"author\": \"Test\", \"className\": \"" + hook[1] + "\", \"methodName\": \"m\"," +
+                    " \"parameterTypes\": [], \"minSdk\": 1, \"luaScript\": \"\"}"));
+        List<String> names = new ArrayList<>();
+        for (XHook hook : XCore.installOrder(hooks))
+            names.add(hook.getName());
+        assertEquals(Arrays.asList("get1", "get2", "getString", "stat1", "exists", "stat2", "path", "access"), names);
+    }
+
     // A script with a filter runs for calls with one of its values as the first argument only
     @Test
     public void filteredScript() throws Throwable {
