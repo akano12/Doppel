@@ -1450,6 +1450,48 @@ public class XCoreTest {
         assertEquals(Collections.emptyMap(), queue.get(core));
     }
 
+    // A restricted call makes no report while one of its hook waits in the queue, which keeps the report of the first
+    // call since the queue was last sent
+    @SuppressWarnings("unchecked")
+    @Test
+    public void usesAreReportedOncePerQueue() throws Throwable {
+        XCore.reportDelay = TimeUnit.SECONDS.toNanos(1);
+        XCore.onMainThread = () -> false;
+        Method get = Target.class.getMethod("get");
+        install("usesAreReportedOncePerQueue", "function before(hook, param) return true, 'real', 'fake' end", get, "", true);
+        Field queue = XCore.class.getDeclaredField("queue");
+        queue.setAccessible(true);
+        Map<String, Map<String, Bundle>> queued = (Map<String, Map<String, Bundle>>) queue.get(core);
+
+        // The first is sent at once, the second waits for the delay, and the next ones leave it as it is
+        callbacks.get(0).before(new XCall(get, new Target(), new Object[0]));
+        assertTrue(waitFor(() -> sent.size() == 1));
+        callbacks.get(0).before(new XCall(get, new Target(), new Object[0]));
+        Bundle waiting = waiting(queued);
+        for (int i = 0; i < 3; i++)
+            callbacks.get(0).before(new XCall(get, new Target(), new Object[0]));
+        assertSame(waiting, waiting(queued));
+
+        // A call after the delay sends it, and then reports its own use, in the next queue, which the calls after it
+        // leave as it is again
+        Thread.sleep(1200);
+        callbacks.get(0).before(new XCall(get, new Target(), new Object[0]));
+        assertEquals(2, sent.size());
+        Bundle next = waiting(queued);
+        assertNotSame(waiting, next);
+        callbacks.get(0).before(new XCall(get, new Target(), new Object[0]));
+        assertSame(next, waiting(queued));
+    }
+
+    private static Bundle waiting(Map<String, Map<String, Bundle>> queued) {
+        synchronized (queued) {
+            assertEquals(1, queued.size());
+            Map<String, Bundle> reports = queued.values().iterator().next();
+            assertEquals(1, reports.size());
+            return reports.values().iterator().next();
+        }
+    }
+
     // A service which fails is asked again at the start of the app, a few times, and an app without assignments, which the
     // settings provider refuses, once
     @Test

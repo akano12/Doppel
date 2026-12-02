@@ -125,6 +125,8 @@ class XCore {
     };
     private final Map<String, Map<String, Bundle>> queue = new HashMap<>();
     private volatile boolean queued = false;
+    // How often the queue was taken to be sent, so a hook knows whether its report still waits in it, see reportUse
+    private volatile long flushes = 0;
     // By System.nanoTime, when the queue is due, and when reports were last sent
     private volatile long due = 0;
     private long sent = 0;
@@ -132,8 +134,10 @@ class XCore {
     private ScheduledExecutorService background = null;
     // By System.nanoTime, when the last error of a hook function was reported, see reportError
     private final Map<String, Long> errored = new ConcurrentHashMap<>();
-    // The methods hooked with a script shared by the groups, each with the script, see installMethod
-    private final Set<String> sharedHooks = ConcurrentHashMap.newKeySet();
+    // The methods hooked with a script shared by the groups, each with the scripts, see installMethod; by the method
+    // itself, so a class of the same name of another class loader is another method, and with the text the hooks keep
+    // anyway (the hooks of one script share it, see Data.getAssignedHooks), so the set keeps no copy of a script
+    private final Map<Member, Set<String>> sharedHooks = new ConcurrentHashMap<>();
     // The callers deoptimized in this process, by their class loader and name: the hooks of one method in each group
     // name the same ones, which would else each list the methods of their classes again, see deoptimize
     private static final Set<String> deoptimized = ConcurrentHashMap.newKeySet();
@@ -1121,7 +1125,6 @@ class XCore {
         // all its hooks, and is not kept: the first call of a hook on a thread makes the runtime of that thread, like on
         // any other, so a hook which is never called keeps no runtime, which was most of what the installed hooks retained
         final boolean evaluates = (hook.isBuiltin() && script.definesFilterOrShared() && !script.hooks());
-        String key = null;
         boolean once = false;
         if (hook.isBuiltin() && !script.definesFilterOrShared()) {
             installed = null;
@@ -1141,9 +1144,8 @@ class XCore {
             LuaValue shared = installed.get("shared");
             once = (!shared.isnil() && shared.call(CoerceJavaToLua.coerce(hook)).toboolean());
             if (once) {
-                // Made only here: the text of a script is large, so a key for each hook was most of what the start allocated
-                key = member + "\n" + hook.getLuaScript();
-                if (sharedHooks.contains(key))
+                Set<String> scripts = sharedHooks.get(member);
+                if (scripts != null && scripts.contains(hook.getLuaScript()))
                     return;
             }
             filter = getFilter(installed, hook, member);
@@ -1152,6 +1154,8 @@ class XCore {
             // The Lua runtime of this hook per thread, without a lock on each call
             private final ThreadLocal<Globals> threadGlobals = new ThreadLocal<>();
             private final LuaValue luaHook = CoerceJavaToLua.coerce(hook);
+            // The queue the use of the function before and after was last put in, see reportUse
+            private final long[] used = new long[2];
 
             {
                 if (installed != null && !evaluates)
@@ -1198,7 +1202,7 @@ class XCore {
                             CoerceJavaToLua.coerce(new XParam(context, call, settings))
                     };
                     Varargs result = run(globals, func, args);
-                    reportUse(context, hook, function, result);
+                    reportUse(context, hook, function, result, used);
                 } catch (Throwable ex) {
                     // An error of the script leaves its runtime usable (the call stacks of DebugLib unwind in finally),
                     // so a hook which always fails does not make and run the runtime again for every call; only
@@ -1218,7 +1222,7 @@ class XCore {
             leaveService();
         }
         if (once)
-            sharedHooks.add(key);
+            sharedHooks.computeIfAbsent(member, m -> ConcurrentHashMap.newKeySet()).add(hook.getLuaScript());
         // The same for the framework deoptimizing the callers
         enterService();
         try {
@@ -1539,9 +1543,24 @@ class XCore {
     // Scripts return whether they restricted something, optionally with the old and new value;
     // the data is what XProvider.Report.write stores
     private void reportUse(Context context, XHook hook, String function, Varargs result) {
+        reportUse(context, hook, function, result, null);
+    }
+
+    // With the queue the use of the functions before and after of the hook was last put in, see flushes: the queue keeps
+    // one report per hook and function until it is sent (see report), so a method called very often makes no report while
+    // one of it waits, which keeps the values of the first restricted call since the queue was last sent
+    private void reportUse(Context context, XHook hook, String function, Varargs result, long[] used) {
         boolean restricted = result.arg1().checkboolean();
         if (!restricted || !hook.doUsage())
             return;
+        if (used != null) {
+            int index = ("after".equals(function) ? 1 : 0);
+            // A queue sent meanwhile only makes the report of the next call too, which the queue keeps once
+            long queue = flushes + 1;
+            if (used[index] == queue)
+                return;
+            used[index] = queue;
+        }
 
         Bundle data = new Bundle();
         data.putInt("restricted", 1);
@@ -1610,8 +1629,9 @@ class XCore {
                 try {
                     schedule(() -> flush(context, packageName, uid), due - now);
                 } catch (Throwable ex) {
-                    // The next report tries again
+                    // The next report tries again, also of the hooks which wait for this queue, see reportUse
                     queued = false;
+                    flushes++;
                 }
                 return;
             }
@@ -1677,6 +1697,7 @@ class XCore {
                 work.addAll(reports.values());
             queue.clear();
             queued = false;
+            flushes++;
             sent = System.nanoTime();
             anySent = true;
         }
