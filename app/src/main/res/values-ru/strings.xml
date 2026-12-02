@@ -690,7 +690,7 @@
     <string name="title_collections">Коллекции</string>
     <string name="title_collections_hint">Коллекция — это набор хуков, как встроенные; хуки выключенной коллекции не предлагаются</string>
     <string name="title_language">Язык</string>
-    <string name="title_language_system">Как в системе</string>
+    <string name="title_language_system">Как в системе (%1$s)</string>
     <string name="title_theme">Тема</string>
     <string name="title_theme_system">Системная</string>
     <string name="title_theme_light">Светлая</string>

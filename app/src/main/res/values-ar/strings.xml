@@ -791,7 +791,7 @@
     <string name="title_collections">المجموعات</string>
     <string name="title_collections_hint">المجموعة هي طقم من الخطافات، مثل الخطافات المدمجة؛ ولا تُعرض خطافات المجموعة المتوقفة</string>
     <string name="title_language">اللغة</string>
-    <string name="title_language_system">لغة النظام</string>
+    <string name="title_language_system">لغة النظام (%1$s)</string>
     <string name="title_theme">السمة</string>
     <string name="title_theme_system">النظام</string>
     <string name="title_theme_light">فاتحة</string>

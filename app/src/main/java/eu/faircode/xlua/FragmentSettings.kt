@@ -97,6 +97,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.createBitmap
+import androidx.core.app.LocaleManagerCompat
 import androidx.core.net.toUri
 import androidx.core.os.LocaleListCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -178,8 +179,7 @@ class FragmentSettings : FragmentBase() {
                 BuildConfig.VERSION_CODE
             ),
             // A new language recreates the screen, so it is read once here
-            language = currentLanguage(languageTags())?.let(::languageName)
-                ?: getString(R.string.title_language_system),
+            language = currentLanguage(languageTags())?.let(::languageName) ?: systemLanguage(),
             palette = ApplicationEx.getPalette(context),
             palettes = buildPalettes(),
             iconSelected = LauncherIcons.getSelected(context, -1),
@@ -360,15 +360,22 @@ class FragmentSettings : FragmentBase() {
             ?: tags.firstOrNull { Locale.forLanguageTag(it).language == current.language }
     }
 
-    // A language in its own words, so it can be found whichever language is shown; a tag with a region is named by
-    // its script, like simplified Chinese for zh-CN
+    // A language in its own words, so it can be found whichever language is shown; Chinese is named by its script,
+    // like simplified Chinese for zh-CN, any other language by itself, like English for en-US
     private fun languageName(tag: String): String {
-        val locale = ULocale.forLanguageTag(tag)
-        val name = if (locale.country.isEmpty())
-            locale.getDisplayLanguage(locale)
+        val locale = ULocale.addLikelySubtags(ULocale.forLanguageTag(tag))
+        val name = if (locale.language == "zh")
+            ULocale(locale.language + "_" + locale.script).let { it.getDisplayName(it) }
         else
-            ULocale.addLikelySubtags(locale).let { ULocale(it.language + "_" + it.script) }.let { it.getDisplayName(it) }
+            locale.getDisplayLanguage(locale)
         return name.replaceFirstChar { it.titlecase(locale.toLocale()) }
+    }
+
+    // The system default with the first language of the device, else it reads like the English it often is; from
+    // Android 13 the configuration of the system in the app has the language of the app, so it is asked for
+    private fun systemLanguage(): String {
+        val device = LocaleManagerCompat.getSystemLocales(requireContext())[0] ?: Locale.getDefault()
+        return getString(R.string.title_language_system, languageName(device.toLanguageTag()))
     }
 
     // AppCompat applies the language before Android 13 and keeps it, see AppLocalesMetadataHolderService in the
@@ -376,7 +383,7 @@ class FragmentSettings : FragmentBase() {
     private fun selectLanguage() {
         val tags = languageTags()
         val current = currentLanguage(tags)
-        val names = arrayOf(getString(R.string.title_language_system)) + tags.map(::languageName)
+        val names = arrayOf(systemLanguage()) + tags.map(::languageName)
         val checked = if (current == null) 0 else tags.indexOf(current) + 1
         val dialog: AlertDialog = MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.title_language)
