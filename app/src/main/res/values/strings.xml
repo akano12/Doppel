@@ -304,6 +304,9 @@
         <item quantity="other">%1$d of %2$d groups restricted</item>
     </plurals>
     <string name="title_bootloop">Restricting can cause a bootloop</string>
+    <!-- Its native library (libpairipcore.so) checks the process when the app starts and crashes it on purpose
+         when it finds a hooking framework, before any hook of Doppel runs, see Protection -->
+    <string name="title_integrity_protection">This app has the integrity protection of Google Play, which can crash it as soon as it is in the framework scope, also without restrictions</string>
     <string name="title_scope">In framework scope</string>
     <string name="title_scope_hint">Load Doppel into the app so its restrictions apply</string>
     <string name="msg_scope_requested">Approve the request from the framework to add the app</string>

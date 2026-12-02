@@ -373,6 +373,7 @@
         <item quantity="other">الفئات المقيدة: %1$d من %2$d</item>
     </plurals>
     <string name="title_bootloop">قد يتسبب التقييد في حلقة إقلاع</string>
+    <string name="title_integrity_protection">يحتوي هذا التطبيق على حماية السلامة من Google Play، وقد تجعله يتعطل بمجرد إضافته إلى نطاق إطار العمل، حتى دون قيود</string>
     <string name="title_scope">ضمن نطاق إطار العمل</string>
     <string name="title_scope_hint">تحميل Doppel في التطبيق لتُطبَّق قيوده</string>
     <string name="msg_scope_requested">وافق على طلب إطار العمل لإضافة التطبيق</string>

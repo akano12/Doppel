@@ -269,6 +269,7 @@
         <item quantity="other">%1$d von %2$d Gruppen eingeschränkt</item>
     </plurals>
     <string name="title_bootloop">Einschränken kann einen Bootloop verursachen</string>
+    <string name="title_integrity_protection">Diese App hat den Integritätsschutz von Google Play, der sie abstürzen lassen kann, sobald sie im Framework-Bereich ist, auch ohne Einschränkungen</string>
     <string name="title_scope">Im Framework-Bereich</string>
     <string name="title_scope_hint">Doppel in die App laden, damit ihre Einschränkungen gelten</string>
     <string name="msg_scope_requested">Bestätige die Anfrage des Frameworks, die App hinzuzufügen</string>

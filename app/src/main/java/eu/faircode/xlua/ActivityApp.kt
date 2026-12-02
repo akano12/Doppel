@@ -252,13 +252,14 @@ class ActivityApp : ActivityBase() {
                 // Most system apps cannot be opened
                 val launchable = context.packageManager.getLaunchIntentForPackage(app.packageName) != null
                 val version = getVersionName(context, app.packageName)
+                val integrity = hasIntegrityProtection(context, app.packageName)
                 postUnlessGone {
                     // Changed while loading, which was sent after the data was read, on the same background thread;
                     // loading again shows the change, else the switches would go back
                     if (state.changes != started)
                         load()
                     else
-                        show(app, hooks, notify, values, launchable, version)
+                        show(app, hooks, notify, values, launchable, version, integrity)
                 }
             } catch (ex: Throwable) {
                 postUnlessGone { state.loading = false }
@@ -277,7 +278,8 @@ class ActivityApp : ActivityBase() {
         notify: Boolean,
         values: Int,
         launchable: Boolean,
-        version: String?
+        version: String?,
+        integrity: Boolean
     ) {
         state.app = app
         state.uid = app.uid
@@ -286,6 +288,7 @@ class ActivityApp : ActivityBase() {
         state.values = values
         state.launchable = launchable
         state.version = version
+        state.integrity = integrity
 
         // Group the hooks
         val grouped = LinkedHashMap<String, MutableList<XHook>>()
@@ -565,6 +568,15 @@ class ActivityApp : ActivityBase() {
         }
     }
 
+    // Reads the APKs of the app, so not on the main thread
+    private fun hasIntegrityProtection(context: Context, packageName: String): Boolean {
+        return try {
+            Protection.detects(Util.getApplicationInfo(context.packageManager, packageName, 0))
+        } catch (ignored: PackageManager.NameNotFoundException) {
+            false
+        }
+    }
+
     private fun isInstalled(context: Context, packageName: String, uid: Int): Boolean {
         return try {
             val ai: ApplicationInfo = Util.getApplicationInfo(context.packageManager, packageName, 0)
@@ -599,6 +611,7 @@ private class AppState(val packageName: String, var uid: Int) {
     var hasValues by mutableStateOf(false)
     var launchable by mutableStateOf(false)
     var version by mutableStateOf<String?>(null)
+    var integrity by mutableStateOf(false) // The app has the integrity protection of Google Play, see Protection
     var reveal by mutableStateOf<String?>(null) // The id of a hook tapped in the log
     var highlight by mutableStateOf<String?>(null)
     var tick by mutableIntStateOf(0) // The assignments change in place
@@ -869,6 +882,13 @@ private fun AppScreen(
                                     Banner(
                                         icon = R.drawable.ic_error,
                                         text = stringResource(R.string.title_bootloop)
+                                    )
+
+                                // Also while it is out of the scope, where adding it would crash it
+                                if (state.integrity)
+                                    Banner(
+                                        icon = R.drawable.ic_error,
+                                        text = stringResource(R.string.title_integrity_protection)
                                     )
 
                                 if (state.dirty && !app.stopsAutomatically())

@@ -321,6 +321,7 @@
         <item quantity="other">Ограничено групп: %1$d из %2$d</item>
     </plurals>
     <string name="title_bootloop">Ограничение может вызвать бутлуп</string>
+    <string name="title_integrity_protection">В приложении есть защита целостности Google Play, из-за которой оно может аварийно завершаться, как только окажется в области действия фреймворка, даже без ограничений</string>
     <string name="title_scope">В области действия фреймворка</string>
     <string name="title_scope_hint">Загружать Doppel в приложение, чтобы его ограничения применялись</string>
     <string name="msg_scope_requested">Подтвердите запрос фреймворка на добавление приложения</string>

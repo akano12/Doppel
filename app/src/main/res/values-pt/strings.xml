@@ -295,6 +295,7 @@
         <item quantity="other">%1$d de %2$d grupos restringidos</item>
     </plurals>
     <string name="title_bootloop">Restringir pode causar um bootloop</string>
+    <string name="title_integrity_protection">Este app tem a proteção de integridade do Google Play, que pode fazê-lo travar assim que estiver no escopo do framework, mesmo sem restrições</string>
     <string name="title_scope">No escopo do framework</string>
     <string name="title_scope_hint">Carregar o Doppel no app para que suas restrições sejam aplicadas</string>
     <string name="msg_scope_requested">Aprove a solicitação do framework para adicionar o app</string>

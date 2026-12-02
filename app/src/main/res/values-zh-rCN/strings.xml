@@ -243,6 +243,7 @@
         <item quantity="other">已限制 %1$d/%2$d 个分组</item>
     </plurals>
     <string name="title_bootloop">限制可能导致无限重启</string>
+    <string name="title_integrity_protection">此应用带有 Google Play 的完整性保护，一旦加入框架作用域就可能崩溃，即使没有任何限制</string>
     <string name="title_scope">在框架作用域中</string>
     <string name="title_scope_hint">将 Doppel 加载到应用中，使其限制生效</string>
     <string name="msg_scope_requested">请批准框架添加该应用的请求</string>

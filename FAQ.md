@@ -102,6 +102,13 @@ Doppel is designed to let apps not crash.
 Sometimes an app crashes because of a bug in the app: for example, Doppel returns no data where the Android documentation says
 this can happen, but the app does not expect it.
 
+An app which crashes as soon as it is in the scope, also without any restriction, crashes because of the framework, not of Doppel.
+Some apps from Google Play have its integrity protection (*libpairipcore.so*), which checks the app when it starts and crashes it on purpose
+when it finds a hooking framework, before any hook of Doppel runs. The screen of such an app in Doppel warns about it.
+Its crash is a native one (SIGSEGV) in *libpairipcore.so*, which the newest tombstone shows, with root:
+*adb shell "su -c 'grep -m1 -A3 backtrace: /data/tombstones/tombstone_NN'"*.
+Doppel cannot change this, since the protection reacts to the framework itself: leave such an app out of the scope.
+
 If you think a restriction itself has a bug, open an [issue](https://github.com/akano12/Doppel/issues) with a logcat.
 
 <a name="faq11"></a>
