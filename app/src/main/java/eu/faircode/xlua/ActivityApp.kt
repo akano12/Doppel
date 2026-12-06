@@ -338,7 +338,8 @@ class ActivityApp : ActivityBase() {
             state.scopePending = true
             state.scopeChecked = true
             run(TAG) {
-                Scope.add(pkg) { nowInScope, failure ->
+                Scope.add(pkg) { added, failure ->
+                    val nowInScope = pkg in added
                     // Also when the screen is gone, since the user can approve in a notification after leaving it:
                     // the app should not keep running without its hooks
                     if (nowInScope && app.stopsAutomatically())

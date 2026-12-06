@@ -66,7 +66,8 @@ class Scope {
     private static volatile Runnable onBound = null;
 
     interface Callback {
-        void done(boolean inScope, String error);
+        // The packages one answer added (empty with an error)
+        void done(List<String> added, String error);
     }
 
     // Registered once at app start (ApplicationEx); a framework without the service never calls back
@@ -168,29 +169,30 @@ class Scope {
         add(Collections.singletonList(packageName), callback);
     }
 
-    // Also for several apps at once; inScope tells that all of them were added
+    // Also for several apps at once. The callback is called for each answer: LSPosed answers once for all packages,
+    // with only those still installed, Vector once for each package, each approved or failed on its own
     static void add(List<String> packageNames, Callback callback) {
         XposedService s = service.get();
         if (s == null) {
-            callback.done(false, "no service");
+            callback.done(Collections.emptyList(), "no service");
             return;
         }
         try {
             s.requestScope(packageNames, new XposedService.OnScopeEventListener() {
                 @Override
                 public void onScopeRequestApproved(List<String> approved) {
-                    // Before the caller stops the app, which then starts in the scope
+                    // Before the caller stops the apps, which then start in the scope
                     tell(s);
-                    callback.done(approved.containsAll(packageNames), null);
+                    callback.done(approved, null);
                 }
 
                 @Override
                 public void onScopeRequestFailed(String message) {
-                    callback.done(false, message);
+                    callback.done(Collections.emptyList(), message);
                 }
             });
         } catch (Throwable ex) {
-            callback.done(false, ex.getMessage());
+            callback.done(Collections.emptyList(), ex.getMessage());
         }
     }
 

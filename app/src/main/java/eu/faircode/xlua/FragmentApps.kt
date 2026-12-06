@@ -430,10 +430,11 @@ class FragmentApps : FragmentBase() {
                     Ui.message(activity, activity.getString(R.string.msg_scope_requested))
                     run(TAG) {
                         // The framework answers when it likes, also when the tab is gone: not through the fragment
-                        Scope.add(missing.map { it.packageName }) { inScope, failure ->
-                            if (inScope) missing.filter { it.stopsAutomatically() }.forEach {
+                        Scope.add(missing.map { it.packageName }) { added, failure ->
+                            missing.filter { it.packageName in added && it.stopsAutomatically() }.forEach {
                                 runCatching { Data.forceStop(activity.applicationContext, it) }.onFailure { ex -> error(TAG, ex) }
-                            } else if (failure != null) Ui.message(activity, activity.getString(R.string.msg_scope_failed, failure))
+                            }
+                            if (failure != null) Ui.message(activity, activity.getString(R.string.msg_scope_failed, failure))
                             post { load() }
                         }
                     }
