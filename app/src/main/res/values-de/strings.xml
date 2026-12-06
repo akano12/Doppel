@@ -274,7 +274,6 @@
     <string name="title_scope_hint">Doppel in die App laden, damit ihre Einschränkungen gelten</string>
     <string name="msg_scope_requested">Bestätige die Anfrage des Frameworks, die App hinzuzufügen</string>
     <string name="msg_scope_failed">Der Bereich konnte nicht geändert werden: %1$s</string>
-    <string name="msg_scope_denied">Die App wurde nicht zum Bereich hinzugefügt</string>
     <string name="title_not_in_scope">Kein Bereich</string>
     <string name="title_not_in_scope_hint">Eingeschränkt, aber nicht im Framework-Bereich: Nichts wird angewendet</string>
     <string name="title_add_to_scope">Zum Bereich hinzufügen</string>

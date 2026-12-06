@@ -378,7 +378,6 @@
     <string name="title_scope_hint">تحميل Doppel في التطبيق لتُطبَّق قيوده</string>
     <string name="msg_scope_requested">وافق على طلب إطار العمل لإضافة التطبيق</string>
     <string name="msg_scope_failed">تعذّر تغيير النطاق: %1$s</string>
-    <string name="msg_scope_denied">لم تتم إضافة التطبيق إلى النطاق</string>
     <string name="title_not_in_scope">خارج النطاق</string>
     <string name="title_not_in_scope_hint">مقيد، لكنه خارج نطاق إطار العمل: لا يُطبَّق شيء</string>
     <string name="title_add_to_scope">إضافة إلى النطاق</string>

@@ -335,7 +335,6 @@ class ActivityApp : ActivityBase() {
         if (checked) {
             Ui.message(this, getString(R.string.msg_scope_requested))
             val request = ++state.scopeRequests
-            state.scopePending = true
             state.scopeChecked = true
             run(TAG) {
                 Scope.add(pkg) { added, failure ->
@@ -349,10 +348,10 @@ class ActivityApp : ActivityBase() {
                             error(TAG, ex)
                         }
                     postUnlessGone {
-                        // The framework fails a request still open when a newer one comes, which reports for itself
+                        // LSPosed fails a request still open when a newer one comes, which reports for itself (Vector
+                        // drops it unanswered)
                         if (!nowInScope && request != state.scopeRequests)
                             return@postUnlessGone
-                        state.scopePending = false
                         setScope(nowInScope)
                         if (nowInScope) {
                             state.dirty = state.dirty || !app.stopsAutomatically()
@@ -372,27 +371,6 @@ class ActivityApp : ActivityBase() {
                     if (state.app?.packageName == pkg)
                         setScope(inScope)
                 }
-            }
-        }
-    }
-
-    // The framework does not tell a denied request (or one that timed out), so the box is checked against the real
-    // scope when the screen gets the focus back, e.g. after the notification of the request was answered
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        if (!hasFocus || !state.scopePending)
-            return
-        val app = state.app ?: return
-        val pkg = app.packageName
-        val request = state.scopeRequests
-        submit {
-            val inScope = Scope.inScope(pkg)
-            postUnlessGone {
-                if (inScope || !state.scopePending || request != state.scopeRequests)
-                    return@postUnlessGone
-                state.scopePending = false
-                setScope(false)
-                Ui.message(this, getString(R.string.msg_scope_denied))
             }
         }
     }
@@ -602,7 +580,6 @@ private class AppState(val packageName: String, var uid: Int) {
     var dirty by mutableStateOf(false) // Changed restrictions which do not apply yet
     var changes by mutableIntStateOf(0) // Changes made here, which a reload started before does not show yet
     var scopeRequests by mutableIntStateOf(0) // Scope requests made here, a newer one supersedes the ones before
-    var scopePending by mutableStateOf(false) // A request waits for the user
     var scopeVisible by mutableStateOf(false)
     var scopeChecked by mutableStateOf(false)
     var loading by mutableStateOf(true)

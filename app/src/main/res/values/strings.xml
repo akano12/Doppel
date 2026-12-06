@@ -311,7 +311,6 @@
     <string name="title_scope_hint">Load Doppel into the app so its restrictions apply</string>
     <string name="msg_scope_requested">Approve the request from the framework to add the app</string>
     <string name="msg_scope_failed">Could not change the scope: %1$s</string>
-    <string name="msg_scope_denied">The app was not added to the scope</string>
     <string name="title_not_in_scope">No scope</string>
     <string name="title_not_in_scope_hint">Restricted, but not in the framework scope: nothing is applied</string>
     <string name="title_add_to_scope">Add to scope</string>

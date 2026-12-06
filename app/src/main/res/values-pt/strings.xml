@@ -300,7 +300,6 @@
     <string name="title_scope_hint">Carregar o Doppel no app para que suas restrições sejam aplicadas</string>
     <string name="msg_scope_requested">Aprove a solicitação do framework para adicionar o app</string>
     <string name="msg_scope_failed">Não foi possível alterar o escopo: %1$s</string>
-    <string name="msg_scope_denied">O app não foi adicionado ao escopo</string>
     <string name="title_not_in_scope">Sem escopo</string>
     <string name="title_not_in_scope_hint">Restringido, mas fora do escopo do framework: nada é aplicado</string>
     <string name="title_add_to_scope">Adicionar ao escopo</string>

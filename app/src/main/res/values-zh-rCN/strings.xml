@@ -248,7 +248,6 @@
     <string name="title_scope_hint">将 Doppel 加载到应用中，使其限制生效</string>
     <string name="msg_scope_requested">请批准框架添加该应用的请求</string>
     <string name="msg_scope_failed">无法更改作用域：%1$s</string>
-    <string name="msg_scope_denied">该应用未被添加到作用域</string>
     <string name="title_not_in_scope">无作用域</string>
     <string name="title_not_in_scope_hint">已限制，但不在框架作用域中：不会应用任何限制</string>
     <string name="title_add_to_scope">添加到作用域</string>

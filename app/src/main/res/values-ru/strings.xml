@@ -326,7 +326,6 @@
     <string name="title_scope_hint">Загружать Doppel в приложение, чтобы его ограничения применялись</string>
     <string name="msg_scope_requested">Подтвердите запрос фреймворка на добавление приложения</string>
     <string name="msg_scope_failed">Не удалось изменить область действия: %1$s</string>
-    <string name="msg_scope_denied">Приложение не было добавлено в область действия</string>
     <string name="title_not_in_scope">Вне области</string>
     <string name="title_not_in_scope_hint">Ограничено, но не входит в область действия фреймворка: ничего не применяется</string>
     <string name="title_add_to_scope">Добавить в область</string>
