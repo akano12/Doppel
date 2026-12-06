@@ -1096,7 +1096,16 @@ class XCore {
     // Static fields are changed once, by the after function
     private void installField(Context context, XHook hook, Script script, Map<String, String> settings, Field field) {
         try {
-            Globals globals = getGlobals(context, hook, script, settings);
+            // The fields of a built-in script share the runtime of the installation, like filter and shared do: the scripts
+            // of fields fill their tables once at the top and keep no state per hook, so only log and hook are its own
+            Globals globals;
+            if (hook.isBuiltin() && !script.hooks()) {
+                if (script.evaluation == null)
+                    script.evaluation = getGlobals(context, hook, script, settings);
+                globals = script.evaluation;
+                bind((LuaLocals) globals, context, hook, settings);
+            } else
+                globals = getGlobals(context, hook, script, settings);
 
             LuaValue func = globals.get("after");
             if (func.isnil())
@@ -1837,10 +1846,15 @@ class XCore {
         Prototype prototype = script.get();
         LuaLocals globals = new LuaLocals(Libraries.globals, Libraries.view);
         globals.dynamic = script.hooks();
-        globals.rawset("log", new LuaLog(context.getPackageName(), context.getApplicationInfo().uid, hook.getId()));
-        globals.rawset("hook", new LuaHook(context, hook, settings, globals));
+        bind(globals, context, hook, settings);
         new LuaClosure(prototype, globals).call();
         return globals;
+    }
+
+    // The functions of a runtime which belong to a hook: its reports and the objects it hooks
+    private void bind(LuaLocals globals, Context context, XHook hook, Map<String, String> settings) {
+        globals.rawset("log", new LuaLog(context.getPackageName(), context.getApplicationInfo().uid, hook.getId()));
+        globals.rawset("hook", new LuaHook(context, hook, settings, globals));
     }
 
     // Scripts can define functions, but no other globals; the libraries are shared by all hooks, but not their state of
