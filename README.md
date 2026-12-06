@@ -449,7 +449,6 @@ How the code fits together (package `eu.faircode.xlua`, kept from XPrivacyLua):
 Not `./gradlew connectedDebugAndroidTest`: it uninstalls Doppel afterwards, which removes its restrictions, settings and LSPosed scope.
 
 *keystore.properties* (storeFile, storePassword, keyAlias, keyPassword) goes next to this file.
-Sign with the v1 and v2 schemes only, like the build does: LSPosed cannot read an APK with a v3 signature.
 
 </details>
 
