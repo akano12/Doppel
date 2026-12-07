@@ -264,7 +264,7 @@ function filter(hook)
 end
 ```
 
-The function is called once, when the hook is installed, with the *hook* of the definition only,
+The function is called once, when the hook is installed, with the *hook* of the definition and the package name of the app,
 so *filter* is a reserved name: a script must not use it for a function of its own.
 
 A script which several groups hook the same method with, and which acts the same whatever the group of its hook,
@@ -275,6 +275,8 @@ Like *filter* it is called once, when the hook is installed, so *shared* is a re
 A value ending in \* stands for all values starting with the text before it, like */sys/\** for the files of */sys*,
 for a script which tells the paths apart itself;
 likewise a value like *\*meminfo\** starting and ending in \* stands for all values containing the text between.
+A value starting with *!* is a folder no path in which matches, by its text or by the path its links lead to,
+like *'!/data/data/' .. package* for the own files of the app inside a folder of another value.
 An absolute path which matches no value by its text matches by the path its links lead to,
 like a link the app made itself to */proc/meminfo*, and so does a relative path of a file
 (a *java.io.File*, a path of java.nio or a text of the classes of files), from the root, which apps run in;

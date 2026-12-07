@@ -1218,6 +1218,8 @@ public class FileScriptsTest {
             "    return { class = name, args = args }",
             "  end,",
             "  bindClass = function(name)",
+            // The app runs as user 10, like in a work profile
+            "    if name == 'android.os.Process' then return { myUid = function(self) return 1010123 end } end",
             "    assert(name == 'java.lang.reflect.Array', name)",
             "    return { newInstance = function(self, class, length) return { class = class, length = length } end }",
             "  end,",
@@ -1244,6 +1246,7 @@ public class FileScriptsTest {
             "    getResult = function(self) return self.result end,",
             "    setResult = function(self, value) self.result = value self.early = true end,",
             "    getSetting = function(self, name) return nil end,",
+            "    getPackageName = function(self) return 'test.app' end,",
             "    findClass = function(self, name) return name end }",
             "end",
             "function namesof(...)",
@@ -1505,8 +1508,8 @@ public class FileScriptsTest {
         assertTrue(result.arg(8).isnil());
     }
 
-    // The folders named after hidden apps do not exist: their private data on Android 9 to 10, their folders data
-    // and obb of the shared storage on Android 9 to 10 and media on all versions; the own folders, those of
+    // The folders named after hidden apps do not exist: their private data and profiles on all versions, their folders
+    // data and obb of the shared storage on Android 9 to 10 and media on all versions; the own folders, those of
     // visible apps and of apps which are not installed stay, like ones the app makes itself
     private static final String APPS_STUBS = HARDWARE_STUBS + "\n" + String.join("\n",
             "INSTALLED = { ['com.hidden'] = true, ['com.visible'] = true, ['test.app'] = true }",
@@ -1563,8 +1566,10 @@ public class FileScriptsTest {
         assertTrue(filterMatches(filter, "/data/app/com.hidden-Ab_c-d==/base.apk"));
     }
 
-    // From Android 11 Android itself hides the private data and the folders data and obb of other apps, and the
-    // folders of their code have random names
+    // From Android 11 Android itself hides the folders data and obb of other apps, and the folders of their code have
+    // random names; their private data and profiles still exist for an app package visibility lets see them, like one
+    // which targets Android 10, so they are hidden too, with a filter which leaves out the app's own data of its user,
+    // also by the paths links lead to, but not the folders of other users or of an app whose name starts with it
     @Test
     public void mediaFoldersOfHiddenAppsDoNotExistFromAndroid11() throws Exception {
         Globals globals = Scripts.load("hardware_files", APPS_STUBS + "\nfunction sdkversion() return 30 end");
@@ -1572,14 +1577,24 @@ public class FileScriptsTest {
                 "local apps = hookof('Get.Applications')\n" +
                         "local function h(path) return hidden(apps, path, appsparam(path)) end\n" +
                         "return h('/storage/emulated/0/Android/media/com.hidden'), h('/data/data/com.hidden'),\n" +
-                        "  h('/storage/emulated/0/Android/data/com.hidden'), h('/data/app/com.hidden-Ab==/base.apk')");
-        assertTrue(result.arg(1).toboolean());
-        assertFalse(result.arg(2).toboolean());
-        assertFalse(result.arg(3).toboolean());
-        assertFalse(result.arg(4).toboolean());
-        Object filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Get.Applications'))").arg1().checktable().unpack());
+                        "  h('/data/user/0/com.hidden/files'), h('/data/user_de/0/com.hidden'),\n" +
+                        "  h('/data/misc/profiles/ref/com.hidden'),\n" +
+                        "  h('/storage/emulated/0/Android/data/com.hidden'), h('/data/app/com.hidden-Ab==/base.apk'),\n" +
+                        "  h('/data/user/0/test.app/files/a.db'), h('/data/data/com.visible')");
+        for (int i = 1; i <= 5; i++)
+            assertTrue("result " + i, result.arg(i).toboolean());
+        for (int i = 6; i <= 9; i++)
+            assertFalse("result " + i, result.arg(i).toboolean());
+        Object filter = xcoreFilter(Scripts.run(globals,
+                "return filter(hookof('Get.Applications'), 'test.app')").arg1().checktable().unpack());
         assertTrue(filterMatches(filter, "/storage/emulated/0/Android/media/com.hidden"));
-        assertFalse(filterMatches(filter, "/data/user/0/test.app/files/a.db"));
+        for (String path : new String[]{"/data/data/com.hidden", "/data/user/10/com.hidden/files",
+                "/data/user_de/10/com.hidden", "/data/misc/profiles/cur/10/com.hidden", "/data/user/0/test.app/files/a.db",
+                "/data/user/10/test.appx", "/data/user/10/test.app/../com.hidden"})
+            assertTrue(path, filterMatches(filter, path));
+        for (String path : new String[]{"/data/data/test.app", "/data/user/10/test.app/files/a.db",
+                "/data/user_de/10/test.app", "/storage/emulated/0/Android/data/com.hidden"})
+            assertFalse(path, filterMatches(filter, path));
     }
 
     // The permissions of the system apps do not exist, but of the platform, which every Android has, nor do the

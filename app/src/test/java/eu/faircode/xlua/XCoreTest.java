@@ -990,6 +990,36 @@ public class XCoreTest {
         }
     }
 
+    // The filter gets the package of the app; a value starting with ! is a folder no path in which matches, also when the
+    // links of a path lead there, but a link in it which leads to a value matches, and a path outside it matches by its
+    // own text whatever its links lead to
+    @Test
+    public void excludedFolderFilter() throws Throwable {
+        Path folder = linkFolder();
+        Path own = Files.createDirectory(folder.resolve("test.app"));
+        Path mine = Files.createFile(own.resolve("a"));
+        Path other = Files.createDirectory(folder.resolve("other"));
+        Path out = Files.createSymbolicLink(own.resolve("out"), Files.createFile(other.resolve("x")));
+        Path in = Files.createSymbolicLink(other.resolve("in"), mine);
+        Method open = Target.class.getMethod("open", String.class);
+        install("excludedFolderFilter",
+                "function filter(hook, package) return { '" + folder + "/*', '!" + folder + "/' .. package } end\n" +
+                        "function after(hook, param) param:setResult('fake') return true end", open);
+
+        for (String path : new String[]{other + "/x", out.toString(), folder + "/test.appx", in.toString()}) {
+            XCall call = new XCall(open, new Target(), new Object[]{path});
+            callbacks.get(0).before(call);
+            callbacks.get(0).after(call);
+            assertEquals(path, "fake", call.getResult());
+        }
+        for (String path : new String[]{mine.toString(), own.toString()}) {
+            XCall call = new XCall(open, new Target(), new Object[]{path});
+            callbacks.get(0).before(call);
+            callbacks.get(0).after(call);
+            assertNull(path, call.getResult());
+        }
+    }
+
     // A value starting and ending with * stands for all values containing the text between
     @Test
     public void containsFilter() throws Throwable {

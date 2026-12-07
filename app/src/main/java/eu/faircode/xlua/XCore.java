@@ -1157,7 +1157,7 @@ class XCore {
                 if (scripts != null && scripts.contains(hook.getLuaScript()))
                     return;
             }
-            filter = getFilter(installed, hook, member);
+            filter = getFilter(installed, hook, member, context.getPackageName());
         }
         XBackend.Callback callback = new XBackend.Callback() {
             // The Lua runtime of this hook per thread, without a lock on each call
@@ -1341,12 +1341,14 @@ class XCore {
         }
     }
 
-    // The values of the first argument a script restricts, which its function filter returns for the hook,
-    // like the paths of files a hook of opening files restricts; the other calls do not run the script,
+    // The values of the first argument a script restricts, which its function filter returns for the hook and the package
+    // of the app, like the paths of files a hook of opening files restricts; the other calls do not run the script,
     // so hooks of methods which are called very often cost (almost) nothing else; null without the function.
     // A value ending in * stands for all values starting with the text before it, like /sys/* for the files
     // of /sys, and a value starting with * too for all values containing the text between, like *sys/* for
-    // the files of /sys also by relative paths or with .., for a script which tells the paths apart itself.
+    // the files of /sys also by relative paths or with .., for a script which tells the paths apart itself. A value
+    // starting with ! is a folder no path in which matches, by its text or by the path its links lead to, like the own
+    // data of the app inside a folder of a prefix, which apps use often; a link in it which leads to a value matches.
     // Paths also match as plain absolute paths: relative to the root, without // and /./ and without links of /proc
     // to the root, see XParam.plainPath. A value with /../ always runs the script, which only the file system can
     // resolve (see XParam.opens), so scripts check such values themselves. Files and paths of java.nio are compared
@@ -1368,11 +1370,11 @@ class XCore {
     // costs about 8 us per call against about 48-54 us of a hooked stat (API 30 emulator), once per call; upgrade when apps
     // are seen doing that: check the link of the descriptor in /proc/self/fd after the calls which return one (about 5 us
     // per open).
-    private static Filter getFilter(Globals globals, XHook hook, Member member) {
+    private static Filter getFilter(Globals globals, XHook hook, Member member, String packageName) {
         LuaValue func = globals.get("filter");
         if (func.isnil())
             return null;
-        LuaValue values = func.call(CoerceJavaToLua.coerce(hook));
+        LuaValue values = func.call(CoerceJavaToLua.coerce(hook), LuaValue.valueOf(packageName));
         if (values.isnil())
             return null;
         Filter filter = new Filter(member);
@@ -1395,6 +1397,7 @@ class XCore {
         private final Set<String> values = new HashSet<>();
         private final List<String> prefixes = new ArrayList<>();
         private final List<String> parts = new ArrayList<>();
+        private final List<String> excluded = new ArrayList<>();
         // Whether the calls act on the file a link at the end of their path leads to, see NO_FOLLOW
         private final boolean follows;
         // Whether the second argument has the flags of open, like of BlockGuardOs.open and UnixNativeDispatcher.open
@@ -1418,7 +1421,9 @@ class XCore {
         }
 
         private void add(String value) {
-            if (value.length() > 1 && value.startsWith("*") && value.endsWith("*"))
+            if (value.length() > 1 && value.startsWith("!"))
+                this.excluded.add(value.substring(1));
+            else if (value.length() > 1 && value.startsWith("*") && value.endsWith("*"))
                 this.parts.add(value.substring(1, value.length() - 1));
             else if (value.endsWith("*"))
                 this.prefixes.add(value.substring(0, value.length() - 1));
@@ -1495,6 +1500,9 @@ class XCore {
         }
 
         private boolean matchesText(String value) {
+            for (String folder : this.excluded)
+                if (value.startsWith(folder) && (value.length() == folder.length() || value.charAt(folder.length()) == '/'))
+                    return false;
             if (this.values.contains(value))
                 return true;
             for (String prefix : this.prefixes)

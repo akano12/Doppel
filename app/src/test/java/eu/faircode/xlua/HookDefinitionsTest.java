@@ -405,11 +405,12 @@ public class HookDefinitionsTest {
         if (!new XCore.Script(source).definesFilterOrShared())
             assertTrue(name + " defines filter or shared, which the engine would not find",
                     globals.get("filter").isnil() && globals.get("shared").isnil());
-        // The engine calls a function filter with the hook when it installs the hook, see XCore.getFilter
+        // The engine calls a function filter with the hook and the package of the app when it installs the hook, see
+        // XCore.getFilter
         LuaValue filter = globals.get("filter");
         if (filter.isfunction())
-            assertEquals(name + " defines filter, which the engine calls with the hook only",
-                    1, ((LuaClosure) filter).p.numparams);
+            assertTrue(name + " defines filter, which the engine calls with the hook and the package only",
+                    ((LuaClosure) filter).p.numparams <= 2);
     }
 
     // Excluded packages are regular expressions, see XHook.validate

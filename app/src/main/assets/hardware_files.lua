@@ -275,13 +275,15 @@ function apexapps(folder)
 end
 
 -- The folders named after apps, of which those of hidden apps do not exist for Get.Applications: the private data of
--- apps, which Android 9 to 10 let other apps find (app data isolation hides it from Android 11), their code in
--- /data/app, <package>-<random>, of which the name is random from Android 11 (/data/app/~~<random>), and the folders
--- of apps in the shared storage: data and obb, which scoped storage hides from Android 11, and media, which all
--- versions let apps list. Each pattern captures the name of the app, with the last version which needs it.
+-- apps and their profiles, which apps find on all versions (the app data isolation of Android 11 and later hides only
+-- the apps package visibility hides, not from an app which targets Android 10 or lower or may query all packages; seen
+-- on Android 11 and 15), their code in /data/app, <package>-<random>, of which the name is random from Android 11
+-- (/data/app/~~<random>), and the folders of apps in the shared storage: data and obb, which scoped storage hides from
+-- Android 11, and media, which all versions let apps list. Each pattern captures the name of the app, with the last
+-- version which needs it.
 local APP_FOLDERS = {
-    { '^/data/data/([^/]+)', 29 }, { '^/data/user/%d+/([^/]+)', 29 }, { '^/data/user_de/%d+/([^/]+)', 29 },
-    { '^/data/misc/profiles/cur/%d+/([^/]+)', 29 }, { '^/data/misc/profiles/ref/([^/]+)', 29 },
+    { '^/data/data/([^/]+)', 999 }, { '^/data/user/%d+/([^/]+)', 999 }, { '^/data/user_de/%d+/([^/]+)', 999 },
+    { '^/data/misc/profiles/cur/%d+/([^/]+)', 999 }, { '^/data/misc/profiles/ref/([^/]+)', 999 },
     { '^/data/app/([^/]-)%-', 29 },
 }
 for _, storage in ipairs({ '^/storage/emulated/%d+', '^/storage/self/primary', '^/sdcard', '^/mnt/sdcard',
@@ -513,12 +515,12 @@ local UNFILTERED = { openat = true, unlinkat = true, renameat = true, fstatat = 
 -- maps and the mount tables for Use.Tracking, the mount tables for Read.Debugging
 local TABLES = { ['Use.Tracking'] = { '/maps', '/smaps', '/mount' }, ['Read.Debugging'] = { '/mount' } }
 
-function filter(hook)
+function filter(hook, package)
     local method, group = hook:getMethodName(), hook:getGroup()
     if UNFILTERED[method] then
         return nil
     end
-    local values = paths(group)
+    local values = paths(group, package)
     if method == 'open' then
         for _, part in ipairs(TABLES[group] or {}) do
             values[#values + 1] = '*' .. part .. '*'
@@ -537,8 +539,8 @@ function tabled(group, path)
     return false
 end
 
--- The paths the script runs for in a group, which the filter gives the hooks
-function paths(group)
+-- The paths the script runs for in a group, which the filter gives the hooks of an app
+function paths(group, package)
     local values = {}
     for _, value in ipairs(FILTERS[group] or { '*sys/*', '*/./*', '*//*' }) do
         values[#values + 1] = value
@@ -547,11 +549,19 @@ function paths(group)
     if group ~= 'Get.Applications' then
         return values
     end
-    -- The folders of APP_FOLDERS, only on the versions which need them, since apps use their own ones often
-    values[#values + 1] = '*Android/media*'
+    -- The folders of APP_FOLDERS, only on the versions which need them, without the own data of the app, which it uses
+    -- often (the own folders of the shared storage are not left out)
+    for _, value in ipairs({ '*Android/media*', '/data/data/*', '/data/user/*', '/data/user_de/*', '/data/misc/profiles/*' }) do
+        values[#values + 1] = value
+    end
+    if package ~= nil then
+        local user = math.floor(luajava.bindClass('android.os.Process'):myUid() / 100000)
+        for _, folder in ipairs({ '/data/data/', '/data/user/' .. user .. '/', '/data/user_de/' .. user .. '/' }) do
+            values[#values + 1] = '!' .. folder .. package
+        end
+    end
     if sdkversion() <= 29 then
-        for _, value in ipairs({ '/data/data/*', '/data/user/*', '/data/user_de/*', '/data/misc/profiles/*', '/data/app/*',
-                                 '*Android/data*', '*Android/obb*' }) do
+        for _, value in ipairs({ '/data/app/*', '*Android/data*', '*Android/obb*' }) do
             values[#values + 1] = value
         end
     end
