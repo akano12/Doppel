@@ -537,6 +537,13 @@ class ActivityApp : ActivityBase() {
         // The service updates usage and errors while the app runs; changes made here are sent before,
         // on the same background thread. Also the first load, and again after it failed
         load()
+        // Opened from a notification, the screen can load before the framework connects, which the switch waits for
+        Scope.setOnBound { refreshScope() }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        Scope.setOnBound(null)
     }
 
     private fun getVersionName(context: Context, packageName: String): String? {
