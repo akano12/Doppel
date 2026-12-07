@@ -37,8 +37,8 @@ end
 
 -- Extras left out of broadcasts, per variant and action: the names of the Bluetooth devices around and the name of
 -- the device, which the hooks of Bluetooth hide, of each action of Bluetooth (network), whose device is a stand-in (see
--- DEVICE); the access point and the Wi-Fi info, with the address of the device, of the Wi-Fi state, and the network
--- name of the connectivity (network); the number of a call (call_log)
+-- DEVICE), and the network name of the connectivity (network); the number of a call (call_log). The Wi-Fi state of
+-- Android 9 and later has no access point or Wi-Fi info, only networkInfo (WifiStateMachine, later ClientModeImpl).
 local BLUETOOTH = { 'android.bluetooth.device.extra.NAME', 'android.bluetooth.adapter.extra.LOCAL_NAME' }
 -- The device a broadcast of Bluetooth is about, which Android always sends with it, so receivers use it without a check:
 -- a device of the address Android gives for hidden ones, and the broadcast is marked, so it does not reach the receivers
@@ -52,7 +52,6 @@ local A2DP_ACTIVE = 'android.bluetooth.a2dp.profile.action.ACTIVE_DEVICE_CHANGED
 local TYPE_VPN = 17
 local EXTRAS = {
     network = {
-        ['android.net.wifi.STATE_CHANGE'] = { 'bssid', 'wifiInfo' },
         ['android.net.conn.CONNECTIVITY_CHANGE'] = { 'extraInfo' },
         -- The saved network that changed, with its name, of Android 9 to 10 for any app; without it, like the
         -- broadcast Android sends when several networks changed (multipleChanges)

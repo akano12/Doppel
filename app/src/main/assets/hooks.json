@@ -15647,7 +15647,7 @@
     "excludePackages": "android",
     "luaScript": "@generic_empty"
   },
-  // Broadcasts with the Bluetooth devices around, and with the access point, the Wi-Fi info and the network name
+  // Broadcasts with the Bluetooth devices around, and with the network name
   {
     "collection": "Privacy",
     "group": "Read.Network",

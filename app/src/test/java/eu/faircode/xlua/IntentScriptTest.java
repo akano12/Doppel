@@ -415,8 +415,8 @@ public class IntentScriptTest {
     }
 
     // Broadcasts of Bluetooth name the devices around, which the hooks of Bluetooth hide, and have a device of the address
-    // Android gives for hidden ones, since Android always sends one; the broadcasts of the Wi-Fi state and the
-    // connectivity can have the access point (bssid) and the network name (extraInfo)
+    // Android gives for hidden ones, since Android always sends one; the broadcast of the connectivity has the network name
+    // (extraInfo), and the Wi-Fi state, of which Android 9 and later send only the network info, stays
     @Test
     public void networkExtrasAreLeftOut() {
         String device = "['android.bluetooth.device.extra.DEVICE']";
@@ -443,20 +443,16 @@ public class IntentScriptTest {
                         "return intent.extras['android.bluetooth.adapter.extra.LOCAL_NAME']");
         assertTrue(name.arg1().isnil());
         Varargs wifi = run(
-                "local state = intentof('android.net.wifi.STATE_CHANGE', { bssid = '02:11:22:33:44:55', networkInfo = 'info',\n" +
-                        "  wifiInfo = 'info with the address' })\n" +
+                "local state = intentof('android.net.wifi.STATE_CHANGE', { networkInfo = 'info' })\n" +
                         "local connectivity = intentof('android.net.conn.CONNECTIVITY_CHANGE', { extraInfo = 'Home', networkType = 1 })\n" +
                         "return after(hookof('Intent.createFromParcel/network'), paramof(state)), state.extras.bssid,\n" +
                         "  state.extras.networkInfo, after(hookof('Intent.createFromParcel/network'), paramof(connectivity)),\n" +
-                        "  connectivity.extras.extraInfo, connectivity.extras.networkType, state.extras.wifiInfo");
-        assertTrue(wifi.arg(1).toboolean());
-        assertTrue(wifi.arg(2).isnil());
+                        "  connectivity.extras.extraInfo, connectivity.extras.networkType");
+        assertFalse(wifi.arg(1).toboolean());
         assertEquals("info", wifi.arg(3).tojstring());
         assertTrue(wifi.arg(4).toboolean());
         assertTrue(wifi.arg(5).isnil());
         assertEquals(1, wifi.arg(6).toint());
-        // The Wi-Fi info, with the address of the device
-        assertTrue(wifi.arg(7).isnil());
         // The saved network that changed, like the broadcast of Android when several networks changed
         Varargs saved = run(
                 "local changed = intentof('android.net.wifi.CONFIGURED_NETWORKS_CHANGE', { wifiConfiguration = 'Home',\n" +
