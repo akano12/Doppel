@@ -102,7 +102,7 @@ function intentafter(param, variant, intent, loader, given)
             if extras:containsKey(key) then
                 found = true
                 -- A result which cannot be faked stays only for a hook of extractResult, which answers with a fake
-                if faked(extras, key) then
+                if faked(param, extras, key) then
                     changed = true
                 elseif not hooked(param, READERS[key]) then
                     extras:remove(key)
@@ -137,17 +137,24 @@ end
 
 -- Whether the fake of a result took the place of the real one: the unknown activity in the bytes of each result of the
 -- activity, of which Play services sends the latest and can send a list, and the result without transitions; not when
--- the real value is not such bytes
-function faked(extras, key)
-    return READERS[key] ~= nil and pcall(function()
+-- the real value is not such bytes. The value is checked before it is read as bytes or a list: a typed getter of Bundle
+-- logs a value of another type, like a result an app put itself, with the frames of the hook, in the log of the app.
+function faked(param, extras, key)
+    if READERS[key] == nil then
+        return false
+    end
+    local value = extras:get(key)
+    return pcall(function()
         if key == ACTIVITIES then
-            local real, list = extras:getSerializable(key), luajava.newInstance('java.util.ArrayList')
-            for index = 0, real:size() - 1 do
-                list:add(unknown(real:get(index)))
+            assert(param:isInstance(value, 'java.util.List'), 'not a list')
+            local list = luajava.newInstance('java.util.ArrayList')
+            for index = 0, value:size() - 1 do
+                list:add(unknown(value:get(index)))
             end
             extras:putSerializable(key, list)
         elseif key == ACTIVITY then
-            extras:putByteArray(key, unknown(extras:getByteArray(key)))
+            assert(param:isInstance(value, '[B'), 'not bytes')
+            extras:putByteArray(key, unknown(value))
         else
             extras:putByteArray(key, written({ OBJECT, 12, LIST, 4, 0 }))
         end

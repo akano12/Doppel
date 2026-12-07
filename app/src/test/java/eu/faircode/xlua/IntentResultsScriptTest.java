@@ -77,9 +77,11 @@ public class IntentResultsScriptTest {
             "    self.values[key] = { class = real.bindClass('java.lang.Class').getName(value:getClass()), size = value:size(),",
             "      data = value }",
             "  end",
-            "  function bundle:getSerializable(key) assert(not self.inparcel, 'parcelled') return self.values[key].data end",
-            "  function bundle:getByteArray(key) assert(not self.inparcel, 'parcelled')",
-            "    local value = self.values[key] return value.class == '[B' and value.data or nil end",
+            // The typed getters log a value of another type with the frames of the hook, so the script reads with get
+            "  function bundle:get(key) assert(not self.inparcel, 'parcelled') local value = self.values[key]",
+            "    return value and value.data end",
+            "  function bundle:getSerializable(key) error('typed getter') end",
+            "  function bundle:getByteArray(key) error('typed getter') end",
             "  function bundle:putByteArray(key, value) assert(not self.inparcel, 'parcelled')",
             "    self.values[key] = { class = '[B', data = value } end",
             "  function bundle:writeToParcel(parcel, flags)",
@@ -130,6 +132,7 @@ public class IntentResultsScriptTest {
             "    getArgument = function(self, index) assert(index == 0) return loader end,",
             "    getApplicationContext = function(self) return CONTEXT end,",
             "    findClass = function(self, name) return CLASSES[name] or error('ClassNotFoundException: ' .. name) end,",
+            "    isInstance = function(self, object, name) return object ~= nil and checks:isInstance(object, name) end,",
             "    getValue = function(self, name, scope) return MARKS[name .. ' ' .. tostring(scope)] end,",
             "    putValue = function(self, name, value, scope) MARKS[name .. ' ' .. tostring(scope)] = value end }",
             "end",
@@ -162,6 +165,7 @@ public class IntentResultsScriptTest {
     @Before
     public void load() throws Exception {
         globals = Scripts.load("intent_results", STUBS);
+        globals.set("checks", CoerceJavaToLua.coerce(new GenericScriptsTest.Checks()));
     }
 
     // The results are left out by their names, in an app without the readers of the library (like one R8 shrank), the
@@ -328,12 +332,17 @@ public class IntentResultsScriptTest {
                         "local junk = intentof(results(JUNK, list(STILL, SHORT)))\n" +
                         "local short = intentof(results(SHORT, list()))\n" +
                         "local back = intentof(results(BACK, list(BACK)))\n" +
+                        // A result an app put itself as an object, and a list of another type, are not bytes or a list
+                        "local object = intentof({ [INTERNAL .. 'EXTRA_ACTIVITY_RESULT'] = { class =\n" +
+                        "  'com.google.android.gms.location.ActivityRecognitionResult', parcelled = true, data = 'result' },\n" +
+                        "  [INTERNAL .. 'EXTRA_ACTIVITY_RESULT_LIST'] = { class = 'java.lang.String', parcelled = true, data = 'list' } })\n" +
                         "return out, values[INTERNAL .. 'EXTRA_ACTIVITY_RESULT'].data,\n" +
                         "  values[INTERNAL .. 'EXTRA_ACTIVITY_RESULT_LIST'].data,\n" +
                         "  values[INTERNAL .. 'EXTRA_ACTIVITY_TRANSITION_RESULT'].data,\n" +
                         "  describe(after(hookof('createFromParcel', 'activity'), paramof(junk)), junk),\n" +
                         "  describe(after(hookof('createFromParcel', 'activity'), paramof(short)), short),\n" +
-                        "  describe(after(hookof('createFromParcel', 'activity'), paramof(back)), back)");
+                        "  describe(after(hookof('createFromParcel', 'activity'), paramof(back)), back),\n" +
+                        "  describe(after(hookof('createFromParcel', 'activity'), paramof(object)), object)");
         assertEquals("true 1 boot internal.EXTRA_ACTIVITY_RESULT internal.EXTRA_ACTIVITY_RESULT_LIST[2] " +
                 "internal.EXTRA_ACTIVITY_TRANSITION_RESULT", result.arg(1).tojstring());
         String unknown = "1=[1=4 2=100] 2=";
@@ -347,6 +356,7 @@ public class IntentResultsScriptTest {
         assertEquals("true 1 boot internal.EXTRA_ACTIVITY_RESULT_LIST[0] internal.EXTRA_ACTIVITY_TRANSITION_RESULT",
                 result.arg(6).tojstring());
         assertEquals("true 1 boot internal.EXTRA_ACTIVITY_TRANSITION_RESULT", result.arg(7).tojstring());
+        assertEquals("true 1 boot", result.arg(8).tojstring());
     }
 
     // A parcel of ActivityRecognitionResult like its writeToParcel with SafeParcelWriter of play-services-basement
