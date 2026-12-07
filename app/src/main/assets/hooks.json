@@ -11707,6 +11707,24 @@
     "minSdk": 28,
     "luaScript": "@clipboard_getprimaryclip"
   },
+  // The listener of clip changes, which tells the app when the user copies, also while it gets no clip (above); like
+  // for an app which Android denies the clipboard (ClipboardService.clipboardAccessAllowed), it is never called.
+  // shortcut: the clips the app sets itself do not call it either, where Android calls it for those; call it from
+  // setPrimaryClip when an app needs that.
+  {
+    "collection": "Privacy",
+    "group": "Read.Clipboard",
+    "name": "ClipboardManager.addPrimaryClipChangedListener",
+    "author": "akano12",
+    "className": "android.content.ClipboardManager",
+    "methodName": "addPrimaryClipChangedListener",
+    "parameterTypes": [
+      "android.content.ClipboardManager$OnPrimaryClipChangedListener"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "luaScript": "@generic_block"
+  },
   // The settings of a text field go to the keyboard as an EditorInfo through binder, for all kinds of text fields
   // (views, WebView, Compose); the keyboard is asked not to learn what is typed, like in incognito mode
   {
