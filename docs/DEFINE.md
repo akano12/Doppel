@@ -148,6 +148,8 @@ The functions of *param* ([all](../app/src/main/java/eu/faircode/xlua/XParam.jav
   object of a subclass, in Java, so a long stays exact, which through a Lua number (a double) it is not past 2^53
 * *isPackageVisible(packageName)*, *isUidVisible(uid)*, *isVisible(applicationInfo)* and *isInstalledVisible(packageName)*:
   whether another app is visible to the app, see the group *Get applications*
+* *withoutHiddenOwners(cursor)*: the cursor of the media provider with *owner_package_name* null for the apps which
+  are not visible, else as it is, *nil* for a cursor without the column
 * *getValue(name, scope)* and *putValue(name, value, scope)*: values kept with an object, see remarks below
 * *unhooked(function)*: runs a function without the hooks of the app on the thread, for lookups of the script itself
 * *plainIntent(intent)*: a copy of an intent of the app for such a lookup, of Android's own class and without extras

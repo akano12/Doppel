@@ -27,6 +27,7 @@ import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -286,6 +287,14 @@ public class XParam {
 
         visiblePackages.put(packageName, visible);
         return visible;
+    }
+
+    // A cursor of the media provider whose owner column has no packages the app does not see, see OwnerCursor;
+    // null for one without the column
+    @SuppressWarnings("unused")
+    public Cursor withoutHiddenOwners(Cursor cursor) {
+        int column = cursor.getColumnIndex(OwnerCursor.COLUMN);
+        return (column < 0 ? null : new OwnerCursor(cursor, column, this::isPackageVisible));
     }
 
     // Whether a uid stays visible to the app: its own uid, the uids of the system (app ids below 10000) and the uids
