@@ -8532,6 +8532,40 @@
     "minSdk": 28,
     "luaScript": "@contentresolver_query"
   },
+  {
+    "collection": "Privacy",
+    "group": "Get.Calendars",
+    "name": "ContentResolver.registerContentObserver/calendars",
+    "author": "akano12",
+    "className": "android.content.ContentResolver",
+    "methodName": "registerContentObserver",
+    "parameterTypes": [
+      "android.net.Uri",
+      "boolean",
+      "android.database.ContentObserver"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "luaScript": "@contentobserver_skip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Calendars",
+    "name": "ContentResolver.registerContentObserver.user/calendars",
+    "author": "akano12",
+    "className": "android.content.ContentResolver",
+    "methodName": "registerContentObserver",
+    "parameterTypes": [
+      "android.net.Uri",
+      "boolean",
+      "android.database.ContentObserver",
+      "int"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "optional": true,
+    "luaScript": "@contentobserver_skip"
+  },
   // The reminders (EVENT_REMINDER, at the time of each alarm) and the changes (PROVIDER_CHANGED) of the calendar
   // provider, which Android sends without a permission, do not reach the receivers of the manifest and the registered
   // ones, since the empty calendars have none (see receiver_skip); ReceiverDispatcher gets the sender too from Android 14
@@ -8792,6 +8826,403 @@
     "returnType": "android.content.ContentProviderOperation",
     "minSdk": 28,
     "luaScript": "@contentresolver_query"
+  },
+  // Change observers of the call log, also by the hidden overload for a user, which apps can call by reflection
+  {
+    "collection": "Privacy",
+    "group": "Get.Call.log",
+    "name": "ContentResolver.registerContentObserver/call_log",
+    "author": "akano12",
+    "className": "android.content.ContentResolver",
+    "methodName": "registerContentObserver",
+    "parameterTypes": [
+      "android.net.Uri",
+      "boolean",
+      "android.database.ContentObserver"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "luaScript": "@contentobserver_skip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Call.log",
+    "name": "ContentResolver.registerContentObserver.user/call_log",
+    "author": "akano12",
+    "className": "android.content.ContentResolver",
+    "methodName": "registerContentObserver",
+    "parameterTypes": [
+      "android.net.Uri",
+      "boolean",
+      "android.database.ContentObserver",
+      "int"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "optional": true,
+    "luaScript": "@contentobserver_skip"
+  },
+  // Queries of the restricted providers which skip ContentResolver and ContentProviderClient, by the binder of the
+  // hidden ContentResolver.acquireProvider; the signature of its query per version
+  {
+    "collection": "Privacy",
+    "group": "Get.Call.log",
+    "name": "ContentProviderProxy.query28/call_log",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@provider_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Call.log",
+    "name": "ContentProviderProxy.query30/call_log",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "luaScript": "@provider_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Call.log",
+    "name": "ContentProviderProxy.query31/call_log",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 31,
+    "optional": true,
+    "luaScript": "@provider_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Contacts",
+    "name": "ContentProviderProxy.query28/contacts",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@provider_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Contacts",
+    "name": "ContentProviderProxy.query30/contacts",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "luaScript": "@provider_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Contacts",
+    "name": "ContentProviderProxy.query31/contacts",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 31,
+    "optional": true,
+    "luaScript": "@provider_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Contacts",
+    "name": "ContentProviderProxy.query28/blockednumber",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@provider_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Contacts",
+    "name": "ContentProviderProxy.query30/blockednumber",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "luaScript": "@provider_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Contacts",
+    "name": "ContentProviderProxy.query31/blockednumber",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 31,
+    "optional": true,
+    "luaScript": "@provider_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Calendars",
+    "name": "ContentProviderProxy.query28/calendars",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@provider_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Calendars",
+    "name": "ContentProviderProxy.query30/calendars",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "luaScript": "@provider_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Calendars",
+    "name": "ContentProviderProxy.query31/calendars",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 31,
+    "optional": true,
+    "luaScript": "@provider_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Messages",
+    "name": "ContentProviderProxy.query28/mmssms",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@provider_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Messages",
+    "name": "ContentProviderProxy.query30/mmssms",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "luaScript": "@provider_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Messages",
+    "name": "ContentProviderProxy.query31/mmssms",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 31,
+    "optional": true,
+    "luaScript": "@provider_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Messages",
+    "name": "ContentProviderProxy.query28/voicemail",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@provider_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Messages",
+    "name": "ContentProviderProxy.query30/voicemail",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "luaScript": "@provider_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Messages",
+    "name": "ContentProviderProxy.query31/voicemail",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 31,
+    "optional": true,
+    "luaScript": "@provider_direct"
   },
   // Get contacts
   // https://developer.android.com/guide/topics/providers/contacts-provider.html
@@ -9086,6 +9517,40 @@
     ],
     "luaScript": "@contentresolver_open"
   },
+  {
+    "collection": "Privacy",
+    "group": "Get.Contacts",
+    "name": "ContentResolver.registerContentObserver/blockednumber",
+    "author": "akano12",
+    "className": "android.content.ContentResolver",
+    "methodName": "registerContentObserver",
+    "parameterTypes": [
+      "android.net.Uri",
+      "boolean",
+      "android.database.ContentObserver"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "luaScript": "@contentobserver_skip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Contacts",
+    "name": "ContentResolver.registerContentObserver.user/blockednumber",
+    "author": "akano12",
+    "className": "android.content.ContentResolver",
+    "methodName": "registerContentObserver",
+    "parameterTypes": [
+      "android.net.Uri",
+      "boolean",
+      "android.database.ContentObserver",
+      "int"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "optional": true,
+    "luaScript": "@contentobserver_skip"
+  },
   // The contacts on the SIM by the hidden binder of the phonebook (ServiceManager.getService("simphonebook")), which the
   // icc provider asks in the phone process; apps reach it by reflection, past the limits on hidden methods
   {
@@ -9118,6 +9583,40 @@
     "minSdk": 28,
     "optional": true,
     "luaScript": "@generic_empty"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Contacts",
+    "name": "ContentResolver.registerContentObserver/contacts",
+    "author": "akano12",
+    "className": "android.content.ContentResolver",
+    "methodName": "registerContentObserver",
+    "parameterTypes": [
+      "android.net.Uri",
+      "boolean",
+      "android.database.ContentObserver"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "luaScript": "@contentobserver_skip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Contacts",
+    "name": "ContentResolver.registerContentObserver.user/contacts",
+    "author": "akano12",
+    "className": "android.content.ContentResolver",
+    "methodName": "registerContentObserver",
+    "parameterTypes": [
+      "android.net.Uri",
+      "boolean",
+      "android.database.ContentObserver",
+      "int"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "optional": true,
+    "luaScript": "@contentobserver_skip"
   },
   // Get location
   // https://developer.android.com/reference/android/location/Location.html
@@ -10629,6 +11128,74 @@
     "returnType": "android.content.res.AssetFileDescriptor",
     "minSdk": 29,
     "luaScript": "@contentresolver_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Messages",
+    "name": "ContentResolver.registerContentObserver/voicemail",
+    "author": "akano12",
+    "className": "android.content.ContentResolver",
+    "methodName": "registerContentObserver",
+    "parameterTypes": [
+      "android.net.Uri",
+      "boolean",
+      "android.database.ContentObserver"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "luaScript": "@contentobserver_skip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Messages",
+    "name": "ContentResolver.registerContentObserver.user/voicemail",
+    "author": "akano12",
+    "className": "android.content.ContentResolver",
+    "methodName": "registerContentObserver",
+    "parameterTypes": [
+      "android.net.Uri",
+      "boolean",
+      "android.database.ContentObserver",
+      "int"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "optional": true,
+    "luaScript": "@contentobserver_skip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Messages",
+    "name": "ContentResolver.registerContentObserver/mmssms",
+    "author": "akano12",
+    "className": "android.content.ContentResolver",
+    "methodName": "registerContentObserver",
+    "parameterTypes": [
+      "android.net.Uri",
+      "boolean",
+      "android.database.ContentObserver"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "luaScript": "@contentobserver_skip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Messages",
+    "name": "ContentResolver.registerContentObserver.user/mmssms",
+    "author": "akano12",
+    "className": "android.content.ContentResolver",
+    "methodName": "registerContentObserver",
+    "parameterTypes": [
+      "android.net.Uri",
+      "boolean",
+      "android.database.ContentObserver",
+      "int"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "optional": true,
+    "luaScript": "@contentobserver_skip"
   },
   // Get sensors
   // https://developer.android.com/reference/android/hardware/SensorManager.html
