@@ -30,16 +30,16 @@
 -- when they read them, which spares reading the extras of the intent here, before the class loader of the app is set;
 -- a result of Play services which starts the app is read before the hooks are there, so a receiver of the manifest
 -- looks for the names of the results in the parcel of an intent which is not marked, without reading the values. The
--- receiver is not called, and Android is told it finished, like after an onReceive which returned at once. The first
+-- receiver is not called, and Android is told it finished, like after an onReceive which returned at once, also a
+-- registered one of an ordered broadcast or, from Android 14, of one Android does not assume delivered. The first
 -- sticky broadcast of a receiver which registers is the state at that time, which a device without the change has
 -- too, so it is delivered (as intent_createfromparcel made it), but not the one of hidden hardware (see STATELESS).
 -- shortcut: Android still starts the process of an app which is not running for a receiver of its manifest, and from
 -- Android 15 keeps that start with the broadcast, which ApplicationStartInfo (getHistoricalProcessStartReasons) shows
--- the app, and an ordered broadcast to a registered receiver, or from Android 14 one Android waits for, is still
--- delivered (with the fake zone, the stand-in device, the network below the VPN or the app itself for a hidden app, see
--- intent_createfromparcel, or with the results of Play services of intent_results), like the reminders and changes of
--- the calendar provider, which AlarmManager sends ordered (seen on Android 10); upgrade when Android itself can leave
--- out the app.
+-- the app; upgrade when Android itself can leave out the app. A registered receiver Android waits for is still
+-- delivered when its PendingResult cannot be made (see finished), with the fake zone, the stand-in device, the network
+-- below the VPN or the app itself for a hidden app (see intent_createfromparcel), or with the results of Play services
+-- (see intent_results).
 local ACTIONS = { timezone = { 'android.intent.action.TIMEZONE_CHANGED' },
                   locale = { 'android.intent.action.LOCALE_CHANGED' },
                   calendars = { 'android.intent.action.EVENT_REMINDER', 'android.intent.action.PROVIDER_CHANGED' } }
@@ -87,16 +87,42 @@ function before(hook, param)
         -- A receiver of the manifest, which Android waits for: what handleReceiver does after onReceive (ReceiverData is
         -- the PendingResult of the broadcast); first, so a failure delivers the broadcast like before
         data:finish()
-    elseif param:getArgument(4) or (param:getArgument(5) and not STATELESS[variant]) or
-            (hook:getParameterTypes()['length'] == 10 and not param:getArgument(6)) then
+    elseif param:getArgument(5) and not STATELESS[variant] then
+        -- The sticky argument is true only for the first sticky broadcast of a receiver which registers (initialSticky)
+        return false
+    elseif (param:getArgument(4) or (hook:getParameterTypes()['length'] == 10 and not param:getArgument(6))) and
+            not finished(hook, param) then
         -- A registered receiver tells Android it finished (PendingResult.finish) only of an ordered broadcast and, from
         -- Android 14, when Android does not assume it delivered (assumeDelivered); else nothing goes back to Android, so
-        -- leaving out ReceiverDispatcher.performReceive is the same as an onReceive which does nothing. The sticky
-        -- argument is true only for the first sticky broadcast of a receiver which registers (initialSticky).
+        -- leaving out ReceiverDispatcher.performReceive is the same as an onReceive which does nothing
         return false
     end
     param:setResult(nil)
     return true
+end
+
+-- Tells Android that a registered receiver finished a broadcast Android waits for, like after an onReceive which
+-- returned at once: with the PendingResult ReceiverDispatcher.performReceive makes for it (LoadedApk.ReceiverDispatcher
+-- .Args, whose one constructor takes the dispatcher and the arguments of performReceive, from Android 9 to 16), which
+-- finish reports as the receiver does. Whether that was done; else the receiver gets the broadcast.
+function finished(hook, param)
+    local ok = pcall(function()
+        local count = hook:getParameterTypes()['length']
+        -- Lua sees a Class as its static members, so the methods of Class get the class as the object
+        local constructors = luajava.bindClass('java.lang.Class').getDeclaredConstructors(
+                luajava.bindClass('android.app.LoadedApk$ReceiverDispatcher$Args'))
+        local constructor = constructors[1]
+        assert(constructors['length'] == 1 and constructor:getParameterTypes()['length'] == count + 1, 'other Args')
+        local values = luajava.bindClass('java.lang.reflect.Array'):newInstance(luajava.bindClass('java.lang.Object'),
+                count + 1)
+        values[1] = param:getThis()
+        for index = 0, count - 1 do
+            values[index + 2] = param:getArgument(index)
+        end
+        constructor:setAccessible(true)
+        constructor:newInstance(values):finish()
+    end)
+    return ok
 end
 
 -- Whether an intent is a broadcast of a variant: one of its actions, of its authority if it has one

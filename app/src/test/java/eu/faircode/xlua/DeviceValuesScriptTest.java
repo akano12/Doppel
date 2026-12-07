@@ -2535,7 +2535,7 @@ public class DeviceValuesScriptTest {
                 .arg(2).toboolean());
 
         // receiver_skip leaves out the marked ones, the first sticky one of a receiver which registers too, but not ordered
-        // ones and, from Android 14, ones Android waits for
+        // ones and, from Android 14, ones Android waits for, whose PendingResult these stand-ins cannot make
         Globals skip = load("receiver_skip");
         Scripts.run(skip, String.join("\n",
                 "hidden = { getAction = function(self) return 'android.net.wifi.p2p.STATE_CHANGED' end }",

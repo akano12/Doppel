@@ -260,8 +260,7 @@ public class IntentScriptTest {
 
     // A broadcast about another app, also one without extras and system apps too, is marked, so it does not reach the
     // receivers (see receiver_skip), like on a device without the app: a receiver of the manifest is finished first, a
-    // registered one only when nothing goes back to Android, so an ordered one still arrives about the app itself, or
-    // with the system app; so are the removal of another user id, also without its package, and a list without the app
+    // registered one of an ordered broadcast after, by the PendingResult Android makes for it; so are the removal of another user id, also without its package, and a list without the app
     // itself, also of hidden packages only; broadcasts about the app itself and packages of its user id, lists with the
     // app itself and broadcasts of processes of the system are not marked
     @Test
@@ -328,7 +327,7 @@ public class IntentScriptTest {
                 {"dispatchof('ActivityThread.handleReceiver/package', 'handleReceiver', 1), { [0] = dataof(own) }",
                         "false", ""},
                 {receive + "{ [0] = removed, [4] = false, [5] = false }", "true", "skip"},
-                {receive + "{ [0] = removed, [4] = true, [5] = false }", "false", ""},
+                {receive + "{ [0] = removed, [1] = 0, [4] = true, [5] = false, [6] = 0 }", "true", "skip,args.finish"},
                 {receive + "{ [0] = webview, [4] = false, [5] = false }", "true", "skip"},
                 {receive + "{ [0] = suspended, [4] = false, [5] = false }", "true", "skip"},
                 {receive + "{ [0] = mine, [4] = false, [5] = false }", "false", ""},
@@ -474,14 +473,23 @@ public class IntentScriptTest {
     // receiver_skip with stand-ins of the dispatch of each kind, which reads the marks of this script (store) and the
     // named globals of it
     private Globals skipper(String... names) throws Exception {
-        Globals skip = Scripts.load("receiver_skip", STUBS + "\n" + String.join("\n",
+        Globals skip = Scripts.load("receiver_skip", "realjava = luajava\n" + STUBS + "\n" + String.join("\n",
                 "calls = {}",
                 "function dispatchof(name, method, count)",
                 "  return { getName = function(self) return name end, getMethodName = function(self) return method end,",
                 "    getParameterTypes = function(self) return { length = count } end }",
                 "end",
+                // The dispatcher of registered receivers, whose Args count when they finish (see finished)
+                // Reflection on it with the real luajava, the rest with the stand-ins
+                "local stub = luajava.bindClass",
+                "luajava = { bindClass = function(name)",
+                "  if name == 'java.lang.Class' or name == 'java.lang.Object' or name == 'java.lang.reflect.Array' or",
+                "      name == 'android.app.LoadedApk$ReceiverDispatcher$Args' then return realjava.bindClass(name) end",
+                "  return stub(name) end, newInstance = realjava.newInstance }",
+                "DISPATCHER = realjava.newInstance('android.app.LoadedApk$ReceiverDispatcher')",
                 "function callof(args)",
                 "  return { getArgument = function(self, index) return args[index] end,",
+                "    getThis = function(self) return DISPATCHER end,",
                 "    getValue = function(self, name, scope) return store[scope] and store[scope][name] end,",
                 "    setResult = function(self, value) calls[#calls + 1] = 'skip' end }",
                 "end",
@@ -490,7 +498,9 @@ public class IntentScriptTest {
                 "end",
                 "function deliver(hook, args)",
                 "  calls = {}",
+                "  local before_ = DISPATCHER.finished",
                 "  local skipped = before(hook, callof(args))",
+                "  if DISPATCHER.finished > before_ then calls[#calls + 1] = 'args.finish' end",
                 "  return skipped, table.concat(calls, ',')",
                 "end"));
         skip.set("store", globals.get("store"));
@@ -509,8 +519,8 @@ public class IntentScriptTest {
     }
 
     // A broadcast of Bluetooth about a device does not reach the receivers (see receiver_skip), like on a device without
-    // the devices around: a receiver of the manifest is finished first, a registered one only when nothing goes back to
-    // Android, so an ordered broadcast still arrives, with the stand-in device; broadcasts of the adapter and the time zone
+    // the devices around: a receiver of the manifest is finished first, a registered one of an ordered broadcast after,
+    // by the PendingResult Android makes for it; broadcasts of the adapter and the time zone
     // variant are delivered, also without a Bluetooth adapter the device is left out
     @Test
     public void bluetoothDeviceBroadcastsAreNotDelivered() throws Exception {
@@ -531,7 +541,7 @@ public class IntentScriptTest {
                 {"dispatchof('ReceiverDispatcher.performReceive/network', 'performReceive', 7), " +
                         "{ [0] = connected, [4] = false, [5] = false }", "true", "skip"},
                 {"dispatchof('ReceiverDispatcher.performReceive/network', 'performReceive', 7), " +
-                        "{ [0] = connected, [4] = true, [5] = false }", "false", ""},
+                        "{ [0] = connected, [1] = 0, [4] = true, [5] = false, [6] = 0 }", "true", "skip,args.finish"},
                 {"dispatchof('ReceiverDispatcher.performReceive.sender/network', 'performReceive', 10), " +
                         "{ [0] = connected, [4] = false, [6] = true }", "true", "skip"},
                 {"dispatchof('ReceiverDispatcher.performReceive.sender/network', 'performReceive', 10), " +
@@ -663,8 +673,9 @@ public class IntentScriptTest {
 
     // The connectivity broadcast of a VPN is marked, also one which stays of the type VPN, so it reaches a registered
     // receiver only as its first sticky broadcast when it registers (see receiver_skip), as the one of the network below;
-    // a receiver of the manifest never gets it so; ordered ones and, from Android 14, ones Android waits for are
-    // delivered; other networks are not marked
+    // a receiver of the manifest never gets it so; ordered ones are finished by the PendingResult Android makes for
+    // them, and from Android 14 ones Android waits for whose PendingResult is not the one of Android 9 to 13 of the
+    // stand-in are delivered; other networks are not marked
     @Test
     public void vpnConnectivityReachesOnlyNewReceivers() throws Exception {
         Varargs marks = run("connect = intentof('android.net.conn.CONNECTIVITY_CHANGE',\n" +
@@ -685,7 +696,7 @@ public class IntentScriptTest {
                 {"dispatchof('ActivityThread.handleReceiver/vpn', 'handleReceiver', 1), { [0] = dataof(wifi) }", "false", ""},
                 {receive + "{ [0] = connect, [4] = false, [5] = false }", "true", "skip"},
                 {receive + "{ [0] = connect, [4] = false, [5] = true }", "false", ""},
-                {receive + "{ [0] = connect, [4] = true, [5] = false }", "false", ""},
+                {receive + "{ [0] = connect, [1] = 0, [4] = true, [5] = false, [6] = 0 }", "true", "skip,args.finish"},
                 {receive + "{ [0] = wifi, [4] = false, [5] = false }", "false", ""},
                 {sender + "{ [0] = connect, [4] = false, [5] = false, [6] = true }", "true", "skip"},
                 {sender + "{ [0] = connect, [4] = false, [5] = true, [6] = true }", "false", ""},
@@ -994,7 +1005,7 @@ public class IntentScriptTest {
                 {"dispatchof('ReceiverDispatcher.performReceive/activity', 'performReceive', 7), " +
                         "{ [0] = intentof('" + action + "', {}), [4] = false, [5] = false }", "true", "skip"},
                 {"dispatchof('ReceiverDispatcher.performReceive/activity', 'performReceive', 7), " +
-                        "{ [0] = intentof('" + action + "', {}), [4] = true, [5] = false }", "false", ""},
+                        "{ [0] = intentof('" + action + "', {}), [1] = 0, [4] = true, [5] = false, [6] = 0 }", "true", "skip,args.finish"},
                 {"dispatchof('ReceiverDispatcher.performReceive.sender/activity', 'performReceive', 10), " +
                         "{ [0] = intentof('" + action + "', {}), [4] = false, [6] = true }", "true", "skip"},
                 {"dispatchof('ReceiverDispatcher.performReceive.sender/activity', 'performReceive', 10), " +
@@ -1004,19 +1015,28 @@ public class IntentScriptTest {
 
     // The broadcast of a time zone change, which Android sends only when the zone changed, does not reach the receivers,
     // since the fake zone stays the same (see receiver_skip): a receiver of the manifest is finished first, a registered
-    // one only when nothing goes back to Android, not of an ordered broadcast or, from Android 14, of one Android does
-    // not assume delivered; other broadcasts and other variants are delivered; a change of the languages likewise, and
+    // one of an ordered broadcast after, by the PendingResult Android makes for it (LoadedApk.ReceiverDispatcher.Args, of
+    // Android 9 to 13 in the stand-in, so one of Android 14 which Android does not assume delivered is delivered); other broadcasts and other variants are delivered; a change of the languages likewise, and
     // the reminders and changes of the calendar provider, but not a change of another provider
     @Test
     public void timeZoneChangeIsNotDelivered() throws Exception {
-        Globals skip = Scripts.load("receiver_skip", STUBS + "\n" + String.join("\n",
+        Globals skip = Scripts.load("receiver_skip", "realjava = luajava\n" + STUBS + "\n" + String.join("\n",
                 "calls = {}",
                 "function dispatchof(name, method, count)",
                 "  return { getName = function(self) return name end, getMethodName = function(self) return method end,",
                 "    getParameterTypes = function(self) return { length = count } end }",
                 "end",
+                // The dispatcher of registered receivers, whose Args count when they finish (see finished)
+                // Reflection on it with the real luajava, the rest with the stand-ins
+                "local stub = luajava.bindClass",
+                "luajava = { bindClass = function(name)",
+                "  if name == 'java.lang.Class' or name == 'java.lang.Object' or name == 'java.lang.reflect.Array' or",
+                "      name == 'android.app.LoadedApk$ReceiverDispatcher$Args' then return realjava.bindClass(name) end",
+                "  return stub(name) end, newInstance = realjava.newInstance }",
+                "DISPATCHER = realjava.newInstance('android.app.LoadedApk$ReceiverDispatcher')",
                 "function callof(args)",
                 "  return { getArgument = function(self, index) return args[index] end,",
+                "    getThis = function(self) return DISPATCHER end,",
                 "    setResult = function(self, value) calls[#calls + 1] = 'skip' end }",
                 "end",
                 "function dataof(action)",
@@ -1024,7 +1044,9 @@ public class IntentScriptTest {
                 "end",
                 "function deliver(hook, args)",
                 "  calls = {}",
+                "  local before_ = DISPATCHER.finished",
                 "  local skipped = before(hook, callof(args))",
+                "  if DISPATCHER.finished > before_ then calls[#calls + 1] = 'args.finish' end",
                 "  return skipped, table.concat(calls, ',')",
                 "end",
                 "zone = 'android.intent.action.TIMEZONE_CHANGED'",
@@ -1041,7 +1063,7 @@ public class IntentScriptTest {
                 {"dispatchof('ReceiverDispatcher.performReceive/timezone', 'performReceive', 7), " +
                         "{ [0] = intentof(zone, {}), [4] = false, [5] = false }", "true", "skip"},
                 {"dispatchof('ReceiverDispatcher.performReceive/timezone', 'performReceive', 7), " +
-                        "{ [0] = intentof(zone, {}), [4] = true, [5] = false }", "false", ""},
+                        "{ [0] = intentof(zone, {}), [1] = 0, [4] = true, [5] = false, [6] = 0 }", "true", "skip,args.finish"},
                 {"dispatchof('ReceiverDispatcher.performReceive/timezone', 'performReceive', 7), " +
                         "{ [0] = intentof('android.intent.action.SCREEN_ON', {}), [4] = false }", "false", ""},
                 {"dispatchof('ReceiverDispatcher.performReceive.sender/timezone', 'performReceive', 10), " +
