@@ -21885,13 +21885,14 @@
   // The binder proxies under the sends above, hidden, which apps reach by reflection with ISms$Stub.asInterface of
   // ServiceManager.getService("isms"), or IMms of "imms": from Android 9 for
   // apps targeting 8.1 or lower only (the dark greylist of 9, max-target-o from 10). From Android 11 the methods of ISms
-  // and sendMessage of IMms have other parameters, which the limits on hidden methods keep from all apps, so only
-  // sendStoredMessage stays.
+  // and sendMessage of IMms have other parameters, which the limits on hidden methods keep from apps, but an app which
+  // gets past those (like with HiddenApiBypass) reaches them, so they are skipped too (ISms the same from Android 11 to
+  // 16; IMms with the attribution tag on 15, not on 11). SmsManager calls them only for a message sms_send let through,
+  // which Android refuses before it gets there.
   // shortcut: generic_block skips the call, like the hidden sends above, so an app without SEND_SMS gets no
   // SecurityException and a sent intent gets nothing; sms_send reads the arguments of SmsManager, extend it to the
   // ones of the proxies when an app is seen to probe them.
-  // shortcut: an app which gets past the limits on hidden methods reaches the methods of Android 11 and later, like
-  // one with IBinder.transact (README); hook them too when apps are seen to.
+  // shortcut: IBinder.transact is out of reach of the hooks of Java (README).
   {
     "collection": "Privacy",
     "group": "Send.Messages",
@@ -22113,6 +22114,171 @@
   {
     "collection": "Privacy",
     "group": "Send.Messages",
+    "name": "ISms.sendDataForSubscriber30",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.ISms$Stub$Proxy",
+    "methodName": "sendDataForSubscriber",
+    "parameterTypes": [
+      "int",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "int",
+      "byte[]",
+      "android.app.PendingIntent",
+      "android.app.PendingIntent"
+    ],
+    "returnType": "void",
+    "minSdk": 30,
+    "optional": true,
+    "luaScript": "@generic_block"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Send.Messages",
+    "name": "ISms.sendTextForSubscriber30",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.ISms$Stub$Proxy",
+    "methodName": "sendTextForSubscriber",
+    "parameterTypes": [
+      "int",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.app.PendingIntent",
+      "android.app.PendingIntent",
+      "boolean",
+      "long"
+    ],
+    "returnType": "void",
+    "minSdk": 30,
+    "optional": true,
+    "luaScript": "@generic_block"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Send.Messages",
+    "name": "ISms.sendTextForSubscriberWithOptions30",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.ISms$Stub$Proxy",
+    "methodName": "sendTextForSubscriberWithOptions",
+    "parameterTypes": [
+      "int",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.app.PendingIntent",
+      "android.app.PendingIntent",
+      "boolean",
+      "int",
+      "boolean",
+      "int"
+    ],
+    "returnType": "void",
+    "minSdk": 30,
+    "optional": true,
+    "luaScript": "@generic_block"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Send.Messages",
+    "name": "ISms.sendMultipartTextForSubscriber30",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.ISms$Stub$Proxy",
+    "methodName": "sendMultipartTextForSubscriber",
+    "parameterTypes": [
+      "int",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.util.List",
+      "java.util.List",
+      "java.util.List",
+      "boolean",
+      "long"
+    ],
+    "returnType": "void",
+    "minSdk": 30,
+    "optional": true,
+    "luaScript": "@generic_block"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Send.Messages",
+    "name": "ISms.sendMultipartTextForSubscriberWithOptions30",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.ISms$Stub$Proxy",
+    "methodName": "sendMultipartTextForSubscriberWithOptions",
+    "parameterTypes": [
+      "int",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.util.List",
+      "java.util.List",
+      "java.util.List",
+      "boolean",
+      "int",
+      "boolean",
+      "int"
+    ],
+    "returnType": "void",
+    "minSdk": 30,
+    "optional": true,
+    "luaScript": "@generic_block"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Send.Messages",
+    "name": "ISms.sendStoredText30",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.ISms$Stub$Proxy",
+    "methodName": "sendStoredText",
+    "parameterTypes": [
+      "int",
+      "java.lang.String",
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.app.PendingIntent",
+      "android.app.PendingIntent"
+    ],
+    "returnType": "void",
+    "minSdk": 30,
+    "optional": true,
+    "luaScript": "@generic_block"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Send.Messages",
+    "name": "ISms.sendStoredMultipartText30",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.ISms$Stub$Proxy",
+    "methodName": "sendStoredMultipartText",
+    "parameterTypes": [
+      "int",
+      "java.lang.String",
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String",
+      "java.util.List",
+      "java.util.List"
+    ],
+    "returnType": "void",
+    "minSdk": 30,
+    "optional": true,
+    "luaScript": "@generic_block"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Send.Messages",
     "name": "IMms.sendMessage",
     "author": "akano12",
     "className": "com.android.internal.telephony.IMms$Stub$Proxy",
@@ -22130,6 +22296,49 @@
     "maxSdk": 29,
     "optional": true,
     "excludePackages": "android",
+    "luaScript": "@generic_block"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Send.Messages",
+    "name": "IMms.sendMessage30",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.IMms$Stub$Proxy",
+    "methodName": "sendMessage",
+    "parameterTypes": [
+      "int",
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.Bundle",
+      "android.app.PendingIntent",
+      "long"
+    ],
+    "returnType": "void",
+    "minSdk": 30,
+    "optional": true,
+    "luaScript": "@generic_block"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Send.Messages",
+    "name": "IMms.sendMessage30/attribution",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.IMms$Stub$Proxy",
+    "methodName": "sendMessage",
+    "parameterTypes": [
+      "int",
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.Bundle",
+      "android.app.PendingIntent",
+      "long",
+      "java.lang.String"
+    ],
+    "returnType": "void",
+    "minSdk": 30,
+    "optional": true,
     "luaScript": "@generic_block"
   },
   {
