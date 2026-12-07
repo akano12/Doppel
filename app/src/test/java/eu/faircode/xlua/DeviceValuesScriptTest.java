@@ -147,7 +147,7 @@ public class DeviceValuesScriptTest {
     }
 
     // Key attestation, which signs the real security patch, is refused like by a keystore without attestation keys:
-    // keystore of Android 8.1 to 11 gives the code of the keymaster for attestKey, of which the generator makes its
+    // keystore of Android 9 to 11 gives the code of the keymaster for attestKey, of which the generator makes its
     // exception (UNIMPLEMENTED of Keymaster 3 and 4.0, ATTESTATION_KEYS_NOT_PROVISIONED from Keymaster 4.1), keystore2
     // the error for generateKey with the challenge, ATTESTATION_KEYS_NOT_PROVISIONED of KeyMint; other keys are made
     @Test
@@ -163,7 +163,7 @@ public class DeviceValuesScriptTest {
                 "  if name == 'android.os.ServiceSpecificException' then return { code = code, message = message } end",
                 "  return make(name, code, message)",
                 "end"));
-        for (int[] c : new int[][]{{27, -100}, {29, -100}, {30, -74}}) {
+        for (int[] c : new int[][]{{28, -100}, {29, -100}, {30, -74}}) {
             Varargs result = Scripts.run(globals, "SDK = " + c[0] + "\nlocal param = paramof(0, {})\n" +
                     "return before(hookof('KeyStore.attestKey', 'attestKey'), param), param.result");
             assertTrue(String.valueOf(c[0]), result.arg1().toboolean());
@@ -1591,7 +1591,7 @@ public class DeviceValuesScriptTest {
                 {"34", "'SIM 1', 'T-Mobile', '310', '260', 'us'", "unknown unknown 001 01 "},
                 {"29", "'SIM 1', 'T-Mobile', '310', '260', 'us'", "unknown unknown 001 01 "},
                 {"28", "'SIM 1', 'T-Mobile', 310, 260, 'us'", "unknown unknown 1 1 "},
-                {"27", "'SIM 1', 'T-Mobile', 0, 0, ''", "unknown unknown 0 0 "},
+                {"28", "'SIM 1', 'T-Mobile', 0, 0, ''", "unknown unknown 0 0 "},
                 // An MNC of 0 (00) is a code with an MCC
                 {"28", "'', '', 460, 0, ''", "  1 1 "},
                 {"34", "'SIM 1', '', '', '', ''", "unknown    "}};
@@ -1888,7 +1888,7 @@ public class DeviceValuesScriptTest {
             "function browser(result) return run(nil, browserparamof(result)) end");
 
     // A hidden default browser is the one of a device on which the user did not choose one, by the rules of the
-    // version: the configured one, else the only browser, of the system on Android 8.1 and 9, else from Android 12
+    // version: the configured one, else the only browser, of the system on Android 9, else from Android 12
     // the only browser of the system
     @Test
     public void defaultBrowserIsTheOneOfTheSystem() throws Exception {
@@ -1920,7 +1920,7 @@ public class DeviceValuesScriptTest {
         Scripts.run(globals, "version = 30");
         assertTrue(Scripts.run(globals, "return browser('org.mozilla.firefox')").arg(2).isnil());
 
-        // Android 8.1 and 9: the only browser of the system, the configured one when it is installed
+        // Android 9: the only browser of the system, the configured one when it is installed
         Scripts.run(globals, "version = 28");
         assertEquals("com.android.chrome", Scripts.run(globals, "return browser('org.mozilla.firefox')").arg(2).tojstring());
         Scripts.run(globals, "configured = 'com.android.htmlviewer'");
@@ -2276,7 +2276,7 @@ public class DeviceValuesScriptTest {
     }
 
     // The managers and adapters Android gives only with a feature are null for the app while the feature is hidden, like
-    // on a device without the hardware (AOSP SystemServer and SystemServiceRegistry or WifiFrameworkInitializer of 8.1 to
+    // on a device without the hardware (AOSP SystemServer and SystemServiceRegistry or WifiFrameworkInitializer of 9 to
     // main, NfcAdapter.getNfcAdapter, BluetoothAdapter.getDefaultAdapter); kept features, the framework, a null result
     // and Wi-Fi, whose feature is shown, keep the answer of Android
     @Test
@@ -2324,18 +2324,16 @@ public class DeviceValuesScriptTest {
         assertEquals("manager", result.arg(2).tojstring());
         // No manager stays none
         assertFalse(Scripts.run(globals, "return service('wifip2p', nil, true)").arg1().toboolean());
-        // The manager of Wi-Fi stays on every version, its feature is shown; Android 8.1 has no Wi-Fi RTT, but Wi-Fi
-        // Direct and Aware only with their features
-        for (String sdk : new String[]{"27", "28", "34"}) {
+        // The manager of Wi-Fi stays on every version, its feature is shown; Wi-Fi RTT, Direct and Aware only with their
+        // features
+        for (String sdk : new String[]{"28", "34"}) {
             Scripts.run(globals, "sdk = " + sdk);
             assertFalse(sdk, Scripts.run(globals, "return service('wifi', nil)").arg1().toboolean());
         }
-        Scripts.run(globals, "sdk = 27");
-        assertFalse(Scripts.run(globals, "return service('wifirtt', nil)").arg1().toboolean());
-        assertTrue(Scripts.run(globals, "return service('wifip2p', nil)").arg1().toboolean());
-        assertTrue(Scripts.run(globals, "return service('wifiaware', nil)").arg1().toboolean());
         Scripts.run(globals, "sdk = 28");
         assertTrue(Scripts.run(globals, "return service('wifirtt', nil)").arg1().toboolean());
+        assertTrue(Scripts.run(globals, "return service('wifip2p', nil)").arg1().toboolean());
+        assertTrue(Scripts.run(globals, "return service('wifiaware', nil)").arg1().toboolean());
         // MIDI only with its feature on every version, consumer IR from Android 14, before every handheld has its manager
         assertTrue(Scripts.run(globals, "return service('midi', nil)").arg1().toboolean());
         Scripts.run(globals, "sdk = 33");
@@ -2355,14 +2353,13 @@ public class DeviceValuesScriptTest {
             Scripts.run(globals, "stackfor('" + method + "', 'android.net.wifi.p2p.WifiP2pManager.check', " +
                     "'com.example.app.Main.onCreate')");
             assertFalse(method, Scripts.run(globals, String.format(call, "true", "nil")).arg1().toboolean());
-            // Android 8.1 has no feature of RTT, so its answer stays, but Wi-Fi Direct is hidden there too
-            Scripts.run(globals, "sdk = 27\nstackfor('" + method + "', 'com.example.app.Main.onCreate')");
-            assertEquals(method, method.equals("isP2pSupported"),
-                    Scripts.run(globals, String.format(call, "true", "nil")).arg1().toboolean());
+            // Android 9 hides both too
+            Scripts.run(globals, "sdk = 28\nstackfor('" + method + "', 'com.example.app.Main.onCreate')");
+            assertTrue(method, Scripts.run(globals, String.format(call, "true", "nil")).arg1().toboolean());
             Scripts.run(globals, "sdk = 34");
         }
         // Wi-Fi Display R2 runs over Wi-Fi Direct, the direct links of Android 15 are of Wi-Fi Direct and Aware, so with
-        // either kept they keep the answer of Android, and the IR manager tells no emitter, also of Android 8.1 to 13
+        // either kept they keep the answer of Android, and the IR manager tells no emitter, also of Android 9 to 13
         String[][] supported = {{"isWifiDisplayR2Supported", "android.net.wifi.WifiManager", "'android.hardware.wifi.direct'"},
                 {"isD2dSupportedWhenInfraStaDisabled", "android.net.wifi.WifiManager", "'android.hardware.wifi.aware'"},
                 {"hasIrEmitter", "android.hardware.ConsumerIrManager", "'android.hardware.consumerir'"}};
@@ -2379,10 +2376,10 @@ public class DeviceValuesScriptTest {
         Scripts.run(globals, "sdk = 34");
         assertFalse(Scripts.run(globals, "return run(hookof('x', 'isD2dSupportedWhenInfraStaDisabled', nil, 'Read.Features'), " +
                 "featureparamof(true, nil, nil))").arg1().toboolean());
-        Scripts.run(globals, "sdk = 27");
+        Scripts.run(globals, "sdk = 28");
         assertTrue(Scripts.run(globals, "return run(hookof('x', 'hasIrEmitter', nil, 'Read.Features'), " +
                 "featureparamof(true, nil, nil))").arg1().toboolean());
-        // The frequencies of the IR emitter of Android 8.1 to 13 are the exception of its service without the hardware,
+        // The frequencies of the IR emitter of Android 9 to 13 are the exception of its service without the hardware,
         // after the permission it checks first; kept, the framework and an exception keep the answer of Android
         String frequencies = "local param = featureparamof('ranges', nil, %s)\n" +
                 "param.getException = function(self) return %s end\n" +
@@ -2458,7 +2455,7 @@ public class DeviceValuesScriptTest {
             assertTrue(lookup[1], Scripts.run(globals, String.format(call, "'android.hardware.bluetooth_le'")).arg1().toboolean());
             assertFalse(lookup[1], Scripts.run(globals, String.format(call, "'android.hardware.bluetooth'")).arg1().toboolean());
         }
-        // The manager of Android 8.1 to 11 takes the adapter itself, the framework gets it
+        // The manager of Android 9 to 11 takes the adapter itself, the framework gets it
         Scripts.run(globals, "stackfor('getDefaultAdapter', 'android.bluetooth.BluetoothManager.<init>', " +
                 "'android.app.SystemServiceRegistry$8.createService', 'android.app.ContextImpl.getSystemService', " +
                 "'android.app.Activity.getSystemService', 'com.example.app.Main.onCreate')");
@@ -2525,10 +2522,6 @@ public class DeviceValuesScriptTest {
                 {"'android.net.wifi.p2p.STATE_CHANGED'", "'android.hardware.wifi.direct'"},
                 {"'android.nfc.action.ADAPTER_STATE_CHANGED'", "'android.hardware.nfc.hce'"}})
             assertFalse(stays[0], Scripts.run(globals, String.format(read, stays[0], stays[1])).arg(3).toboolean());
-        Scripts.run(globals, "sdk = 27");
-        assertFalse(Scripts.run(globals, String.format(read, "'android.net.wifi.rtt.action.WIFI_RTT_STATE_CHANGED'", "nil"))
-                .arg(3).toboolean());
-        Scripts.run(globals, "sdk = 34");
 
         // registerReceiver gives no sticky broadcast of hidden hardware, also to an app which registers no receiver
         String register = "return broadcast('registerReceiverInternal', %s, %s)";
@@ -3060,7 +3053,7 @@ public class DeviceValuesScriptTest {
 
     // The total of the internal storage of StorageStatsManager is what Android derives of the totals of /data and
     // /system (StorageManager.getPrimaryStorageSize), here of their faked totals, so these add up to it like on a
-    // device, with /data below it, which Android 8.1 counts alone; on the first release of Android 14 a size up to a power
+    // device, with /data below it; on the first release of Android 14 a size up to a power
     // of GiB rounds to that power of GB, like 130 GB to 128 GB, on the others to the next power, the small /data of an
     // emulator gets the next size, and after 512 GB comes 1 TB, 1000 GB; the block device of the internal storage has
     // the same size, so it agrees with the total; another volume keeps what Android gave
@@ -3085,15 +3078,13 @@ public class DeviceValuesScriptTest {
                 {34, 5900000000L, 1500000000L, 16000000000L}, {33, 950000000000L, 3000000000L, 1000000000000L},
                 {34, 950000000000L, 3000000000L, 1000000000000L}, {35, 130000000000L, 3000000000L, 256000000000L},
                 {35, 950000000000L, 3000000000L, 1000000000000L}, {36, 62000000000L, 3000000000L, 64000000000L},
-                {27, 13000000000L, 3000000000L, 16000000000L}, {28, 13000000000L, 3000000000L, 32000000000L}};
+                {28, 13000000000L, 3000000000L, 32000000000L}};
         for (long[] c : cases) {
-            // Android 8.1 counts /data alone
-            long counted = c[0] < 28 ? 0 : 1;
             Varargs result = Scripts.run(globals, "return totalbytes(" + c[0] + ", " + c[1] + ", " + c[2] + ", 'default', " +
-                    roundStorageSize((int) c[0], c[1] + counted * c[2]) + ")");
+                    roundStorageSize((int) c[0], c[1] + c[2]) + ")");
             long device = result.arg(2).tolong(), data = result.arg(3).tolong(), system = result.arg(4).tolong();
             assertEquals(c[1] + " " + c[0], c[3], device);
-            assertEquals(roundStorageSize((int) c[0], data + counted * system), device);
+            assertEquals(roundStorageSize((int) c[0], data + system), device);
             // The block device of the internal storage has the size of the device
             assertEquals(device, result.arg(5).tolong());
             assertTrue(data < device);
@@ -3106,7 +3097,7 @@ public class DeviceValuesScriptTest {
                 "'getInternalStorageBlockDeviceSize'), paramof(0, {}))").arg1().toboolean());
     }
 
-    // FileUtils.roundStorageSize of Android 8.1 to 13 and 15 and later and, comparing with powers of GiB, of the first
+    // FileUtils.roundStorageSize of Android 9 to 13 and 15 and later and, comparing with powers of GiB, of the first
     // release of Android 14, which its quarterly releases left again
     private static long roundStorageSize(int sdk, long size) {
         long val = 1, kiloPow = 1, kibiPow = 1;
@@ -3393,7 +3384,7 @@ public class DeviceValuesScriptTest {
         assertEquals(0L, result.arg(4).tolong());
         assertFalse(Scripts.run(globals, "return after(hookof('DiskInfo.createFromParcel', 'CREATOR:createFromParcel'), " +
                 "paramof(nil, {}))").arg1().toboolean());
-        for (int version : new int[]{27, 33, 34, 35, 36}) {
+        for (int version : new int[]{28, 33, 34, 35, 36}) {
             globals.set("SDK", version);
             long size = Scripts.run(globals, "return disk(64100000000)").arg(4).tolong();
             assertEquals(String.valueOf(version), version == 34 ? 64000000000L : 128000000000L, size);
@@ -3453,7 +3444,7 @@ public class DeviceValuesScriptTest {
     // /proc/meminfo: Process.getTotalMemory and getFreeMemory, which keep -1 when they fail, with the free memory of the
     // faked file, MemFree and Cached, MemAvailable from Android 16, or rounded when the file cannot be read,
     // Debug.getMemInfo in kB at the indexes of Debug.MEMINFO_*, with the available memory from Android 14 and also an
-    // array of Android 8.1 shorter than all of them, readProcLines of /proc/meminfo, the faked file parsed like Android,
+    // array shorter than all of them, readProcLines of /proc/meminfo, the faked file parsed like Android,
     // and readProcFile, the faked file, before Android 10 its first 255 bytes, parsed by Process.parseProcLine
     @Test
     public void memoryNativesAreFaked() throws Exception {
@@ -3523,12 +3514,12 @@ public class DeviceValuesScriptTest {
             assertTrue(sizes[9] <= sizes[8]);
             assertEquals(version >= 34 ? 546876L : 551824L, sizes[19]);
         }
-        long[] short81 = {4013056, 147624};
-        globals.set("SDK", 27);
-        globals.set("sizes", CoerceJavaToLua.coerce(short81));
+        long[] small = {4013056, 147624};
+        globals.set("SDK", 28);
+        globals.set("sizes", CoerceJavaToLua.coerce(small));
         assertTrue(Scripts.run(globals, "return after(hookof('Debug.getMemInfo', 'getMemInfo'), paramof(nil, { [0] = sizes }))")
                 .arg1().toboolean());
-        assertArrayEquals(new long[]{3900688, 146488}, short81);
+        assertArrayEquals(new long[]{3900688, 146488}, small);
 
         // readProcLines: the first field a line starts with gets the number after it and its spaces, others keep 0,
         // like a name without its colon; a line the faked file leaves out gives 0, and the sizes after the fields stay
@@ -3608,7 +3599,7 @@ public class DeviceValuesScriptTest {
         }
     }
 
-    // readProcLines of /proc/meminfo reads its first 2047 bytes on Android 8.1 and 4095 from Android 9, of the faked file,
+    // readProcLines of /proc/meminfo reads its first 4095 bytes, of the faked file,
     // which is the one the app can read: a field after the cut gives 0, a line the cut ends gives the digits before the
     // cut, and a field which only the lines of makers, which the faked file leaves out, put after the cut gives its size
     @Test
@@ -3627,18 +3618,17 @@ public class DeviceValuesScriptTest {
                 "end");
         globals.set("fields", CoerceJavaToLua.coerce(new String[]{"MemTotal:", "Cached:", "HugePages_Total:"}));
         StringBuilder kept = new StringBuilder("MemTotal:        4013056 kB\n");
-        for (int i = 0; i < 71; i++)
+        for (int i = 0; i < 144; i++)
             kept.append("Mapped:             1000 kB\n");
-        kept.append("Buffers: 1\n").append("Cached:          1500000 kB\n").append("HugePages_Total:      12\n");
-        // The faked total has as many digits, so the digits of Cached start at byte 2044 there too, of which the cut
+        kept.append("Buffers:     1\n").append("Cached:          1500000 kB\n").append("HugePages_Total:      12\n");
+        // The faked total has as many digits, so the digits of Cached start at byte 4092 there too, of which the cut
         // keeps 150
-        assertEquals(2044, kept.indexOf("1500000"));
+        assertEquals(4092, kept.indexOf("1500000"));
         StringBuilder makers = new StringBuilder("MemTotal:        4013056 kB\n");
         for (int i = 0; i < 80; i++)
             makers.append("RbinTotal:        409600 kB\n");
         makers.append("Cached:          1500000 kB\n").append("HugePages_Total:      12\n");
-        Object[][] cases = {{27, kept, new long[]{3900688, 150, 0}}, {28, kept, new long[]{3900688, 1500000, 12}},
-                {27, makers, new long[]{3900688, 1500000, 12}}};
+        Object[][] cases = {{28, kept, new long[]{3900688, 150, 0}}, {28, makers, new long[]{3900688, 1500000, 12}}};
         for (Object[] c : cases) {
             long[] out = new long[3];
             globals.set("SDK", (Integer) c[0]);

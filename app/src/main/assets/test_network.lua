@@ -123,13 +123,13 @@ function created(hook, param)
     return true, old, new
 end
 
--- The names and the code of the operator of a service state, by its public setter. Android 8.1 to 10 have them for
+-- The names and the code of the operator of a service state, by its public setter. Android 9 to 10 have them for
 -- the voice and for the data network, which the setter sets alike, like Android itself sets them (ServiceStateTracker),
 -- and the getters give those of voice. Android 10 and later also have the names as the network gave them (the raw
 -- names), which only hidden methods set, so the state is made again from its parcel with those faked like the names;
 -- Android gives them also where it removes the names from the state of an app without location.
 -- shortcut: the network registrations with their cells stay real in the parcel and the fields, and so do names of
--- data on Android 8.1 to 10 where voice has none, which Android does not set apart; upgrade when apps are seen reading
+-- data on Android 9 to 10 where voice has none, which Android does not set apart; upgrade when apps are seen reading
 -- them so.
 function servicestate(param, state, sdk)
     local methods = { 'getOperatorAlphaLong', 'getOperatorAlphaShort', 'getOperatorNumeric' }
@@ -196,7 +196,7 @@ function statelayout(sdk)
     return fields
 end
 
--- The fields of a subscription which Android 8.1 to 17 write first, in this order: the getter of each field which has
+-- The fields of a subscription which Android 9 to 17 write first, in this order: the getter of each field which has
 -- one, how it is written, and the fake of a field without a getter; the codes are numbers up to Android 9. With tail
 -- also those up to the home networks, which Android 10 and later write: the carrier, and the home networks, which have
 -- no getter for apps and are none like operator_tostring prints them (an empty array, of which the count is written)

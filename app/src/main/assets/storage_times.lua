@@ -51,7 +51,7 @@ local FOLDERS = { 'Alarms', 'Android', 'Android/data', 'Android/media', 'Android
                   'Documents', 'Download', 'Movies', 'Music', 'Notifications', 'Pictures', 'Podcasts', 'Recordings',
                   'Ringtones' }
 
--- The folders at the top of /data which Android 8.1 to 17 make, besides /data/app (see after); not /data/data, which
+-- The folders at the top of /data which Android 9 to 17 make, besides /data/app (see after); not /data/data, which
 -- is /data/user/0 of the data of the app itself and changes with each app installed. A folder the app cannot read
 -- the times of answers as before, so the list has the folders of all versions. /data itself has the time a folder at
 -- its top was last made or removed; its inode is that of the root of a file system, the same on all devices, which

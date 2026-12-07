@@ -262,7 +262,7 @@ public class LocationScriptTest {
 
     // Callbacks with cells are registered as they are, for their other events too, like the call state, and their
     // methods of the cells are hooked (telephonymanager_registertelephonycallback); callbacks without cells stay, and the
-    // callback of a network scan is known first, without the classes of TelephonyCallback, which Android 8.1 to 11 lack;
+    // callback of a network scan is known first, without the classes of TelephonyCallback, which Android 9 to 11 lack;
     // the reset of the first location, which runs code of the app (the hashCode of the callback), comes after the hooks,
     // also of the callback of a network scan
     @Test

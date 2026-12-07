@@ -415,8 +415,8 @@ public class IntentScriptTest {
     }
 
     // Broadcasts of Bluetooth name the devices around, which the hooks of Bluetooth hide, and have a device of the address
-    // Android gives for hidden ones, since Android always sends one; on Android 8.1 the broadcasts of the Wi-Fi state and
-    // the connectivity have the access point (bssid) and the network name (extraInfo)
+    // Android gives for hidden ones, since Android always sends one; the broadcasts of the Wi-Fi state and the
+    // connectivity can have the access point (bssid) and the network name (extraInfo)
     @Test
     public void networkExtrasAreLeftOut() {
         String device = "['android.bluetooth.device.extra.DEVICE']";
@@ -455,7 +455,7 @@ public class IntentScriptTest {
         assertTrue(wifi.arg(4).toboolean());
         assertTrue(wifi.arg(5).isnil());
         assertEquals(1, wifi.arg(6).toint());
-        // The Wi-Fi info of Android 8.1, with the address of the device, which Android 9 and later leave out too
+        // The Wi-Fi info, with the address of the device
         assertTrue(wifi.arg(7).isnil());
         // The saved network that changed, like the broadcast of Android when several networks changed
         Varargs saved = run(
@@ -744,7 +744,7 @@ public class IntentScriptTest {
         }
     }
 
-    // The names of the carrier the status bar shows, by the extras of Android 11 and later and of 8.1 to 10, and the
+    // The names of the carrier the status bar shows, by the extras of Android 11 and later and of 9 to 10, and the
     // strings beside the service state are those of the fake operator, like getNetworkOperatorName (see test_network);
     // empty names, the flags and the texts of Android without service stay
     @Test

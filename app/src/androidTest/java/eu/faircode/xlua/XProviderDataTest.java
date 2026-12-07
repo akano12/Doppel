@@ -442,7 +442,7 @@ public class XProviderDataTest {
     private static String json(String collection, String name, String group) {
         return "{\"collection\": \"" + collection + "\", \"group\": \"" + group + "\"," +
                 " \"name\": \"" + name + "\", \"author\": \"Test\", \"className\": \"android.location.Location\"," +
-                " \"parameterTypes\": [], \"minSdk\": 26, \"enabled\": true, \"luaScript\": \"\"}";
+                " \"parameterTypes\": [], \"minSdk\": 28, \"enabled\": true, \"luaScript\": \"\"}";
     }
 
     private static String repeat(int count) {

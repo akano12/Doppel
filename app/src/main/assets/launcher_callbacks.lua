@@ -16,7 +16,7 @@
 -- Copyright 2026 akano12
 
 -- LauncherApps posts the package changes it is told about to each callback of the app, by the CallbackMessageHandler
--- of the callback; Android 8.1 to 11 tell about every package, also of the profiles of the user. The app hears only of
+-- of the callback; Android 9 to 11 tell about every package, also of the profiles of the user. The app hears only of
 -- its own packages of its own user, like on a device without other apps: its own package and the packages sharing its
 -- user id, which Android always lets it see. An event of another package or user is not posted, and a list keeps only
 -- the app's own packages, like Android 12 and later post nothing when the packages the app may see leave none. From

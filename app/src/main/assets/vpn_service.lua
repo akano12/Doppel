@@ -36,8 +36,8 @@
 -- that action gets the event of always-on being set or unset for it, with the real always-on and lockdown flags; stop
 -- the profile and leave out the events in system server when an app needs it.
 -- shortcut: only the Java calls are hooked, so an app which calls prepareVpn or establishVpn of the binder service
--- through reflection, which the hidden API checks do not stop on Android 8.1 and may not stop for an app targeting an
--- older version, starts its tunnel; hook the binder proxy when an app does that.
+-- through reflection, which the hidden API checks may not stop for an app targeting an older
+-- version, starts its tunnel; hook the binder proxy when an app does that.
 
 local function confirmation(config)
     local resources = luajava.bindClass('android.content.res.Resources'):getSystem()

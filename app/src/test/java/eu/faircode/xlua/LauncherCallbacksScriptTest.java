@@ -87,7 +87,7 @@ public class LauncherCallbacksScriptTest {
         assertFalse(result.arg(2).toboolean());
     }
 
-    // Like Android 8.1 to 11 tell about a system app or another app, which the app does not see
+    // Like Android 9 to 11 tell about a system app or another app, which the app does not see
     @Test
     public void otherPackageIsNotPosted() {
         Varargs result = Scripts.run(globals, "return post(ONE, 'com.android.settings', userof(0))");

@@ -20,7 +20,7 @@
 -- that, with the message of Android for the id the app asked for. Android words the message by version and method,
 -- so it is taken once per process from the same method for an id no device has, which changes nothing; the methods
 -- which need a callback take the message of getCameraCharacteristics.
-local PROBE = '1234567' -- a number, since Android 8.1 and 9 parse the ids as numbers
+local PROBE = '1234567' -- a number, since Android 9 parses the ids as numbers
 local PROBES = {
     getTorchStrengthLevel = function(manager) return manager:getTorchStrengthLevel(PROBE) end,
     setTorchMode = function(manager) return manager:setTorchMode(PROBE, false) end,

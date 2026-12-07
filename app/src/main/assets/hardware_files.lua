@@ -28,15 +28,15 @@
 -- so the links of /sys do not lead to the files either, like /sys/bus/mmc/devices/mmc0:0001/cid.
 -- Each variant hides the files of its group, and folders listed with java.nio.file leave the names of hidden files out.
 -- The feature files of the system which stay are read without the features the group hides (see FEATURES), but by
--- FileInputStream and FileReader of Android 8.1 and 9 (see featuretext).
+-- FileInputStream and FileReader of Android 9 (see featuretext).
 -- A SecureDirectoryStream of java.nio, which Files.newDirectoryStream gives, opens, removes and moves the files of its
 -- folder and reads their attributes by the descriptor of the folder and their name (openat, unlinkat, renameat and
 -- fstatat, see atpath), which only the groups which hook those calls cover. Not covered is native code. FileInputStream,
--- which FileReader opens too, and FileOutputStream of Android 8.1 and 9 open natively (open0), not by the hooks of open;
+-- which FileReader opens too, and FileOutputStream of Android 9 open natively (open0), not by the hooks of open;
 -- Read.VPN, Read.Debugging, Read.Biometrics and Get.Applications hook open0 to hide their files (see before), but not
 -- to rewrite them (see tables, featuretext and packagetext). The property areas of /dev/__properties__ have the fake
 -- values of the properties, see systemproperties_get.
--- shortcut: the other groups do not hook open0, so on Android 8.1 and 9 FileInputStream and FileReader still open their
+-- shortcut: the other groups do not hook open0, so on Android 9 FileInputStream and FileReader still open their
 -- files, add the hooks of Read.VPN to them if apps read the files that way.
 -- shortcut: a SecureDirectoryStream of a folder in the one of the stream (its newDirectoryStream) has no filter, so it
 -- lists the names of hidden files, which openat then does not find, hook its constructor to add a filter if apps do so.
@@ -47,7 +47,7 @@
 -- /proc/mounts natively (see storename), name the partitions by /dev/block/by-name, not by the storage controller of
 -- the chip, like /dev/block/platform/soc/1d84000.ufshc/by-name.
 -- shortcut: the mount points of makers, like /efs of Samsung, and the numbers of the block devices, which tell UFS
--- from eMMC, stay in the mount tables; leave them out once the mounts of AOSP of Android 8.1 to 17 are known.
+-- from eMMC, stay in the mount tables; leave them out once the mounts of AOSP of Android 9 to 17 are known.
 -- For Read.Debugging the mount tables leave out the mounts of Magisk (see magiskmount), like its tmpfs on
 -- /debug_ramdisk, where its files do not exist.
 
@@ -107,8 +107,8 @@ local FILES = {
     -- from Android 10 not the apps the user installs; they stay there, but reading them is denied (see denied)
     ['Read.Network'] = { '/proc/net/', '/proc/%d+/net/', '/proc/%d+/task/%d+/net/', '/proc/self/net/',
                          '/proc/thread%-self/net/' },
-    -- The folders of the network interfaces of VPNs (see isvpninterface), of which apps could tell they exist on
-    -- Android 8.1; SELinux denies apps the folders on later versions and listing them on all. The files of /proc/net,
+    -- The folders of the network interfaces of VPNs (see isvpninterface), which SELinux denies apps, and listing
+    -- them. The files of /proc/net,
     -- which name the interface of a VPN too, like tun0 in /proc/net/dev, are denied like for Read.Network (see before),
     -- and the names of the interfaces in there and in /proc/sys/net, which apps can list and find on Android 9 and
     -- before, do not exist: the file of each interface with IPv6 in dev_snmp6, its folders of xt_qtaguid/iface_stat
@@ -137,24 +137,16 @@ local FILES = {
         '^/system/app/Superuser%.apk$', '^/system/app/Superuser/', '^/system/app/SuperSU/',
         '^/system/bin/magisk', '^/system/bin/resetprop$', '^/system/bin/supolicy$', '^/sbin/magisk', '^/sbin/%.magisk',
         '^/debug_ramdisk/', '^/data/adb/',
-        -- The files Xposed of rovo89 installs in /system on Android 8.1 (flash-script.sh of XposedTools): its
-        -- properties, its jar, its app_process next to the original, its library of ART, the backups of the files of
-        -- ART it replaced (.orig.gz, or .no_orig where there was none) and the odex files it moved aside; the links
-        -- app_process32 and app_process64 to its app_process stay (see matched). Riru and EdXposed, modules of Magisk
+        -- Riru and EdXposed, modules of Magisk
         -- (customize.sh and post-fs-data.sh of Riru v19 to v23 and of EdXposed 0.2.9 to master), which Magisk mounts
         -- in /system: the libraries of Riru, from v22 libriru.so, libriruhide.so and libriruloader.so, up to v20 the
         -- copy of libmemtrack.so it replaces, libmemtrack_real.so, and up to v21 its folder /data/misc/riru, also of the
         -- modules; the libraries of Riru modules, like libriru_edxp.so, and the files of EdXposed up to 0.4.6.2, its jars
         -- and dex files in /system/framework, like edxp.jar, its libraries .edxp.so and its list of libraries in
         -- /system/etc. Later versions of both name these files randomly, in /data/adb and a folder of /data/misc.
-        -- shortcut: zygote puts XposedBridge.jar in the environment CLASSPATH and maps it and libxposed_art.so into every
-        -- app, so System.getenv and /proc/self/maps still name them, the folders oat of the moved odex files still list
-        -- them, Riru v22 and later set ro.dalvik.vm.native.bridge to libriruloader.so, and the copy of libmemtrack.so of
-        -- Riru v21 has a random name; leave them out there too if apps look for Xposed that way.
-        '^/system/xposed%.prop$', '^/system/framework/XposedBridge%.jar$', '^/system/bin/app_process%d*_xposed$',
-        '^/system/bin/app_process%d*_original$', '^/system/lib%d*/libxposed_art%.so$', '^/system/bin/[^/]+%.orig%.gz$',
-        '^/system/bin/[^/]+%.no_orig$', '^/system/lib%d*/[^/]+%.orig%.gz$', '^/system/lib%d*/[^/]+%.no_orig$',
-        '^/system/.+%.odex%.gz%.xposed$', '^/vendor/.+%.odex%.gz%.xposed$', '^/system/lib%d*/libriru[^/]*%.so$',
+        -- shortcut: Riru v22 and later set ro.dalvik.vm.native.bridge to libriruloader.so, and the copy of
+        -- libmemtrack.so of Riru v21 has a random name; leave them out there too if apps look for them that way.
+        '^/system/lib%d*/libriru[^/]*%.so$',
         '^/system/lib%d*/libmemtrack_real%.so$', '^/data/misc/riru$', '^/data/misc/riru/', '^/system/lib%d*/[^/]+%.edxp%.so$',
         '^/system/framework/edxp%.jar$', '^/system/framework/edconfig%.jar$', '^/system/framework/eddalvikdx%.jar$',
         '^/system/framework/eddexmaker%.jar$', '^/system/framework/edxposed%.dex$', '^/system/framework/edconfig%.dex$',
@@ -181,7 +173,7 @@ for group, names in pairs({
     -- The codecs of the chip by name (see media_codecs), like /vendor/etc/media_codecs_sm8550_vendor.xml, the
     -- properties of the partitions, of which those of /product and /system_ext can be read and name the device, and
     -- the file systems of the device, named after its hardware, like fstab.qcom; the properties and services of the
-    -- vendor in its SELinux contexts (nonplat_ on Android 8.1) and the configuration of the display panel
+    -- vendor in its SELinux contexts (nonplat_ on vendor partitions made for Android 8.1) and the configuration of the display panel
     ['Use.Tracking'] = { 'media_codecs[^/]*%.xml$', 'build%.prop$', 'fstab%.[^/]*$', 'selinux/vendor_[^/]*_contexts$',
                          'selinux/nonplat_[^/]*_contexts$', 'displayconfig$', 'displayconfig/' },
     ['Read.Features'] = { 'permissions$', 'permissions/', 'sysconfig$', 'sysconfig/' },
@@ -208,7 +200,7 @@ for group, names in pairs({
                        'permissions/sku_[^/]+/android%.hardware%.camera[^/]*$' },
     ['Record.Audio'] = { 'permissions/android%.hardware%.microphone%.xml$',
                          'permissions/sku_[^/]+/android%.hardware%.microphone%.xml$' },
-    -- The same for the biometric features, the files of AOSP of the fingerprint sensor (from Android 8.1) and of face
+    -- The same for the biometric features, the files of AOSP of the fingerprint sensor and of face
     -- unlock (from Android 10), and of iris unlock named the same way
     ['Read.Biometrics'] = { 'permissions/android%.hardware%.fingerprint%.xml$',
                             'permissions/android%.hardware%.biometrics%.face%.xml$',
@@ -223,9 +215,9 @@ for group, names in pairs({
     end
 end
 -- The properties at the root of a partition too, like /system/build.prop and /vendor/build.prop, and fstab at the
--- root of devices of Android 8.1 and 9 without system as root, and for Read.Debugging the default properties of
+-- root of devices of Android 9 without system as root, and for Read.Debugging the default properties of
 -- init there, /default.prop, which leads to /system/etc/prop.default where that is made, and /prop.default, and those
--- init reads at the root of /vendor and /odm on Android 8.1 to 10, like /vendor/default.prop
+-- init reads at the root of /vendor and /odm on Android 9 to 10, like /vendor/default.prop
 for _, group in ipairs({ 'Use.Tracking', 'Read.Debugging' }) do
     table.insert(FILES[group], '^/[%w_]+/build%.prop$')
     table.insert(FILES[group], '^/system/[%w_]+/build%.prop$')
@@ -235,7 +227,7 @@ table.insert(FILES['Read.Debugging'], '^/default%.prop$')
 table.insert(FILES['Read.Debugging'], '^/prop%.default$')
 table.insert(FILES['Read.Debugging'], '^/[%w_]+/default%.prop$')
 -- The HALs of the vendor in the manifests of vintf of its partitions, like vendor.qti.hardware.*, also in fragments from
--- Android 10 and at the root of the partitions on Android 8.1, and of /odm also by the path it leads to without an odm
+-- Android 10 and at the root of vendor partitions made for Android 8.1, and of /odm also by the path it leads to without an odm
 -- partition (see ETC). The manifest of the framework stays, of /system and its link /etc, which every device has with
 -- the HALs of AOSP, and so do those of /system_ext and /product.
 -- shortcut: the fragments of makers in /system_ext and /product, like vendor.qti.hardware.* of Qualcomm, stay; hide
@@ -256,9 +248,9 @@ end
 -- stat gives the link count of an empty folder (see linkcount), but for the folder of the app itself, since it can be
 -- an app of the system too, which stays listed and counted (see ownname). /data/app lists and counts only the folder of
 -- the app too, since each app the user installed adds one; the folders of hidden apps in it do not exist on Android
--- 8.1 to 10 (see APP_FOLDERS), and from Android 11 they have random names.
+-- 9 to 10 (see APP_FOLDERS), and from Android 11 they have random names.
 -- shortcut: the names in these folders, like /system/priv-app/SettingsProvider, and the folders in /data/app of
--- updated system apps on Android 8.1 to 10 still exist, since the lookups of single apps keep system apps visible
+-- updated system apps on Android 9 to 10 still exist, since the lookups of single apps keep system apps visible
 -- (XParam.isVisible) and give their paths, like ApplicationInfo.sourceDir; hide them, but for the class loaders and the
 -- loaders of WebView which the framework itself makes, once those lookups hide system apps too.
 -- shortcut: the folders of system apps of the partitions of makers, like /my_product/app of OPPO, still list their
@@ -283,7 +275,7 @@ function apexapps(folder)
 end
 
 -- The folders named after apps, of which those of hidden apps do not exist for Get.Applications: the private data of
--- apps, which Android 8.1 to 10 let other apps find (app data isolation hides it from Android 11), their code in
+-- apps, which Android 9 to 10 let other apps find (app data isolation hides it from Android 11), their code in
 -- /data/app, <package>-<random>, of which the name is random from Android 11 (/data/app/~~<random>), and the folders
 -- of apps in the shared storage: data and obb, which scoped storage hides from Android 11, and media, which all
 -- versions let apps list. Each pattern captures the name of the app, with the last version which needs it.
@@ -304,7 +296,8 @@ end
 -- it too, and so do paths with /../ to su and Magisk, like /vendor/../data/adb, which the prefixes do not match.
 -- The folders of su and of the codec files are there for listing them, like File.list of /system/xbin, and so are
 -- the folders of etc, which list the names the group hides, like fstab.* of /etc, a link to /system/etc, the folders
--- of the drivers of the GPU and the partitions, which list the manifests of Android 8.1 and the property files.
+-- of the drivers of the GPU and the partitions, which list the manifests of vendor partitions made for Android 8.1 and the property
+-- files.
 -- shortcut: the roots and folders etc of other partitions of makers than /oem and the my_ ones of OPPO, like /mi_ext,
 -- still list build.prop for Use.Tracking and Read.Debugging, and so do those of the APEX modules; add them when known.
 local FILTERS = {
@@ -324,7 +317,7 @@ local FILTERS = {
                            '/data/adb*', '*bin/su*', '*magisk*', '*debug_ramdisk*', '*/./*', '*//*', '*/../*',
                            '/system/bin', '/system/xbin', '/sbin', '/data/local', '/cache', '/dev', '/vendor/bin',
                            '/vendor/xbin', '/product/bin', '/system_ext/bin', '/odm/bin', '/system/app',
-                           '*xposed*', '*XposedBridge*', '*.orig.gz*', '*.no_orig*', '*libriru*', '*libmemtrack_real*',
+                           '*libriru*', '*libmemtrack_real*',
                            '/data/misc/riru*', '*edxp*', '/system/framework/ed*', '/system/framework', '/system/lib',
                            '/system/lib64',
                            -- The property files and the folders which list them, like for Use.Tracking: the roots of
@@ -881,9 +874,8 @@ function unmapped(text)
 end
 
 -- The partitions of a mount table or entry by name in /dev/block/by-name, which the paths of the controllers lead to,
--- like /dev/block/pci/pci0000:00/0000:00:06.0/by-name/metadata of the emulator, and how many it renamed. Android 9 and
--- later make the links of by-name; SELinux does not let apps search /dev/block on any version, so that Android 8.1
--- has none cannot be found either.
+-- like /dev/block/pci/pci0000:00/0000:00:06.0/by-name/metadata of the emulator, and how many it renamed. Android makes the
+-- links of by-name.
 function byname(text)
     return string.gsub(text, '/dev/block/[^%s]-/by%-name/', '/dev/block/by-name/')
 end
@@ -980,7 +972,7 @@ end
 -- Read.Debugging the mount tables without the mounts of Magisk (see unmagisked). Both hooks of an open replace the
 -- text, each the one the other left (see XParam.getFileText), and the faked_files hooks of both groups give the stat,
 -- size and link of the descriptor of the table, not of the fake.
--- shortcut: on Android 8.1 and 9 FileInputStream, which FileReader opens too, opens by its native open0, not by
+-- shortcut: on Android 9 FileInputStream, which FileReader opens too, opens by its native open0, not by
 -- IoBridge.open and the hooks of open (AOSP libcore oreo-mr1-release and pie-release, FileInputStream(File)), so it reads
 -- the tables as they are, the maps with the files of the vendor and the mount tables with the mounts of Magisk, while
 -- RandomAccessFile, Os.open and java.nio read them rewritten; the hooks of open0 of Read.Debugging only hide its files
@@ -1020,8 +1012,8 @@ end
 -- The name and the text of a file store of java.nio, name() and toString(), like of the stores of
 -- FileSystems.getDefault().getFileStores(), which it makes of the mount entries it reads of /proc/mounts natively: the
 -- partition by name, like the mount tables (see byname). Files.getFileStore(path) throws SecurityException on Android
--- 8.1 to 17, so that list is the way apps get stores, of the mounts whose folder they can stat, like /system where
--- Android 8.1 and 9 mount it straight from its partition. The methods are hooked rather than the natives which fill the
+-- 9 to 17, so that list is the way apps get stores, of the mounts whose folder they can stat, like /system where
+-- Android 9 mounts it straight from its partition. The methods are hooked rather than the natives which fill the
 -- entries, since the name in the entry is a field the hidden API rules block: a listing of the fields may leave it out,
 -- and getDeclaredField reports it to StrictMode as a hidden API the app used.
 function storename(param)
@@ -1055,12 +1047,6 @@ function matched(group, path, param, nofollow)
     if FEATURES[group] ~= nil and string.find(plain, '^/sdcard/') then
         return false
     end
-    -- app_process32 and app_process64, which every device has, stay, also where Xposed made them links to its own.
-    -- shortcut: readlink, getCanonicalPath and stat give the name, size and inode of the app_process of Xposed, answer
-    -- with those of the hidden _original if apps compare them.
-    if group == 'Read.Debugging' and string.find(plain, '/app_process%d*$') then
-        return false
-    end
     -- Resolved once, when needed: getCanonicalPath reads the file system
     local resolved
     if group == 'Get.Applications' then
@@ -1071,7 +1057,7 @@ function matched(group, path, param, nofollow)
         end
         -- A folder named after an app, by its path or the path it leads to, like /sdcard to /storage/emulated/0;
         -- the paths in the own folders of the app, which apps use often, do not read the file system
-        -- shortcut: so on Android 8.1 to 10 a link in the private folders of the app to the folder of a hidden app,
+        -- shortcut: so on Android 9 to 10 a link in the private folders of the app to the folder of a hidden app,
         -- like files/l to /data/data/com.hidden, is found as a file of the app and leads there; resolve the paths of
         -- the own folders, at the cost of a call each, if apps probe like that
         local name = appfolder(plain)
@@ -1772,7 +1758,7 @@ function before(hook, param)
             param:setResult(luajava.newInstance('android.system.ErrnoException', method, errno))
         end
     elseif class == 'java.io.FileInputStream' or class == 'java.io.FileOutputStream' then
-        -- FileInputStream and FileOutputStream of Android 8.1 and 9, which open natively (open0), not by BlockGuardOs:
+        -- FileInputStream and FileOutputStream of Android 9, which open natively (open0), not by BlockGuardOs:
         -- the exception of the native code, the path the app gave with the error
         -- shortcut: the exception is made here, with the frames of the script in its stack trace (see the errors of Os
         -- above), make it by a real call too if apps compare traces
@@ -1893,7 +1879,7 @@ end
 -- Only when opened for reading: the text of a file opened for writing cannot be read, and replacing its descriptor
 -- would lose what the app writes. The flags are the second argument of both BlockGuardOs.open and
 -- UnixNativeDispatcher.open.
--- shortcut: FileInputStream and FileReader of Android 8.1 and 9 open natively (open0), which returns no descriptor to
+-- shortcut: FileInputStream and FileReader of Android 9 open natively (open0), which returns no descriptor to
 -- replace, so they read these files in full, with the features of the group, while java.nio reads them without; replace
 -- the descriptor of the stream after open0 if apps read the feature files like that there
 function featuretext(hook, param)
@@ -1961,7 +1947,7 @@ end
 
 -- A permission or configuration file the app opened, without the other apps it names (see withoutpackages), for
 -- Get.Applications; only when opened for reading, like featuretext.
--- shortcut: FileInputStream and FileReader of Android 8.1 and 9 open natively (open0), which returns no descriptor to
+-- shortcut: FileInputStream and FileReader of Android 9 open natively (open0), which returns no descriptor to
 -- replace, so they read these files with the apps, like the feature files (see featuretext).
 function packagetext(hook, param)
     if bit32.band(param:getArgument(1), O_ACCMODE) ~= 0 or param:getException() ~= nil or param:getResult() == nil or

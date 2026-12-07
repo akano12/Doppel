@@ -174,7 +174,7 @@ public class AuditFixesScriptTest {
 
     // Autofill is off when its service is hidden, like on a device whose service is set to none, so it agrees with
     // the service the getter hides: AutofillManager is turned off where it learns the state, isEnabled also where it
-    // could not be; the service is read without the hooks, from the setting on Android 8.1, and kept for a while
+    // could not be; the service is read without the hooks and kept for a while
     @Test
     public void autofillIsOffWithHiddenService() throws Exception {
         String stubs = PARAM + "\n" + Scripts.ARRAYOF + "\n" +
@@ -564,7 +564,7 @@ public class AuditFixesScriptTest {
         assertEquals(-128, result.arg(17).toint());
         assertEquals(7, result.arg(18).toint()); // The array of Android is left alone
         assertEquals(0, result.arg(19).toint());
-        assertEquals(-128, result.arg(20).toint()); // The Object argument of Android 8.1 to 10
+        assertEquals(-128, result.arg(20).toint()); // The Object argument of Android 9 to 10
         assertFalse(result.arg(21).toboolean());
         // The same array for the next capture of the same Visualizer, kind and size, refilled after the app wrote into it
         assertTrue(result.arg(22).toboolean());

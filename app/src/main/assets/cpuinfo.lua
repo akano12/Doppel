@@ -46,11 +46,11 @@
 -- node of uevent stays real, the number of the hart; fake them when the open filters resolve links and a profile of the
 -- device gives the core.
 -- shortcut: an arm64 kernel older than 3.17 prints no MODALIAS, so there the uevent of a 32-bit app names a Cortex-A7
--- while /proc/cpuinfo names a Cortex-A53; tell the kernel by its machine if apps of Android 8.1 on such kernels check.
+-- while /proc/cpuinfo names a Cortex-A53; tell the kernel by its machine if apps on such kernels check.
 -- Also by other paths, see XParam.opens, by links of apps themselves to /proc/cpuinfo (see XCore.Filter), and by the
 -- descriptor of a folder and a name, like a SecureDirectoryStream opens them (see openedat). Not covered are native
--- code, links of apps themselves to the files of /sys by other names than uevent and modalias and, on Android 8.1 and
--- 9, FileInputStream, which opens natively there (see hardware_files).
+-- code, links of apps themselves to the files of /sys by other names than uevent and modalias and, on Android 9,
+-- FileInputStream, which opens natively there (see hardware_files).
 local COUNT = 8
 local KEPT = {}
 for _, key in ipairs({

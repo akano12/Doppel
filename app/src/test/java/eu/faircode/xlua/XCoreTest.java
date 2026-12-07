@@ -319,7 +319,7 @@ public class XCoreTest {
         assertEquals("android.content.ContentProviderProxy", members.get(2).getDeclaringClass().getName());
         assertEquals(Arrays.asList("query", "call"), Arrays.asList(members.get(2).getName(), members.get(3).getName()));
 
-        // The stubs of Android have no Uri and an SDK_INT of 0, so the hook of call takes the way of Android 8.1 and 9,
+        // The stubs of Android have no Uri and an SDK_INT of 0, so the hook of call takes the way of Android 9,
         // by the binder of the settings provider which a query of the engine showed; all versions are tested below
         IBinder binder = new Binder();
         IInterface settings = () -> binder;
@@ -385,7 +385,7 @@ public class XCoreTest {
         assertTrue(asked[0]);
     }
 
-    // The arguments of ContentProviderProxy.query of Android 8.1 to 10, of 11 and of 12 and later, with objects for the
+    // The arguments of ContentProviderProxy.query of Android 9 to 10, of 11 and of 12 and later, with objects for the
     // hidden types: the code of the app gets a new Bundle for its query of a column of the service of the settings
     // provider, also when it had none, while other providers, other columns and the queries of the engine keep theirs,
     // and those of the engine show the binder of the settings provider. The stubs of Android keep nothing in a Bundle,
@@ -445,9 +445,9 @@ public class XCoreTest {
         return args;
     }
 
-    // The arguments of ContentProviderProxy.call of Android 8.1 and 9, without the authority, of 10, of 11 and of 12 and
+    // The arguments of ContentProviderProxy.call of Android 9, without the authority, of 10, of 11 and of 12 and
     // later: the method of the service which the code of the app calls of the settings provider is renamed, of another
-    // provider not; on Android 8.1 and 9 the binder of the proxy tells the provider, once a query of the engine showed it
+    // provider not; on Android 9 the binder of the proxy tells the provider, once a query of the engine showed it
     @Test
     public void callsOfTheServiceByTheAppAreMarkedOnAllVersions() {
         IBinder binder = new Binder();

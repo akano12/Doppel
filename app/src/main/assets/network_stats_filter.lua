@@ -18,7 +18,7 @@
 -- Usage access (PACKAGE_USAGE_STATS) gives the data usage of the device and of every uid of the user, the system too,
 -- which tells which apps are installed and how the device is used. It reads as not granted (see package_probe), so
 -- NetworkStatsManager answers like for the access level DEFAULT of NetworkStatsAccess, the one of an app without it on
--- Android 8.1 to 17, after the checks of Android, whose exceptions and nulls stay: the device summary and the history
+-- Android 9 to 17, after the checks of Android, whose exceptions and nulls stay: the device summary and the history
 -- of another uid (also of the system, of removed apps and of tethering) throw the SecurityException of
 -- NetworkStatsCollection, the summary and details of all uids have only buckets of the app's own uid, and the total of
 -- the user is the traffic of the app's own uid. Another uid with a tag throws Android's own SecurityException already.

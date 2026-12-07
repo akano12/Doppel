@@ -177,7 +177,7 @@ public class SmsSendScriptTest {
         thrown("hookof('sendDataMessage', " + DATA + "), { [0] = '+15551234', [2] = 1, [3] = { length = 1 } }", sms);
         thrown("hookof('sendMultimediaMessage', " + MMS + "), { [0] = context, [1] = 'content://mms/1' }",
                 "java.lang.SecurityException: Send MMS message: uid 10123 does not have android.permission.SEND_SMS.");
-        Scripts.run(globals, "sdk = 27");
+        Scripts.run(globals, "sdk = 28");
         thrown("hookof('sendTextMessage', " + TEXT + "), { [0] = '+15551234', [2] = 'hi', [3] = intentof('sent') }", sms);
         Scripts.run(globals, "sdk = 34");
         // Android throws for the arguments before it asks for the permission
@@ -228,7 +228,7 @@ public class SmsSendScriptTest {
         android("hookof('sendDataMessage', " + DATA + "), { [0] = '+15551234', [2] = 1, [3] = { length = 1 } }");
         skipped("hookof('sendMultimediaMessage', " + MMS + "), " +
                 "{ [0] = context, [1] = 'content://mms/1', [4] = intentof('sent') }", "");
-        Scripts.run(globals, "sdk = 27");
+        Scripts.run(globals, "sdk = 28");
         android("hookof('sendTextMessage', " + TEXT + "), { [0] = '+15551234', [2] = 'hi' }");
         // Android throws before an app without SEND_SMS would be refused
         Scripts.run(globals, "permission = -1");
@@ -260,13 +260,13 @@ public class SmsSendScriptTest {
                 "{ [0] = context, [1] = 'content://mms/1', [4] = intentof('sent') }", "");
     }
 
-    // Android 8.1 and 9 do not answer a message of which the app op is denied
+    // Android 9 does not answer a message of which the app op is denied
     @Test
     public void skippedMessagesAreSilentBeforeAndroid10() {
         Scripts.run(globals, "sdk = 28");
         skipped("hookof('sendTextMessage', " + TEXT + "), " +
                 "{ [0] = '+15551234', [2] = 'hi', [3] = intentof('sent'), [4] = intentof('delivered') }", "");
-        Scripts.run(globals, "sdk = 27");
+        Scripts.run(globals, "sdk = 28");
         skipped("hookof('sendMultipartTextMessage', " + PARTS + "), { [0] = '+15551234', [2] = listof('a', 'b'), " +
                 "[3] = listof(intentof('first'), intentof('second')) }", "");
     }

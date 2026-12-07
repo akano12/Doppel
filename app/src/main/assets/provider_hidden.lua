@@ -71,7 +71,7 @@ end
 
 -- Whether the sender of a uri granted the app access to it. An authority alone has no grant, but DocumentsContract
 -- goes by the authority of a document the user picked: from Android 10 with call and the uri in the extras, on
--- Android 8.1 and 9 with a client of the authority, without the uri.
+-- Android 9 with a client of the authority, without the uri.
 -- shortcut: a client needs a persisted grant, Android lists no others, upgrade when apps lose a document on Android 9
 function granted(param, method, target, authority)
     local context = param:getApplicationContext()

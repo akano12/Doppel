@@ -18,7 +18,7 @@
 -- The own device of Wi-Fi Direct, like requestDeviceInfo and the broadcast THIS_DEVICE_CHANGED give it, has the name
 -- users give the device, often with their own name, which the settings device_name and wifi_p2p_device_name hide
 -- (see settingssecure_getstring); it gets the name Android gives a device which was never named. It is told apart by
--- its address, which Android hides from apps since Android 10; Android 8.1 and 9 give the real one (see
+-- its address, which Android hides from apps since Android 10; Android 9 gives the real one (see
 -- wifip2p_own_address), so there it is told by the broadcast, which only has the own device, and requestDeviceInfo does
 -- not exist yet. A group the device owns, like requestGroupInfo and the broadcast CONNECTION_STATE_CHANGE give it, has
 -- a network name which ends in the real name (setP2pSsidPostfix), so it is made again with the fake one; the network
@@ -49,7 +49,7 @@ function after(hook, param)
     return renamed(param, result)
 end
 
--- The own device in the sticky broadcast THIS_DEVICE_CHANGED of Android 8.1 and 9, in a copy of the extras, like
+-- The own device in the sticky broadcast THIS_DEVICE_CHANGED of Android 9, in a copy of the extras, like
 -- wifip2p_own_address does for its address, since unparcelling those of the intent itself, still without the class
 -- loader of the app, would lose parcelables of the app; its device is a new object, which reaches the app with
 -- replaceExtras
@@ -90,11 +90,11 @@ function fakename(param)
 end
 
 -- A group the device owns, made again with the fake name in its network name. It is told by its group owner flag and,
--- from Android 10, by the anonymous address of its owner; Android 8.1 and 9 give the real address there. The owner
+-- from Android 10, by the anonymous address of its owner; Android 9 gives the real address there. The owner
 -- has no name, since the supplicant reports it with its address only (onGroupStarted) and Android fills in only the
 -- address, so the empty name stays, like the hook of the device leaves it. The owner of a persistent group is the own
--- device with its name (updatePersistentNetworks), which the hook of the device renames from Android 10 and this on 8.1
--- and 9, where it still has the real address.
+-- device with its name (updatePersistentNetworks), which the hook of the device renames from Android 10 and this on
+-- Android 9, where it still has the real address.
 function owned(hook, param, result)
     local owner = result:getOwner()
     if owner == nil or not result:isGroupOwner() or

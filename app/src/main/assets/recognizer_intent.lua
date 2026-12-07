@@ -19,8 +19,7 @@
 -- records in the process of its own app, with the permission of that app, and gives the app the text or the recording,
 -- in the result or, for a recognizer, through the PendingIntent of EXTRA_RESULTS_PENDINGINTENT. It is not found, like
 -- on a device without one: starting it throws ActivityNotFoundException, sending a PendingIntent of it starts nothing,
--- like one of a missing screen (send() throws CanceledException from Android 9 and returns on Android 8.1, which
--- ignores the result of the start), a chooser around it offers none, and resolveActivity, queryIntentActivities and
+-- like one of a missing screen (send() throws CanceledException), a chooser around it offers none, and resolveActivity, queryIntentActivities and
 -- queryIntentActivityOptions find none. An intent with a selector counts by its own action too, because Android
 -- resolves the selector but delivers the intent. Android itself gets a copy of the intent which only the app itself
 -- can handle, like component_hidden does for hidden apps, so it answers with its own exception and stack trace: an
@@ -74,7 +73,7 @@ local REFERRER = 'android.intent.extra.REFERRER'
 local calls = {}
 
 -- The intent Android resolves: the selector of an intent without a component, with the package of the selector
--- (PackageManagerService.queryIntentActivitiesInternal and IntentResolver.buildResolveList, the same on Android 8.1
+-- (PackageManagerService.queryIntentActivitiesInternal and IntentResolver.buildResolveList, the same on Android 9
 -- and 14)
 function resolved(intent)
     if intent:getComponent() == nil and intent:getSelector() ~= nil then

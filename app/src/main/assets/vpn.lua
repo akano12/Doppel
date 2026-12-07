@@ -231,8 +231,8 @@ function hasreal(param, capabilities, transport)
     end)
 end
 
--- Whether VPN is the only transport of a network: Android 8.1 never gives the network of a VPN the transport of the
--- network under it, nor do later versions for a VPN which sets no networks under it (setUnderlyingNetworks)
+-- Whether VPN is the only transport of a network: Android does not give the network of a VPN which sets no networks
+-- under it (setUnderlyingNetworks) the transport of the network under it
 function vpnonly(param, capabilities)
     return param:unhooked(function()
         if not capabilities:hasTransport(TRANSPORT_VPN) then
@@ -339,7 +339,7 @@ end
 
 -- The text of capabilities without a VpnTransportInfo, and of a VPN over Wi-Fi with the transport info and the signal
 -- strength of that network where Android prints them: in place of the VpnTransportInfo from Android 12, else after
--- the specifier, before the uids, the owner, the SSID and the requestor, or at the end, like Android 8.1 and 9
+-- the specifier, before the uids, the owner, the SSID and the requestor, or at the end, like Android 9
 function wifitext(param, text, wifi)
     local added = ''
     if wifi then
@@ -671,7 +671,7 @@ function restrict(hook, param)
                 end
             end
             if vpn then
-                -- Android 8.1 lists the transports of the hooked getTransportTypes, later versions the real ones
+                -- Android lists the real transports, not those of the hooked getTransportTypes
                 fake = string.gsub(fake, '|VPN', '')
                 fake = string.gsub(fake, 'VPN|', '')
                 if string.find(fake, 'Transports: VPN', 1, true) then
@@ -684,8 +684,7 @@ function restrict(hook, param)
                     end, 1)
                 end
             elseif capabilities and hasreal(param, capabilities, TRANSPORT_LOWPAN) then
-                -- A request of the app for VPN networks, of which vpn_request made one for LoWPAN, is one for VPN again;
-                -- Android 8.1 lists the transports of the hooked getTransportTypes, which has VPN already
+                -- A request of the app for VPN networks, of which vpn_request made one for LoWPAN, is one for VPN again
                 fake = string.gsub(fake, 'LOWPAN', 'VPN')
             end
             if fake ~= result then
@@ -778,7 +777,7 @@ function restrict(hook, param)
         return true, tostring(result), tostring(fake)
 
     elseif method == 'getReason' then
-        -- Android 8.1 to 11 keep the reason of the connecting VPN in its NetworkInfo; other reasons tell no VPN
+        -- Android 9 to 11 keep the reason of the connecting VPN in its NetworkInfo; other reasons tell no VPN
         if result == 'agentConnect' then
             param:setResult(nil)
             return true, result, nil

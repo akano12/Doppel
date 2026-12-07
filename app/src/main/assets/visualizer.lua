@@ -17,7 +17,7 @@
 
 -- A Visualizer, which Android lets only apps with RECORD_AUDIO make, captures the audio the device plays, like a
 -- recording of it, so the app gets the silence Android gives when nothing plays, also for its own players: a waveform
--- of 0x80 (unsigned 8 bit), an FFT of zeros and a peak and RMS of -9600 (-96 dB), the same from Android 8.1 to 17.
+-- of 0x80 (unsigned 8 bit), an FFT of zeros and a peak and RMS of -9600 (-96 dB), the same from Android 9 to 17.
 -- Calls Android refuses, like in the wrong state or without a measurement mode, keep their exception or error code.
 local SUCCESS = 0
 local SILENCE = { [0] = -128, [1] = 0 } -- of the waveform (PCM capture) and of the FFT capture, by event

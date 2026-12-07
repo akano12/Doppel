@@ -290,7 +290,7 @@ public class SettingsScriptTest {
     // The current keyboard of a hidden app becomes the one Android would choose without it: of the enabled ones,
     // searching from the last one, the first system keyboard of English which is not auxiliary, else the first system
     // keyboard which is not auxiliary the search met, else the first enabled one. The enabled ones get the installed
-    // system keyboards with a keyboard subtype when only auxiliary ones are left, on Android 8.1 when none is left, like
+    // system keyboards with a keyboard subtype when only auxiliary ones are left, like
     // Android enables them then; with none of those either the default is empty and none is enabled, like Android keeps
     // it. The current spell checker becomes the first visible one of a system app, not the one of the app itself, also
     // by the hidden method before Android 12, and its subtype none as of Android 9; with none left the setting is empty

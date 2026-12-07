@@ -77,21 +77,21 @@ local SHOWN = { 'android.hardware.touchscreen*', 'android.hardware.faketouch*', 
 -- its feature, and the one of consumer IR from Android 14; before, every handheld has the IR manager, which tells there
 -- is no emitter without the hardware (ConsumerIrService). WifiManager tells Wi-Fi Direct and RTT too (see SUPPORTED),
 -- false on a device without them: the chip of one without Wi-Fi Direct has no P2P, so also no Wi-Fi Display R2, which
--- runs over it, the Wi-Fi service clears the RTT of the chip without the feature of RTT, which exists from Android 9,
+-- runs over it, the Wi-Fi service clears the RTT of the chip without the feature of RTT,
 -- and the direct links without infrastructure of Android 15 are of Wi-Fi Direct and Aware, off in AOSP.
 -- shortcut: the hidden ways to the same objects stay, like the system services wifiscanner and rttmanager,
 -- NfcAdapter.getNfcAdapter, getDefaultAdapter of NfcAdapter without a context, BluetoothAdapter.createAdapter and
 -- the binders of ServiceManager, upgrade when an app is seen to use one.
 local SERVICES = {
-    wifip2p = { ['android.hardware.wifi.direct'] = 27 },
-    wifiaware = { ['android.hardware.wifi.aware'] = 27 },
+    wifip2p = { ['android.hardware.wifi.direct'] = 28 },
+    wifiaware = { ['android.hardware.wifi.aware'] = 28 },
     wifirtt = { ['android.hardware.wifi.rtt'] = 28 },
-    midi = { ['android.software.midi'] = 27 },
+    midi = { ['android.software.midi'] = 28 },
     consumer_ir = { ['android.hardware.consumerir'] = 34 },
 }
-local IR = { ['android.hardware.consumerir'] = 27 }
-local BLUETOOTH = { ['android.hardware.bluetooth'] = 27 }
-local NFC = { ['android.hardware.nfc'] = 27, ['android.hardware.nfc.hce'] = 27, ['android.hardware.nfc.hcef'] = 27,
+local IR = { ['android.hardware.consumerir'] = 28 }
+local BLUETOOTH = { ['android.hardware.bluetooth'] = 28 }
+local NFC = { ['android.hardware.nfc'] = 28, ['android.hardware.nfc.hce'] = 28, ['android.hardware.nfc.hcef'] = 28,
               ['android.hardware.nfc.uicc'] = 34, ['android.hardware.nfc.ese'] = 34, ['android.hardware.nfc.charging'] = 35 }
 local SUPPORTED = {
     isP2pSupported = SERVICES.wifip2p,
@@ -270,8 +270,7 @@ end
 -- org.chromium.ui.base.TouchDevice, which counts the touch points pages see (navigator.maxTouchPoints) by the
 -- touchscreen features, and gets the features it checks like the framework. A class of WebView is one the class loader of
 -- the provider of WebView finds and the one of the app does not, since an app can have classes of the same names, like
--- Chromium or Cronet of its own. The provider is the one WebViewFactory keeps once WebView is loaded (in every version
--- from 8.1), since WebView.getWebViewClassLoader would load WebView, which takes long and after which the app can no
+-- Chromium or Cronet of its own. The provider is the one WebViewFactory keeps once WebView is loaded, since WebView.getWebViewClassLoader would load WebView, which takes long and after which the app can no
 -- longer set the folder of its data (WebView.setDataDirectorySuffix); before that, and while the provider is made,
 -- WebView gets false like the app.
 -- shortcut: code the app loads itself, with a class loader of its own, can name a class like one of WebView and get the
@@ -460,7 +459,7 @@ function hidelibraries(result, param)
     return true, tostring(named), tostring(shown)
 end
 
--- ConsumerIrService of Android 8.1 to 13 checks a pattern to transmit after the permission, then refuses it without an
+-- ConsumerIrService of Android 9 to 13 checks a pattern to transmit after the permission, then refuses it without an
 -- emitter; the hook runs before the call, which would send by the real emitter, so it makes the same checks and lets
 -- the call go where the service throws first: without the permission, for a null pattern, a slice which is not
 -- positive or a pattern over two seconds

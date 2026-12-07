@@ -19,8 +19,8 @@
 -- Callbacks with cells are registered as they are, so Android calls them like on a device without Doppel: at the
 -- registration and on changes, only with the location access it requires, on the executor of the app, together with
 -- their other events, like the call state. The methods which get the cells get them without their location (nocells),
--- like a callback of listen (see telephonymanager_listen). Also the callback of a network scan (Android 8.1, hidden
--- there), which is the last parameter too. Only the callbacks the app registered are changed: the methods are hooked
+-- like a callback of listen (see telephonymanager_listen). Also the callback of a network scan, which is the last
+-- parameter too. Only the callbacks the app registered are changed: the methods are hooked
 -- for their class, and a call the app makes itself on another object of it gets its own arguments, like on Android
 -- (see nocells). A callback stays changed after the app unregisters it, since the executor of the app can still run
 -- what Android sent before.

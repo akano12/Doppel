@@ -15,8 +15,8 @@
 
 -- Copyright 2026 akano12
 
--- The address of the own device of Wi-Fi Direct is a fixed hardware id, like the MAC address of Wi-Fi. Android 8.1
--- and 9 give it to any app: in the sticky broadcast THIS_DEVICE_CHANGED, which needs no permission, and as the owner
+-- The address of the own device of Wi-Fi Direct is a fixed hardware id, like the MAC address of Wi-Fi. Android 9
+-- gives it to any app: in the sticky broadcast THIS_DEVICE_CHANGED, which needs no permission, and as the owner
 -- of a group of which the device is the group owner, in the broadcast CONNECTION_STATE_CHANGE, requestGroupInfo and
 -- the persistent groups. Android 10 and later give 02:00:00:00:00:00 there (eraseOwnDeviceAddress), and so does this;
 -- an empty address stays, like Android leaves it, and the devices around keep theirs.

@@ -23,7 +23,7 @@
 -- (KBUILD_BUILD_VERSION and SOURCE_DATE_EPOCH), in the form every kernel has, with the time of its build at the end.
 -- Also beneath Os.uname, by Libcore.os, which apps reach by reflection.
 -- shortcut: native uname and VintfRuntimeInfo keep the real values; VintfRuntimeInfo is a hidden test API, which apps
--- reach on Android 8.1, without hidden API rules, and else only where those rules let them, upgrade when apps are seen
+-- reach only where the hidden API rules let them, upgrade when apps are seen
 -- to use them.
 
 function after(hook, param)

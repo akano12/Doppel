@@ -26,7 +26,7 @@ import android.os.UserHandle;
 import android.service.notification.StatusBarNotification;
 
 // Stand-in for the notification manager in system server, of which XNotify.hideFromListeners hooks and deoptimizes
-// methods, with the arguments of Android 8.1 to 11 and of Android 12 and later, and each caller of a hooked method
+// methods, with the arguments of Android 9 to 11 and of Android 12 and later, and each caller of a hooked method
 // of any version in its class
 @SuppressWarnings("unused")
 public class NotificationManagerService {

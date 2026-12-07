@@ -1355,7 +1355,7 @@ public class FingerprintScriptsTest {
         assertFalse(result.arg(14).toboolean());
     }
 
-    // On Android 8.1 and 9 the SQL of a query of the media provider has the location columns NULL, like on Android 10,
+    // On Android 9 the SQL of a query of the media provider has the location columns NULL, like on Android 10,
     // so the provider answers with its own cursor, also to aliases, expressions and duplicates, and its selection and
     // sort order agree; aliases, types and strings of that name stay, and a * of the table gets the columns in place.
     // A column stays for SQLite to resolve (NULLIF of itself), so one which is not there fails like without Doppel.
@@ -2661,7 +2661,7 @@ public class FingerprintScriptsTest {
                         "  { utils, 'addUserAuthArgs' })\n" +
                         "local _, k = ask('getAuthenticatorIds', { length = 0 }, { bm, 'getAuthenticatorIds' }, { app, 'probe' })\n" +
                         "return a, b, c, d, e, f == ids, g, h == ids, i, j, k");
-        // Making a key, of Android 8.1 to 11 and of later versions, and an app which asks by reflection: none
+        // Making a key, of Android 9 to 11 and of later versions, and an app which asks by reflection: none
         assertEquals(0, result.arg(1).tolong());
         assertEquals(123, result.arg(2).tolong());
         assertEquals(123, result.arg(3).tolong());

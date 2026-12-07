@@ -239,9 +239,9 @@ public class ContentResolverOpenScriptTest {
         assertEquals("Can't open content://0@settings/system/ringtone_cache as type audio/*",
                 open("ContentProviderClient.openTypedAssetFile/settings", CLIENT,
                         "content://0@settings/system/ringtone_cache", "'audio/*'").arg(3).tojstring());
-        // Like ContentProvider passes it to SettingsProvider, with one / for each run, also on Android 8.1 and 9, whose
+        // Like ContentProvider passes it to SettingsProvider, with one / for each run, also on Android 9, whose
         // security patches do the same
-        for (String sdk : new String[]{"34", "28", "27"}) {
+        for (String sdk : new String[]{"34", "28"}) {
             Scripts.run(globals, "sdk = " + sdk);
             assertEquals("Can't open content://0%40settings/system/ringtone_cache as type audio/*",
                     open("ContentProviderClient.openTypedAssetFile/settings", CLIENT,
@@ -277,7 +277,7 @@ public class ContentResolverOpenScriptTest {
         String[][] modes = {{"34", "false", "ra", "true"}, {"34", "false", "rr", "true"}, {"34", "false", "rt", "true"},
                 {"34", "true", "raw", "true"}, {"34", "true", "rw", "false"}, {"32", "false", "rtw", "true"},
                 {"29", "false", "rat", "true"}, {"28", "false", "ra", "false"}, {"28", "false", "rr", "false"},
-                {"28", "false", "r", "true"}, {"27", "true", "rt", "false"}};
+                {"28", "false", "r", "true"}, {"28", "true", "rt", "false"}};
         for (String[] mode : modes) {
             Scripts.run(globals, "sdk = " + mode[0] + "\nwrites = " + mode[1]);
             Varargs result = open("ContentResolver.openAssetFileDescriptor/settings", RESOLVER,

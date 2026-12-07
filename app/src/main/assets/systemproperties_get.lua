@@ -496,7 +496,7 @@ end
 -- init.svc.adbd. A property with an empty value stays, like for get.
 -- shortcut: the variant resources has no hooks of opening files, so the areas keep the real heap sizes, like
 -- dalvik.vm.heapsize, and ro.boot.ddr_size, give it the hooks too if apps read the areas for them.
--- shortcut: FileInputStream and FileReader of Android 8.1 and 9 open natively, not by the hooks of open (see
+-- shortcut: FileInputStream and FileReader of Android 9 open natively, not by the hooks of open (see
 -- hardware_files), so they read the areas unchanged, put the fake in place of the descriptor of the stream if apps
 -- read the areas that way.
 -- shortcut: a long value (92 bytes or more, only of ro. properties, like a long ro.build.fingerprint) stays real, since

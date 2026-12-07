@@ -19,7 +19,7 @@
 -- (KeyGenParameterSpec.setAttestationChallenge), and the certificate it gets is signed by the device with the real
 -- security patch of the system and the vendor, which Use.Tracking gives as not set (see systemproperties_get), and
 -- the state of the boot. The hooks are below the framework, so Android itself makes what the app gets of the error and
--- removes the key again: on Android 8.1 to 11 keystore gives the code of the keymaster for KeyStore.attestKey, and
+-- removes the key again: on Android 9 to 11 keystore gives the code of the keymaster for KeyStore.attestKey, and
 -- AndroidKeyStoreKeyPairGeneratorSpi throws ProviderException "Failed to generate attestation certificate chain" with
 -- a KeyStoreException of the code; from Android 12 keystore2 answers the call of generateKey which has the challenge
 -- with the error, of which KeyStoreSecurityLevel makes a KeyStoreException and the generator a ProviderException
@@ -39,12 +39,12 @@
 -- for a device without remotely provisioned keys, take the ones of the other versions from devices if apps compare.
 -- shortcut: a key the app made with attestation before it was restricted keeps its certificates, which
 -- KeyStore.getCertificateChain gives, leave them out too if apps keep such keys.
--- The characteristics of every key, which an app reads by the hidden KeyStore.getKeyCharacteristics on Android 8.1 to
--- 11 (from Android 9 only where the rules on hidden APIs let it), have the patch levels of the system, the vendor and
+-- The characteristics of every key, which an app reads by the hidden KeyStore.getKeyCharacteristics on Android 9 to
+-- 11 (only where the rules on hidden APIs let it), have the patch levels of the system, the vendor and
 -- the boot too, which the keymaster adds to every key: they are 0, the patch level of the system the keymaster
 -- configuration of Android gives for a security patch not set (GetOsPatchlevel of system/keymaster), and the same for
 -- the vendor and the boot, so they agree with Use.Tracking. Keystore gives KeyCharacteristics through its parcel
--- (readFromParcel) for each call which has them, as an out parameter of IKeystoreService on Android 8.1 and 9 and by
+-- (readFromParcel) for each call which has them, as an out parameter of IKeystoreService on Android 9 and by
 -- the callback of KeyCharacteristics from Android 10; the hook rewrites them through a parcel too, which Parcel
 -- writes itself, since their fields and KeymasterArguments are hidden, of which the rules on hidden APIs give apps
 -- readFromParcel (light greylist of Android 9, @UnsupportedAppUsage of Android 10 and 11).

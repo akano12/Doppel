@@ -20,7 +20,7 @@
 -- posted like Android does, so an app which tries again on a failure does not call itself.
 local ERROR = 0 -- WifiP2pManager.ERROR
 
--- Android 8.1-17 throw for a null channel, and the variants of Android 13 and later also for a device which does not
+-- Android 9 to 17 throw for a null channel, and the variants of Android 13 and later also for a device which does not
 -- support them (UnsupportedOperationException, before the channel) and for a wrong frequency or a null config, before
 -- they send anything; these calls run, so the app gets Android's own exception and nothing is discovered
 function throws(method, param)

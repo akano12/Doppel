@@ -16,9 +16,9 @@
 -- Copyright 2026 akano12
 
 -- The SecurityException the subscription service throws at a caller with the phone state permission who fails its
--- check of the phone state app op, like the other subscription methods of Android 8.1 to 12 answer (see hooks.json):
+-- check of the phone state app op, like the other subscription methods of Android 9 to 12 answer (see hooks.json):
 -- isActiveSubscriptionId and the hidden isActiveSubId of Android 10 to 12, which would tell that the SIM is there, and
--- the hidden getAvailableSubscriptionInfoList of Android 8.1 to 11, also by the proxy of the service up to Android 10.
+-- the hidden getAvailableSubscriptionInfoList of Android 9 to 11, also by the proxy of the service up to Android 10.
 -- A call which Android refused keeps its exception. Android never refuses the system and apps with
 -- READ_PRIVILEGED_PHONE_STATE (TelephonyPermissions.checkReadPhoneState), whose code does not catch the exception:
 -- for these three methods they get the answer of a device without a SIM, false or no list, next to the lists of a

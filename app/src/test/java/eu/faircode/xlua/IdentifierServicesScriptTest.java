@@ -414,7 +414,7 @@ public class IdentifierServicesScriptTest {
             assertFalse(target, result.arg(2).toboolean());
         }
         // ActivityThread.acquireProvider(context, authority, user, stable), under the protected overloads with a context,
-        // and IActivityManager.getContentProvider(thread, authority, user, stable) under that on Android 8.1 and 9:
+        // and IActivityManager.getContentProvider(thread, authority, user, stable) under that on Android 9:
         // the authority is the second argument; the context or thread, which has no authority, would fail as the first
         String[][] hooks = {{"acquireProvider", "android.app.ActivityThread"},
                 {"getContentProvider", "android.app.IActivityManager$Stub$Proxy"}};
@@ -431,7 +431,7 @@ public class IdentifierServicesScriptTest {
     }
 
     // The lookup of Play services gives no intent for the app set id service, by the Uri or the name of either of its
-    // authorities and by a client of the provider, also of Android 8.1 and 9, which does not tell the provider, so the
+    // authorities and by a client of the provider, also of Android 9, which does not tell the provider, so the
     // library binds its action by the package; other actions and methods and other providers get their own answer, a
     // client is never one of the providers which cannot be acquired, and without Play services Android's exception
     // stays, which the library catches
@@ -444,7 +444,7 @@ public class IdentifierServicesScriptTest {
                 "  local param = paramof(nil)",
                 "  param.result = (ex == nil and 'bundle' or nil)",
                 "  param.ex = ex",
-                // The client of Android 8.1 and 9 has no authority, and XParam throws for an argument it does not have
+                // The client of Android 9 has no authority, and XParam throws for an argument it does not have
                 "  param.args = (count == 3 and { method, nil, extras } or { target, method, nil, extras })",
                 "  param.getArgument = function(self, i) assert(i < (count or 4), i) return self.args[i + 1] end",
                 "  local early = before(hookof('call', class, count), param)",

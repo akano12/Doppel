@@ -1505,8 +1505,8 @@ public class FileScriptsTest {
         assertTrue(result.arg(8).isnil());
     }
 
-    // The folders named after hidden apps do not exist: their private data on Android 8.1 to 10, their folders data
-    // and obb of the shared storage on Android 8.1 to 10 and media on all versions; the own folders, those of
+    // The folders named after hidden apps do not exist: their private data on Android 9 to 10, their folders data
+    // and obb of the shared storage on Android 9 to 10 and media on all versions; the own folders, those of
     // visible apps and of apps which are not installed stay, like ones the app makes itself
     private static final String APPS_STUBS = HARDWARE_STUBS + "\n" + String.join("\n",
             "INSTALLED = { ['com.hidden'] = true, ['com.visible'] = true, ['test.app'] = true }",
@@ -2300,7 +2300,7 @@ public class FileScriptsTest {
                         "local product = paramof('/product', namesof('build.prop', 'etc'))\n" +
                         "product.unhooked = function(self, fn) return fn() end\n" +
                         "after(hookof('Read.Debugging', 'java.io.UnixFileSystem', 'list0', 'java.lang.String[]'), product)\n" +
-                        // The root of /vendor, which holds default.prop on Android 8.1 to 10
+                        // The root of /vendor, which holds default.prop on Android 9 to 10
                         "local vendor = paramof('/vendor', namesof('default.prop', 'etc'))\n" +
                         "vendor.unhooked = function(self, fn) return fn() end\n" +
                         "after(hookof('Read.Debugging', 'java.io.UnixFileSystem', 'list0', 'java.lang.String[]'), vendor)\n" +
@@ -2315,7 +2315,7 @@ public class FileScriptsTest {
                         "  vendor.result.length, vendor.result[1]");
         for (int i = 1; i <= 8; i++)
             assertEquals(String.valueOf(i), i <= 6, result.arg(i).toboolean());
-        // The default properties init reads from /vendor and /odm on Android 8.1 to 10
+        // The default properties init reads from /vendor and /odm on Android 9 to 10
         assertTrue(result.arg(16).toboolean());
         assertTrue(result.arg(17).toboolean());
         assertEquals(1, result.arg(18).toint());
@@ -2635,7 +2635,7 @@ public class FileScriptsTest {
     }
 
     // The drivers of the GPU in the folders egl, which name it, but not ANGLE; the manifests of vintf of the vendor, also
-    // the fragments and those at the root of the partitions of Android 8.1, the SELinux contexts of the vendor and the
+    // the fragments and those at the root of vendor partitions made for Android 8.1, the SELinux contexts of the vendor and the
     // configuration of the display panel; their folders, the other files of vintf and SELinux and the libraries of the
     // system stay, and listings leave the names out. A manifest the app cannot read stays (EACCES), like build.prop.
     @Test
@@ -2649,7 +2649,7 @@ public class FileScriptsTest {
                 "/vendor/etc/displayconfig", "/vendor/etc/displayconfig/display_id_4619827259835644672.xml",
                 "/vendor/manifest.xml", "/odm/manifest.xml", "/vendor/odm/etc/vintf/manifest.xml",
                 "/system/vendor/odm/etc/vintf/manifest/vendor.qti.hardware.display.xml"};
-        // The manifest of the framework, which every device has, of /system, its link /etc and of Android 8.1, and the
+        // The manifest of the framework, which every device has, of /system, its link /etc and at the root of an 8.1 vendor partition, and the
         // manifests of /system_ext and /product
         String[] stay = {"/vendor/lib64/egl", "/vendor/lib64/egl/libGLESv2_angle.so", "/system/lib64/libEGL.so",
                 "/vendor/etc/vintf", "/vendor/etc/vintf/compatibility_matrix.xml", "/vendor/etc/selinux",
@@ -3064,48 +3064,38 @@ public class FileScriptsTest {
             assertTrue(String.valueOf(i), result.arg(i).toboolean());
     }
 
-    // The files Xposed of rovo89 installs in /system and those of Riru and EdXposed do not exist, by every path, and are
-    // left out of the listings of their folders, while app_process32 and app_process64, links to the app_process of
-    // Xposed, and the files of ART and libmemtrack.so they replaced stay
+    // The files of Riru and EdXposed do not exist, by every path, and are left out of the listings of their folders,
+    // while the files of ART and libmemtrack.so they replaced stay
     @Test
     public void filesOfXposed() throws Exception {
         Globals globals = Scripts.load("hardware_files", HARDWARE_STUBS);
         Varargs result = Scripts.run(globals,
-                "LINKS['/system/bin/app_process64'] = '/system/bin/app_process64_xposed'\n" +
-                        "LINKS['/system/bin/app_process32'] = '/system/bin/app_process32_xposed'\n" +
-                        "LINKS['/proc/self/fd/57/app_process64'] = '/system/bin/app_process64_xposed'\n" +
-                        "LINKS['/system/./xposed.prop'] = '/system/xposed.prop'\n" +
+                "LINKS['/system/framework/./edxp.jar'] = '/system/framework/edxp.jar'\n" +
                         "local debugging = hookof('Read.Debugging')\n" +
                         "local results = {}\n" +
-                        "for _, path in ipairs({ '/system/xposed.prop', '/system/framework/XposedBridge.jar',\n" +
-                        "  '/system/bin/app_process64_xposed', '/system/bin/app_process32_original',\n" +
-                        "  '/system/lib64/libxposed_art.so',\n" +
-                        "  '/system/lib/libxposed_art.so', '/system/bin/dex2oat.orig.gz', '/system/lib64/libart.so.orig.gz',\n" +
-                        "  '/system/lib/libart-disassembler.so.no_orig', '/system/framework/oat/arm64/services.odex.gz.xposed',\n" +
-                        "  '/system/lib64/libriru_edxp.so', '/system/lib/libriru_a1b2.so', '/system/./xposed.prop',\n" +
+                        "for _, path in ipairs({\n" +
+                        "  '/system/lib64/libriru_edxp.so', '/system/lib/libriru_a1b2.so', '/system/framework/./edxp.jar',\n" +
                         "  '/system/lib64/libriruloader.so', '/system/lib/libmemtrack_real.so', '/data/misc/riru/modules',\n" +
                         "  '/system/lib64/libsandhook.edxp.so', '/system/framework/edxp.jar', '/system/framework/eddexmaker.dex',\n" +
                         "  '/system/etc/public.libraries-edxp.txt',\n" +
-                        "  '/proc/self/root/system/framework/XposedBridge.jar',\n" +
+                        "  '/proc/self/root/system/framework/edxp.jar',\n" +
                         "  '/system/bin/app_process64', '/system/bin/app_process32', '/proc/self/fd/57/app_process64',\n" +
                         "  '/system/bin/dex2oat', '/system/lib64/libart.so', '/system/framework/framework.jar',\n" +
                         "  '/system/etc/hosts', '/system/lib64/libmemtrack.so', '/system/framework/ext.jar' }) do\n" +
                         "  results[#results + 1] = hidden(debugging, path) and 'T' or 'F'\n" +
                         "end\n" +
-                        "local list = paramof('/system/bin', namesof('app_process64', 'app_process64_xposed',\n" +
-                        "  'app_process64_original',\n" +
-                        "  'sh'))\n" +
+                        "local list = paramof('/system/framework', namesof('framework.jar', 'edxp.jar',\n" +
+                        "  'edconfig.jar',\n" +
+                        "  'ext.jar'))\n" +
                         "after(hookof('Read.Debugging', 'java.io.UnixFileSystem', 'list0', 'java.lang.String[]'), list)\n" +
                         "return table.concat(results), list.result.length, list.result[1], list.result[2]");
-        assertEquals("TTTTTTTTTTTTTT" + "TTTTTTT" + "FFFFFFFFF", result.arg1().tojstring());
+        assertEquals("TTT" + "TTTTTTTT" + "FFFFFFFFF", result.arg1().tojstring());
         assertEquals(2, result.arg(2).toint());
-        assertEquals("app_process64", result.arg(3).tojstring());
-        assertEquals("sh", result.arg(4).tojstring());
+        assertEquals("framework.jar", result.arg(3).tojstring());
+        assertEquals("ext.jar", result.arg(4).tojstring());
         Object filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Read.Debugging'))").arg1().checktable()
                 .unpack());
-        for (String path : new String[]{"/system/xposed.prop", "/system/framework/XposedBridge.jar",
-                "/system/lib64/libxposed_art.so", "/system/lib64/libart.so.orig.gz", "/system/lib/libart.so.no_orig",
-                "/system/lib64/libriru_edxp.so", "/system/framework/oat/arm64/services.odex.gz.xposed", "/system",
+        for (String path : new String[]{"/system/lib64/libriru_edxp.so", "/system",
                 "/system/framework", "/system/lib", "/system/lib64", "/system/lib64/libriruloader.so",
                 "/system/lib/libmemtrack_real.so", "/data/misc/riru", "/system/lib64/libsandhook.edxp.so",
                 "/system/framework/eddexmaker.dex", "/system/etc/public.libraries-edxp.txt", "/system/etc"})
@@ -3256,7 +3246,7 @@ public class FileScriptsTest {
         assertEquals("android.system.ErrnoException:open:30", result.arg(11).tojstring());
     }
 
-    // The folder of a VPN interface on Android 8.1, whose link and real path apps can read and whose files they can open
+    // The folder of a VPN interface, whose link and real path apps can read and whose files they can open
     // and make (EACCES), answers like an interface which does not exist (ENOENT), also for a name in it which does not
     // exist and by FileInputStream and FileOutputStream, which open natively there and throw FileNotFoundException with
     // the path and the error; another interface stays, and so does a folder the app cannot reach, like on Android 10
@@ -3482,7 +3472,7 @@ public class FileScriptsTest {
     // fingerprint sensor in /sys (EACCES); the attributes, mode and owner like a missing file. The folders /data/adb
     // and /debug_ramdisk themselves stay, which AOSP makes, /debug_ramdisk from Android 10 (see FILES).
     // link, symlink and rename of su run with a stand-in like for the ids. FileInputStream and FileOutputStream of
-    // Android 8.1 and 9, which open natively, throw FileNotFoundException with the path and the error of a missing file.
+    // Android 9, which open natively, throw FileNotFoundException with the path and the error of a missing file.
     @Test
     public void makingByTheNameOfSuAndOfTheFingerprintSensor() throws Exception {
         Globals globals = Scripts.load("hardware_files", READ_ONLY_STUBS);
@@ -4318,7 +4308,7 @@ public class FileScriptsTest {
         }
     }
 
-    // A camera or microphone feature file is not there for FileInputStream of Android 8.1 and 9, which opens natively
+    // A camera or microphone feature file is not there for FileInputStream of Android 9, which opens natively
     // (ENOENT with the path, like a missing file), and making it, a folder or a pipe by its name fails like for a missing
     // name on the read-only /vendor (EROFS), not EEXIST, by FileOutputStream, Os and java.nio; symlink runs with a name
     // which does not exist; a feature file which stays opens

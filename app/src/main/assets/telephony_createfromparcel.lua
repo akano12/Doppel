@@ -19,7 +19,7 @@
 -- fields, which its parcel (writeToParcel), its text (toString, which prints them on debuggable builds) and reflection
 -- give, while the getters give the fakes (generic_empty_text, value_phone_number_nonnull, phone_account_address). So it
 -- is made again from its own parcel with the values the getters give, like Android makes it, and all of them agree.
--- Android 8.1 to 17 write these fields first, in the same order (the source of the PhoneAccount of Android 17 is not
+-- Android 9 to 17 write these fields first, in the same order (the source of the PhoneAccount of Android 17 is not
 -- published yet), and the rest of the parcel is copied as it is; an object of which the fields read back other values,
 -- like of a ROM which writes other fields first, or which does not read back whole, stays as it is.
 -- On Android 9 and 10 the card id or card string, which apps with the phone state permission get, is the ICCID of a SIM

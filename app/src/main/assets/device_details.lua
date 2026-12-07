@@ -64,7 +64,7 @@ local MODALITIES = { 'fingerprint', 'face' }
 -- The features of the biometric sensors
 local SENSORS = { 'android.hardware.fingerprint', 'android.hardware.biometrics.face', 'android.hardware.biometrics.iris' }
 -- The checks of keystore, by class and method, which ask for the secure user id and the ids of the enrolled
--- biometrics when the app uses a key: of Android 8.1 to 11 and of Android 12 and later (keystore2)
+-- biometrics when the app uses a key: of Android 9 to 11 and of Android 12 and later (keystore2)
 local KEYUSE = {
     ['android.security.KeyStore'] = { getInvalidKeyException = true, getFingerprintOnlySid = true, getFaceOnlySid = true },
     ['android.security.keystore2.KeyStoreCryptoOperationUtils'] = { canUserAuthorizationSucceed = true },
@@ -697,7 +697,7 @@ function after(hook, param)
         -- PASSWORD_COMPLEXITY_NONE; without the permission the exception stays
         fake = 0
     elseif method == 'getSecureUserId' or method == 'getAuthenticatorId' then
-        -- No secure user id (GateKeeper.INVALID_SECURE_USER_ID) and no enrolled fingerprint or face of Android 8.1 to
+        -- No secure user id (GateKeeper.INVALID_SECURE_USER_ID) and no enrolled fingerprint or face of Android 9 to
         -- 10, for which keystore throws its own exception for keys that need them, unless a key is used (see KEYUSE)
         if result == 0 or keyuse(method) then
             return false

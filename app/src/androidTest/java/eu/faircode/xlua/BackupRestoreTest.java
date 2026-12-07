@@ -63,7 +63,7 @@ public class BackupRestoreTest {
 
         String definition = "{\"collection\": \"%s\", \"group\": \"Read.Network\", \"name\": \"%s\", \"author\": \"Test\"," +
                 " \"className\": \"android.system.Os\", \"methodName\": \"getsockname\"," +
-                " \"parameterTypes\": [\"java.io.FileDescriptor\"], \"minSdk\": 27, \"luaScript\": \"%s\"}";
+                " \"parameterTypes\": [\"java.io.FileDescriptor\"], \"minSdk\": 28, \"luaScript\": \"%s\"}";
         String backup = "{\"format\": 1, \"version\": " + BuildConfig.VERSION_CODE + "," +
                 // A setting, one without a category and something else
                 " \"settings\": [{\"category\": \"global\", \"name\": \"" + SETTING + "\", \"value\": \"1\"}," +

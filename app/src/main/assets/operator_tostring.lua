@@ -28,7 +28,7 @@ local SERVICE_STATE = {
     -- Android 11 and later
     { ', mOperatorAlphaLong=', 'unknown', { ', mOperatorAlphaShort=' } },
     { ', mOperatorAlphaShort=', 'unknown', { ', isManualNetworkSelection=' } },
-    -- Android 8.1 to 10 print the names of the voice and the data network
+    -- Android 9 to 10 print the names of the voice and the data network
     { ', mVoiceOperatorAlphaLong=', 'unknown', { ', mVoiceOperatorAlphaShort=' } },
     { ', mVoiceOperatorAlphaShort=', 'unknown', { ', mDataOperatorAlphaLong=' } },
     { ', mDataOperatorAlphaLong=', 'unknown', { ', mDataOperatorAlphaShort=' } },
@@ -53,7 +53,7 @@ local SUBSCRIPTION = {
     -- Android 10, right after the MNC
     { 'mCountryIso=', '', { ' isEmbedded ' } },
     -- The rules of the certificates of the carrier and its app, which name the carrier: none, like a SIM without
-    -- them, of the test network; Android 11 and later, Android 8.1 to 10 print one list (accessRules)
+    -- them, of the test network; Android 11 and later, Android 9 to 10 print one list (accessRules)
     { ' nativeAccessRules=', 'null', { ' carrierConfigAccessRules=', ' cardString=' } },
     { ' carrierConfigAccessRules=', 'null', { ' countryIso=', ' areUiccApplicationsEnabled=' } },
     { ' accessRules ', 'null', { ' cardString=', ' cardId=' } },

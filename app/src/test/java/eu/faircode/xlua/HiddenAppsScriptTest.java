@@ -249,7 +249,7 @@ public class HiddenAppsScriptTest {
     }
 
     // DocumentsContract goes by the authority of a document the user picked: from Android 10 with call and the uri
-    // in the extras, on Android 8.1 and 9 with a client of the authority
+    // in the extras, on Android 9 with a client of the authority
     @Test
     public void documentsOfHiddenAppsTheUserPicked() throws Exception {
         Globals globals = Scripts.load("provider_hidden", STUBS);

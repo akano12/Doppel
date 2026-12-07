@@ -531,7 +531,7 @@ function best(param, chooser)
     local visible, hidden = visibleof(param, pm, intent, flags, nil, hooked)
     -- A link which only hidden apps are approved for, like the verified links of a hidden app, of which Android gives
     -- only those, also when asked for all: without them it gives the browsers, the default one or all of them
-    -- shortcut: Android 8.1-11 add the visible apps which claim the host without approval, and Android 12 and later
+    -- shortcut: Android 9 to 11 add the visible apps which claim the host without approval, and Android 12 and later
     -- give a visible app approved less than the hidden one; they need the package manager without the hidden apps.
     -- Not for the intent of the app (hooked), whose uri is of content:, which is no link, whatever its getScheme says,
     -- and whose copy for the lookup without the hooks would hold its extras and clip data.

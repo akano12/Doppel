@@ -434,7 +434,7 @@ function realtotal(hook, param)
 end
 
 -- The size of the internal storage, primary true, else of another volume, of StorageStatsManager.getTotalBytes: what
--- Android derives of the totals of /data and, from Android 9, /system (StorageManager.getPrimaryStorageSize), here of
+-- Android derives of the totals of /data and /system (StorageManager.getPrimaryStorageSize), here of
 -- their faked totals, so these add up to it like on a device; of other volumes the size of the disk, which Android
 -- rounded already. The hidden getPrimaryStorageSize itself adds up the totals of File in the app, so it gets the faked
 -- ones. The block device of the internal storage, whose size the storage service gives without a permission from Android
@@ -452,7 +452,7 @@ function devicesize(param, result, primary)
     if not totals or totals[1] <= 0 then
         return storagesize(result)
     end
-    return storagesize(partitionsize(totals[1]) + (sdk() < 28 and 0 or partitionsize(totals[2])))
+    return storagesize(partitionsize(totals[1]) + partitionsize(totals[2]))
 end
 
 function after(hook, param)
@@ -488,15 +488,15 @@ function after(hook, param)
         return true, tostring(size), tostring(fake)
     end
 
-    -- Process.readProcLines of /proc/meminfo, which reads the file natively, its first 2047 bytes on Android 8.1 and 4095
-    -- from Android 9: the sizes of the faked file, cut there too, since it is the file the app can read; a line the cut
+    -- Process.readProcLines of /proc/meminfo, which reads the file natively, its first 4095 bytes:
+    -- the sizes of the faked file, cut there too, since it is the file the app can read; a line the cut
     -- ends gives the digits before the cut, like the parser at the end of the bytes
     if method == 'readProcLines' then
         local text = param:getException() == nil and param:opens('/proc/meminfo') and fakedmeminfo(param)
         if not text then
             return false
         end
-        text = string.sub(text, 1, sdk() < 28 and 2047 or 4095)
+        text = string.sub(text, 1, 4095)
         if string.sub(text, -1) ~= '\n' then
             text = text .. '\n'
         end

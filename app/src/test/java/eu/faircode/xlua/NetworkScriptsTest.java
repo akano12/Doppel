@@ -191,7 +191,7 @@ public class NetworkScriptsTest {
                 "return after(hookof('toString', 'android.net.wifi.WifiInfo'), param), param.set");
         assertFalse(hidden.arg(1).toboolean());
         assertFalse(hidden.arg(2).toboolean());
-        // Android 8.1 shows no access point as zeros when Wi-Fi is on but not connected, which stay like the getter
+        // An access point of zeros stays like the getter
         String disconnected = tostring(globals, "android.net.wifi.WifiInfo", "SSID: , BSSID: 00:00:00:00:00:00, " +
                 "MAC: 02:00:00:00:00:00, Supplicant state: DISCONNECTED, RSSI: -127, Link speed: -1Mbps, Frequency: -1MHz, " +
                 "Net ID: -1, Metered hint: false, score: 0");
@@ -271,11 +271,11 @@ public class NetworkScriptsTest {
         assertEquals("a6:3e:91:5c:0d:72", result.arg(6).tojstring());
         assertEquals(2, Integer.parseInt(result.arg(6).tojstring().substring(0, 2), 16) & 3);
         // The id of the saved network, -1 when not connected or hidden by Android stays, else the fake 0, also on
-        // Android 8.1 and 9, which never hide it
+        // Android 9, which never hide it
         assertFalse(result.arg(7).toboolean());
         assertTrue(result.arg(8).toboolean());
         assertEquals(0, result.arg(9).toint());
-        // Android 8.1 shows no access point as zeros when Wi-Fi is on but not connected, with <unknown ssid> and id -1
+        // An access point of zeros stays, with <unknown ssid> and id -1
         assertFalse(result.arg(10).toboolean());
 
         // From Android 12 the values of the copy Android gives apps without the location permission, which the infos of
@@ -1001,10 +1001,7 @@ public class NetworkScriptsTest {
                         "  return real.bindClass(name) end,\n" +
                         "  newInstance = function(name, ...)\n" +
                         "  if name ~= 'android.net.LinkProperties' then return real.newInstance(name, ...) end\n" +
-                        "  local function diff(self, other) assert(unhooked)\n" +
-                        "    return self.name .. '>' .. (other and other.name or 'none') end\n" +
-                        "  return { compareAddresses = diff, compareDnses = diff, compareAllInterfaceNames = diff,\n" +
-                        "    setInterfaceName = function(self, name) self.name = name end,\n" +
+                        "  return { setInterfaceName = function(self, name) self.name = name end,\n" +
                         "    setMtu = function(self, mtu) self.mtu = mtu end,\n" +
                         "    setHttpProxy = function(self, proxy) self.proxy = proxy end,\n" +
                         "    writeToParcel = function(self, parcel, flags) assert(unhooked)\n" +
@@ -1038,9 +1035,7 @@ public class NetworkScriptsTest {
                         "    call('hashCode', wifi, 12345),\n" +
                         "    call('equals', wifi, false, other), call('equals', wifi, false, mobile), call('equals', wifi, true, wifi),\n" +
                         "    call('equals', wifi, false, 'text'), call('isIdenticalAddresses', wifi, false, other),\n" +
-                        "    call('isIdenticalRoutes', wifi, true, other), call('isIdenticalDnses', wifi, nil, nil),\n" +
-                        "    call('compareAddresses', wifi, 'real', mobile), call('compareAllInterfaceNames', wifi, 'real', mobile),\n" +
-                        "    call('compareDnses', wifi, 'real', nil)\n" +
+                        "    call('isIdenticalRoutes', wifi, true, other), call('isIdenticalDnses', wifi, nil, nil)\n" +
                         "end\n" +
                         "local now = { all() }\n" +
                         // A process of Android itself, like phone, which sends its links to system server
@@ -1054,14 +1049,11 @@ public class NetworkScriptsTest {
                 "true true 1810",
                 "true true true", "false false false", "false false true", "false false false",
                 // Android's comparisons of what the getters show none of; a missing link fails like in Android
-                "true true true", "false false true", "false false nil",
-                // The differences of Android 8.1 as the getters show them
-                "true true fake-wlan0>fake-rmnet0", "true true fake-wlan0>fake-rmnet0", "true true fake-wlan0>none"),
+                "true true true", "false false true", "false false nil"),
                 result.arg(1).tojstring());
         String real = String.join("|", "false false nil", "nil", "0", "false false nil", "false false 12345",
                 "false false false", "false false false", "false false true", "false false false",
-                "false false false", "false false true", "false false nil",
-                "false false real", "false false real", "false false real");
+                "false false false", "false false true", "false false nil");
         assertEquals(real, result.arg(2).tojstring());
     }
 
@@ -1227,10 +1219,10 @@ public class NetworkScriptsTest {
         Varargs result = Scripts.run(globals, String.join("\n",
             "local real = luajava",
             "luajava = setmetatable({ bindClass = function(name)",
-            "  if name == 'android.os.Build$VERSION' then return { SDK_INT = 27 } end",
+            "  if name == 'android.os.Build$VERSION' then return { SDK_INT = 28 } end",
             "  if name == 'android.os.Parcel' then return { obtain = function() return parcelof() end } end",
             "  return real.bindClass(name) end }, { __index = real })",
-            "-- The creator of Android 8.1: network id, RSSI, link speed, frequency, the address, the SSID and the BSSID",
+            "-- A creator of a short layout: network id, RSSI, link speed, frequency, the address, the SSID and the BSSID",
             "creators['android.net.wifi.WifiInfo'] = function(p)",
             "    local ints = { p:readInt(), p:readInt(), p:readInt(), p:readInt() }",
             "    local ip = 0",
@@ -1376,7 +1368,6 @@ public class NetworkScriptsTest {
                         // removeCapability(NET_CAPABILITY_NOT_VPN) alone, and its text, stay
                         "  call(capsof(), 'hasCapability', false, 15),\n" +
                         "  call(capsof(), 'toString', '[ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED ]'),\n" +
-                        // Android 8.1 lists the transports of the hooked getTransportTypes, which has VPN already
                         "  call(request, 'toString', '[ Transports: VPN Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED ]')");
         assertTrue(shown.arg(1).toboolean());
         assertFalse(shown.arg(2).toboolean());
@@ -1503,7 +1494,7 @@ public class NetworkScriptsTest {
                 "[ Transports: VPN Capabilities: INTERNET UnderlyingNetworks: null]").replaceAll(".*Capabilities: (\\S*).*", "$1"));
     }
 
-    // The text of the capabilities of a VPN over mobile data, with only the transport VPN like on Android 8.1
+    // The text of the capabilities of a VPN over mobile data, with only the transport VPN
     private static String vpntostring(Globals globals, String text) {
         globals.set("text", LuaValue.valueOf(text));
         return Scripts.run(globals,
@@ -1513,8 +1504,8 @@ public class NetworkScriptsTest {
     }
 
     // The transports of a VPN network lack VPN, which hasTransport denies too; other transports stay. A request of the app
-    // for VPN networks, which vpn_request made for LoWPAN, has VPN again, in bit order. A VPN with only that transport,
-    // like on Android 8.1, has the one of the network under it, here mobile data, like its text.
+    // for VPN networks, which vpn_request made for LoWPAN, has VPN again, in bit order. A VPN with only that transport
+    // has the one of the network under it, here mobile data, like its text.
     @Test
     public void vpnTransportsLackVpn() throws Exception {
         Globals globals = load("vpn");
@@ -1554,8 +1545,7 @@ public class NetworkScriptsTest {
         assertEquals("1,4,5", result.arg(12).tojstring());
         assertEquals("0", result.arg(13).tojstring());
 
-        // hasTransport of the same networks, with the text of Android 8.1, which lists the transports of the hooked
-        // getTransportTypes, and of later versions for a VPN without networks under it
+        // hasTransport of the same networks, with the text of a VPN without networks under it
         Varargs has = Scripts.run(globals,
                 "local function call(this, method, result, arg)\n" +
                         "  local param = paramof(result, { [0] = arg }, this, context)\n" +
@@ -1640,7 +1630,7 @@ public class NetworkScriptsTest {
                         "local recycled = parcel.recycled\n" +
                         // A request for VPN networks, which vpn_request made one for LoWPAN, still finds none
                         "local request, set = satisfied(requestof({ 12, 13, 14 }, { 6 }), vpn)\n" +
-                        // A VPN without another transport, like on Android 8.1, is on mobile data here
+                        // A VPN without another transport is on mobile data here
                         "local mobile = satisfied(requestof({ 12, 13, 14, 15 }, { 0 }), ncof(bitsof(12, 13, 14, 16), bitsof(4)))\n" +
                         // Other networks, and the answers which are true, stay
                         "local _, other = satisfied(requestof({ 11 }, {}), ncof(bitsof(12, 13, 14, 15), bitsof(1)))\n" +
@@ -1717,17 +1707,17 @@ public class NetworkScriptsTest {
             "  local fields = {}",
             "  local function add(min, ...) if sdk >= min then for _, f in ipairs({ ... }) do fields[#fields + 1] = f end end end",
             "  if class == 'android.net.NetworkCapabilities' then",
-            "    add(27, 'long values') add(28, 'long forbidden') add(27, 'long transports') add(oem or 99, 'int oem')",
-            "    add(27, 'int up', 'int down', 'parcelable specifier') add(29, 'parcelable info') add(27, 'int signal')",
+            "    add(28, 'long values') add(28, 'long forbidden') add(28, 'long transports') add(oem or 99, 'int oem')",
+            "    add(28, 'int up', 'int down', 'parcelable specifier') add(29, 'parcelable info') add(28, 'int signal')",
             "    add(28, 'int uids', 'string ssid')",
             "  elseif class == 'android.net.NetworkInfo' then",
-            "    add(27, 'int type', 'int subtype', 'string typeName', 'string subtypeName', 'string state', 'string detailed',",
+            "    add(28, 'int type', 'int subtype', 'string typeName', 'string subtypeName', 'string state', 'string detailed',",
             "      'int failover', 'int available', 'int roaming', 'string reason', 'string extra')",
             "  else",
-            "    add(27, 'string iface', 'parcelables addresses', 'addresses dnses')",
+            "    add(28, 'string iface', 'parcelables addresses', 'addresses dnses')",
             "    add(28, 'addresses validated', 'int usepd', 'string pdname') add(29, 'addresses pcscfs')",
-            "    add(27, 'string domains') add(30, 'address dhcp') add(27, 'int mtu', 'string tcp', 'parcelables routes', 'proxy proxy')",
-            "    add(29, 'parcelable nat64') add(27, 'int stacked') add(30, 'int wol', 'parcelable url', 'parcelable data')",
+            "    add(28, 'string domains') add(30, 'address dhcp') add(28, 'int mtu', 'string tcp', 'parcelables routes', 'proxy proxy')",
+            "    add(29, 'parcelable nat64') add(28, 'int stacked') add(30, 'int wol', 'parcelable url', 'parcelable data')",
             "  end",
             "  return fields",
             "end",
@@ -1868,7 +1858,7 @@ public class NetworkScriptsTest {
         // Another layout, which the script misreads, and a parcel which reads back with the VPN fail the hook, and the
         // parcel of the app gets the real one from Android
         Varargs failed = Scripts.run(globals, nc +
-                "oem = 27\n" +
+                "oem = 28\n" +
                 "local ok, _, fields, _, recycled = parcelled(vpn(bitsof(1, 4)))\n" +
                 "oem = nil\n" +
                 "creators[nc] = function(name, parcel) parcel:setDataPosition(parcel:dataSize()) return vpn(bitsof(1, 4)) end\n" +
@@ -2342,7 +2332,7 @@ public class NetworkScriptsTest {
         assertEquals(String.format(android14, "WIFI", "&NOT_VPN", " TransportInfo: <SSID: <unknown ssid>, RSSI: -55>" +
                 " SignalStrength: -55"), text(globals, String.format(android14, "WIFI|VPN", "", vpn), null));
         // Android 10 and 11, whose WifiInfo is no transport info, print the signal strength before the requestor,
-        // Android 8.1 and 9 at the end
+        // Android 9 at the end
         globals.set("transport", LuaValue.NIL);
         assertEquals("[ Transports: WIFI Capabilities: INTERNET&TRUSTED&NOT_VPN&VALIDATED SignalStrength: -55" +
                         " RequestorUid: -1 RequestorPackageName: null]",
@@ -2952,7 +2942,7 @@ public class NetworkScriptsTest {
                 {"pending", "{ [2] = 'intent' }", "0"},
                 {"le", "{ [0] = 'cb' }", "true"}, {"uuids", "{ [0] = 'uuids', [1] = 'cb' }", "true"}};
         for (String[] variant : started)
-            for (int sdk : new int[]{27, 34}) {
+            for (int sdk : new int[]{28, 34}) {
                 Varargs result = scan(globals, variant[0], variant[1], sdk, true, 12, sdk < 31 ? "LEGACY" : "SCAN");
                 String name = variant[0] + " " + variant[1] + " " + sdk;
                 assertTrue(name, result.arg(1).toboolean());
@@ -2994,7 +2984,7 @@ public class NetworkScriptsTest {
         // the callback, which cannot scan when Bluetooth turns on in the meantime
         String[][] off = {{"callback", "{ [0] = 'cb' }", "34", "10"}, {"pending", "{ [2] = 'intent' }", "34", "10"},
                 {"filters", "{ [1] = settingsof(), [2] = 'cb' }", "29", "11"}, {"le", "{ [0] = 'cb' }", "34", "11"},
-                {"uuids", "{ [0] = 'uuids', [1] = 'cb' }", "27", "10"}};
+                {"uuids", "{ [0] = 'uuids', [1] = 'cb' }", "28", "10"}};
         for (String[] variant : off) {
             int sdk = Integer.parseInt(variant[2]);
             Varargs result = scan(globals, variant[0], variant[1], sdk, false, Integer.parseInt(variant[3]),
@@ -3007,9 +2997,9 @@ public class NetworkScriptsTest {
         // Without the permission Android checks first, with the arguments of the app
         String[][] denied = {{"callback", "{ [0] = 'cb' }", "34", "{}"}, {"le", "{ [0] = 'cb' }", "31", "LEGACY"},
                 {"filters", "{ [1] = settingsof(), [2] = 'cb' }", "30", "{ ['android.permission.BLUETOOTH_ADMIN'] = true }"},
-                {"pending", "{ [2] = 'intent' }", "27", "{ ['android.permission.BLUETOOTH'] = true }"},
-                // Android 8.1 to 11 check BLUETOOTH for the state of Bluetooth, also for a PendingIntent
-                {"pending", "{ [2] = 'intent' }", "27", "{ ['android.permission.BLUETOOTH_ADMIN'] = true }"},
+                {"pending", "{ [2] = 'intent' }", "28", "{ ['android.permission.BLUETOOTH'] = true }"},
+                // Android 9 to 11 check BLUETOOTH for the state of Bluetooth, also for a PendingIntent
+                {"pending", "{ [2] = 'intent' }", "28", "{ ['android.permission.BLUETOOTH_ADMIN'] = true }"},
                 {"pending", "{ [2] = 'intent' }", "30", "{ ['android.permission.BLUETOOTH_ADMIN'] = true }"}};
         for (String[] variant : denied) {
             Varargs result = scan(globals, variant[0], variant[1], Integer.parseInt(variant[2]), true, 12, variant[3]);
@@ -3032,18 +3022,18 @@ public class NetworkScriptsTest {
                 // Without filtering on the chip only callbacks of all matches without a delay
                 {"filters", "{ [1] = settingsof(2), [2] = 'cb' }", "34", "12", "false", "run"},
                 {"filters", "{ [1] = settingsof(8), [2] = 'cb' }", "34", "12", "false", "run"},
-                {"pending", "{ [1] = settingsof(1, 1000), [2] = 'intent' }", "27", "12", "false", "run"},
+                {"pending", "{ [1] = settingsof(1, 1000), [2] = 'intent' }", "28", "12", "false", "run"},
                 {"filters", "{ [1] = settingsof(1, 0, 2), [2] = 'cb' }", "34", "12", "false", "skip"},
                 {"filters", "{ [1] = settingsof(1, 1000), [2] = 'cb' }", "34", "12", "true", "skip"},
                 // Found or lost callbacks need filters which match something
                 {"filters", "{ [1] = settingsof(2), [2] = 'cb' }", "34", "12", "true", "run"},
-                {"pending", "{ [1] = settingsof(4), [2] = 'intent' }", "27", "12", "true", "run"},
+                {"pending", "{ [1] = settingsof(4), [2] = 'intent' }", "28", "12", "true", "run"},
                 {"filters", "{ [0] = filtersof('address', 'empty'), [1] = settingsof(6), [2] = 'cb' }", "34", "12", "true", "run"},
                 {"filters", "{ [0] = filtersof('address', nil), [1] = settingsof(2), [2] = 'cb' }", "34", "12", "true", "run"},
                 {"filters", "{ [0] = filtersof('address'), [1] = settingsof(2), [2] = 'cb' }", "34", "12", "true", "skip"},
                 // A PendingIntent while Bluetooth is not fully on, for LE only or turning on or off
                 {"pending", "{ [2] = 'intent' }", "34", "10", "false", "run"},
-                {"pending", "{ [1] = settingsof(), [2] = 'intent' }", "27", "10", "false", "run"},
+                {"pending", "{ [1] = settingsof(), [2] = 'intent' }", "28", "10", "false", "run"},
                 {"pending", "{ [2] = 'intent' }", "30", "11", "false", "run"},
                 {"pending", "{ [2] = 'intent' }", "34", "13", "false", "run"},
                 {"filters", "{ [1] = settingsof(), [2] = 'cb' }", "34", "10", "false", "skip"},
@@ -3111,7 +3101,7 @@ public class NetworkScriptsTest {
         Scripts.run(globals, "function contextof(granted) return { checkSelfPermission = function(self, name)\n" +
                 "  assert(name == 'android.permission.CAMERA') return granted and 0 or -1 end } end");
         // The sdk, whether the app has CAMERA, then the errno of a normal, a legacy, an unspecified and a cameraInit setup
-        int[][] cases = {{29, 1, -13, -19, -19, -13}, {27, 0, -13, -1, -1, -13}, {29, 0, -13, -1, -1, -13},
+        int[][] cases = {{29, 1, -13, -19, -19, -13}, {28, 0, -13, -1, -1, -13}, {29, 0, -13, -1, -1, -13},
                 {30, 0, -13, -19, -19, -13}, {30, 1, -13, -19, -19, -13}};
         for (int[] c : cases) {
             sdk(globals, c[0]);
@@ -3141,8 +3131,8 @@ public class NetworkScriptsTest {
         // The sdk, the HAL version, whether the app has CAMERA and the message of the exception
         String[][] cases = {
                 {"30", "255", "true", null}, {"30", "-2", "false", null}, {"30", "256", "true", "Camera initialization failed"},
-                {"27", "512", "true", "Camera initialization failed"},
-                {"27", "255", "false", null}, {"27", "256", "false", "Unknown camera error"},
+                {"28", "512", "true", "Camera initialization failed"},
+                {"28", "255", "false", null}, {"28", "256", "false", "Unknown camera error"},
                 {"29", "768", "false", "Unknown camera error"}, {"30", "256", "false", "Camera initialization failed"},
                 {"31", "256", "true", null}, {"31", "767", "false", null}, {"31", "768", "true", "Fail to connect to camera service"},
                 {"31", "768", "false", "Fail to connect to camera service"}, {"36", "768", "true", "Fail to connect to camera service"}};

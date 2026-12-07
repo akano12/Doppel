@@ -504,7 +504,7 @@ local HOOKED = {
 
 -- The value of a setting of PERSONAL on a new device, nil for other settings. Devices with more than one SIM keep data
 -- roaming for each, as data_roaming with the id of the subscription (DcTracker, GlobalSettingsHelper), like data_roaming1,
--- and Android 8.1 adds the id without checking it, so a minus sign is allowed; TelephonyManager.isDataRoamingEnabled reads that one.
+-- and the id is taken as it is, so a minus sign is allowed; TelephonyManager.isDataRoamingEnabled reads that one.
 function personal(key)
     if string.match(key, '^data_roaming%-?%d+$') then
         return PERSONAL.data_roaming
@@ -1102,7 +1102,7 @@ function after(hook, param)
     -- Data roaming as the phone process reads it from the setting: off, like data_roaming. It has no arguments, so
     -- this comes before the name. The exception of Android stays, like the SecurityException without ACCESS_NETWORK_STATE.
     -- shortcut: SubscriptionInfo.getDataRoaming, its text and its parcel stay real (they need READ_PHONE_STATE), which
-    -- Android 8.1 updates with the setting and the DataSettingsManager of Android 14 does not, upgrade when apps are seen
+    -- the DataSettingsManager of Android 14 does not update with the setting, upgrade when apps are seen
     -- comparing them.
     if hook:getMethodName() == 'isDataRoamingEnabled' then
         if param:getException() ~= nil or not param:getResult() then

@@ -19,11 +19,10 @@
 -- answer of its Android version: arguments Android throws for, and a text or data message without the SMS service.
 -- An app without SEND_SMS gets the SecurityException of the phone process without the call, since the user could grant
 -- the permission while the call is on its way, and the phone process would then send the message. Sending without
--- persisting needs carrier privileges, or MODIFY_PHONE_STATE and SEND_SMS: Android 9 and later ask for them in this
--- order, so a carrier app needs no SEND_SMS, and Android 8.1 asks for SEND_SMS first and then for the others with an
--- exception of its own. From Android 10 a skipped message fails like one of an app of which the user denied sending
+-- persisting needs carrier privileges, or MODIFY_PHONE_STATE and SEND_SMS: Android asks for them in this order, so a
+-- carrier app needs no SEND_SMS. From Android 10 a skipped message fails like one of an app of which the user denied sending
 -- messages (the app op): the sent intent of each part gets RESULT_ERROR_GENERIC_FAILURE and a delivery intent nothing;
--- Android 8.1 and 9 answer such a message with nothing, and so do all versions for a multimedia message.
+-- Android 9 answers such a message with nothing, and so do all versions for a multimedia message.
 -- shortcut: a device without a SIM, or with two and no default, answers a denied message, and from Android 10 one of
 -- an app without SEND_SMS, with RESULT_NO_DEFAULT_SMS_APP or a question for the SIM first; and from Android 14 a data
 -- or multipart message, or one with options, of an app without SEND_SMS which the work profile or the fixed dialing
@@ -37,9 +36,7 @@
 -- message; answer these when an app needs it.
 -- shortcut: the IMS app of the carrier may send without persisting without carrier privileges and MODIFY_PHONE_STATE,
 -- which the script does not tell from other apps; carrier privileges are those of the default subscription, not of the
--- subscription of the message; and Android 8.1 answers an app of which the app op is denied with nothing before it
--- asks for the privileges, and a device without a SIM card with 'No Carrier Privilege: No UICC'; answer these when an
--- app needs it.
+-- subscription of the message; answer these when an app needs it.
 function before(hook, param)
     if refused(hook, param) then
         return false

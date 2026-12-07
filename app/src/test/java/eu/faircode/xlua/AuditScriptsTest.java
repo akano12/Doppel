@@ -281,7 +281,7 @@ public class AuditScriptsTest {
                         "before(hookof('setRecognitionListener'), speechof(second, { [0] = listenerof(others) }))\n" +
                         "before(hookof('startListening'), speechof(first))\n" +
                         "local restricted = {}\n" +
-                        "for _, sdk in ipairs({ 27, 33, 34 }) do\n" +
+                        "for _, sdk in ipairs({ 28, 33, 34 }) do\n" +
                         "  SDK = sdk\n" +
                         "  table.insert(restricted, tostring(before(hookof('startListening'), speechof(second))))\n" +
                         "end\n" +

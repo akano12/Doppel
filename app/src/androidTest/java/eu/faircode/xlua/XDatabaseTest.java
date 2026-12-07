@@ -346,7 +346,7 @@ public class XDatabaseTest {
             for (String sql : SCHEMAS[i])
                 old.execSQL(sql);
         String definition = "{\"collection\": \"Test\", \"group\": \"G\", \"name\": \"twice\", \"author\": \"%s\"," +
-                " \"className\": \"android.location.Location\", \"parameterTypes\": [], \"minSdk\": 26, \"luaScript\": \"\"}";
+                " \"className\": \"android.location.Location\", \"parameterTypes\": [], \"minSdk\": 28, \"luaScript\": \"\"}";
         for (String sql : new String[]{String.format(definition, "One"), String.format(definition, "Two"), "{"}) {
             ContentValues cv = new ContentValues();
             cv.put("id", sql.equals("{") ? "Test.broken" : "Test.twice");

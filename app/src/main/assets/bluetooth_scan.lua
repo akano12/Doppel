@@ -69,7 +69,7 @@ function refuses(hook, param)
     end
 
     -- The permission Android checks first: of the scan from Android 12; before, BLUETOOTH for the state of
-    -- Bluetooth, which every variant reads first (Android 8.1 to 11 check it in getState), and for a PendingIntent
+    -- Bluetooth, which every variant reads first (Android 9 to 11 check it in getState), and for a PendingIntent
     -- also BLUETOOTH_ADMIN; the lookups below would fail without BLUETOOTH
     local sdk = luajava.bindClass('android.os.Build$VERSION').SDK_INT
     local context = param:getApplicationContext()

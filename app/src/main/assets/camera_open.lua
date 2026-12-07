@@ -53,7 +53,7 @@ function before(hook, param)
         return true
     end
     local message = 'Fail to connect to camera service'
-    -- Android checks the id against the number of cameras first, which is 0, on every version from Android 8.1 to 17
+    -- Android checks the id against the number of cameras first, which is 0, on every version from Android 9 to 17
     if method == 'getCameraInfo' then
         message = 'Unknown camera ID'
     end

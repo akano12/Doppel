@@ -179,7 +179,7 @@ public class IntentResultsScriptTest {
                         "add(check('activity', 34, activity()))\n" +
                         "add(check('activity', 30, activity()))\n" +
                         "add(check('geofence', 34, geofence()))\n" +
-                        "add(check('geofence', 27, geofence()))\n" +
+                        "add(check('geofence', 28, geofence()))\n" +
                         "add(check('geofence', 34, activity()))\n" +
                         "add(check('activity', 34, geofence()))\n" +
                         "add(check('activity', 34, { [INTERNAL .. 'EXTRA_ACTIVITY_TRANSITION_REQUEST'] = parcelable('[B') }))\n" +

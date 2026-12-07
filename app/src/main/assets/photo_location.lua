@@ -21,7 +21,7 @@
 -- hasAttribute is false for a GPS tag and getAttributeRange gives nothing for it, and the XMP of the photo has its
 -- GPS properties blanked, like the media provider does; tags the app set on the object itself stay, and so do tags
 -- the media provider zeroed already. MediaMetadataRetriever gives no location of videos. The location columns of
--- MediaStore (latitude, longitude), which Android 10 and later leave empty, are empty on Android 8.1 and 9 too, also
+-- MediaStore (latitude, longitude), which Android 10 and later leave empty, are empty on Android 9 too, also
 -- to selections and sort orders, so the provider answers with its own cursor like on Android 10. Photos and videos of
 -- the app's own APK, its assets and raw resources, keep their location, as the app shipped it and it tells nothing of
 -- the user; files of the app and media it owns do not, as they can be copies of the user's photos.

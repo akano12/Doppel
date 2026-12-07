@@ -66,7 +66,7 @@ function after(hook, param)
     end
 
     -- The id of the saved network, the first one, like that of a device with one saved network; -1, which Android
-    -- shows when not connected and from Android 10 to apps without location permission, stays, but Android 8.1 and 9
+    -- shows when not connected and from Android 10 to apps without location permission, stays, but Android 9
     -- show the id to every app, so the fake is not -1 there either
     if hook:getMethodName() == 'getNetworkId' then
         if result == -1 then
@@ -78,8 +78,7 @@ function after(hook, param)
     end
 
     -- The access point is a locally administered address, which belongs to no real access point, and the address
-    -- Android shows to apps without location permission stays, like the zeros Android 8.1 shows when Wi-Fi is on but
-    -- not connected, with <unknown ssid> and id -1
+    -- Android shows to apps without location permission stays, like zeros
     local hidden = '<unknown ssid>'
     local fake = redacted and hidden or '"private"'
     if hook:getMethodName() == 'getBSSID' then

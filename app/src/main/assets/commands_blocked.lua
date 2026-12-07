@@ -20,8 +20,7 @@
 -- is none, with the error the kernel gives for its path, see failure. Runtime.exec starts processes with
 -- ProcessBuilder.start, and Os.execv and execve replace the process with a program. The methods beneath them are
 -- hooked too, UNIXProcess.forkAndExec (of ProcessImpl.start and the UNIXProcess constructor) and Linux.execv and
--- execve, as an app can call those by reflection, on Android 8.1 without any trick since it has no restrictions of
--- hidden members. Programs in the native library folder of the app still run: they come with its APK like its native
+-- execve, as an app can call those by reflection where the rules on hidden members let it. Programs in the native library folder of the app still run: they come with its APK like its native
 -- libraries, which Doppel cannot hook either; they are found by their canonical path, so a link to them runs too, but
 -- a copy elsewhere does not.
 -- One reached by a link also runs by that path, so a link the app changes after the check cannot run another program.
@@ -266,7 +265,7 @@ function before(hook, param)
     -- File.canExecute and Files.isExecutable, see after.
     -- shortcut: UnixFileSystem.checkAccess of java.io, which apps reach by reflection only, keeps the real answer where
     -- the hook of BlockGuardOs.access does not run for it, as on Android 14, and so do its native checkAccess0 of
-    -- Android 8.1 and 9, UnixNativeDispatcher.access0 and Linux.access by Libcore.rawOs; hook them when an app is seen
+    -- Android 9, UnixNativeDispatcher.access0 and Linux.access by Libcore.rawOs; hook them when an app is seen
     -- to call them for running a file
     if method == 'access' then
         local path, mode = param:getArgument(0), param:getArgument(1)

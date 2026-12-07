@@ -74,10 +74,10 @@ function unseenconfigured(param, name)
 end
 
 -- The default browser of a device on which the user did not choose one, nil when there is none: the one the
--- configuration of the system names, else the only browser (of the system on Android 8.1 and 9), else from Android 12
+-- configuration of the system names, else the only browser (of the system on Android 9), else from Android 12
 -- the only browser of the system (applyFactoryDefaultBrowserLPw of the package manager, the default and fallback
 -- holders of BrowserRoleBehavior). Browsers are the apps the app sees which handle all web links. It is the state of
--- a device which never had the hidden browser; one from which it was removed has none on Android 8.1 and 9 and only
+-- a device which never had the hidden browser; one from which it was removed has none on Android 9 and only
 -- the fallback on Android 10 and 11, which leaves the configured one out, a state Android gives as well.
 -- shortcut: counts the browsers the app may see, which the package visibility rules of Android 11 and later can make
 -- fewer than the system sees, all but the configured one; ask the service when that matters

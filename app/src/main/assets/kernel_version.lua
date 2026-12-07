@@ -17,8 +17,8 @@
 
 -- The kernel release and version identify the exact firmware build, like 6.6.50-android15-8-g8adecb593e9b,
 -- also in /proc/sys/kernel/osrelease and version and /proc/version: they become the release and version of Os.uname
--- (see uname). SELinux denies these files to untrusted apps, while privileged apps can read /proc/version on
--- Android 8.1 and system apps on later versions, like Settings.
+-- (see uname). SELinux denies these files to untrusted apps, while system apps, like Settings, can read
+-- /proc/version.
 -- /proc/version also names who built the kernel on which host with which compiler, which can show the vendor or a
 -- custom kernel: these become those of the AOSP build of the same kernel version (see kernelbuild).
 -- Also by other paths, like /proc/self/root/proc/..., see XParam.opens. Not covered is native code.
@@ -96,8 +96,7 @@ end
 -- r536225, and the last releases of 3.18 to 5.4 get the compiler of an older emulator kernel of the same version,
 -- upgrade when a banner of each is known.
 -- shortcut: kernels before 4.14 get the GCC of the x86 emulator kernel, whose builder was android-build at a host of
--- Google, with the builder of the later ones, which no arm64 build of that time had; only privileged apps can read
--- /proc/version on Android 8.1, upgrade when an arm64 banner of 3.18 to 4.9 is known.
+-- Google, with the builder of the later ones, which no arm64 build of that time had, upgrade when an arm64 banner of 3.18 to 4.9 is known.
 function kernelbuild(release)
     local major, minor = string.match(release, '^(%d+)%.(%d+)')
     local version = major and tonumber(major) * 1000 + tonumber(minor) or 6012

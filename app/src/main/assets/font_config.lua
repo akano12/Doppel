@@ -29,7 +29,7 @@ local FILES = { 'fonts.xml', 'font_fallback.xml', 'fonts_customization.xml' }
 -- shortcut: the paths of AOSP only, not the partitions of makers which config filters too, add the path a maker reads
 -- shortcut: apps still read the map by reflection (sSystemFontMap is greylisted), hide it when an app does
 local MAP = { '/system/etc/fonts.xml', '/system/etc/font_fallback.xml', '/product/etc/fonts_customization.xml' }
--- The families and aliases of AOSP (fonts.xml and font_fallback.xml of Android 8.1 to 17, roboto from Android 16):
+-- The families and aliases of AOSP (fonts.xml and font_fallback.xml of Android 9 to 17, roboto from Android 16):
 -- a maker which puts a font of its own in one, like in sans-serif, is not told by the name, so these keep their answer
 local AOSP = { 'sans-serif', 'arial', 'helvetica', 'tahoma', 'verdana', 'sans-serif-thin', 'sans-serif-light',
                'sans-serif-medium', 'sans-serif-black', 'sans-serif-condensed', 'sans-serif-condensed-light',

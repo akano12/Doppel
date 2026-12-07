@@ -16,7 +16,7 @@
 -- Copyright 2026 akano12
 
 -- The camera list of the app is empty (see getNumberOfCameras), so every camera id is one with no camcorder profiles:
--- get throws the error of Android for a profile its media profiles do not have, the same text from Android 8.1 to 17.
+-- get throws the error of Android for a profile its media profiles do not have, the same text from Android 9 to 17.
 -- The checks of the quality come first and throw their own errors, which stay.
 function after(hook, param)
     if param:getException() ~= nil or param:getResult() == nil then

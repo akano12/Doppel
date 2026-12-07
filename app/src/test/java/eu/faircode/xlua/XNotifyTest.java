@@ -197,7 +197,7 @@ public class XNotifyTest {
     @Test
     public void hiddenFromOtherListeners() throws Throwable {
         hook();
-        // Both the method of Android 8.1 to 11 and the one of Android 12 and later
+        // Both the method of Android 9 to 11 and the one of Android 12 and later
         assertEquals(2, hooked("isVisibleToListener").size());
         List<Object> hidden = List.of(false, false);
         List<Object> shown = List.of(true, true);

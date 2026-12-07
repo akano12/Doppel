@@ -15,7 +15,7 @@
 
 -- Copyright 2026 akano12
 
--- The phone accounts of another package, which Android 8.1 to 11 give without a permission: those of com.android.phone
+-- The phone accounts of another package, which Android 9 to 11 give without a permission: those of com.android.phone
 -- are of the SIMs, whose ids are their serial numbers (ICC ID). None, like getCallCapablePhoneAccounts gives; the
 -- accounts of the app itself stay. The proxy makes the list of the reply itself (createTypedArrayList), so a new
 -- ArrayList is like the empty list of a package without accounts. The exception of a patched Android, which refuses

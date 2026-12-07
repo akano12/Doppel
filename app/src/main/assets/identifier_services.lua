@@ -358,7 +358,7 @@ function before(hook, param)
     end
     -- acquireContentProviderClient, acquireUnstableContentProviderClient, the hidden acquireProvider and
     -- acquireUnstableProvider, ActivityThread.acquireProvider(context, authority, user, stable) under them and, on
-    -- Android 8.1 and 9, IActivityManager.getContentProvider(thread, authority, user, stable) under that: nothing
+    -- Android 9, IActivityManager.getContentProvider(thread, authority, user, stable) under that: nothing
     -- found; call: Android throws, with the words of the form of the call (see provider_hidden)
     local target = param:getArgument((hook:getClassName() == 'android.app.ActivityThread' or
             method == 'getContentProvider') and 1 or 0)
@@ -391,7 +391,7 @@ function after(hook, param)
         -- libraries ask ContentResolver, newer ones a client of the provider, the same answer for both. Null is what
         -- Play services 23.18 was seen to answer for an action which no module of it offers; a version which answers
         -- null itself is left alone.
-        -- shortcut: the client of Android 8.1 and 9, call(method, arg, extras), does not tell its provider and is
+        -- shortcut: the client of Android 9, call(method, arg, extras), does not tell its provider and is
         -- matched by the method alone, upgrade when another provider has serviceIntentCall
         local short = (hook:getParameterTypes()['length'] == 3)
         local extras = param:getArgument(short and 2 or 3)

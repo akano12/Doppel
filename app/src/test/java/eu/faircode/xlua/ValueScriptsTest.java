@@ -336,7 +336,7 @@ public class ValueScriptsTest {
             // Writes and reads the fields like Android, a ROM writes a field of its own before the number; Android 9 writes
             // the card id last, after the roaming, MCC, MNC, country, icon, embedded and access rules, Android 10 and
             // later the card string there, with the MCC and MNC as text and more fields after it
-            "sdk = 27",
+            "sdk = 28",
             "function infoof(iccid, number, rom, card)",
             "  local info = { iccid = iccid, number = number, rom = rom, card = card, icon = 'bitmap' }",
             "  function info:getIccId() return self.iccid end function info:getNumber() return self.number end",
@@ -411,7 +411,7 @@ public class ValueScriptsTest {
     }
 
     // On Android 9 and 10 the card id or card string of a SubscriptionInfo, which is the ICCID of a SIM card, is none like
-    // the ICCID, also with F of padding and with access rules; an EID, Android 8.1 (no card value) and 11 and a parcel
+    // the ICCID, also with F of padding and with access rules; an EID, Android 11 and a parcel
     // which does not read like Android keep it, and its ICCID and number are faked all the same
     @Test
     public void subscriptionInfoCardOfSimIsFaked() throws Exception {
@@ -440,14 +440,6 @@ public class ValueScriptsTest {
             assertTrue(lua, made.arg(5).toboolean());
             assertTrue(lua, made.arg(6).toboolean());
         }
-        // Android 8.1 has no card value
-        Varargs made = Scripts.run(globals, "sdk = 27\n" +
-                "local param = paramof(infoof('" + iccid + "', '+31612345678', nil, '" + iccid + "'))\n" +
-                "return after(" + hook + ", param), param.result.iccid, param.result.card");
-        assertTrue(made.arg(1).toboolean());
-        assertEquals("", made.arg(2).tojstring());
-        assertTrue(made.arg(3).isnil());
-        Scripts.run(globals, "sdk = 27");
     }
 
     // A phone account of a SIM is made again from its parcel with the addresses of the getters; the own ones stay
@@ -607,7 +599,7 @@ public class ValueScriptsTest {
         assertEquals(Scripts.function("telephony_createfromparcel", "remade"), Scripts.function("wifip2pdevice_name", "remade"));
     }
 
-    // Android 8.1 and 9 give the own device with its real address, in the sticky broadcast THIS_DEVICE_CHANGED, which
+    // Android 9 gives the own device with its real address, in the sticky broadcast THIS_DEVICE_CHANGED, which
     // only has the own device and gets the fake name, and as the owner of a group it owns, which is told by its group
     // owner flag alone and gets the fake name in its network name and, in a persistent group, for its owner too; the
     // address stays, which wifip2p_own_address makes anonymous, in either order; from Android 10 a group owner with a
@@ -708,7 +700,7 @@ public class ValueScriptsTest {
         }
     }
 
-    // Its address, which Android 8.1 and 9 give in the broadcast THIS_DEVICE_CHANGED and as the owner of a group of
+    // Its address, which Android 9 gives in the broadcast THIS_DEVICE_CHANGED and as the owner of a group of
     // which the device is the owner, is anonymous, like Android 10 makes it; the owner of a group the device joined,
     // other broadcasts and an empty address stay
     @Test

@@ -90,7 +90,7 @@ public class OperatorTextScriptTest {
     }
 
     // The rules of the certificates of the carrier and the app owning the group name the carrier: none, like a SIM of
-    // the test network, in the forms of Android 14, 11 to 13 and 8.1 to 10
+    // the test network, in the forms of Android 14, 11 to 13 and 9 to 10
     @Test
     public void subscriptionAccessRules() {
         String rules = "[cert: 7A2B pkg: com.carrier.app access: 0]";
@@ -117,7 +117,7 @@ public class OperatorTextScriptTest {
                 "mOperatorAlphaShortRaw=unknown, mIsDataRoamingFromRegistration=false}", result.arg(2).tojstring());
     }
 
-    // Android 10 names the voice and the data network, Android 8.1 and 9 too, without the raw names
+    // Android 10 names the voice and the data network, Android 9 too, without the raw names
     @Test
     public void serviceStateAndroid10() {
         Varargs result = after(SERVICE_STATE,
@@ -222,7 +222,7 @@ public class OperatorTextScriptTest {
                 "ehplmns = [] hplmns = [] subscriptionType=0 mGroupOwner=null}", both(text));
     }
 
-    // Android 8.1 and 9 print the first 9 digits of the ICCID, which name the country and the operator, and give apps
+    // Android 9 print the first 9 digits of the ICCID, which name the country and the operator, and give apps
     // with the phone state permission the ICCID in getIccId, which only Read.Telephony hides: the names change and the
     // ICCID stays, also in full like debuggable builds print it, as the printable form of what getIccId gives
     @Test
@@ -307,7 +307,7 @@ public class OperatorTextScriptTest {
         assertEquals(fake.replace("+15555215554", ""), telephony(text, null));
     }
 
-    // Android 9 ends with the ICCID as the id of the card, Android 8.1 prints the ICCID only; neither prints the number
+    // Android 9 ends with the ICCID as the id of the card and does not print the number
     @Test
     public void subscriptionTelephonyAndroid9() {
         String text = "{id=1, iccId=" + ICCID + " simSlotIndex=0 displayName=T-Mobile carrierName=T-Mobile nameSource=0 " +

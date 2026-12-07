@@ -117,8 +117,7 @@ end
 -- isEnabled only in sendAccessibilityEvent and interrupt, which throw "Accessibility off" for it, in setStateLocked, also
 -- while it is made within the lookup of it by a context (SystemServiceRegistry.CachedServiceFetcher), and in
 -- notifyAccessibilityStateChanged, none of which returns the answer to the app, though notifyAccessibilityStateChanged
--- passes it to the app's listeners (see the shortcut above), and isTouchExplorationEnabled nowhere; Android 8.1 calls
--- neither. A call by reflection is one of the app, also when a class of the framework makes it for the app, like
+-- passes it to the app's listeners (see the shortcut above), and isTouchExplorationEnabled nowhere. A call by reflection is one of the app, also when a class of the framework makes it for the app, like
 -- android.util.Property.of(AccessibilityManager.class, Boolean.class, "enabled"), since the framework calls these methods
 -- itself. The frame is the first one from the top with the name of the method, since the hook engine can give it a class
 -- of its own, with a random name, like LSPosed does, and further down the stack can be other methods of the name, like

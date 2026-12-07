@@ -59,11 +59,11 @@ local CACHES = {
 }
 
 -- The text of a settings uri like SettingsProvider gets it. ContentProvider.validateIncomingUri builds it again with
--- runs of / in its path as one when it has any, which Android 10 and later and the security patches of 8.1 and 9 do, so
+-- runs of / in its path as one when it has any, which Android 10 and later and the security patches of Android 9 do, so
 -- content://settings/system//ringtone_cache opens the copy too; with compared, also when it has none, like
 -- getUriWithoutUserId builds it again before SettingsProvider compares it. Uri.Builder leaves out an empty query and
 -- fragment then, so content://settings/system/ringtone_cache?# is the copy too.
--- shortcut: runs of / are one also on 8.1 and 9 without those patches, where such a uri is not a copy ("Direct file
+-- shortcut: runs of / are one also on Android 9 without those patches, where such a uri is not a copy ("Direct file
 -- access no longer supported"), since the version does not tell the patch, upgrade by the security patch level.
 function settingsuri(uri, compared)
     local text = uri:toString()
@@ -86,11 +86,11 @@ end
 -- user without INTERACT_ACROSS_USERS (SecurityException), makes the file for modes which write, and answers other uris,
 -- like with a query or another scheme of a ContentProviderClient, that it opens no files. The user is the text before
 -- the last @ as Integer.parseInt reads it, else none, which Android does not find (ContentProvider.getUserIdFromAuthority).
--- Android 8.1 and 9 read only for r and refuse modes they do not know ("Bad mode", ParcelFileDescriptor.parseMode);
+-- Android 9 reads only for r and refuses modes it does not know ("Bad mode", ParcelFileDescriptor.parseMode);
 -- later versions read for any mode of r, w, t and a which starts with r but not with rw
 -- (FileUtils.translateModeStringToPosix), and as of Android 13 throw a SecurityException first for a mode with w
 -- without the permission to change system settings.
--- shortcut: modes which write, like rw and w, open the real copy, which Android 8.1 to 12 let any app do and later
+-- shortcut: modes which write, like rw and w, open the real copy, which Android 9 to 12 let any app do and later
 -- versions apps which may change system settings (WRITE_SETTINGS), where Android would make an empty file, upgrade with
 -- an empty file when apps are seen opening it so.
 -- shortcut: a Ringtone of the default sounds (Settings.System.DEFAULT_RINGTONE_URI and the others) which the app cannot

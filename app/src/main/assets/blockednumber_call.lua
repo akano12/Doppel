@@ -20,8 +20,8 @@
 -- Android 10, block_status STATUS_NOT_BLOCKED (0). The provider answers first, so an app which is not the default
 -- dialer, SMS or carrier app still gets its SecurityException. From Android 10 ContentResolver.call(uri) and
 -- ContentProviderClient.call(method, arg, extras) call the hooked call(authority, method, arg, extras); the client of
--- Android 8.1 and 9 does not tell the provider, and is_blocked is a method of the blocked numbers only.
--- shortcut: the client of Android 8.1 and 9 is matched by the method alone, upgrade when another provider has is_blocked
+-- Android 9 does not tell the provider, and is_blocked is a method of the blocked numbers only.
+-- shortcut: the client of Android 9 is matched by the method alone, upgrade when another provider has is_blocked
 function after(hook, param)
     local client = (string.find(hook:getName(), 'ContentProviderClient.call/', 1, true) == 1)
     if param:getArgument(client and 0 or 1) ~= 'is_blocked' then

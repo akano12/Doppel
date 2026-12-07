@@ -81,7 +81,7 @@ function wifiinfo(text)
     end
 
     -- The access point, like the getter, which keeps the address Android shows to apps without location permission
-    -- and the zeros of Android 8.1 when not connected
+    -- and zeros
     text, changed = replace(text, ', BSSID: ', ', ', redacted and HIDDEN_MAC or FAKE_BSSID,
         { [NONE] = true, [HIDDEN_MAC] = true, ['00:00:00:00:00:00'] = true })
     restricted = restricted or changed

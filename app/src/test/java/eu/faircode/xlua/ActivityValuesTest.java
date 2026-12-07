@@ -75,7 +75,7 @@ public class ActivityValuesTest {
 
         assertTrue(ActivityValues.isValid(FakeIds.ANDROID_ID, "078e0d3ba5c4ee62"));
         assertFalse(ActivityValues.isValid(FakeIds.ANDROID_ID, "078e0d3ba5c4ee621"));
-        // Without leading zeros, like Android made the id before Android 8, which a device updated from it keeps
+        // Without leading zeros, like older Android versions made the id, which a device updated from them keeps
         assertTrue(ActivityValues.isValid(FakeIds.ANDROID_ID, "8e0d3ba5c4ee62"));
         assertFalse(ActivityValues.isValid(FakeIds.ANDROID_ID, "078E0D3BA5C4EE62"));
 

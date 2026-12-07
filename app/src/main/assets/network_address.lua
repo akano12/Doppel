@@ -154,7 +154,7 @@ end
 -- and settings, keep their links as they are: they send them to system server (NetworkAgent, the callbacks of
 -- IpClient), which needs the real ones, else mobile data fails for the whole device, and they compare them to see
 -- whether a link changed. An app cannot change its uid, while it could name a class of its own like one of those.
--- Android 8.1 checks no hidden APIs, Android 9 reads the copy from a parcel, see pieshown, and Android 10 makes the
+-- Android 9 reads the copy from a parcel, see pieshown, and Android 10 makes the
 -- methods of the copy public.
 -- shortcut: a network agent of an app uid, like a carrier app with the permission, sends the copy; upgrade with a
 -- check of the frames of NetworkAgent should such an app be restricted.
@@ -389,23 +389,10 @@ function after(hook, param)
         param:setResult(true)
         return true
 
-    elseif string.find(method, '^compare') then
-        -- The differences of the addresses, DNS servers, routes and interface names of two links, the hidden ones of
-        -- Android 8.1, which apps reach by reflection there, as their getters show them; a missing link has none.
-        -- shortcut: isProvisioned, hasIPv4Address, compareProvisioning and the other hidden checks of the provisioning
-        -- of a link still read its addresses and routes; upgrade with them should apps check them.
-        local copy, other = shown(param, param:getThis()), param:getArgument(0)
-        if copy == nil then
-            return false
-        end
-        local copied = (other ~= nil and shown(param, other) or nil)
-        param:setResult(param:unhooked(function()
-            return copy[method](copy, copied)
-        end))
-        return true
-
     elseif string.find(method, '^isIdentical') then
         -- The addresses, DNS servers and routes of two links, which their getters show none of
+        -- shortcut: isProvisioned, hasIPv4Address, compareProvisioning and the other hidden checks of the provisioning
+        -- of a link still read its addresses and routes; upgrade with them should apps check them.
         if result or not copyable() then
             return false
         end
@@ -556,7 +543,7 @@ end
 -- the location permission (by the public makeCopy, which copies the address too, so it is made after unaddressed);
 -- the getters give these unavailable values for every Wi-Fi info there (see wifiinfo_ssid_bssid), and so does its text
 -- (network_tostring), so they agree with the parcel, hashCode, equals and text. Returns the info itself when it stays.
--- shortcut: on Android 8.1 to 11 the parcel of the info of apps with the location permission still has the real
+-- shortcut: on Android 9 to 11 the parcel of the info of apps with the location permission still has the real
 -- network name, access point and id, which the getters hide, as there is no public copy which leaves them out (equals
 -- and hashCode are by identity there); upgrade should apps with the permission read them there.
 -- shortcut: the capabilities themselves, their parcel and equals and those of a VPN over Wi-Fi, which Read.VPN gives,
