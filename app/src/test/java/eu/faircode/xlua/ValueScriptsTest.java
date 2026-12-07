@@ -2317,51 +2317,34 @@ public class ValueScriptsTest {
 
     // The activity fences of Awareness tell the fake unknown activity alone: during(UNKNOWN), which the snapshots always
     // give, is always true, while the fences of the other activities and of a change, which never happens, are false; a
-    // fence the script cannot combine is left to Play services, which answers for the fake activity too
+    // fence the script cannot combine is left to Play services, which answers for the fake activity too. The class is a
+    // Java one, so the calls go through LuaJ like in an app.
     @Test
     public void activityFencesOfAwarenessFollowTheFakeActivity() throws Exception {
         Globals globals = load("detectedactivityfence");
-        Scripts.run(globals, "luajava = { bindClass = function(name)\n" +
-                "  assert(name == 'com.google.android.gms.awareness.fence.AwarenessFence')\n" +
-                "  return { ['and'] = function(fences) return { both = fences[1], inverse = fences[2] } end,\n" +
-                "    ['or'] = function(fences) return { either = fences[1], inverse = fences[2] } end,\n" +
-                "    ['not'] = function(fence) return { negation = fence } end }\n" +
-                "end }");
-        // during(WALKING, RUNNING): false, since the fake activity is neither
-        Varargs walking = Scripts.run(globals,                 "local param = paramof({ fence = true }, { [0] = { 7, 8, length = 2 } })\n" +
-                "local restricted = after(hookof('during'), param)\n" +
-                "return restricted, param.set, param.result.both, param.result.either, param.result.inverse.negation");
-        assertTrue(walking.arg(1).toboolean());
-        assertTrue(walking.arg(2).toboolean());
-        assertTrue(walking.arg(3).get("fence").toboolean());
-        assertTrue(walking.arg(4).isnil());
-        assertTrue(walking.arg(5).get("fence").toboolean());
-        // during(UNKNOWN), also asked with another activity: true, like the snapshot of the fake unknown activity
-        Varargs unknown = Scripts.run(globals,                 "local param = paramof({ fence = true }, { [0] = { 4, 7, length = 2 } })\n" +
-                "local restricted = after(hookof('during'), param)\n" +
-                "return restricted, param.set, param.result.either, param.result.both, param.result.inverse.negation");
-        assertTrue(unknown.arg(1).toboolean());
-        assertTrue(unknown.arg(2).toboolean());
-        assertTrue(unknown.arg(3).get("fence").toboolean());
-        assertTrue(unknown.arg(4).isnil());
-        assertTrue(unknown.arg(5).get("fence").toboolean());
-        // starting and stopping never happen, also of the fake activity, which changes never
-        for (String method : new String[]{"starting", "stopping"}) {
-            Varargs change = Scripts.run(globals, "local param = paramof({ fence = true }, { [0] = { 4, length = 1 } })\n" +
-                    "local restricted = after(hookof('" + method + "'), param)\n" +
-                    "return restricted, param.set, param.result.both, param.result.either");
-            assertTrue(method, change.arg(1).toboolean());
-            assertTrue(method, change.arg(2).toboolean());
-            assertTrue(method, change.arg(3).get("fence").toboolean());
-            assertTrue(method, change.arg(4).isnil());
+        Scripts.run(globals, "CLASS = 'com.google.android.gms.awareness.fence.AwarenessFence'\n" +
+                "function fenceof(method, types, missing) local param = paramof(\n" +
+                "    luajava.bindClass(CLASS):named(method), { [0] = types })\n" +
+                "  param.findClass = function(self, name) assert(name == CLASS and not missing) return luajava.bindClass(name) end\n" +
+                "  local restricted = after(hookof(method), param)\n" +
+                "  return restricted, param.set, tostring(param.result)\n" +
+                "end");
+        String[][] cases = {
+                // during(WALKING, RUNNING): false, since the fake activity is neither
+                {"'during', { 7, 8, length = 2 }", "and(during, not(during))"},
+                // during(UNKNOWN), also asked with another activity: true, like the snapshot of the fake unknown activity
+                {"'during', { 4, 7, length = 2 }", "or(during, not(during))"},
+                // starting and stopping never happen, also of the fake activity, which changes never
+                {"'starting', { 4, length = 1 }", "and(starting, not(starting))"},
+                {"'stopping', { 4, length = 1 }", "and(stopping, not(stopping))"},
+                // A call without activities is false too, which Android rejects anyway, rather than the real fence
+                {"'during', { length = 0 }", "and(during, not(during))"}};
+        for (String[] c : cases) {
+            Varargs fenced = Scripts.run(globals, "return fenceof(" + c[0] + ")");
+            assertTrue(c[0], fenced.arg(1).toboolean());
+            assertTrue(c[0], fenced.arg(2).toboolean());
+            assertEquals(c[0], c[1], fenced.arg(3).tojstring());
         }
-        // A call without activities is false too, which Android rejects anyway, rather than the real fence
-        Varargs empty = Scripts.run(globals, "local param = paramof({ fence = true }, { [0] = { length = 0 } })\n" +
-                "return after(hookof('during'), param), param.set, param.result.either == nil, param.result.both ~= nil");
-        assertTrue(empty.arg(1).toboolean());
-        assertTrue(empty.arg(2).toboolean());
-        assertTrue(empty.arg(3).toboolean());
-        assertTrue(empty.arg(4).toboolean());
         // No fence of Play services, an exception of the real call, and other methods of the class stay as they are
         for (String call : new String[]{"paramof(nil, { [0] = { 7, length = 1 } })",
                 "paramof({ fence = true }, { [0] = { 7, length = 1 } }, nil, 'boom')"}) {
@@ -2375,13 +2358,12 @@ public class ValueScriptsTest {
                 "return after(hookof('other'), param), param.set");
         assertFalse(other.arg(1).toboolean());
         assertFalse(other.arg(2).toboolean());
-        // When the fences of the class cannot be combined, the real fence stays rather than none, like a device whose
-        // Play services has activity recognition but no fence for it
-        Scripts.run(globals, "luajava = { bindClass = function(name) error('missing ' .. name) end }");
-        Varargs unbound = Scripts.run(globals, "local param = paramof({ fence = true }, { [0] = { 7, length = 1 } })\n" +
-                "return after(hookof('during'), param), param.set");
+        // When the class cannot be found, like when R8 renamed it, the real fence stays rather than none, like a device
+        // whose Play services has activity recognition but no fence for it
+        Varargs unbound = Scripts.run(globals, "return fenceof('during', { 7, length = 1 }, true)");
         assertFalse(unbound.arg(1).toboolean());
         assertFalse(unbound.arg(2).toboolean());
+        assertEquals("during", unbound.arg(3).tojstring());
     }
 
     // The activity of HMS is OTHERS at 100, in a mutable list, detected now and not at the time of the real response, and

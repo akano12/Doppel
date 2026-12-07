@@ -49,13 +49,15 @@ function after(hook, param)
         end
     end
 
+    -- The class of the app, which luajava.bindClass cannot see; its static methods are called with the class first,
+    -- since LuaJ takes the first argument of a call as the object. Without the class, which R8 can rename, the real
+    -- fence stays.
     local ok, fake = pcall(function()
-        -- The fences of a parcel and of the class whose names R8 can rename are not seen; no fence, like one of a device
-        -- without activity recognition, rather than the real one
-        local awareness = luajava.bindClass('com.google.android.gms.awareness.fence.AwarenessFence')
-        local inverse = awareness['not'](fence)
-        local combine = (unknown and awareness['or'] or awareness['and'])
-        return combine({ fence, inverse })
+        local awareness = param:findClass('com.google.android.gms.awareness.fence.AwarenessFence')
+        local fences = luajava.newInstance('java.util.ArrayList')
+        fences:add(fence)
+        fences:add(awareness['not'](awareness, fence))
+        return awareness[unknown and 'or' or 'and'](awareness, fences)
     end)
     if not ok then
         return false
