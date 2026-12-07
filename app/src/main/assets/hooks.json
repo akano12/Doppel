@@ -9086,6 +9086,39 @@
     ],
     "luaScript": "@contentresolver_open"
   },
+  // The contacts on the SIM by the hidden binder of the phonebook (ServiceManager.getService("simphonebook")), which the
+  // icc provider asks in the phone process; apps reach it by reflection, past the limits on hidden methods
+  {
+    "collection": "Privacy",
+    "group": "Get.Contacts",
+    "name": "IIccPhoneBook.getAdnRecordsInEf",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.IIccPhoneBook$Stub$Proxy",
+    "methodName": "getAdnRecordsInEf",
+    "parameterTypes": [
+      "int"
+    ],
+    "returnType": "java.util.List",
+    "minSdk": 28,
+    "optional": true,
+    "luaScript": "@generic_empty"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Contacts",
+    "name": "IIccPhoneBook.getAdnRecordsInEfForSubscriber",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.IIccPhoneBook$Stub$Proxy",
+    "methodName": "getAdnRecordsInEfForSubscriber",
+    "parameterTypes": [
+      "int",
+      "int"
+    ],
+    "returnType": "java.util.List",
+    "minSdk": 28,
+    "optional": true,
+    "luaScript": "@generic_empty"
+  },
   // Get location
   // https://developer.android.com/reference/android/location/Location.html
   // https://developer.android.com/reference/android/location/LocationManager.html
