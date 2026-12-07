@@ -544,9 +544,10 @@ end
 local TABLES = { ['/contacts'] = true, ['/raw_contacts'] = true, ['/raw_contact_entities'] = true, ['/data'] = true,
     ['/data/phones'] = true, ['/data/emails'] = true, ['/data/postals'] = true, ['/data/callables'] = true, ['/groups'] = true }
 
--- Whether a query is of a provider which passes an aggregate to SQLite without grouping: the tables of contacts and
--- the messages of sms, not the SIM cards, of which SmsProvider makes the rows itself. shortcut: other providers and
--- tables are emptied as before, upgrade when an app counts them.
+-- Whether a query is of a provider which passes an aggregate to SQLite without grouping: the tables of contacts, the
+-- messages of sms, not the SIM cards, of which SmsProvider makes the rows itself, and the calls of the call log
+-- (CallLogProvider, which from Android 11 takes max(date)). shortcut: other providers and tables are emptied as before,
+-- upgrade when an app counts them.
 function ungrouped(uri)
     local authority = authorityof(uri)
     if authority == 'com.android.contacts' then
@@ -558,6 +559,8 @@ function ungrouped(uri)
     elseif authority == 'sms' then
         local prefix = prefixof(uri)
         return prefix == nil or not (string.find(prefix, '^icc') or string.find(prefix, '^sim'))
+    elseif authority == 'call_log' or authority == 'call_log_shadow' then
+        return prefixof(uri) == 'calls'
     end
     return false
 end

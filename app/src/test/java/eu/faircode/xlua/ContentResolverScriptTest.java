@@ -617,8 +617,8 @@ public class ContentResolverScriptTest {
         return (result.arg1().isnil() ? null : result.arg1().tojstring());
     }
 
-    // A count is one row also of no rows: the _count of the contacts provider and the aggregates SmsProvider passes to
-    // SQLite, which an empty device answers with 0 and null
+    // A count is one row also of no rows: the _count of the contacts provider and the aggregates SmsProvider and
+    // CallLogProvider pass to SQLite, which an empty device answers with 0 and null
     @Test
     public void countOfNoRows() {
         String contacts = "ContentResolver.query26/contacts";
@@ -628,6 +628,9 @@ public class ContentResolverScriptTest {
         assertEquals("0,nil,0,nil", aggregates(sms, "sms", "/inbox", "nil",
                 "'count(*)', 'MAX(date) AS last', 'total(read)', 'thread_id'", 1));
         assertEquals("0", aggregates(sms, "sms", null, "nil", "'COUNT (DISTINCT address)'", 1));
+        String calls = "ContentResolver.query26/call_log";
+        assertEquals("nil", aggregates(calls, "call_log", "/calls", "nil", "'max(date)'", 1));
+        assertNull(aggregates(calls, "call_log", "/calls", "nil", "'max(date)'", 0));
 
         // No row where the provider groups, passes the query on or makes the rows itself, for other columns, for the
         // scalar max of more values, and when the provider answered no rows without querying
