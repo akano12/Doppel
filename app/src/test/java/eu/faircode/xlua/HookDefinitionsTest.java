@@ -961,6 +961,16 @@ public class HookDefinitionsTest {
                 "android.app.LoadedApk$ReceiverDispatcher performReceive(" + args + "int) @receiver_skip 28-33");
         check("ReceiverDispatcher.performReceive.sender/locale", "android.app.LoadedApk$ReceiverDispatcher performReceive(" +
                 args + "boolean,int,int,java.lang.String) @receiver_skip 34-");
+        // The same for the reminders and changes of the calendar provider
+        check("ActivityThread.handleReceiver/calendars",
+                "android.app.ActivityThread handleReceiver(android.app.ActivityThread$ReceiverData) @receiver_skip 28-");
+        check("ReceiverDispatcher.performReceive/calendars",
+                "android.app.LoadedApk$ReceiverDispatcher performReceive(" + args + "int) @receiver_skip 28-33");
+        check("ReceiverDispatcher.performReceive.sender/calendars", "android.app.LoadedApk$ReceiverDispatcher performReceive(" +
+                args + "boolean,int,int,java.lang.String) @receiver_skip 34-");
+        for (String name : new String[]{"ActivityThread.handleReceiver/calendars", "ReceiverDispatcher.performReceive/calendars",
+                "ReceiverDispatcher.performReceive.sender/calendars"})
+            assertEquals(name, "Get.Calendars", hook(name).getString("group"));
         for (String variant : new String[]{"timezone", "locale"}) {
             check("BlockGuardOs.open/" + variant, "libcore.io.BlockGuardOs open(java.lang.String,int,int) @" + variant + " 28-");
             check("UnixNativeDispatcher.open/" + variant,

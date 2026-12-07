@@ -24,7 +24,8 @@
 -- broadcast about another app (package), system apps too, like its install or removal, of which a device without the
 -- app gets none; a broadcast of hardware whose features are hidden (features), which a device without the hardware
 -- never has; a result of Play services, of the activity (activity) or a geofence (geofence), which a device without
--- activity recognition or location does not send, or a Huawei activity callback (activity_huawei). intent_createfromparcel,
+-- activity recognition or location does not send, or a Huawei activity callback (activity_huawei); a reminder or change
+-- of the calendar provider (calendars), of which the empty calendars have none. intent_createfromparcel,
 -- features and intent_results mark the corresponding events
 -- when they read them, which spares reading the extras of the intent here, before the class loader of the app is set;
 -- a result of Play services which starts the app is read before the hooks are there, so a receiver of the manifest
@@ -36,9 +37,14 @@
 -- Android 15 keeps that start with the broadcast, which ApplicationStartInfo (getHistoricalProcessStartReasons) shows
 -- the app, and an ordered broadcast to a registered receiver, or from Android 14 one Android waits for, is still
 -- delivered (with the fake zone, the stand-in device, the network below the VPN or the app itself for a hidden app, see
--- intent_createfromparcel, or with the results of Play services of intent_results); upgrade when Android itself can
--- leave out the app.
-local ACTIONS = { timezone = 'android.intent.action.TIMEZONE_CHANGED', locale = 'android.intent.action.LOCALE_CHANGED' }
+-- intent_createfromparcel, or with the results of Play services of intent_results), like the reminders and changes of
+-- the calendar provider, which AlarmManager sends ordered (seen on Android 10); upgrade when Android itself can leave
+-- out the app.
+local ACTIONS = { timezone = { 'android.intent.action.TIMEZONE_CHANGED' },
+                  locale = { 'android.intent.action.LOCALE_CHANGED' },
+                  calendars = { 'android.intent.action.EVENT_REMINDER', 'android.intent.action.PROVIDER_CHANGED' } }
+-- The authority of the data of the broadcasts of a variant: other providers send PROVIDER_CHANGED too
+local AUTHORITIES = { calendars = 'com.android.calendar' }
 local MARKS = { network = 'bluetooth.device', vpn = 'vpn.connectivity', package = 'package.hidden',
                 features = 'features.hidden', activity = 'activity.result', geofence = 'geofence.result' }
 -- The variants of which a device without the hidden thing has no sticky broadcast either
@@ -74,7 +80,7 @@ function before(hook, param)
                 not (method == 'handleReceiver' and KEYS[variant] ~= nil and result(intent, KEYS[variant])) then
             return false
         end
-    elseif intent:getAction() ~= ACTIONS[variant] then
+    elseif not sent(intent, variant) then
         return false
     end
     if method == 'handleReceiver' then
@@ -91,6 +97,19 @@ function before(hook, param)
     end
     param:setResult(nil)
     return true
+end
+
+-- Whether an intent is a broadcast of a variant: one of its actions, of its authority if it has one
+function sent(intent, variant)
+    local action = intent:getAction()
+    for _, name in ipairs(ACTIONS[variant] or {}) do
+        if action == name then
+            local authority = AUTHORITIES[variant]
+            local data = (authority ~= nil and intent:getData() or nil)
+            return authority == nil or (data ~= nil and data:getAuthority() == authority)
+        end
+    end
+    return false
 end
 
 -- Whether an intent has one of the names in a copy of its extras (Intent.getExtras), which leaves those of the intent

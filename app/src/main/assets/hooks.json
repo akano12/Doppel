@@ -8495,6 +8495,70 @@
     "minSdk": 28,
     "luaScript": "@contentresolver_query"
   },
+  // The reminders (EVENT_REMINDER, at the time of each alarm) and the changes (PROVIDER_CHANGED) of the calendar
+  // provider, which Android sends without a permission, do not reach the receivers of the manifest and the registered
+  // ones, since the empty calendars have none (see receiver_skip); ReceiverDispatcher gets the sender too from Android 14
+  {
+    "collection": "Privacy",
+    "group": "Get.Calendars",
+    "name": "ActivityThread.handleReceiver/calendars",
+    "author": "akano12",
+    "className": "android.app.ActivityThread",
+    "methodName": "handleReceiver",
+    "parameterTypes": [
+      "android.app.ActivityThread$ReceiverData"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "excludePackages": "android",
+    "luaScript": "@receiver_skip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Calendars",
+    "name": "ReceiverDispatcher.performReceive/calendars",
+    "author": "akano12",
+    "className": "android.app.LoadedApk$ReceiverDispatcher",
+    "methodName": "performReceive",
+    "parameterTypes": [
+      "android.content.Intent",
+      "int",
+      "java.lang.String",
+      "android.os.Bundle",
+      "boolean",
+      "boolean",
+      "int"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "maxSdk": 33,
+    "excludePackages": "android",
+    "luaScript": "@receiver_skip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Calendars",
+    "name": "ReceiverDispatcher.performReceive.sender/calendars",
+    "author": "akano12",
+    "className": "android.app.LoadedApk$ReceiverDispatcher",
+    "methodName": "performReceive",
+    "parameterTypes": [
+      "android.content.Intent",
+      "int",
+      "java.lang.String",
+      "android.os.Bundle",
+      "boolean",
+      "boolean",
+      "boolean",
+      "int",
+      "int",
+      "java.lang.String"
+    ],
+    "returnType": "void",
+    "minSdk": 34,
+    "excludePackages": "android",
+    "luaScript": "@receiver_skip"
+  },
   // The call state of a phone state listener, with the number of an incoming call
   {
     "collection": "Privacy",

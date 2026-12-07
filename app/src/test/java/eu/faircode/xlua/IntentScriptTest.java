@@ -1005,7 +1005,8 @@ public class IntentScriptTest {
     // The broadcast of a time zone change, which Android sends only when the zone changed, does not reach the receivers,
     // since the fake zone stays the same (see receiver_skip): a receiver of the manifest is finished first, a registered
     // one only when nothing goes back to Android, not of an ordered broadcast or, from Android 14, of one Android does
-    // not assume delivered; other broadcasts and other variants are delivered; a change of the languages likewise
+    // not assume delivered; other broadcasts and other variants are delivered; a change of the languages likewise, and
+    // the reminders and changes of the calendar provider, but not a change of another provider
     @Test
     public void timeZoneChangeIsNotDelivered() throws Exception {
         Globals skip = Scripts.load("receiver_skip", STUBS + "\n" + String.join("\n",
@@ -1026,7 +1027,9 @@ public class IntentScriptTest {
                 "  local skipped = before(hook, callof(args))",
                 "  return skipped, table.concat(calls, ',')",
                 "end",
-                "zone = 'android.intent.action.TIMEZONE_CHANGED'"));
+                "zone = 'android.intent.action.TIMEZONE_CHANGED'",
+                "function calendarof(action, authority) local intent = intentof(action, {})",
+                "  intent:setData({ getAuthority = function(self) return authority end }) return intent end"));
         String[][] cases = {
                 {"dispatchof('ActivityThread.handleReceiver/timezone', 'handleReceiver', 1), { [0] = dataof(zone) }",
                         "true", "finish,skip"},
@@ -1054,6 +1057,22 @@ public class IntentScriptTest {
                         "{ [0] = intentof('android.intent.action.LOCALE_CHANGED', {}), [4] = false, [5] = false }", "true", "skip"},
                 {"dispatchof('ActivityThread.handleReceiver/locale', 'handleReceiver', 1), { [0] = dataof(zone) }",
                         "false", ""},
+                {"dispatchof('ActivityThread.handleReceiver/calendars', 'handleReceiver', 1), { [0] = { intent =\n" +
+                        "calendarof('android.intent.action.EVENT_REMINDER', 'com.android.calendar'), finish = function(self)\n" +
+                        "calls[#calls + 1] = 'finish' end } }", "true", "finish,skip"},
+                {"dispatchof('ReceiverDispatcher.performReceive/calendars', 'performReceive', 7), { [0] = " +
+                        "calendarof('android.intent.action.PROVIDER_CHANGED', 'com.android.calendar'), [4] = false, [5] = false }",
+                        "true", "skip"},
+                {"dispatchof('ReceiverDispatcher.performReceive.sender/calendars', 'performReceive', 10), { [0] = " +
+                        "calendarof('android.intent.action.EVENT_REMINDER', 'com.android.calendar'), [4] = false, [6] = true }",
+                        "true", "skip"},
+                {"dispatchof('ReceiverDispatcher.performReceive/calendars', 'performReceive', 7), { [0] = " +
+                        "calendarof('android.intent.action.PROVIDER_CHANGED', 'com.android.contacts'), [4] = false, [5] = false }",
+                        "false", ""},
+                {"dispatchof('ReceiverDispatcher.performReceive/calendars', 'performReceive', 7), { [0] = " +
+                        "intentof('android.intent.action.PROVIDER_CHANGED', {}), [4] = false, [5] = false }", "false", ""},
+                {"dispatchof('ReceiverDispatcher.performReceive/calendars', 'performReceive', 7), " +
+                        "{ [0] = intentof(zone, {}), [4] = false, [5] = false }", "false", ""},
         };
         for (String[] test : cases) {
             Varargs result = Scripts.run(skip, "return deliver(" + test[0] + ")");
