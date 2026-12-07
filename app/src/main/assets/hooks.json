@@ -10447,6 +10447,25 @@
     "optional": true,
     "luaScript": "@generic_empty"
   },
+  // Android 10 only: the SMS app gives the messages to apps with SMS_FINANCIAL_TRANSACTIONS (AppSmsManager, RoleManager);
+  // later versions do nothing
+  {
+    "collection": "Privacy",
+    "group": "Get.Messages",
+    "name": "SmsManager.getSmsMessagesForFinancialApp",
+    "author": "akano12",
+    "className": "android.telephony.SmsManager",
+    "methodName": "getSmsMessagesForFinancialApp",
+    "parameterTypes": [
+      "android.os.Bundle",
+      "java.util.concurrent.Executor",
+      "android.telephony.SmsManager$FinancialSmsCallback"
+    ],
+    "returnType": "void",
+    "minSdk": 29,
+    "maxSdk": 29,
+    "luaScript": "@generic_block"
+  },
   {
     "collection": "Privacy",
     "group": "Get.Messages",
