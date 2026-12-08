@@ -19950,6 +19950,429 @@
     "optional": true,
     "luaScript": "@subscription_denied"
   },
+  // The same at the hidden subscription service of Android 11 to 12L, with the feature of the caller
+  {
+    "collection": "Privacy",
+    "group": "Read.Telephony",
+    "name": "ISub.getActiveSubscriptionInfoList30",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.ISub$Stub$Proxy",
+    "methodName": "getActiveSubscriptionInfoList",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "java.util.List",
+    "minSdk": 30,
+    "maxSdk": 32,
+    "excludePackages": "android,com\\.android\\.phone,com\\.android\\.settings,com\\.android\\.systemui",
+    "optional": true,
+    "luaScript": "@generic_empty"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Telephony",
+    "name": "ISub.getAllSubInfoList30",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.ISub$Stub$Proxy",
+    "methodName": "getAllSubInfoList",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "java.util.List",
+    "minSdk": 30,
+    "maxSdk": 32,
+    "excludePackages": "android,com\\.android\\.phone,com\\.android\\.settings,com\\.android\\.systemui",
+    "optional": true,
+    "luaScript": "@generic_null_value"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Telephony",
+    "name": "ISub.getAllSubInfoCount30",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.ISub$Stub$Proxy",
+    "methodName": "getAllSubInfoCount",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "int",
+    "minSdk": 30,
+    "maxSdk": 32,
+    "excludePackages": "android,com\\.android\\.phone,com\\.android\\.settings,com\\.android\\.systemui",
+    "optional": true,
+    "luaScript": "@generic_zero_value"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Telephony",
+    "name": "ISub.getActiveSubInfoCount30",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.ISub$Stub$Proxy",
+    "methodName": "getActiveSubInfoCount",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "int",
+    "minSdk": 30,
+    "maxSdk": 32,
+    "excludePackages": "android,com\\.android\\.phone,com\\.android\\.settings,com\\.android\\.systemui",
+    "optional": true,
+    "luaScript": "@generic_zero_value"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Telephony",
+    "name": "ISub.getActiveSubscriptionInfo30",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.ISub$Stub$Proxy",
+    "methodName": "getActiveSubscriptionInfo",
+    "parameterTypes": [
+      "int",
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "android.telephony.SubscriptionInfo",
+    "minSdk": 30,
+    "maxSdk": 32,
+    "excludePackages": "android,com\\.android\\.phone,com\\.android\\.settings,com\\.android\\.systemui",
+    "optional": true,
+    "luaScript": "@generic_null_value"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Telephony",
+    "name": "ISub.getActiveSubscriptionInfoForSimSlotIndex30",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.ISub$Stub$Proxy",
+    "methodName": "getActiveSubscriptionInfoForSimSlotIndex",
+    "parameterTypes": [
+      "int",
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "android.telephony.SubscriptionInfo",
+    "minSdk": 30,
+    "maxSdk": 32,
+    "excludePackages": "android,com\\.android\\.phone,com\\.android\\.settings,com\\.android\\.systemui",
+    "optional": true,
+    "luaScript": "@generic_null_value"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Telephony",
+    "name": "ISub.getActiveSubscriptionInfoForIccId30",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.ISub$Stub$Proxy",
+    "methodName": "getActiveSubscriptionInfoForIccId",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "android.telephony.SubscriptionInfo",
+    "minSdk": 30,
+    "maxSdk": 32,
+    "excludePackages": "android,com\\.android\\.phone,com\\.android\\.settings,com\\.android\\.systemui",
+    "optional": true,
+    "luaScript": "@generic_null_value"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Telephony",
+    "name": "ISub.getSubscriptionProperty30",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.ISub$Stub$Proxy",
+    "methodName": "getSubscriptionProperty",
+    "parameterTypes": [
+      "int",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "java.lang.String",
+    "minSdk": 30,
+    "maxSdk": 32,
+    "excludePackages": "android,com\\.android\\.phone,com\\.android\\.settings,com\\.android\\.systemui",
+    "optional": true,
+    "luaScript": "@generic_null_value"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Telephony",
+    "name": "ISub.getAvailableSubscriptionInfoList30",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.ISub$Stub$Proxy",
+    "methodName": "getAvailableSubscriptionInfoList",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "java.util.List",
+    "minSdk": 30,
+    "maxSdk": 32,
+    "excludePackages": "android,com\\.android\\.phone,com\\.android\\.settings,com\\.android\\.systemui",
+    "optional": true,
+    "luaScript": "@subscription_denied"
+  },
+  // The numbers of the SIM at the hidden services, which TelephonyManager and SubscriptionManager call: apps past the
+  // limits of hidden APIs call them themselves; the fakes are those of the methods of the managers, which leave a fake be
+  {
+    "collection": "Privacy",
+    "group": "Read.Telephony",
+    "name": "IPhoneSubInfo.getLine1NumberForSubscriber28",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.IPhoneSubInfo$Stub$Proxy",
+    "methodName": "getLine1NumberForSubscriber",
+    "parameterTypes": [
+      "int",
+      "java.lang.String"
+    ],
+    "returnType": "java.lang.String",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "excludePackages": "android,com\\.android\\.phone,com\\.android\\.settings,com\\.android\\.systemui",
+    "optional": true,
+    "luaScript": "@value_phone_number"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Telephony",
+    "name": "IPhoneSubInfo.getLine1NumberForSubscriber30",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.IPhoneSubInfo$Stub$Proxy",
+    "methodName": "getLine1NumberForSubscriber",
+    "parameterTypes": [
+      "int",
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "java.lang.String",
+    "minSdk": 30,
+    "excludePackages": "android,com\\.android\\.phone,com\\.android\\.settings,com\\.android\\.systemui",
+    "optional": true,
+    "luaScript": "@value_phone_number"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Telephony",
+    "name": "IPhoneSubInfo.getMsisdnForSubscriber28",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.IPhoneSubInfo$Stub$Proxy",
+    "methodName": "getMsisdnForSubscriber",
+    "parameterTypes": [
+      "int",
+      "java.lang.String"
+    ],
+    "returnType": "java.lang.String",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "excludePackages": "android,com\\.android\\.phone,com\\.android\\.settings,com\\.android\\.systemui",
+    "optional": true,
+    "luaScript": "@value_phone_number"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Telephony",
+    "name": "IPhoneSubInfo.getMsisdnForSubscriber30",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.IPhoneSubInfo$Stub$Proxy",
+    "methodName": "getMsisdnForSubscriber",
+    "parameterTypes": [
+      "int",
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "java.lang.String",
+    "minSdk": 30,
+    "excludePackages": "android,com\\.android\\.phone,com\\.android\\.settings,com\\.android\\.systemui",
+    "optional": true,
+    "luaScript": "@value_phone_number"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Telephony",
+    "name": "IPhoneSubInfo.getVoiceMailNumberForSubscriber28",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.IPhoneSubInfo$Stub$Proxy",
+    "methodName": "getVoiceMailNumberForSubscriber",
+    "parameterTypes": [
+      "int",
+      "java.lang.String"
+    ],
+    "returnType": "java.lang.String",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "excludePackages": "android,com\\.android\\.phone,com\\.android\\.settings,com\\.android\\.systemui",
+    "optional": true,
+    "luaScript": "@value_phone_number"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Telephony",
+    "name": "IPhoneSubInfo.getVoiceMailNumberForSubscriber30",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.IPhoneSubInfo$Stub$Proxy",
+    "methodName": "getVoiceMailNumberForSubscriber",
+    "parameterTypes": [
+      "int",
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "java.lang.String",
+    "minSdk": 30,
+    "excludePackages": "android,com\\.android\\.phone,com\\.android\\.settings,com\\.android\\.systemui",
+    "optional": true,
+    "luaScript": "@value_phone_number"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Telephony",
+    "name": "IPhoneSubInfo.getVoiceMailAlphaTagForSubscriber28",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.IPhoneSubInfo$Stub$Proxy",
+    "methodName": "getVoiceMailAlphaTagForSubscriber",
+    "parameterTypes": [
+      "int",
+      "java.lang.String"
+    ],
+    "returnType": "java.lang.String",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "excludePackages": "android,com\\.android\\.phone,com\\.android\\.settings,com\\.android\\.systemui",
+    "optional": true,
+    "luaScript": "@value_voicemail_tag"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Telephony",
+    "name": "IPhoneSubInfo.getVoiceMailAlphaTagForSubscriber30",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.IPhoneSubInfo$Stub$Proxy",
+    "methodName": "getVoiceMailAlphaTagForSubscriber",
+    "parameterTypes": [
+      "int",
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "java.lang.String",
+    "minSdk": 30,
+    "excludePackages": "android,com\\.android\\.phone,com\\.android\\.settings,com\\.android\\.systemui",
+    "optional": true,
+    "luaScript": "@value_voicemail_tag"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Telephony",
+    "name": "ITelephony.getLine1NumberForDisplay28",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.ITelephony$Stub$Proxy",
+    "methodName": "getLine1NumberForDisplay",
+    "parameterTypes": [
+      "int",
+      "java.lang.String"
+    ],
+    "returnType": "java.lang.String",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "excludePackages": "android,com\\.android\\.phone,com\\.android\\.settings,com\\.android\\.systemui",
+    "optional": true,
+    "luaScript": "@value_phone_number"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Telephony",
+    "name": "ITelephony.getLine1NumberForDisplay30",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.ITelephony$Stub$Proxy",
+    "methodName": "getLine1NumberForDisplay",
+    "parameterTypes": [
+      "int",
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "java.lang.String",
+    "minSdk": 30,
+    "excludePackages": "android,com\\.android\\.phone,com\\.android\\.settings,com\\.android\\.systemui",
+    "optional": true,
+    "luaScript": "@value_phone_number"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Telephony",
+    "name": "ITelephony.getLine1AlphaTagForDisplay28",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.ITelephony$Stub$Proxy",
+    "methodName": "getLine1AlphaTagForDisplay",
+    "parameterTypes": [
+      "int",
+      "java.lang.String"
+    ],
+    "returnType": "java.lang.String",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "excludePackages": "android,com\\.android\\.phone,com\\.android\\.settings,com\\.android\\.systemui",
+    "optional": true,
+    "luaScript": "@generic_null_value"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Telephony",
+    "name": "ITelephony.getLine1AlphaTagForDisplay30",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.ITelephony$Stub$Proxy",
+    "methodName": "getLine1AlphaTagForDisplay",
+    "parameterTypes": [
+      "int",
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "java.lang.String",
+    "minSdk": 30,
+    "excludePackages": "android,com\\.android\\.phone,com\\.android\\.settings,com\\.android\\.systemui",
+    "optional": true,
+    "luaScript": "@generic_null_value"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Telephony",
+    "name": "ISub.getPhoneNumber",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.ISub$Stub$Proxy",
+    "methodName": "getPhoneNumber",
+    "parameterTypes": [
+      "int",
+      "int",
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "java.lang.String",
+    "minSdk": 33,
+    "excludePackages": "android,com\\.android\\.phone,com\\.android\\.settings,com\\.android\\.systemui",
+    "optional": true,
+    "luaScript": "@value_phone_number_nonnull"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Telephony",
+    "name": "ISub.getPhoneNumberFromFirstAvailableSource",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.ISub$Stub$Proxy",
+    "methodName": "getPhoneNumberFromFirstAvailableSource",
+    "parameterTypes": [
+      "int",
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "java.lang.String",
+    "minSdk": 33,
+    "excludePackages": "android,com\\.android\\.phone,com\\.android\\.settings,com\\.android\\.systemui",
+    "optional": true,
+    "luaScript": "@value_phone_number_nonnull"
+  },
   {
     "collection": "Privacy",
     "group": "Read.Telephony",

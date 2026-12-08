@@ -1551,6 +1551,30 @@ public class HookDefinitionsTest {
         assertEquals(13, count);
     }
 
+    // The numbers of the SIM at the hidden telephony services, and the subscription service of Android 11 to 12L like 9-10
+    @Test
+    public void telephonyServices() throws Exception {
+        String i = "com.android.internal.telephony.", s = "java.lang.String";
+        for (String method : new String[]{"getLine1NumberForSubscriber", "getMsisdnForSubscriber", "getVoiceMailNumberForSubscriber"}) {
+            check("IPhoneSubInfo." + method + "28", i + "IPhoneSubInfo$Stub$Proxy " + method + "(int," + s + ") @value_phone_number 28-29 optional");
+            check("IPhoneSubInfo." + method + "30", i + "IPhoneSubInfo$Stub$Proxy " + method + "(int," + s + "," + s + ") @value_phone_number 30- optional");
+        }
+        check("IPhoneSubInfo.getVoiceMailAlphaTagForSubscriber30", i + "IPhoneSubInfo$Stub$Proxy getVoiceMailAlphaTagForSubscriber(int," +
+                s + "," + s + ") @value_voicemail_tag 30- optional");
+        check("ITelephony.getLine1NumberForDisplay28", i + "ITelephony$Stub$Proxy getLine1NumberForDisplay(int," + s + ") @value_phone_number 28-29 optional");
+        check("ITelephony.getLine1NumberForDisplay30", i + "ITelephony$Stub$Proxy getLine1NumberForDisplay(int," + s + "," + s + ") @value_phone_number 30- optional");
+        check("ITelephony.getLine1AlphaTagForDisplay30", i + "ITelephony$Stub$Proxy getLine1AlphaTagForDisplay(int," + s + "," + s + ") @generic_null_value 30- optional");
+        check("ISub.getPhoneNumber", i + "ISub$Stub$Proxy getPhoneNumber(int,int," + s + "," + s + ") @value_phone_number_nonnull 33- optional");
+        check("ISub.getPhoneNumberFromFirstAvailableSource", i + "ISub$Stub$Proxy getPhoneNumberFromFirstAvailableSource(int," + s + "," + s +
+                ") @value_phone_number_nonnull 33- optional");
+        check("ISub.getActiveSubscriptionInfoList30", i + "ISub$Stub$Proxy getActiveSubscriptionInfoList(" + s + "," + s + ") @generic_empty 30-32 optional");
+        check("ISub.getSubscriptionProperty30", i + "ISub$Stub$Proxy getSubscriptionProperty(int," + s + "," + s + "," + s + ") @generic_null_value 30-32 optional");
+        // Each of 9-10 has its copy for 11 to 12L
+        for (JSONObject hook : hooks)
+            if (hook.getString("name").startsWith("ISub.") && hook.optInt("maxSdk") == 29)
+                assertEquals(hook.getString("luaScript"), hook("ISub." + hook.getString("methodName") + "30").getString("luaScript"));
+    }
+
     // Geofences get the fake region in the parcel of their request, not in the builder, of which the app reads it back
     @Test
     public void geofencesByTheirParcel() throws Exception {
