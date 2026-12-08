@@ -2903,6 +2903,11 @@ public class HookDefinitionsTest {
         check("SpeechRecognizer.cancel", "android.speech.SpeechRecognizer cancel() @speech_recognizer 28-");
         check("SpeechRecognizer.destroy", "android.speech.SpeechRecognizer destroy() @speech_recognizer 28-");
         check("Display.getHdrCapabilities", "android.view.Display getHdrCapabilities() @display_panel 28-");
+        for (String cell : new String[]{"Gsm", "Wcdma", "Tdscdma", "Lte", "Nr"}) {
+            check("CellIdentity" + cell + ".toString/operator", "android.telephony.CellIdentity" + cell + " toString() @operator_tostring " +
+                    (cell.equals("Nr") ? "29-" : "28-"));
+            check("CellIdentity" + cell + ".getAdditionalPlmns", "android.telephony.CellIdentity" + cell + " getAdditionalPlmns() @generic_empty 30-");
+        }
         check("DisplayInfo.readFromParcel", "android.view.DisplayInfo readFromParcel(android.os.Parcel) @display_panel 28-");
         assertEquals("android", hook("DisplayInfo.readFromParcel").getString("excludePackages"));
         check("DisplayManagerGlobal.getDisplayInfo", "android.hardware.display.DisplayManagerGlobal getDisplayInfo(int) @display_panel 28-");
@@ -3269,6 +3274,13 @@ public class HookDefinitionsTest {
         // Removing and moving them by name (AOSP oreo-mr1 to main)
         check("UnixNativeDispatcher.unlinkat/hardware_ids", "sun.nio.fs.UnixNativeDispatcher unlinkat(int,byte[],int) @hardware_files 28-");
         check("UnixNativeDispatcher.renameat/hardware_ids",
+                "sun.nio.fs.UnixNativeDispatcher renameat(int,byte[],int,byte[]) @hardware_files 28-");
+        // Use.Tracking hides its files there too, like the speeds of the processors
+        check("UnixNativeDispatcher.openat/hardware_model", "sun.nio.fs.UnixNativeDispatcher openat(int,byte[],int,int) @hardware_files 28-");
+        check("UnixNativeDispatcher.fstatat/hardware_model",
+                "sun.nio.fs.UnixNativeDispatcher fstatat(int,byte[],int,sun.nio.fs.UnixFileAttributes) @hardware_files 28-");
+        check("UnixNativeDispatcher.unlinkat/hardware_model", "sun.nio.fs.UnixNativeDispatcher unlinkat(int,byte[],int) @hardware_files 28-");
+        check("UnixNativeDispatcher.renameat/hardware_model",
                 "sun.nio.fs.UnixNativeDispatcher renameat(int,byte[],int,byte[]) @hardware_files 28-");
         for (String name : new String[]{"UnixNativeDispatcher.openat", "UnixNativeDispatcher.fstatat",
                 "UnixNativeDispatcher.unlinkat", "UnixNativeDispatcher.renameat"})

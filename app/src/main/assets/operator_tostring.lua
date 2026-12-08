@@ -41,6 +41,27 @@ local SERVICE_STATE = {
 local REGISTRATION = {
     { ' rRplmn=', '00101', { ' isUsingCarrierAggregation=', '}' } },
 }
+-- The cells (CellIdentity of GSM, WCDMA, TD-SCDMA and LTE, Android 9 to 17), which CellInfo, the network registrations
+-- and the service state print too: the codes and names like the getters (see test_network) and, from Android 11, no
+-- other networks (getAdditionalPlmns), like a set of them printed empty ({}), of which the end is the end of the set
+local function noplmns(value)
+    return string.sub(value, -1) == '}' and '{}' or '{'
+end
+local CELL = {
+    { ' mMcc=', '001', { ' mMnc=' } },
+    { ' mMnc=', '01', { ' mAlphaLong=', ' mLac=' } },
+    { ' mAlphaLong=', 'unknown', { ' mAlphaShort=' } },
+    { ' mAlphaShort=', 'unknown', { ' mAdditionalPlmns=', ' mLac=', '}' } },
+    { ' mAdditionalPlmns=', noplmns, { ' mCsgInfo=', '}}' } },
+}
+-- NR (Android 10 and later) prints its labels with spaces
+local CELL_NR = {
+    { ' mMcc = ', '001', { ' mMnc = ' } },
+    { ' mMnc = ', '01', { ' mNci = ' } },
+    { ' mAlphaLong = ', 'unknown', { ' mAlphaShort = ' } },
+    { ' mAlphaShort = ', 'unknown', { ' mAdditionalPlmns = ', ' }' } },
+    { ' mAdditionalPlmns = ', '{}', { ' }' } },
+}
 -- The carrier, its names and the country, like the getters in Use.Tracking. The ICCID stays, although its first digits
 -- name the country and the operator, because getIccId, the parcel and the fields keep it in this group: an empty one
 -- next to a real getIccId cannot happen on Android. Read.Telephony hides it in all of them (see telephony).
@@ -157,6 +178,10 @@ function after(hook, param)
         rules = SERVICE_STATE
     elseif class == 'android.telephony.NetworkRegistrationInfo' then
         rules = REGISTRATION
+    elseif class == 'android.telephony.CellIdentityNr' then
+        rules = CELL_NR
+    elseif string.find(class, '^android%.telephony%.CellIdentity') then
+        rules = CELL
     elseif variant == 'telephony' then
         rules = telephony(result, param:getSetting('value.phone_number') or '')
     elseif variant == 'plmn' then

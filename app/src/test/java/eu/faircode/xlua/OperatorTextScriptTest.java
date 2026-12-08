@@ -105,6 +105,39 @@ public class OperatorTextScriptTest {
                         .arg(2).tojstring());
     }
 
+    // The text of the cells has the codes and names of the getters and no other networks, in the formats of Android 9 to
+    // 17 (AOSP android-9.0.0_r61 to android15-release): GSM of Android 11 and later ends with the set, LTE with the CSG
+    // after it, TD-SCDMA of Android 9 has the codes first, NR its labels with spaces; unknown codes, empty names and an
+    // empty set stay
+    @Test
+    public void cellIdentities() {
+        assertEquals("CellIdentityGsm:{ mLac=10 mCid=20 mArfcn=30 mBsic=0x3f mMcc=001 mMnc=01 mAlphaLong=unknown " +
+                        "mAlphaShort=unknown mAdditionalPlmns={}}",
+                after("android.telephony.CellIdentityGsm", "CellIdentityGsm:{ mLac=10 mCid=20 mArfcn=30 mBsic=0x3f mMcc=310 " +
+                        "mMnc=260 mAlphaLong=T-Mobile mAlphaShort=TMO mAdditionalPlmns={310410, 311480}}").arg(2).tojstring());
+        assertEquals("CellIdentityLte:{ mCi=1 mPci=2 mTac=3 mEarfcn=4 mBands=[66] mBandwidth=5 mMcc=001 mMnc=01 " +
+                        "mAlphaLong=unknown mAlphaShort=unknown mAdditionalPlmns={} mCsgInfo=null}",
+                after("android.telephony.CellIdentityLte", "CellIdentityLte:{ mCi=1 mPci=2 mTac=3 mEarfcn=4 mBands=[66] " +
+                        "mBandwidth=5 mMcc=310 mMnc=260 mAlphaLong=T-Mobile mAlphaShort=TMO mAdditionalPlmns={310410} " +
+                        "mCsgInfo=null}").arg(2).tojstring());
+        assertEquals("CellIdentityGsm:{ mLac=10 mCid=20 mArfcn=30 mBsic=0x3f mMcc=001 mMnc=01 mAlphaLong=unknown " +
+                        "mAlphaShort=unknown}",
+                after("android.telephony.CellIdentityGsm", "CellIdentityGsm:{ mLac=10 mCid=20 mArfcn=30 mBsic=0x3f mMcc=310 " +
+                        "mMnc=260 mAlphaLong=T-Mobile mAlphaShort=TMO}").arg(2).tojstring());
+        assertEquals("CellIdentityTdscdma:{ mMcc=001 mMnc=01 mLac=10 mCid=20 mCpid=30 mAlphaLong=unknown mAlphaShort=unknown}",
+                after("android.telephony.CellIdentityTdscdma", "CellIdentityTdscdma:{ mMcc=460 mMnc=07 mLac=10 mCid=20 " +
+                        "mCpid=30 mAlphaLong=CMCC mAlphaShort=CMCC}").arg(2).tojstring());
+        assertEquals("CellIdentityNr:{ mPci = 1 mTac = 2 mNrArfcn = 3 mBands = [77] mMcc = 001 mMnc = 01 mNci = 4 " +
+                        "mAlphaLong = unknown mAlphaShort = unknown mAdditionalPlmns = {} }",
+                after("android.telephony.CellIdentityNr", "CellIdentityNr:{ mPci = 1 mTac = 2 mNrArfcn = 3 mBands = [77] " +
+                        "mMcc = 310 mMnc = 260 mNci = 4 mAlphaLong = T-Mobile mAlphaShort = TMO mAdditionalPlmns = {310410} }")
+                        .arg(2).tojstring());
+        assertFalse(after("android.telephony.CellIdentityLte", "CellIdentityLte:{ mCi=1 mPci=2 mTac=3 mEarfcn=4 mBands=[] " +
+                "mBandwidth=5 mMcc=null mMnc=null mAlphaLong= mAlphaShort= mAdditionalPlmns={} mCsgInfo=null}").arg1().toboolean());
+        assertFalse(after("android.telephony.CellIdentityGsm", "CellIdentityGsm:{ mLac=10 mCid=20 mArfcn=30 mBsic=0x3f " +
+                "mMcc=001 mMnc=01 mAlphaLong=unknown mAlphaShort=unknown mAdditionalPlmns={}}").arg1().toboolean());
+    }
+
     @Test
     public void serviceState() {
         Varargs result = after(SERVICE_STATE,

@@ -31047,6 +31047,75 @@
     "minSdk": 28,
     "luaScript": "@hardware_files"
   },
+  // The SecureDirectoryStream of a folder opens and stats its files by the descriptor of the folder and their name (see
+  // UnixNativeDispatcher.openat/hardware_ids)
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "UnixNativeDispatcher.openat/hardware_model",
+    "author": "akano12",
+    "className": "sun.nio.fs.UnixNativeDispatcher",
+    "methodName": "openat",
+    "parameterTypes": [
+      "int",
+      "byte[]",
+      "int",
+      "int"
+    ],
+    "returnType": "int",
+    "minSdk": 28,
+    "luaScript": "@hardware_files"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "UnixNativeDispatcher.fstatat/hardware_model",
+    "author": "akano12",
+    "className": "sun.nio.fs.UnixNativeDispatcher",
+    "methodName": "fstatat",
+    "parameterTypes": [
+      "int",
+      "byte[]",
+      "int",
+      "sun.nio.fs.UnixFileAttributes"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "luaScript": "@hardware_files"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "UnixNativeDispatcher.unlinkat/hardware_model",
+    "author": "akano12",
+    "className": "sun.nio.fs.UnixNativeDispatcher",
+    "methodName": "unlinkat",
+    "parameterTypes": [
+      "int",
+      "byte[]",
+      "int"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "luaScript": "@hardware_files"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "UnixNativeDispatcher.renameat/hardware_model",
+    "author": "akano12",
+    "className": "sun.nio.fs.UnixNativeDispatcher",
+    "methodName": "renameat",
+    "parameterTypes": [
+      "int",
+      "byte[]",
+      "int",
+      "byte[]"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "luaScript": "@hardware_files"
+  },
   // The own device of Wi-Fi Direct with the name users give the device, also in the broadcast THIS_DEVICE_CHANGED of
   // Android 9, and the network name of a group it owns, which ends in that name unless the app chose it (see
   // wifip2pdevice_name)
@@ -31369,6 +31438,138 @@
     "returnType": "java.lang.String",
     "minSdk": 29,
     "luaScript": "@operator_tostring"
+  },
+  // The codes and names of the cells in their text, which CellInfo, the network registrations and the service state print
+  // too, and the other networks of a cell (see operator_tostring)
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "CellIdentityGsm.toString/operator",
+    "author": "akano12",
+    "className": "android.telephony.CellIdentityGsm",
+    "methodName": "toString",
+    "parameterTypes": [],
+    "returnType": "java.lang.String",
+    "minSdk": 28,
+    "usage": false,
+    "luaScript": "@operator_tostring"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "CellIdentityWcdma.toString/operator",
+    "author": "akano12",
+    "className": "android.telephony.CellIdentityWcdma",
+    "methodName": "toString",
+    "parameterTypes": [],
+    "returnType": "java.lang.String",
+    "minSdk": 28,
+    "usage": false,
+    "luaScript": "@operator_tostring"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "CellIdentityTdscdma.toString/operator",
+    "author": "akano12",
+    "className": "android.telephony.CellIdentityTdscdma",
+    "methodName": "toString",
+    "parameterTypes": [],
+    "returnType": "java.lang.String",
+    "minSdk": 28,
+    "usage": false,
+    "luaScript": "@operator_tostring"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "CellIdentityLte.toString/operator",
+    "author": "akano12",
+    "className": "android.telephony.CellIdentityLte",
+    "methodName": "toString",
+    "parameterTypes": [],
+    "returnType": "java.lang.String",
+    "minSdk": 28,
+    "usage": false,
+    "luaScript": "@operator_tostring"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "CellIdentityNr.toString/operator",
+    "author": "akano12",
+    "className": "android.telephony.CellIdentityNr",
+    "methodName": "toString",
+    "parameterTypes": [],
+    "returnType": "java.lang.String",
+    "minSdk": 29,
+    "usage": false,
+    "luaScript": "@operator_tostring"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "CellIdentityGsm.getAdditionalPlmns",
+    "author": "akano12",
+    "className": "android.telephony.CellIdentityGsm",
+    "methodName": "getAdditionalPlmns",
+    "parameterTypes": [],
+    "returnType": "java.util.Set",
+    "minSdk": 30,
+    "usage": false,
+    "luaScript": "@generic_empty"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "CellIdentityWcdma.getAdditionalPlmns",
+    "author": "akano12",
+    "className": "android.telephony.CellIdentityWcdma",
+    "methodName": "getAdditionalPlmns",
+    "parameterTypes": [],
+    "returnType": "java.util.Set",
+    "minSdk": 30,
+    "usage": false,
+    "luaScript": "@generic_empty"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "CellIdentityTdscdma.getAdditionalPlmns",
+    "author": "akano12",
+    "className": "android.telephony.CellIdentityTdscdma",
+    "methodName": "getAdditionalPlmns",
+    "parameterTypes": [],
+    "returnType": "java.util.Set",
+    "minSdk": 30,
+    "usage": false,
+    "luaScript": "@generic_empty"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "CellIdentityLte.getAdditionalPlmns",
+    "author": "akano12",
+    "className": "android.telephony.CellIdentityLte",
+    "methodName": "getAdditionalPlmns",
+    "parameterTypes": [],
+    "returnType": "java.util.Set",
+    "minSdk": 30,
+    "usage": false,
+    "luaScript": "@generic_empty"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "CellIdentityNr.getAdditionalPlmns",
+    "author": "akano12",
+    "className": "android.telephony.CellIdentityNr",
+    "methodName": "getAdditionalPlmns",
+    "parameterTypes": [],
+    "returnType": "java.util.Set",
+    "minSdk": 30,
+    "usage": false,
+    "luaScript": "@generic_empty"
   },
   {
     "collection": "Privacy",
