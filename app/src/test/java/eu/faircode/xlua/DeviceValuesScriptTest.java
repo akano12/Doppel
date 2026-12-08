@@ -631,6 +631,61 @@ public class DeviceValuesScriptTest {
         assertFalse(result.arg(3).toboolean());
     }
 
+    // The DisplayInfo the display service sends has the panel of the getters: the stable density, the active mode only,
+    // also as the default and preferred one, no luminance, an address and id of the port alone, no product of the EDID,
+    // no corners and the default shape, read from its parcel and as getDisplayInfo gives the cached one; once faked, or
+    // of an older version without those fields, it stays
+    @Test
+    public void displayInfoIsGeneric() throws Exception {
+        Globals globals = load("display_panel");
+        Varargs result = Scripts.run(globals, String.join("\n",
+                "local bind = luajava.bindClass",
+                "luajava.bindClass = function(name)",
+                "  if name == 'android.util.DisplayMetrics' then return { DENSITY_DEVICE_STABLE = 440 } end",
+                "  return bind(name) end",
+                "array = function(class, values) local a = { length = #values } for i, v in ipairs(values) do a[i] = v end return a end",
+                "hdr = function(real) return type(real) == 'table' and real.fake or nil end",
+                "portonly = function(address) return type(address) == 'table' and address.port or nil end",
+                "rectangle = function(param, shape) return type(shape) == 'table' and shape.rect or nil end",
+                "local function mode(id) return { getModeId = function(self) return id end, id = id } end",
+                "local function modes(...) local m = { ... } m.length = #m return m end",
+                "local function infoof(fields) local p = paramof(nil, {}) p.getThis = function(self) return fields end return p end",
+                "local hook = hookof('DisplayInfo.readFromParcel', 'readFromParcel', 'android.view.DisplayInfo')",
+                "local info = { physicalXDpi = 403.411, physicalYDpi = 403.041, modeId = 2, defaultModeId = 1,",
+                "  supportedModes = modes(mode(1), mode(2)), appsSupportedModes = modes(mode(1), mode(2)), userPreferredModeId = 1,",
+                "  hdrCapabilities = { fake = 'nohdr' }, address = { port = 'port129' }, uniqueId = 'local:4619827259835644545',",
+                "  deviceProductInfo = 'edid', roundedCorners = 'corners', displayShape = { rect = 'rect' } }",
+                "local restricted, changed = after(hook, infoof(info))",
+                "local old = { physicalXDpi = 440, physicalYDpi = 440, modeId = 1, defaultModeId = 1, supportedModes = modes(mode(1)),",
+                "  uniqueId = 'local:0' }",
+                "return restricted, changed, info.physicalXDpi, info.physicalYDpi, info.supportedModes.length, info.supportedModes[1].id,",
+                "  info.defaultModeId, info.appsSupportedModes.length, info.userPreferredModeId, info.hdrCapabilities, info.address,",
+                "  info.uniqueId, info.deviceProductInfo, info.roundedCorners, info.displayShape, after(hook, infoof(info)),",
+                "  after(hook, infoof(old)), after(hookof('DisplayManagerGlobal.getDisplayInfo', 'getDisplayInfo'), paramof(nil, {})),",
+                "  after(hookof('DisplayManagerGlobal.getDisplayInfo', 'getDisplayInfo'), paramof({ physicalXDpi = 1, physicalYDpi = 1,",
+                "    modeId = 1, defaultModeId = 1 }, {}))"));
+        assertTrue(result.arg(1).toboolean());
+        assertEquals("dpi,modes,appsModes,hdr,address,uniqueId,deviceProductInfo,roundedCorners,shape", result.arg(2).tojstring());
+        assertEquals(440, result.arg(3).toint());
+        assertEquals(440, result.arg(4).toint());
+        assertEquals(1, result.arg(5).toint());
+        assertEquals(2, result.arg(6).toint());
+        assertEquals(2, result.arg(7).toint());
+        assertEquals(1, result.arg(8).toint());
+        assertEquals(2, result.arg(9).toint());
+        assertEquals("nohdr", result.arg(10).tojstring());
+        assertEquals("port129", result.arg(11).tojstring());
+        assertEquals("local:129", result.arg(12).tojstring());
+        assertTrue(result.arg(13).isnil());
+        assertTrue(result.arg(14).isnil());
+        assertEquals("rect", result.arg(15).tojstring());
+        assertFalse(result.arg(16).toboolean());
+        assertFalse(result.arg(17).toboolean());
+        // The cached one getDisplayInfo gives, else nothing
+        assertFalse(result.arg(18).toboolean());
+        assertTrue(result.arg(19).toboolean());
+    }
+
     // The text of the display, which Display makes from its fields, has the values of the hooked getters: the stable
     // density, only the active mode, also as the default one, with its refresh rates, and the luminance unknown, up to
     // Android 10 also in the hash of HdrCapabilities, and on Android 10 the panel without the model of its EDID; the

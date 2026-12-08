@@ -77,7 +77,8 @@ public class HookDefinitionsTest {
             "android.hardware.input.InputDeviceSensorManager$InputSensorManager",
             "android.app.SharedPreferencesImpl", "android.security.KeyStore",
             "android.system.keystore2.IKeystoreSecurityLevel$Stub$Proxy", "android.security.keymaster.KeyCharacteristics",
-            "android.os.VintfRuntimeInfo"));
+            "android.os.VintfRuntimeInfo", "android.view.DisplayInfo",
+            "android.hardware.display.DisplayManagerGlobal"));
 
     // The defaults XHook.fromJSONObject uses for missing attributes, see docs/DEFINE.md
     private static final Map<String, Object> DEFAULTS = new HashMap<>();
@@ -2902,6 +2903,10 @@ public class HookDefinitionsTest {
         check("SpeechRecognizer.cancel", "android.speech.SpeechRecognizer cancel() @speech_recognizer 28-");
         check("SpeechRecognizer.destroy", "android.speech.SpeechRecognizer destroy() @speech_recognizer 28-");
         check("Display.getHdrCapabilities", "android.view.Display getHdrCapabilities() @display_panel 28-");
+        check("DisplayInfo.readFromParcel", "android.view.DisplayInfo readFromParcel(android.os.Parcel) @display_panel 28-");
+        assertEquals("android", hook("DisplayInfo.readFromParcel").getString("excludePackages"));
+        check("DisplayManagerGlobal.getDisplayInfo", "android.hardware.display.DisplayManagerGlobal getDisplayInfo(int) @display_panel 28-");
+        assertEquals("android", hook("DisplayManagerGlobal.getDisplayInfo").getString("excludePackages"));
         check("Display.getDeviceProductInfo", "android.view.Display getDeviceProductInfo() @display_panel 31-");
         check("Display.toString", "android.view.Display toString() @display_panel 28-");
         check("Display.getAddress", "android.view.Display getAddress() @display_panel 29-29 optional");

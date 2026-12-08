@@ -249,6 +249,120 @@ function rectangle(param, real)
     return fake
 end
 
+-- A display address of the port alone, like of a panel without EDID, which has no model, read from a parcel, written like
+-- Physical writes itself, of which Parcel finds the CREATOR, as DisplayAddress, its getModel and its CREATOR are hidden
+-- from apps (and scripts); nil for another address or should the parcel differ, which the text read back shows
+function portonly(address)
+    local port = address ~= nil and string.match(tostring(address), '^{port=(%d+), model=0x%x+}$')
+    if not port then
+        return nil
+    end
+    local parcel = luajava.bindClass('android.os.Parcel'):obtain()
+    parcel:writeString('android.view.DisplayAddress$Physical')
+    parcel:writeLong(tonumber(port))
+    parcel:setDataPosition(0)
+    local fake = parcel:readParcelable(nil)
+    parcel:recycle()
+    if fake == nil or tostring(fake) ~= '{port=' .. port .. '}' then
+        return nil
+    end
+    return fake
+end
+
+-- The modes of a list with the id, as a Java array, nil when the list has only that one or not it
+function keepmode(modes, id)
+    if modes == nil or modes['length'] < 2 then
+        return nil
+    end
+    for index = 1, modes['length'] do
+        if modes[index]:getModeId() == id then
+            return array(luajava.bindClass('android.view.Display$Mode'), { modes[index] })
+        end
+    end
+    return nil
+end
+
+-- The DisplayInfo of the app, which the display service sends in a parcel and which Display reads its getters from, has
+-- the same panel as the getters: the stable density, only the active mode, the luminance unknown, no product of the
+-- EDID, no rounded corners and the default shape, and, like a panel without EDID, an id (uniqueId, local: and the
+-- physical id, which has the maker and a hash of the model of the EDID above its port, see PhysicalDisplayId of
+-- SurfaceFlinger) and an address of its port alone. Apps reach it, and all of its fields by its parcel, through
+-- DisplayManagerGlobal.getDisplayInfo and the field Display.mDisplayInfo, which the hidden API rules let every app use,
+-- and its public writeToParcel and toString (checked on Android 10 to 15: the real luminance and modes there before).
+-- It is faked where it is read from the parcel and, as from Android 11 DisplayManagerGlobal keeps the one it read
+-- before the hooks were there and gives that object to each Display, also where getDisplayInfo gives it
+function displayinfo(param, info)
+    if info == nil then
+        return false
+    end
+    local changed = {}
+    local dpi = luajava.bindClass('android.util.DisplayMetrics').DENSITY_DEVICE_STABLE
+    if info.physicalXDpi ~= dpi or info.physicalYDpi ~= dpi then
+        info.physicalXDpi = dpi
+        info.physicalYDpi = dpi
+        changed[#changed + 1] = 'dpi'
+    end
+    local id = info.modeId
+    local modes = keepmode(info.supportedModes, id)
+    if modes ~= nil then
+        info.supportedModes = modes
+        changed[#changed + 1] = 'modes'
+    end
+    if info.defaultModeId ~= id and modes ~= nil then
+        info.defaultModeId = id
+    end
+    -- Android 15 and later: the modes of apps, and the mode the user chose
+    local ok, apps = pcall(function() return info.appsSupportedModes end)
+    if ok and apps ~= nil then
+        local kept = keepmode(apps, id)
+        if kept ~= nil then
+            info.appsSupportedModes = kept
+            changed[#changed + 1] = 'appsModes'
+        end
+        local preferred = info.userPreferredModeId
+        if modes ~= nil and preferred ~= nil and preferred > 0 and preferred ~= id then
+            info.userPreferredModeId = id
+        end
+    end
+    local fake = hdr(info.hdrCapabilities)
+    if fake ~= nil then
+        info.hdrCapabilities = fake
+        changed[#changed + 1] = 'hdr'
+    end
+    local address = portonly(info.address)
+    if address ~= nil then
+        info.address = address
+        changed[#changed + 1] = 'address'
+    end
+    local unique = info.uniqueId and string.match(info.uniqueId, '^local:(%d+)$')
+    if unique ~= nil and #unique > 3 then
+        local big = luajava.bindClass('java.math.BigInteger')
+        local port = luajava.newInstance('java.math.BigInteger', unique):mod(big:valueOf(256)):intValue()
+        info.uniqueId = 'local:' .. port
+        changed[#changed + 1] = 'uniqueId'
+    end
+    -- Android 11 and later: the product of the EDID; 12 and later the corners; 14 and later the shape
+    for _, name in ipairs({ 'deviceProductInfo', 'roundedCorners' }) do
+        local has, value = pcall(function() return info[name] end)
+        if has and value ~= nil then
+            info[name] = nil
+            changed[#changed + 1] = name
+        end
+    end
+    local has, shape = pcall(function() return info.displayShape end)
+    if has and shape ~= nil then
+        local rect = rectangle(param, shape)
+        if rect ~= nil then
+            info.displayShape = rect
+            changed[#changed + 1] = 'shape'
+        end
+    end
+    if #changed == 0 then
+        return false
+    end
+    return true, table.concat(changed, ',')
+end
+
 -- The rounded corners of the window insets of the system: without a frame InsetsState makes insets without corners
 -- (RoundedCorners.NO_ROUNDED_CORNERS, which is hidden), on every version, while the frame is used for the corners only
 function before(hook, param)
@@ -296,7 +410,11 @@ function after(hook, param)
         return true, real, tostring(metrics.xdpi)
     end
 
-    if method == 'toString' and hook:getClassName() == 'android.view.Display' then
+    if method == 'readFromParcel' then
+        return displayinfo(param, param:getThis())
+    elseif method == 'getDisplayInfo' then
+        return displayinfo(param, param:getResult())
+    elseif method == 'toString' and hook:getClassName() == 'android.view.Display' then
         return displaytext(param)
     elseif method == 'toString' then
         -- The text of Display.Mode, with the other rates of the same size like getAlternativeRefreshRates gives them
@@ -334,21 +452,10 @@ function after(hook, param)
         return true, tostring(result:getDesiredMaxLuminance()), tostring(fake:getDesiredMaxLuminance())
     elseif method == 'getAddress' then
         -- Android 10: apps reach the address by reflection; like the text of the display it has only the port, not the
-        -- model of the EDID. DisplayAddress, its getModel and its CREATOR are hidden from apps (and scripts), so its
-        -- text tells the port and the model, and the address is read from a parcel, written like Physical writes
-        -- itself, of which Parcel finds the CREATOR; should the parcel differ, which the text read back shows, it stays
+        -- model of the EDID (see portonly)
         local result = param:getResult()
-        local port = result ~= nil and string.match(tostring(result), '^{port=(%d+), model=0x%x+}$')
-        if not port then
-            return false
-        end
-        local parcel = luajava.bindClass('android.os.Parcel'):obtain()
-        parcel:writeString('android.view.DisplayAddress$Physical')
-        parcel:writeLong(tonumber(port))
-        parcel:setDataPosition(0)
-        local fake = parcel:readParcelable(nil)
-        parcel:recycle()
-        if fake == nil or tostring(fake) ~= '{port=' .. port .. '}' then
+        local fake = portonly(result)
+        if fake == nil then
             return false
         end
         param:setResult(fake)

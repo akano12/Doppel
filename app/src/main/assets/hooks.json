@@ -29101,6 +29101,40 @@
   },
   // The exact density of the display panel, also of Resources, and the refresh rates it supports (see display_panel); the strings of
   // EGL are the same on all devices (Android and 1.4 or 1.5 Android META-EGL of the EGL loader)
+  // The DisplayInfo of the display service, which Display reads its getters from and apps reach by
+  // DisplayManagerGlobal.getDisplayInfo and Display.mDisplayInfo
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "DisplayInfo.readFromParcel",
+    "author": "akano12",
+    "className": "android.view.DisplayInfo",
+    "methodName": "readFromParcel",
+    "parameterTypes": [
+      "android.os.Parcel"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "usage": false,
+    "excludePackages": "android",
+    "luaScript": "@display_panel"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "DisplayManagerGlobal.getDisplayInfo",
+    "author": "akano12",
+    "className": "android.hardware.display.DisplayManagerGlobal",
+    "methodName": "getDisplayInfo",
+    "parameterTypes": [
+      "int"
+    ],
+    "returnType": "android.view.DisplayInfo",
+    "minSdk": 28,
+    "usage": false,
+    "excludePackages": "android",
+    "luaScript": "@display_panel"
+  },
   {
     "collection": "Privacy",
     "group": "Use.Tracking",
