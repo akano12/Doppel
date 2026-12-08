@@ -1515,6 +1515,15 @@ public class HookDefinitionsTest {
         assertNull(hook("Geofence$Builder.setCircularRegion"));
     }
 
+    // getGpsDateTime of AndroidX ExifInterface returns a long before 1.3.0 and a Long from 1.3.0, issue #8
+    @Test
+    public void gpsDateTimeOfEachAndroidX() throws Exception {
+        assertEquals("java.lang.Long", hook("ExifInterfaceX.getGpsDateTime").getString("returnType"));
+        assertEquals("long", hook("ExifInterfaceX.getGpsDateTime/long").getString("returnType"));
+        check("ExifInterfaceX.getGpsDateTime/long", "androidx.exifinterface.media.ExifInterface getGpsDateTime() " +
+                "@photo_location 28- optional");
+    }
+
     // getLatLong, getAltitude and getGpsDateTime of ExifInterface read the GPS tags with the readers of tags,
     // whose hooks hide them first, so these must report or the location of photos is never in the log
     @Test
