@@ -289,8 +289,9 @@ end
 -- SurfaceFlinger) and an address of its port alone. Apps reach it, and all of its fields by its parcel, through
 -- DisplayManagerGlobal.getDisplayInfo and the field Display.mDisplayInfo, which the hidden API rules let every app use,
 -- and its public writeToParcel and toString (checked on Android 10 to 15: the real luminance and modes there before).
--- It is faked where it is read from the parcel and, as from Android 11 DisplayManagerGlobal keeps the one it read
--- before the hooks were there and gives that object to each Display, also where getDisplayInfo gives it
+-- It is faked where it is read from the parcel and, as from Android 11 DisplayManagerGlobal keeps the ones it read
+-- before the hooks were there (PropertyInvalidatedCache) and gives those objects to each Display, these once when the
+-- hooks are installed (the field DisplayManagerGlobal.sInstance), not on each getter of Display, which reads them
 function displayinfo(param, info)
     if info == nil then
         return false
@@ -412,8 +413,23 @@ function after(hook, param)
 
     if method == 'readFromParcel' then
         return displayinfo(param, param:getThis())
-    elseif method == 'getDisplayInfo' then
-        return displayinfo(param, param:getResult())
+    elseif method == '#sInstance' then
+        local global = param:getResult()
+        if global == nil then
+            return false
+        end
+        local ids = global:getDisplayIds()
+        local faked = {}
+        for index = 1, ids['length'] do
+            local restricted, changed = displayinfo(param, global:getDisplayInfo(ids[index]))
+            if restricted then
+                faked[#faked + 1] = changed
+            end
+        end
+        if #faked == 0 then
+            return false
+        end
+        return true, table.concat(faked, ';')
     elseif method == 'toString' and hook:getClassName() == 'android.view.Display' then
         return displaytext(param)
     elseif method == 'toString' then

@@ -633,7 +633,7 @@ public class DeviceValuesScriptTest {
 
     // The DisplayInfo the display service sends has the panel of the getters: the stable density, the active mode only,
     // also as the default and preferred one, no luminance, an address and id of the port alone, no product of the EDID,
-    // no corners and the default shape, read from its parcel and as getDisplayInfo gives the cached one; once faked, or
+    // no corners and the default shape, read from its parcel and the cached ones of DisplayManagerGlobal; once faked, or
     // of an older version without those fields, it stays
     @Test
     public void displayInfoIsGeneric() throws Exception {
@@ -650,6 +650,9 @@ public class DeviceValuesScriptTest {
                 "local function mode(id) return { getModeId = function(self) return id end, id = id } end",
                 "local function modes(...) local m = { ... } m.length = #m return m end",
                 "local function infoof(fields) local p = paramof(nil, {}) p.getThis = function(self) return fields end return p end",
+                // The DisplayManagerGlobal of the app with the DisplayInfo of each display it has
+                "local function globalof(...) local infos = { ... } return { getDisplayIds = function(self) local ids = { length = #infos }",
+                "  for i = 1, #infos do ids[i] = i - 1 end return ids end, getDisplayInfo = function(self, id) return infos[id + 1] end } end",
                 "local hook = hookof('DisplayInfo.readFromParcel', 'readFromParcel', 'android.view.DisplayInfo')",
                 "local info = { physicalXDpi = 403.411, physicalYDpi = 403.041, modeId = 2, defaultModeId = 1,",
                 "  supportedModes = modes(mode(1), mode(2)), appsSupportedModes = modes(mode(1), mode(2)), userPreferredModeId = 1,",
@@ -661,9 +664,9 @@ public class DeviceValuesScriptTest {
                 "return restricted, changed, info.physicalXDpi, info.physicalYDpi, info.supportedModes.length, info.supportedModes[1].id,",
                 "  info.defaultModeId, info.appsSupportedModes.length, info.userPreferredModeId, info.hdrCapabilities, info.address,",
                 "  info.uniqueId, info.deviceProductInfo, info.roundedCorners, info.displayShape, after(hook, infoof(info)),",
-                "  after(hook, infoof(old)), after(hookof('DisplayManagerGlobal.getDisplayInfo', 'getDisplayInfo'), paramof(nil, {})),",
-                "  after(hookof('DisplayManagerGlobal.getDisplayInfo', 'getDisplayInfo'), paramof({ physicalXDpi = 1, physicalYDpi = 1,",
-                "    modeId = 1, defaultModeId = 1 }, {}))"));
+                "  after(hook, infoof(old)), after(hookof('DisplayManagerGlobal.sInstance', '#sInstance'), paramof(nil, {})),",
+                "  after(hookof('DisplayManagerGlobal.sInstance', '#sInstance'), paramof(globalof({ physicalXDpi = 1, physicalYDpi = 1,",
+                "    modeId = 1, defaultModeId = 1 }, old), {}))"));
         assertTrue(result.arg(1).toboolean());
         assertEquals("dpi,modes,appsModes,hdr,address,uniqueId,deviceProductInfo,roundedCorners,shape", result.arg(2).tojstring());
         assertEquals(440, result.arg(3).toint());
@@ -681,7 +684,7 @@ public class DeviceValuesScriptTest {
         assertEquals("rect", result.arg(15).tojstring());
         assertFalse(result.arg(16).toboolean());
         assertFalse(result.arg(17).toboolean());
-        // The cached one getDisplayInfo gives, else nothing
+        // The cached ones of DisplayManagerGlobal when the hooks are installed, of which the old one stays; none without it
         assertFalse(result.arg(18).toboolean());
         assertTrue(result.arg(19).toboolean());
     }

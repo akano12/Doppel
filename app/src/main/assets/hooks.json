@@ -29122,15 +29122,14 @@
   {
     "collection": "Privacy",
     "group": "Use.Tracking",
-    "name": "DisplayManagerGlobal.getDisplayInfo",
+    "name": "DisplayManagerGlobal.sInstance",
     "author": "akano12",
     "className": "android.hardware.display.DisplayManagerGlobal",
-    "methodName": "getDisplayInfo",
-    "parameterTypes": [
-      "int"
-    ],
-    "returnType": "android.view.DisplayInfo",
-    "minSdk": 28,
+    "methodName": "#sInstance",
+    "parameterTypes": [],
+    "returnType": "android.hardware.display.DisplayManagerGlobal",
+    "minSdk": 30,
+    "optional": true,
     "usage": false,
     "excludePackages": "android",
     "luaScript": "@display_panel"

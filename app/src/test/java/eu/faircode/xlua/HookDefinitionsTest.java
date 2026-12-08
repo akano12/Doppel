@@ -2910,8 +2910,8 @@ public class HookDefinitionsTest {
         }
         check("DisplayInfo.readFromParcel", "android.view.DisplayInfo readFromParcel(android.os.Parcel) @display_panel 28-");
         assertEquals("android", hook("DisplayInfo.readFromParcel").getString("excludePackages"));
-        check("DisplayManagerGlobal.getDisplayInfo", "android.hardware.display.DisplayManagerGlobal getDisplayInfo(int) @display_panel 28-");
-        assertEquals("android", hook("DisplayManagerGlobal.getDisplayInfo").getString("excludePackages"));
+        check("DisplayManagerGlobal.sInstance", "android.hardware.display.DisplayManagerGlobal #sInstance() @display_panel 30- optional");
+        assertEquals("android", hook("DisplayManagerGlobal.sInstance").getString("excludePackages"));
         check("Display.getDeviceProductInfo", "android.view.Display getDeviceProductInfo() @display_panel 31-");
         check("Display.toString", "android.view.Display toString() @display_panel 28-");
         check("Display.getAddress", "android.view.Display getAddress() @display_panel 29-29 optional");
