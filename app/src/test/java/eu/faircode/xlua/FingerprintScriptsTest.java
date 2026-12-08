@@ -1121,15 +1121,19 @@ public class FingerprintScriptsTest {
     // missing, so hasAttribute and the getters agree with getAttribute, and a missing tag needs no read; of Android
     // without them, also for a subclass of the app which overrides nothing, which answers like the class of Android; a
     // read which fails is not zeroed. A subclass which overrides getAttribute is not read: an override which gives 0/0
-    // does not keep the real tags, and one which asks hasAttribute does not come back without end.
+    // does not keep the real tags, and one which asks hasAttribute does not come back without end. A zero tag beside a
+    // real latitude is of the original photo and hidden; the tags of a photo the media provider zeroed all stay.
     @Test
     public void photoTagsOfClassesOfTheAppAreReadWithTheHooks() throws Exception {
         Globals globals = load("photo_location");
         String setup = "local unhooked, reads = false, 0\n" +
                 "local raw = { GPSLatitude = '52/1,31/1,0/1', GPSAltitude = '0/0' }\n" +
                 "local exif, class\n" +
+                "local marks = {}\n" +
                 "local function on(param)\n" +
                 "  param.getThis = function() return exif end\n" +
+                "  param.putValue = function(self, name, value, scope) marks[tostring(scope) .. name] = value end\n" +
+                "  param.getValue = function(self, name, scope) return marks[tostring(scope) .. name] end\n" +
                 "  param.unhooked = function(self, f)\n" +
                 "    unhooked = true\n" +
                 "    local ok, value = pcall(f)\n" +
@@ -1174,19 +1178,26 @@ public class FingerprintScriptsTest {
                 "  call('getAttribute', '0/0', 'GPSAltitude'), call('getAttribute', nil, 'GPSLongitude'),\n" +
                 "  call('getAttributeDouble', -1, 'GPSLongitude', -1), call('getAttributeDouble', 52.5, 'GPSLatitude', 0),\n" +
                 "  call('hasAttribute', true, 'GPSImgDirection')");
-        assertEquals("true:false false:true false:0/0 false:nil false:-1 true:0 true:false", text(result));
+        assertEquals("true:false true:false true:nil false:nil false:-1 true:0 true:false", text(result));
         for (String name : new String[]{"android.media.ExifInterface", PlainExif.class.getName()}) {
             result = Scripts.run(globals, setup + "exif, class = android('" + name + "'), 'android.media.ExifInterface'\n" +
                     "return call('hasAttribute', true, 'GPSLatitude'), call('hasAttribute', true, 'GPSAltitude'),\n" +
                     "  call('getAttribute', '0/0', 'GPSAltitude'), call('getAttributeBytes', 'bytes', 'GPSAltitude'),\n" +
                     "  call('getAttributeDouble', 52.5, 'GPSLatitude', 0)");
-            assertEquals(name, "true:false false:true false:0/0 false:bytes true:0", text(result));
+            assertEquals(name, "true:false true:false true:nil true:nil true:0", text(result));
         }
         for (String subclass : new String[]{"zeroing", "asking"}) {
             result = Scripts.run(globals, setup + "exif, class = " + subclass + ", 'android.media.ExifInterface'\n" +
                     "return call('hasAttribute', true, 'GPSLatitude'), call('getAttributeBytes', 'bytes', 'GPSLatitude'),\n" +
                     "  call('getAttributeDouble', 52.5, 'GPSLatitude', 0), call('getAttribute', '0/0', 'GPSAltitude'), reads");
-            assertEquals(subclass, "true:false true:nil true:0 false:0/0 0", text(result));
+            assertEquals(subclass, "true:false true:nil true:0 true:nil 0", text(result));
+        }
+        // A photo the media provider redacted: all its GPS tags zeroed, the latitude too, so they stay
+        for (String exif : new String[]{"androidx, androidxclass", "android('android.media.ExifInterface'), 'android.media.ExifInterface'"}) {
+            result = Scripts.run(globals, setup.replace("'52/1,31/1,0/1'", "'0/0,0/0,0/0'") + "exif, class = " + exif + "\n" +
+                    "return call('hasAttribute', true, 'GPSLatitude'), call('hasAttribute', true, 'GPSAltitude'),\n" +
+                    "  call('getAttribute', '0/0', 'GPSAltitude'), call('getAttribute', '0/0,0/0,0/0', 'GPSLatitude')");
+            assertEquals(exif, "false:true false:true false:0/0 false:0/0,0/0,0/0", text(result));
         }
     }
 

@@ -17,7 +17,9 @@
 -- Copyright 2026 akano12
 
 -- An empty collection or array of the kind of the result, which stays when it is empty already:
--- a list, a set or an array like String[], of the component type of the return type of the definition
+-- a list, a set or an array like String[] or byte[], of the component type of the return type of the definition
+local PRIMITIVES = { byte = 'java.lang.Byte', int = 'java.lang.Integer', long = 'java.lang.Long',
+                     float = 'java.lang.Float', double = 'java.lang.Double' }
 
 function after(hook, param)
     local result = param:getResult()
@@ -46,7 +48,8 @@ function after(hook, param)
         local returnType = hook:getReturnType()
         local component = string.match(returnType, '^(.*)%[%]$') or string.match(returnType, '^%[L(.*);$')
         local arrayClass = luajava.bindClass('java.lang.reflect.Array')
-        fake = arrayClass:newInstance(luajava.bindClass(component), 0)
+        local primitive = PRIMITIVES[component]
+        fake = arrayClass:newInstance(primitive and luajava.bindClass(primitive).TYPE or luajava.bindClass(component), 0)
     end
     param:setResult(fake)
     return true

@@ -749,32 +749,54 @@ end
 -- the hooks, and of AndroidX and the support library, which are code in the app, with them, whose getAttribute keeps a
 -- zeroed tag and gives a real one as missing, so the answers agree. A subclass which overrides getAttribute is not
 -- read, because its override would decide what counts as zeroed, like 0/0 for the real tags, or come back to these
--- hooks without end: its tags are not zeroed. A failed read is not zeroed.
+-- hooks without end: its tags are not zeroed. A failed read is not zeroed. The media provider zeroes all GPS tags, so a
+-- zero tag beside a real latitude, like GPSAltitudeRef 0 (above sea level) or GPSSpeed 0/1 of a camera, is of the
+-- original photo and is hidden with it, else such tags without a location would tell that the location was removed.
+-- The latitude of AndroidX and the support library is read with the hooks, which mark a real one when they hide it.
 -- shortcut: a subclass which overrides getAttribute gets hasAttribute false and no value of the other getters for a
 -- zeroed tag which its super.getAttribute keeps as 0/0, since the hook backends of Doppel cannot call the method of the
 -- hooked class past an override; upgrade with invokeSpecial of the libxposed API, and for the legacy API with its
 -- invokeOriginalMethod once that is shown not to dispatch to the override
 function zeroed(hook, param, tag, value)
     if value == nil then
-        local this = param:getThis()
-        local class = hook:getClassName()
-        if this == nil then
-            return false
-        end
-        local ok, read = pcall(function()
-            if declarer(this) ~= class then
-                return nil
-            end
-            if class ~= 'android.media.ExifInterface' then
-                return this:getAttribute(tag)
-            end
-            return param:unhooked(function()
-                return this:getAttribute(tag)
-            end)
-        end)
-        value = (ok and read or nil)
+        value = readtag(hook, param, tag)
     end
+    if not zero(value) then
+        return false
+    end
+    if tag == 'GPSLatitude' or param:getThis() == nil then
+        return true
+    end
+    local latitude = readtag(hook, param, 'GPSLatitude')
+    if latitude ~= nil then
+        return zero(latitude)
+    end
+    return param:getValue('exif.realGPSLatitude', param:getThis()) == nil
+end
+
+function zero(value)
     return type(value) == 'string' and string.find(value, '^[0/,%s%z]*$') ~= nil
+end
+
+-- A tag as the object reads it, see zeroed; nil when it is not there or cannot be read
+function readtag(hook, param, tag)
+    local this = param:getThis()
+    local class = hook:getClassName()
+    if this == nil then
+        return nil
+    end
+    local ok, read = pcall(function()
+        if declarer(this) ~= class then
+            return nil
+        end
+        if class ~= 'android.media.ExifInterface' then
+            return this:getAttribute(tag)
+        end
+        return param:unhooked(function()
+            return this:getAttribute(tag)
+        end)
+    end)
+    return (ok and read or nil)
 end
 
 -- The XMP with the values of its GPS properties blanked by spaces, like the media provider does, so its length and
@@ -895,6 +917,9 @@ function after(hook, param)
         end
         if not gps(tag) or own(param, tag) or zeroed(hook, param, tag, method == 'getAttribute' and result or nil) then
             return false
+        end
+        if tag == 'GPSLatitude' and param:getThis() ~= nil then
+            param:putValue('exif.realGPSLatitude', true, param:getThis())
         end
         if method == 'getAttributeInt' or method == 'getAttributeDouble' then
             fake = param:getArgument(1)

@@ -168,6 +168,14 @@ public class GenericScriptsTest {
             assertEquals(type, 0, ((String[]) result.arg(2).checkuserdata()).length);
         }
 
+        // An array of a primitive type, like the LCI of a ranging result
+        globals.set("bytes", CoerceJavaToLua.coerce(new byte[]{1, 2}));
+        result = Scripts.run(globals, "local param = paramof(bytes)\n" +
+                "local restricted = after(hookof('byte[]'), param)\n" +
+                "return restricted, param.result");
+        assertTrue(result.arg(1).toboolean());
+        assertEquals(0, ((byte[]) result.arg(2).checkuserdata()).length);
+
         // Empty results and no result stay
         globals.set("empty", CoerceJavaToLua.coerce(new String[0]));
         for (String value : new String[]{"collectionof('java.util.List', true)", "empty", "nil"}) {

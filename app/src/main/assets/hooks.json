@@ -10192,13 +10192,251 @@
     "minSdk": 28,
     "luaScript": "@gnss_register"
   },
+  // The registrations for GNSS data and geofences of the location service itself, which an app past the limits of
+  // hidden APIs can call without LocationManager (location_service)
+  {
+    "collection": "Privacy",
+    "group": "Get.Location",
+    "name": "ILocationManager.registerGnssStatusCallback28",
+    "author": "akano12",
+    "className": "android.location.ILocationManager$Stub$Proxy",
+    "methodName": "registerGnssStatusCallback",
+    "parameterTypes": [
+      "android.location.IGnssStatusListener",
+      "java.lang.String"
+    ],
+    "returnType": "boolean",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@location_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Location",
+    "name": "ILocationManager.registerGnssStatusCallback30",
+    "author": "akano12",
+    "className": "android.location.ILocationManager$Stub$Proxy",
+    "methodName": "registerGnssStatusCallback",
+    "parameterTypes": [
+      "android.location.IGnssStatusListener",
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "boolean",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "luaScript": "@location_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Location",
+    "name": "ILocationManager.registerGnssStatusCallback31",
+    "author": "akano12",
+    "className": "android.location.ILocationManager$Stub$Proxy",
+    "methodName": "registerGnssStatusCallback",
+    "parameterTypes": [
+      "android.location.IGnssStatusListener",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "void",
+    "minSdk": 31,
+    "optional": true,
+    "luaScript": "@location_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Location",
+    "name": "ILocationManager.registerGnssNmeaCallback31",
+    "author": "akano12",
+    "className": "android.location.ILocationManager$Stub$Proxy",
+    "methodName": "registerGnssNmeaCallback",
+    "parameterTypes": [
+      "android.location.IGnssNmeaListener",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "void",
+    "minSdk": 31,
+    "optional": true,
+    "luaScript": "@location_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Location",
+    "name": "ILocationManager.addGnssMeasurementsListener28",
+    "author": "akano12",
+    "className": "android.location.ILocationManager$Stub$Proxy",
+    "methodName": "addGnssMeasurementsListener",
+    "parameterTypes": [
+      "android.location.IGnssMeasurementsListener",
+      "java.lang.String"
+    ],
+    "returnType": "boolean",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@location_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Location",
+    "name": "ILocationManager.addGnssMeasurementsListener30",
+    "author": "akano12",
+    "className": "android.location.ILocationManager$Stub$Proxy",
+    "methodName": "addGnssMeasurementsListener",
+    "parameterTypes": [
+      "android.location.GnssRequest",
+      "android.location.IGnssMeasurementsListener",
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "boolean",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "luaScript": "@location_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Location",
+    "name": "ILocationManager.addGnssMeasurementsListener31",
+    "author": "akano12",
+    "className": "android.location.ILocationManager$Stub$Proxy",
+    "methodName": "addGnssMeasurementsListener",
+    "parameterTypes": [
+      "android.location.GnssMeasurementRequest",
+      "android.location.IGnssMeasurementsListener",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "void",
+    "minSdk": 31,
+    "optional": true,
+    "luaScript": "@location_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Location",
+    "name": "ILocationManager.addGnssNavigationMessageListener28",
+    "author": "akano12",
+    "className": "android.location.ILocationManager$Stub$Proxy",
+    "methodName": "addGnssNavigationMessageListener",
+    "parameterTypes": [
+      "android.location.IGnssNavigationMessageListener",
+      "java.lang.String"
+    ],
+    "returnType": "boolean",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@location_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Location",
+    "name": "ILocationManager.addGnssNavigationMessageListener30",
+    "author": "akano12",
+    "className": "android.location.ILocationManager$Stub$Proxy",
+    "methodName": "addGnssNavigationMessageListener",
+    "parameterTypes": [
+      "android.location.IGnssNavigationMessageListener",
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "boolean",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "luaScript": "@location_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Location",
+    "name": "ILocationManager.addGnssNavigationMessageListener31",
+    "author": "akano12",
+    "className": "android.location.ILocationManager$Stub$Proxy",
+    "methodName": "addGnssNavigationMessageListener",
+    "parameterTypes": [
+      "android.location.IGnssNavigationMessageListener",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "void",
+    "minSdk": 31,
+    "optional": true,
+    "luaScript": "@location_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Location",
+    "name": "ILocationManager.requestGeofence28",
+    "author": "akano12",
+    "className": "android.location.ILocationManager$Stub$Proxy",
+    "methodName": "requestGeofence",
+    "parameterTypes": [
+      "android.location.LocationRequest",
+      "android.location.Geofence",
+      "android.app.PendingIntent",
+      "java.lang.String"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@location_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Location",
+    "name": "ILocationManager.requestGeofence30",
+    "author": "akano12",
+    "className": "android.location.ILocationManager$Stub$Proxy",
+    "methodName": "requestGeofence",
+    "parameterTypes": [
+      "android.location.LocationRequest",
+      "android.location.Geofence",
+      "android.app.PendingIntent",
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "void",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "luaScript": "@location_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Location",
+    "name": "ILocationManager.requestGeofence31",
+    "author": "akano12",
+    "className": "android.location.ILocationManager$Stub$Proxy",
+    "methodName": "requestGeofence",
+    "parameterTypes": [
+      "android.location.Geofence",
+      "android.app.PendingIntent",
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "void",
+    "minSdk": 31,
+    "optional": true,
+    "luaScript": "@location_service"
+  },
   // The location of photos and videos (photo_location); the readers of tags report, since getLatLong, getAltitude
   // and getGpsDateTime read the tags with them and so find no location.
   // shortcut: AndroidX ExifInterface ships no keep rules, so in apps R8 shrank it has other names and its hooks
   // (ExifInterfaceX, like ExifInterfaceS) do not install; such an app parses the bytes of the photo itself and finds
-  // its location, except where Android removed it: from Android 10 in photos of MediaStore the app opens without
-  // ACCESS_MEDIA_LOCATION or by the URI of the hook of setRequireOriginal; find the class by its content, like its tag
-  // names, when the engine can look up classes that way.
+  // its location, except where Android removed it: from Android 10 in photos of MediaStore for apps without
+  // ACCESS_MEDIA_LOCATION (the media provider redacts by the permission only; setRequireOriginal only makes the open
+  // fail without it); find the class by its content, like its tag names, when the engine can look up classes that way.
   {
     "collection": "Privacy",
     "group": "Get.Location",
@@ -10851,6 +11089,32 @@
     "returnType": "android.net.wifi.rtt.ResponderLocation",
     "minSdk": 29,
     "luaScript": "@generic_null_value"
+  },
+  // The raw Location Configuration Information and Location Civic Report of the responder (public from Android 15):
+  // empty, like of a responder which sends none
+  {
+    "collection": "Privacy",
+    "group": "Get.Location",
+    "name": "RangingResult.getLci",
+    "author": "akano12",
+    "className": "android.net.wifi.rtt.RangingResult",
+    "methodName": "getLci",
+    "parameterTypes": [],
+    "returnType": "byte[]",
+    "minSdk": 35,
+    "luaScript": "@generic_empty"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Location",
+    "name": "RangingResult.getLcr",
+    "author": "akano12",
+    "className": "android.net.wifi.rtt.RangingResult",
+    "methodName": "getLcr",
+    "parameterTypes": [],
+    "returnType": "byte[]",
+    "minSdk": 35,
+    "luaScript": "@generic_empty"
   },
   // The hidden country detector gives the country of the last known location, which apps reach by reflection: none, like a service that cannot answer
   {

@@ -1507,6 +1507,28 @@ public class HookDefinitionsTest {
         }
     }
 
+    // The registrations for GNSS data and geofences at the hidden location service, per version of its interface
+    @Test
+    public void locationServiceRegistrations() throws Exception {
+        String p = "android.location.ILocationManager$Stub$Proxy ", s = "java.lang.String";
+        check("ILocationManager.registerGnssStatusCallback28", p + "registerGnssStatusCallback(" +
+                "android.location.IGnssStatusListener," + s + ") @location_service 28-29 optional");
+        check("ILocationManager.registerGnssStatusCallback31", p + "registerGnssStatusCallback(" +
+                "android.location.IGnssStatusListener," + s + "," + s + "," + s + ") @location_service 31- optional");
+        check("ILocationManager.registerGnssNmeaCallback31", p + "registerGnssNmeaCallback(" +
+                "android.location.IGnssNmeaListener," + s + "," + s + "," + s + ") @location_service 31- optional");
+        check("ILocationManager.addGnssMeasurementsListener30", p + "addGnssMeasurementsListener(" +
+                "android.location.GnssRequest,android.location.IGnssMeasurementsListener," + s + "," + s +
+                ") @location_service 30-30 optional");
+        check("ILocationManager.requestGeofence31", p + "requestGeofence(android.location.Geofence," +
+                "android.app.PendingIntent," + s + "," + s + ") @location_service 31- optional");
+        int count = 0;
+        for (JSONObject hook : hooks)
+            if ("@location_service".equals(hook.getString("luaScript")))
+                count++;
+        assertEquals(13, count);
+    }
+
     // Geofences get the fake region in the parcel of their request, not in the builder, of which the app reads it back
     @Test
     public void geofencesByTheirParcel() throws Exception {
