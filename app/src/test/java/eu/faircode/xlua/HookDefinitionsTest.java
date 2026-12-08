@@ -2089,6 +2089,12 @@ public class HookDefinitionsTest {
         assertEquals("[\"android.os.Parcel\"]", sbnConstructor.getJSONArray("parameterTypes").toString());
         assertEquals("android.service.notification.StatusBarNotification " + sn + "28", sbnConstructor.getString("className") +
                 " @" + sbnConstructor.getString("luaScript").substring(1) + " " + sbnConstructor.getInt("minSdk"));
+        JSONObject rankingConstructor = hook("NotificationListenerService.Ranking.constructor");
+        assertFalse(rankingConstructor.has("methodName"));
+        assertEquals("[\"android.os.Parcel\"]", rankingConstructor.getJSONArray("parameterTypes").toString());
+        assertEquals("android.service.notification.NotificationListenerService$Ranking " + sn + "29 true",
+                rankingConstructor.getString("className") + " @" + rankingConstructor.getString("luaScript").substring(1) + " " +
+                        rankingConstructor.getInt("minSdk") + " " + rankingConstructor.getBoolean("optional"));
         // The media sessions at the hidden session services, which the managers call and apps reach by reflection
         String sessions = "android.media.session.ISessionManager$Stub$Proxy ";
         check("ISessionManager.getSessions", sessions + "getSessions(android.content.ComponentName,int) @media_sessions 28- optional");

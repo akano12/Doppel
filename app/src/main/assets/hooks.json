@@ -19081,6 +19081,20 @@
     "minSdk": 30,
     "luaScript": "@statusbarnotification_getnotification"
   },
+  // A Ranking read from its parcel, how listeners get each: what the getters give goes in its fields
+  {
+    "collection": "Privacy",
+    "group": "Read.Notifications",
+    "name": "NotificationListenerService.Ranking.constructor",
+    "author": "akano12",
+    "className": "android.service.notification.NotificationListenerService$Ranking",
+    "parameterTypes": [
+      "android.os.Parcel"
+    ],
+    "minSdk": 29,
+    "optional": true,
+    "luaScript": "@statusbarnotification_getnotification"
+  },
   // Accessibility services get the notifications of all apps in events; system server reads the events of all apps
   {
     "collection": "Privacy",

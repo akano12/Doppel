@@ -113,6 +113,57 @@ function declared(class, name)
     return nil
 end
 
+-- A field of a class by declared, looked up once for the process, also when it is not there
+function classfield(param, className, name)
+    local id = 'field.' .. className .. '.' .. name
+    local field = param:getValue(id, nil)
+    if field == nil then
+        field = declared(luajava.bindClass(className), name) or false
+        param:putValue(id, field, nil)
+    end
+    return field or nil
+end
+
+-- A Ranking read from its parcel (from Android 10 how listeners get each, in the RankingMap, whose getRanking copies
+-- them) gets in its fields what the getters give: no smart replies and actions, no shortcut of the conversation (which
+-- Android 11 also has a hidden getter of, getShortcutInfo), no summary, and the channel without the conversation; apps
+-- which lift the hidden API rules read the fields. The rankings of the app's own notifications stay.
+function rankingfields(param)
+    local ranking = param:getThis()
+    local key = (ranking ~= nil and ranking:getKey() or nil)
+    if key == nil or string.match(key, '^[^|]*|([^|]*)') == param:getPackageName() then
+        return false
+    end
+    local class = 'android.service.notification.NotificationListenerService$Ranking'
+    local changed = {}
+    for _, name in ipairs({ 'mSmartReplies', 'mSmartActions' }) do
+        local field = classfield(param, class, name)
+        local value = (field ~= nil and field:get(ranking) or nil)
+        if value ~= nil and not value:isEmpty() then
+            field:set(ranking, luajava.newInstance('java.util.ArrayList'))
+            changed[#changed + 1] = name
+        end
+    end
+    for _, name in ipairs({ 'mShortcutInfo', 'mSummarization' }) do
+        local field = classfield(param, class, name)
+        if field ~= nil and field:get(ranking) ~= nil then
+            field:set(ranking, nil)
+            changed[#changed + 1] = name
+        end
+    end
+    -- Conversations, and their channels, are from Android 11
+    local field = (luajava.bindClass('android.os.Build$VERSION').SDK_INT >= 30 and classfield(param, class, 'mChannel') or nil)
+    local channel = (field ~= nil and channelcopy(param, field:get(ranking), key) or nil)
+    if channel ~= nil then
+        field:set(ranking, channel)
+        changed[#changed + 1] = 'mChannel'
+    end
+    if #changed == 0 then
+        return false
+    end
+    return true, table.concat(changed, ',')
+end
+
 -- A StatusBarNotification read from its parcel gets the fake in its field (StatusBarNotification.notification), which
 -- apps which target Android 9 or lower or lift the hidden API rules read, and which clone() copies. Its group key,
 -- which the constructor made with the hooked getNotification, is of the fake already.
@@ -121,7 +172,7 @@ function sbnfield(param)
     if sbn == nil or sbn:getPackageName() == param:getPackageName() then
         return false
     end
-    local field = declared(luajava.bindClass('android.service.notification.StatusBarNotification'), 'notification')
+    local field = classfield(param, 'android.service.notification.StatusBarNotification', 'notification')
     local real = (field ~= nil and field:get(sbn) or nil)
     if real == nil or faked(param, real) then
         return false
@@ -155,7 +206,7 @@ function notificationevent(param, method)
         local data = param:unhooked(function()
             return event:getParcelableData()
         end)
-        local sealed = declared(luajava.bindClass('android.view.accessibility.AccessibilityRecord'), 'mSealed')
+        local sealed = classfield(param, 'android.view.accessibility.AccessibilityRecord', 'mSealed')
         if sealed ~= nil and param:isInstance(data, 'android.app.Notification') and not faked(param, data) then
             local seal = sealed:getBoolean(event)
             sealed:setBoolean(event, false)
@@ -195,15 +246,13 @@ end
 -- The copy is read from a parcel of the channel, which starts with a byte 1 and the id, and has the conversation
 -- together after the settings: its channel, its id, whether it was demoted and whether it is important, see
 -- NotificationChannel.writeToParcel; the setters of these flags are hidden.
-function rankingchannel(param)
-    local real = param:getResult()
+function channelcopy(param, real, key)
     if real == nil or real:getConversationId() == nil or real:getParentChannelId() == nil then
-        return false
+        return nil
     end
     -- The key of a notification starts with the user and the package, see StatusBarNotification.key
-    local key = param:getThis():getKey()
     if key ~= nil and string.match(key, '^[^|]*|([^|]*)') == param:getPackageName() then
-        return false
+        return nil
     end
 
     local made = param:getValue('channel', real)
@@ -258,10 +307,18 @@ function rankingchannel(param)
         end)
         if not ok or copy == nil or copy:getId() ~= parent or copy:getConversationId() ~= nil or
                 copy:isImportantConversation() then
-            return false
+            return nil
         end
         made = copy
         param:putValue('channel', made, real)
+    end
+    return made
+end
+
+function rankingchannel(param)
+    local made = channelcopy(param, param:getResult(), param:getThis():getKey())
+    if made == nil then
+        return false
     end
     param:setResult(made)
     return true
@@ -328,6 +385,9 @@ function after(hook, param)
     end
 
     if method == nil then
+        if hook:getClassName() == 'android.service.notification.NotificationListenerService$Ranking' then
+            return rankingfields(param)
+        end
         return sbnfield(param)
     end
     local sbn = param:getThis()

@@ -123,9 +123,11 @@ public class NotificationScriptTest {
             "  end",
             "  return channel",
             "end",
-            "function rankingof(key)",
-            "  return { getKey = function(self) return key end }",
+            "function rankingof(key, channel, replies, actions, shortcut)",
+            "  return { key = key, channel = channel, replies = replies, actions = actions, shortcut = shortcut,",
+            "    getKey = function(self) return self.key end }",
             "end",
+            "function itemsof(...) local items = { ... } return { items = items, isEmpty = function(self) return #items == 0 end } end",
             // A parcel as a list of the values written, one position for each, which writes at its position
             "function parcelof()",
             "  local parcel = { items = {}, size = 0, position = 0 }",
@@ -168,8 +170,11 @@ public class NotificationScriptTest {
             "    setBoolean = function(self, object, value) object[key] = value end }",
             "end",
             "fields = { ['android.service.notification.StatusBarNotification'] = { fieldof('pkg', 'pkg'), fieldof('notification', 'notification') },",
-            "  ['android.view.accessibility.AccessibilityRecord'] = { fieldof('mParcelableData', 'data'), fieldof('mSealed', 'sealed') } }",
+            "  ['android.view.accessibility.AccessibilityRecord'] = { fieldof('mParcelableData', 'data'), fieldof('mSealed', 'sealed') },",
+            "  ['android.service.notification.NotificationListenerService$Ranking'] = { fieldof('mKey', 'key'), fieldof('mChannel', 'channel'),",
+            "    fieldof('mSmartReplies', 'replies'), fieldof('mSmartActions', 'actions'), fieldof('mShortcutInfo', 'shortcut') } }",
             "listed = true",
+            "sdk = 35",
             "function fieldsof(class)",
             "  local list = { length = 0 }",
             "  if listed then for i, field in ipairs(fields[class.name]) do list[i] = field list.length = i end end",
@@ -177,6 +182,7 @@ public class NotificationScriptTest {
             "end",
             "luajava = {",
             "  newInstance = function(name, context, channel)",
+            "    if name == 'java.util.ArrayList' then return { isEmpty = function(self) return true end } end",
             "    assert(name == 'android.app.Notification$Builder', name)",
             "    local builder = { fake = { context = context, channel = channel, creationTime = 'now',",
             "      extras = bundleof({ ['android.appInfo'] = 'listener' }), writeToParcel = writenotification } }",
@@ -189,6 +195,7 @@ public class NotificationScriptTest {
             "  bindClass = function(name)",
             "    if name == 'android.os.Parcel' then return { obtain = function(self) return parcelof() end } end",
             "    if name == 'java.lang.Class' then return { getDeclaredFields = fieldsof } end",
+            "    if name == 'android.os.Build$VERSION' then return { SDK_INT = sdk } end",
             "    if fields[name] then return { name = name } end",
             "    if name == 'android.app.Notification' then return { CREATOR = notificationcreator } end",
             "    assert(name == 'android.app.NotificationChannel', name)",
@@ -407,7 +414,7 @@ public class NotificationScriptTest {
                         "local again = after(hookof(nil), paramof(nil, nil, sbn))\n" +
                         "local own = sbnof(real, 'com.example')\n" +
                         "local ownread = after(hookof(nil), paramof(nil, nil, own))\n" +
-                        "listed = false\n" +
+                        "listed = false values = {}\n" +
                         "local hidden = sbnof(real)\n" +
                         "local hiddenread = after(hookof(nil), paramof(nil, nil, hidden))\n" +
                         "return read, fake ~= real, fake.channel, get.result == fake, text, again, ownread, own.notification == real,\n" +
@@ -423,6 +430,47 @@ public class NotificationScriptTest {
         assertFalse(result.arg(9).toboolean());
         assertTrue(result.arg(10).toboolean());
         assertEquals(1, result.arg(11).toint());
+    }
+
+    // A Ranking of another app read from its parcel gets in its fields what the getters give: no smart replies and
+    // actions, no shortcut of the conversation, the channel without the conversation, which the getter then keeps;
+    // the rankings of the app's own notifications and ones without any of these stay
+    @Test
+    public void rankingFieldsGetFakes() {
+        Varargs result = Scripts.run(globals,
+                "local real = channelof('messages : secret-contact', 'messages', 'secret-contact', 'ring', true)\n" +
+                        "local ranking = rankingof('0|com.other|1|null|10123', real, itemsof('Yes'), itemsof('action'), 'contact')\n" +
+                        "local restricted, changed = after(hookof(nil, 'android.service.notification.NotificationListenerService$Ranking'),\n" +
+                        "  paramof(nil, nil, ranking))\n" +
+                        "local get = paramof(ranking.channel, nil, ranking)\n" +
+                        "local channel = after(hookof('getChannel'), get)\n" +
+                        "local own = rankingof('0|com.example|1|null|10001', real, itemsof('Yes'), itemsof(), 'contact')\n" +
+                        "local kept = after(hookof(nil, 'android.service.notification.NotificationListenerService$Ranking'), paramof(nil, nil, own))\n" +
+                        "local plain = rankingof('0|com.other|2|null|10123', channelof('messages'), itemsof(), itemsof(), nil)\n" +
+                        "local unchanged = after(hookof(nil, 'android.service.notification.NotificationListenerService$Ranking'), paramof(nil, nil, plain))\n" +
+                        "return restricted, changed, ranking.replies:isEmpty(), ranking.actions:isEmpty(), ranking.shortcut,\n" +
+                        "  ranking.channel:getId(), ranking.channel:getConversationId(), channel, kept, own.shortcut, unchanged");
+        assertTrue(result.arg(1).toboolean());
+        assertEquals("mSmartReplies,mSmartActions,mShortcutInfo,mChannel", result.arg(2).tojstring());
+        assertTrue(result.arg(3).toboolean());
+        assertTrue(result.arg(4).toboolean());
+        assertTrue(result.arg(5).isnil());
+        assertEquals("messages", result.arg(6).tojstring());
+        assertTrue(result.arg(7).isnil());
+        assertFalse("fake channel faked again", result.arg(8).toboolean());
+        assertFalse("own ranking restricted", result.arg(9).toboolean());
+        assertEquals("contact", result.arg(10).tojstring());
+        assertFalse("plain ranking restricted", result.arg(11).toboolean());
+        // Android 10 has no conversations: the channel, which has no conversation methods there, stays
+        result = Scripts.run(globals, "sdk = 29\n" +
+                "local channel = { getConversationId = function(self) error('NoSuchMethodError') end }\n" +
+                "local ranking = rankingof('0|com.other|1|null|10123', channel, itemsof('Yes'), itemsof(), nil)\n" +
+                "local restricted, changed = after(hookof(nil, 'android.service.notification.NotificationListenerService$Ranking'),\n" +
+                "  paramof(nil, nil, ranking))\n" +
+                "return restricted, changed, ranking.channel == channel");
+        assertTrue(result.arg(1).toboolean());
+        assertEquals("mSmartReplies", result.arg(2).tojstring());
+        assertTrue(result.arg(3).toboolean());
     }
 
     // An accessibility event of a notification of another app loses the ticker text when it is read and gets the fake as
