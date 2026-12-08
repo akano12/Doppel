@@ -7079,6 +7079,146 @@
     "excludePackages": "android",
     "luaScript": "@settingssecure_getstring"
   },
+  // Reads of the settings provider by its binder itself (settings_direct)
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "ContentProviderProxy.call28/applications",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 28,
+    "maxSdk": 28,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "ContentProviderProxy.call29/applications",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 29,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "ContentProviderProxy.call30/applications",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "ContentProviderProxy.call31/applications",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 31,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "ContentProviderProxy.query28/applications",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "ContentProviderProxy.query30/applications",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "ContentProviderProxy.query31/applications",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 31,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
   // The owners of media, which tell which apps are installed
   {
     "collection": "Privacy",
@@ -15738,6 +15878,146 @@
     "excludePackages": "android",
     "luaScript": "@settingssecure_getstring"
   },
+  // Reads of the settings provider by its binder itself (settings_direct)
+  {
+    "collection": "Privacy",
+    "group": "Read.Identifiers",
+    "name": "ContentProviderProxy.call28/identifiers",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 28,
+    "maxSdk": 28,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Identifiers",
+    "name": "ContentProviderProxy.call29/identifiers",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 29,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Identifiers",
+    "name": "ContentProviderProxy.call30/identifiers",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Identifiers",
+    "name": "ContentProviderProxy.call31/identifiers",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 31,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Identifiers",
+    "name": "ContentProviderProxy.query28/identifiers",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Identifiers",
+    "name": "ContentProviderProxy.query30/identifiers",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Identifiers",
+    "name": "ContentProviderProxy.query31/identifiers",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 31,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
   // The MAC address in the text of WifiInfo, like getMacAddress, also for an app which is not restricted in Read.Network
   {
     "collection": "Privacy",
@@ -17921,6 +18201,146 @@
     "minSdk": 28,
     "excludePackages": "android",
     "luaScript": "@settingssecure_getstring"
+  },
+  // Reads of the settings provider by its binder itself (settings_direct)
+  {
+    "collection": "Privacy",
+    "group": "Read.Network",
+    "name": "ContentProviderProxy.call28/network",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 28,
+    "maxSdk": 28,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Network",
+    "name": "ContentProviderProxy.call29/network",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 29,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Network",
+    "name": "ContentProviderProxy.call30/network",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Network",
+    "name": "ContentProviderProxy.call31/network",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 31,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Network",
+    "name": "ContentProviderProxy.query28/network",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Network",
+    "name": "ContentProviderProxy.query30/network",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Network",
+    "name": "ContentProviderProxy.query31/network",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 31,
+    "optional": true,
+    "luaScript": "@settings_direct"
   },
   // Android 9: the serving cell in the registration of the service state, which apps get without permission (network_tostring)
   {
@@ -30325,6 +30745,146 @@
     "excludePackages": "android",
     "luaScript": "@settingssecure_getstring"
   },
+  // Reads of the settings provider by its binder itself (settings_direct)
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "ContentProviderProxy.call28/tracking",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 28,
+    "maxSdk": 28,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "ContentProviderProxy.call29/tracking",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 29,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "ContentProviderProxy.call30/tracking",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "ContentProviderProxy.call31/tracking",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 31,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "ContentProviderProxy.query28/tracking",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "ContentProviderProxy.query30/tracking",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "ContentProviderProxy.query31/tracking",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 31,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
   // The names of the codecs, which name the vendor of the chip (media_codecs)
   {
     "collection": "Privacy",
@@ -33855,6 +34415,146 @@
     "excludePackages": "android",
     "luaScript": "@settingssecure_getstring"
   },
+  // Reads of the settings provider by its binder itself (settings_direct)
+  {
+    "collection": "Privacy",
+    "group": "Read.Biometrics",
+    "name": "ContentProviderProxy.call28/biometrics",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 28,
+    "maxSdk": 28,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Biometrics",
+    "name": "ContentProviderProxy.call29/biometrics",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 29,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Biometrics",
+    "name": "ContentProviderProxy.call30/biometrics",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Biometrics",
+    "name": "ContentProviderProxy.call31/biometrics",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 31,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Biometrics",
+    "name": "ContentProviderProxy.query28/biometrics",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Biometrics",
+    "name": "ContentProviderProxy.query30/biometrics",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Biometrics",
+    "name": "ContentProviderProxy.query31/biometrics",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 31,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
   {
     "collection": "Privacy",
     "group": "Read.Biometrics",
@@ -36718,6 +37418,146 @@
     "excludePackages": "android",
     "luaScript": "@settingssecure_getstring"
   },
+  // Reads of the settings provider by its binder itself (settings_direct)
+  {
+    "collection": "Privacy",
+    "group": "Read.Locale",
+    "name": "ContentProviderProxy.call28/locale",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 28,
+    "maxSdk": 28,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Locale",
+    "name": "ContentProviderProxy.call29/locale",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 29,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Locale",
+    "name": "ContentProviderProxy.call30/locale",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Locale",
+    "name": "ContentProviderProxy.call31/locale",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 31,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Locale",
+    "name": "ContentProviderProxy.query28/locale",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Locale",
+    "name": "ContentProviderProxy.query30/locale",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Locale",
+    "name": "ContentProviderProxy.query31/locale",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 31,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
   // The language and the region of sale in the property areas apps can read as files (/dev/__properties__),
   // see XParam.setPropertyValues
   {
@@ -38322,6 +39162,146 @@
     "excludePackages": "android",
     "luaScript": "@settingssecure_getstring"
   },
+  // Reads of the settings provider by its binder itself (settings_direct)
+  {
+    "collection": "Privacy",
+    "group": "Read.VPN",
+    "name": "ContentProviderProxy.call28/vpn",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 28,
+    "maxSdk": 28,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.VPN",
+    "name": "ContentProviderProxy.call29/vpn",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 29,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.VPN",
+    "name": "ContentProviderProxy.call30/vpn",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.VPN",
+    "name": "ContentProviderProxy.call31/vpn",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 31,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.VPN",
+    "name": "ContentProviderProxy.query28/vpn",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.VPN",
+    "name": "ContentProviderProxy.query30/vpn",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.VPN",
+    "name": "ContentProviderProxy.query31/vpn",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 31,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
   // Commands are refused, since ip route, ip rule and ifconfig show the interface and the routes of the VPN
   {
     "collection": "Privacy",
@@ -38875,6 +39855,146 @@
     "minSdk": 28,
     "excludePackages": "android",
     "luaScript": "@settingssecure_getstring"
+  },
+  // Reads of the settings provider by its binder itself (settings_direct)
+  {
+    "collection": "Privacy",
+    "group": "Read.Battery",
+    "name": "ContentProviderProxy.call28/battery",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 28,
+    "maxSdk": 28,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Battery",
+    "name": "ContentProviderProxy.call29/battery",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 29,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Battery",
+    "name": "ContentProviderProxy.call30/battery",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Battery",
+    "name": "ContentProviderProxy.call31/battery",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 31,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Battery",
+    "name": "ContentProviderProxy.query28/battery",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Battery",
+    "name": "ContentProviderProxy.query30/battery",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Battery",
+    "name": "ContentProviderProxy.query31/battery",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 31,
+    "optional": true,
+    "luaScript": "@settings_direct"
   },
   // Developer options and USB or wireless debugging
   {
@@ -40418,6 +41538,146 @@
     "excludePackages": "android",
     "luaScript": "@settingssecure_getstring"
   },
+  // Reads of the settings provider by its binder itself (settings_direct)
+  {
+    "collection": "Privacy",
+    "group": "Read.Debugging",
+    "name": "ContentProviderProxy.call28/debugging",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 28,
+    "maxSdk": 28,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Debugging",
+    "name": "ContentProviderProxy.call29/debugging",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 29,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Debugging",
+    "name": "ContentProviderProxy.call30/debugging",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Debugging",
+    "name": "ContentProviderProxy.call31/debugging",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 31,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Debugging",
+    "name": "ContentProviderProxy.query28/debugging",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Debugging",
+    "name": "ContentProviderProxy.query30/debugging",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Debugging",
+    "name": "ContentProviderProxy.query31/debugging",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 31,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
   // Memory and storage sizes: totals a share below the sizes devices are sold with, free space down to two digits
   {
     "collection": "Privacy",
@@ -41314,6 +42574,146 @@
     "minSdk": 28,
     "excludePackages": "android",
     "luaScript": "@settingssecure_getstring"
+  },
+  // Reads of the settings provider by its binder itself (settings_direct)
+  {
+    "collection": "Privacy",
+    "group": "Read.Settings",
+    "name": "ContentProviderProxy.call28/settings",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 28,
+    "maxSdk": 28,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Settings",
+    "name": "ContentProviderProxy.call29/settings",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 29,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Settings",
+    "name": "ContentProviderProxy.call30/settings",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Settings",
+    "name": "ContentProviderProxy.call31/settings",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "call",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.Bundle"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 31,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Settings",
+    "name": "ContentProviderProxy.query28/settings",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Settings",
+    "name": "ContentProviderProxy.query30/settings",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "luaScript": "@settings_direct"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Settings",
+    "name": "ContentProviderProxy.query31/settings",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "query",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "android.net.Uri",
+      "java.lang.String[]",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.database.Cursor",
+    "minSdk": 31,
+    "optional": true,
+    "luaScript": "@settings_direct"
   },
   // The phone process answers from the setting data_roaming, which is faked, so this is too
   {

@@ -1507,6 +1507,28 @@ public class HookDefinitionsTest {
         }
     }
 
+    // Reads of the settings provider by its binder, for each group which fakes settings, per version of the interface
+    @Test
+    public void settingsByTheirBinder() throws Exception {
+        String p = "android.content.ContentProviderProxy ", s = "java.lang.String,", b = "android.os.Bundle";
+        String q = "android.net.Uri,java.lang.String[],android.os.Bundle,android.os.ICancellationSignal";
+        for (String variant : new String[]{"applications", "identifiers", "network", "tracking", "biometrics", "locale",
+                "vpn", "battery", "debugging", "settings"}) {
+            check("ContentProviderProxy.call28/" + variant, p + "call(" + s + s + s + b + ") @settings_direct 28-28 optional");
+            check("ContentProviderProxy.call29/" + variant, p + "call(" + s + s + s + s + b + ") @settings_direct 29-29 optional");
+            check("ContentProviderProxy.call30/" + variant, p + "call(" + s + s + s + s + s + b + ") @settings_direct 30-30 optional");
+            check("ContentProviderProxy.call31/" + variant, p + "call(android.content.AttributionSource," + s + s + s + b +
+                    ") @settings_direct 31- optional");
+            check("ContentProviderProxy.query28/" + variant, p + "query(" + s + q + ") @settings_direct 28-29 optional");
+            check("ContentProviderProxy.query30/" + variant, p + "query(" + s + s + q + ") @settings_direct 30-30 optional");
+            check("ContentProviderProxy.query31/" + variant, p + "query(android.content.AttributionSource," + q +
+                    ") @settings_direct 31- optional");
+            // In the group of the hooks of ContentResolver of the variant
+            assertEquals(variant, hook("ContentResolver.query26/" + variant).getString("group"),
+                    hook("ContentProviderProxy.call31/" + variant).getString("group"));
+        }
+    }
+
     // The registrations for GNSS data and geofences at the hidden location service, per version of its interface
     @Test
     public void locationServiceRegistrations() throws Exception {
