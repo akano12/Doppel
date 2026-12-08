@@ -1236,9 +1236,26 @@ class XCore {
         enterService();
         try {
             deoptimize(context, hook);
+            deoptimizeBridges(hook, member);
         } finally {
             leaveService();
         }
+    }
+
+    // A method of the object in a static field, like createFromParcel of a Parcelable.Creator, has a bridge with the erased
+    // signature of the interface, which the calls through the interface take; the boot image can compile the hooked method
+    // into it, so the hook would not run (Account of Android 12 with Vector: real names until its bridge was deoptimized)
+    private static void deoptimizeBridges(XHook hook, Member member) {
+        if (hook.getMethodName() == null || !hook.getMethodName().contains(":") || !(member instanceof Method))
+            return;
+        for (Method method : member.getDeclaringClass().getDeclaredMethods())
+            if (method.isBridge() && method.getName().equals(member.getName()))
+                try {
+                    if (!backend.deoptimize(method))
+                        XLog.w(TAG, hook.getId() + ": cannot deoptimize " + method);
+                } catch (Throwable ex) {
+                    XLog.i(TAG, hook.getId() + ": deoptimize " + method + ": " + ex);
+                }
     }
 
     // An error of a script, reported, in the callbacks of hooks which an error would reach the hooked method from, see

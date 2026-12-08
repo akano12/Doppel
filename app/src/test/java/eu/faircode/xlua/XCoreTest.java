@@ -741,6 +741,35 @@ public class XCoreTest {
         assertEquals(0, XHook.fromJSONObject(jhook).getDeoptimize().length);
     }
 
+    // Like a Parcelable.Creator: get() of a generic interface, which javac bridges with Object get()
+    @SuppressWarnings("unused")
+    public static class Maker implements java.util.function.Supplier<String> {
+        public static final Maker MAKER = new Maker();
+
+        @Override
+        public String get() {
+            return "made";
+        }
+    }
+
+    // The bridge of a method of the object in a static field, which calls through the interface take, is deoptimized,
+    // like the callers a definition names; a method of the class itself has none to deoptimize
+    @Test
+    public void bridgesOfObjectsInFieldsAreDeoptimized() throws Throwable {
+        Method get = Maker.class.getMethod("get");
+        Method bridge = null;
+        for (Method method : Maker.class.getDeclaredMethods())
+            if (method.isBridge())
+                bridge = method;
+        assertNotNull(bridge);
+        install("bridged", "", get, ", \"methodName\": \"MAKER:get\"");
+        assertEquals(Collections.singletonList(bridge), deoptimized);
+
+        deoptimized.clear();
+        install("plain", "", get, ", \"methodName\": \"get\"");
+        assertTrue(deoptimized.isEmpty());
+    }
+
     // Definitions for a range of app versions; an app with a versionCodeMajor has a version code beyond an int
     @Test
     public void apkVersions() throws Throwable {
