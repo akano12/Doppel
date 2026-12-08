@@ -16103,6 +16103,210 @@
     "minSdk": 28,
     "luaScript": "@generic_null_value"
   },
+  // The same at the hidden Wi-Fi and phone services, which the managers call: apps past the limits of hidden APIs call
+  // them themselves. The scan results and the configured networks are a ParceledListSlice of a class the Wi-Fi module
+  // renames (no return type), the scan results a List up to Android 14 (IWifiManager.aidl pie to android16)
+  {
+    "collection": "Privacy",
+    "group": "Read.Network",
+    "name": "IWifiManager.getScanResults28",
+    "author": "akano12",
+    "className": "android.net.wifi.IWifiManager$Stub$Proxy",
+    "methodName": "getScanResults",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "java.util.List",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@generic_empty"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Network",
+    "name": "IWifiManager.getScanResults30",
+    "author": "akano12",
+    "className": "android.net.wifi.IWifiManager$Stub$Proxy",
+    "methodName": "getScanResults",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "java.util.List",
+    "minSdk": 30,
+    "maxSdk": 34,
+    "optional": true,
+    "luaScript": "@generic_empty"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Network",
+    "name": "IWifiManager.getScanResults35",
+    "author": "akano12",
+    "className": "android.net.wifi.IWifiManager$Stub$Proxy",
+    "methodName": "getScanResults",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "minSdk": 35,
+    "optional": true,
+    "luaScript": "@generic_empty"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Network",
+    "name": "IWifiManager.getConfiguredNetworks28",
+    "author": "akano12",
+    "className": "android.net.wifi.IWifiManager$Stub$Proxy",
+    "methodName": "getConfiguredNetworks",
+    "parameterTypes": [],
+    "minSdk": 28,
+    "maxSdk": 28,
+    "optional": true,
+    "luaScript": "@generic_empty"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Network",
+    "name": "IWifiManager.getConfiguredNetworks29",
+    "author": "akano12",
+    "className": "android.net.wifi.IWifiManager$Stub$Proxy",
+    "methodName": "getConfiguredNetworks",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "minSdk": 29,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@generic_empty"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Network",
+    "name": "IWifiManager.getConfiguredNetworks30",
+    "author": "akano12",
+    "className": "android.net.wifi.IWifiManager$Stub$Proxy",
+    "methodName": "getConfiguredNetworks",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "luaScript": "@generic_empty"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Network",
+    "name": "IWifiManager.getConfiguredNetworks31",
+    "author": "akano12",
+    "className": "android.net.wifi.IWifiManager$Stub$Proxy",
+    "methodName": "getConfiguredNetworks",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "boolean"
+    ],
+    "minSdk": 31,
+    "optional": true,
+    "luaScript": "@generic_empty"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Network",
+    "name": "IWifiManager.getDhcpInfo28",
+    "author": "akano12",
+    "className": "android.net.wifi.IWifiManager$Stub$Proxy",
+    "methodName": "getDhcpInfo",
+    "parameterTypes": [],
+    "returnType": "android.net.DhcpInfo",
+    "minSdk": 28,
+    "maxSdk": 30,
+    "optional": true,
+    "luaScript": "@network_address"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Network",
+    "name": "IWifiManager.getDhcpInfo31",
+    "author": "akano12",
+    "className": "android.net.wifi.IWifiManager$Stub$Proxy",
+    "methodName": "getDhcpInfo",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "android.net.DhcpInfo",
+    "minSdk": 31,
+    "optional": true,
+    "luaScript": "@network_address"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Network",
+    "name": "ITelephony.getAllCellInfo28",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.ITelephony$Stub$Proxy",
+    "methodName": "getAllCellInfo",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "java.util.List",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@generic_empty"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Network",
+    "name": "ITelephony.getAllCellInfo30",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.ITelephony$Stub$Proxy",
+    "methodName": "getAllCellInfo",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "java.util.List",
+    "minSdk": 30,
+    "optional": true,
+    "luaScript": "@generic_empty"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Network",
+    "name": "ITelephony.getCellLocation28",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.ITelephony$Stub$Proxy",
+    "methodName": "getCellLocation",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@generic_null_value"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Network",
+    "name": "ITelephony.getCellLocation30",
+    "author": "akano12",
+    "className": "com.android.internal.telephony.ITelephony$Stub$Proxy",
+    "methodName": "getCellLocation",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "android.telephony.CellIdentity",
+    "minSdk": 30,
+    "optional": true,
+    "luaScript": "@cell_identity"
+  },
   // Android 10 and newer still give the cells to apps targeting Android 9 or older; not in recent android.jar
   {
     "collection": "Privacy",

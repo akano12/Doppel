@@ -25,6 +25,8 @@ import org.luaj.vm2.Varargs;
 import org.luaj.vm2.lib.jse.CoerceJavaToLua;
 
 import java.util.Collection;
+import java.util.List;
+import java.util.ArrayList;
 import java.util.Collections;
 
 import static org.junit.Assert.assertEquals;
@@ -141,6 +143,39 @@ public class GenericScriptsTest {
                 result.arg(1).tojstring());
     }
 
+    // Like the ParceledListSlice of the Wi-Fi module, whose class it renames
+    public static class ParceledListSlice {
+        final List<String> list = new ArrayList<>();
+
+        public List<String> getList() {
+            return list;
+        }
+    }
+
+    // The cell of the phone service becomes the empty one it gives an app without location access: CDMA or GSM
+    @Test
+    public void cellIdentityIsTheEmptyOne() throws Exception {
+        Globals globals = Scripts.load("cell_identity", String.join("\n",
+                "luajava.newInstance = function(kind) return { kind = kind, equals = function(self, o) return o.empty and o.kind == kind end } end",
+                "function cell(kind, empty) return { kind = kind, empty = empty } end",
+                "function run(result)",
+                "  local param = { result = result }",
+                "  param.getResult = function(self) return self.result end",
+                "  param.setResult = function(self, value) self.result = value end",
+                "  param.isInstance = function(self, object, name) return object.kind == name end",
+                "  local changed = after({}, param)",
+                "  return tostring(changed) .. ':' .. (param.result and param.result.kind or 'nil')",
+                "end"));
+        assertEquals("true:android.telephony.CellIdentityGsm", run(globals, "cell('android.telephony.CellIdentityLte', false)"));
+        assertEquals("true:android.telephony.CellIdentityCdma", run(globals, "cell('android.telephony.CellIdentityCdma', false)"));
+        assertEquals("false:android.telephony.CellIdentityGsm", run(globals, "cell('android.telephony.CellIdentityGsm', true)"));
+        assertEquals("false:nil", run(globals, "nil"));
+    }
+
+    private static String run(Globals globals, String result) {
+        return Scripts.run(globals, "return run(" + result + ")").arg1().tojstring();
+    }
+
     @Test
     public void listsSetsAndArraysAreEmptied() throws Exception {
         Globals globals = load("generic_empty");
@@ -175,6 +210,17 @@ public class GenericScriptsTest {
                 "return restricted, param.result");
         assertTrue(result.arg(1).toboolean());
         assertEquals(0, ((byte[]) result.arg(2).checkuserdata()).length);
+
+        // The list of a ParceledListSlice of a hidden service is emptied in place, an empty one stays
+        ParceledListSlice slice = new ParceledListSlice();
+        slice.list.add("network");
+        globals.set("slice", CoerceJavaToLua.coerce(slice));
+        result = Scripts.run(globals, "local param = paramof(slice)\n" +
+                "return after(hookof('java.lang.Object'), param), param.set, after(hookof('java.lang.Object'), param)");
+        assertTrue(result.arg(1).toboolean());
+        assertFalse(result.arg(2).toboolean());
+        assertTrue(slice.list.isEmpty());
+        assertFalse(result.arg(3).toboolean());
 
         // Empty results and no result stay
         globals.set("empty", CoerceJavaToLua.coerce(new String[0]));

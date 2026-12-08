@@ -1575,6 +1575,25 @@ public class HookDefinitionsTest {
                 assertEquals(hook.getString("luaScript"), hook("ISub." + hook.getString("methodName") + "30").getString("luaScript"));
     }
 
+    // Scan results, configured networks, DHCP and cells at the hidden Wi-Fi and phone services
+    @Test
+    public void networkServices() throws Exception {
+        String w = "android.net.wifi.IWifiManager$Stub$Proxy ", t = "com.android.internal.telephony.ITelephony$Stub$Proxy ";
+        String s = "java.lang.String";
+        check("IWifiManager.getScanResults28", w + "getScanResults(" + s + ") @generic_empty 28-29 optional");
+        check("IWifiManager.getScanResults30", w + "getScanResults(" + s + "," + s + ") @generic_empty 30-34 optional");
+        check("IWifiManager.getScanResults35", w + "getScanResults(" + s + "," + s + ") @generic_empty 35- optional");
+        check("IWifiManager.getConfiguredNetworks28", w + "getConfiguredNetworks() @generic_empty 28-28 optional");
+        check("IWifiManager.getConfiguredNetworks31", w + "getConfiguredNetworks(" + s + "," + s + ",boolean) @generic_empty 31- optional");
+        check("IWifiManager.getDhcpInfo28", w + "getDhcpInfo() @network_address 28-30 optional");
+        check("IWifiManager.getDhcpInfo31", w + "getDhcpInfo(" + s + ") @network_address 31- optional");
+        check("ITelephony.getAllCellInfo30", t + "getAllCellInfo(" + s + "," + s + ") @generic_empty 30- optional");
+        check("ITelephony.getCellLocation28", t + "getCellLocation(" + s + ") @generic_null_value 28-29 optional");
+        check("ITelephony.getCellLocation30", t + "getCellLocation(" + s + "," + s + ") @cell_identity 30- optional");
+        // A ParceledListSlice of the Wi-Fi module has a renamed class
+        assertFalse(hook("IWifiManager.getScanResults35").has("returnType"));
+    }
+
     // Geofences get the fake region in the parcel of their request, not in the builder, of which the app reads it back
     @Test
     public void geofencesByTheirParcel() throws Exception {

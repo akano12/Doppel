@@ -17,7 +17,8 @@
 -- Copyright 2026 akano12
 
 -- An empty collection or array of the kind of the result, which stays when it is empty already:
--- a list, a set or an array like String[] or byte[], of the component type of the return type of the definition
+-- a list, a set or an array like String[] or byte[], of the component type of the return type of the definition, or
+-- the list of a ParceledListSlice
 local PRIMITIVES = { byte = 'java.lang.Byte', int = 'java.lang.Integer', long = 'java.lang.Long',
                      float = 'java.lang.Float', double = 'java.lang.Double' }
 
@@ -40,6 +41,15 @@ function after(hook, param)
             kind = 'java.util.HashSet'
         end
         fake = emptylike(param, result, luajava.newInstance(kind))
+    elseif result.length == nil and result.getList ~= nil then
+        -- A ParceledListSlice of a hidden service, of a class the modules rename, like the Wi-Fi module (no Collection,
+        -- no array, has getList): emptied in place, since getList gives its own list, which the manager returns
+        local list = result:getList()
+        if list:isEmpty() then
+            return false
+        end
+        list:clear()
+        return true
     else
         if result.length == 0 then
             return false
