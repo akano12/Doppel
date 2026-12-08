@@ -2083,6 +2083,32 @@ public class HookDefinitionsTest {
                 sn + "28-");
         assertEquals("android", hook("AccessibilityRecord.getParcelableData").getString("excludePackages"));
         check("AccessibilityEvent.toString", "android.view.accessibility.AccessibilityEvent toString() " + sn + "28-");
+        // The field of a StatusBarNotification read from its parcel, which apps which may use hidden APIs read
+        JSONObject sbnConstructor = hook("StatusBarNotification.constructor");
+        assertFalse(sbnConstructor.has("methodName"));
+        assertEquals("[\"android.os.Parcel\"]", sbnConstructor.getJSONArray("parameterTypes").toString());
+        assertEquals("android.service.notification.StatusBarNotification " + sn + "28", sbnConstructor.getString("className") +
+                " @" + sbnConstructor.getString("luaScript").substring(1) + " " + sbnConstructor.getInt("minSdk"));
+        // The media sessions at the hidden session services, which the managers call and apps reach by reflection
+        String sessions = "android.media.session.ISessionManager$Stub$Proxy ";
+        check("ISessionManager.getSessions", sessions + "getSessions(android.content.ComponentName,int) @media_sessions 28- optional");
+        check("ISessionManager.getSession2Tokens", sessions + "getSession2Tokens(int) @media_sessions 29-30 optional");
+        check("IMediaCommunicationService.getSession2Tokens", "android.media.IMediaCommunicationService$Stub$Proxy " +
+                "getSession2Tokens(int) @media_sessions 31- optional");
+        check("ISessionManager.getMediaKeyEventSessionPackageName", sessions + "getMediaKeyEventSessionPackageName(java.lang.String) " +
+                "@generic_empty_text 33- optional");
+        check("ISessionManager.getMediaKeyEventSession", sessions + "getMediaKeyEventSession(java.lang.String) @generic_null_value 33- optional");
+        check("ISessionManager.addSessionsListener", sessions + "addSessionsListener(android.media.session.IActiveSessionsListener," +
+                "android.content.ComponentName,int) @media_session_listener 28- optional");
+        check("ISessionManager.addSession2TokensListener", sessions + "addSession2TokensListener(android.media.session.ISession2TokensListener," +
+                "int) @media_session_listener 29- optional");
+        check("ISessionManager.addOnMediaKeyEventSessionChangedListener", sessions + "addOnMediaKeyEventSessionChangedListener(" +
+                "android.media.session.IOnMediaKeyEventSessionChangedListener,java.lang.String) @media_session_listener 33- optional");
+        for (String name : new String[]{"ISessionManager.getSessions", "ISessionManager.getSession2Tokens",
+                "IMediaCommunicationService.getSession2Tokens", "ISessionManager.getMediaKeyEventSessionPackageName",
+                "ISessionManager.getMediaKeyEventSession", "ISessionManager.addSessionsListener",
+                "ISessionManager.addSession2TokensListener", "ISessionManager.addOnMediaKeyEventSessionChangedListener"})
+            assertEquals(name, "android", hook(name).getString("excludePackages"));
         assertEquals("android", hook("AccessibilityEvent.toString").getString("excludePackages"));
         // Install sessions and package changes name other apps
         String i = "android.content.pm.PackageInstaller ";

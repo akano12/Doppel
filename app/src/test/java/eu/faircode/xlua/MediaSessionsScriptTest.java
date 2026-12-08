@@ -33,23 +33,43 @@ public class MediaSessionsScriptTest {
     private static final String STUBS = String.join("\n",
             // A MediaController or a Session2Token of the session of a package, none when the session died
             "function sessionof(packageName) return { getPackageName = function(self) return packageName end } end",
+            // A token of the hidden service (from Android 10) and the binder of a controller (Android 9), which a
+            // controller of them asks for the package; a dead session throws
+            "function tokenof(packageName) return { class = 'android.media.session.MediaSession$Token', pkg = packageName } end",
+            "function binderof(packageName) return { class = 'android.os.IBinder', pkg = packageName } end",
+            "function asked(session) if session.pkg == nil then error('DeadObjectException') end return session.pkg end",
+            "local new, bind = luajava.newInstance, luajava.bindClass",
+            "luajava.newInstance = function(name, context, token)",
+            "  if name ~= 'android.media.session.MediaController' then return new(name) end",
+            "  assert(context == 'context')",
+            "  return { getPackageName = function(self) return asked(token) end }",
+            "end",
+            "luajava.bindClass = function(name)",
+            "  assert(name == 'android.media.session.ISessionController$Stub', name)",
+            "  return { asInterface = function(self, binder) return { getPackageName = function(self) return asked(binder) end } end }",
+            "end",
             "function listof(...)",
             "  local items = { ... }",
             "  return { size = function(self) return #items end, get = function(self, i) return items[i + 1] end,",
-            "    isEmpty = function(self) return #items == 0 end }",
+            "    isEmpty = function(self) return #items == 0 end, clear = function(self) items = {} end,",
+            "    addAll = function(self, list) for i = 0, list:size() - 1 do items[#items + 1] = list:get(i) end end }",
             "end",
+            "function sliceof(list) return { getList = function(self) return list end } end",
             "function paramof(result, argument)",
             "  return { result = result, set = false,",
             "    getPackageName = function(self) return 'com.app' end,",
             "    getArgument = function(self, index) return argument end,",
             "    getResult = function(self) return self.result end,",
+            "    getApplicationContext = function(self) return 'context' end,",
+            "    isInstance = function(self, object, name) return type(object) == 'table' and object.class == name end,",
             "    setResult = function(self, value) self.result = value self.set = true end }",
             "end",
-            "function hookof(method) return { getMethodName = function(self) return method end } end",
+            "function hookof(method, className) return { getMethodName = function(self) return method end,",
+            "  getClassName = function(self) return className or 'android.media.session.MediaSessionManager' end } end",
             // The packages of the sessions of the result, joined
             "function packages(list)",
             "  local names = {}",
-            "  for i = 0, list:size() - 1 do names[#names + 1] = list:get(i):getPackageName() end",
+            "  for i = 0, list:size() - 1 do local item = list:get(i) names[#names + 1] = item.pkg or item:getPackageName() end",
             "  return table.concat(names, ',')",
             "end");
 
@@ -97,5 +117,40 @@ public class MediaSessionsScriptTest {
         assertTrue(result.arg(1).toboolean());
         assertTrue(result.arg(2).toboolean());
         assertTrue(result.arg(3).toboolean());
+    }
+
+    // The hidden session service gives tokens, and binders on Android 9, of which the session tells the package: the own
+    // ones stay, in their order, sessions of other apps and dead ones go
+    @Test
+    public void hiddenServiceTokensOfOwnSessionsStay() {
+        for (String of : new String[]{"tokenof", "binderof"}) {
+            Varargs result = Scripts.run(globals,
+                    "local p = paramof(listof(" + of + "('com.music'), " + of + "('com.app'), " + of + "(nil), " + of + "('com.app')))\n" +
+                            "local restricted = after(hookof('getSessions', 'android.media.session.ISessionManager$Stub$Proxy'), p)\n" +
+                            "return restricted, p.set, packages(p.result)");
+            assertTrue(of, result.arg(1).toboolean());
+            assertTrue(of, result.arg(2).toboolean());
+            assertEquals(of, "com.app,com.app", result.arg(3).tojstring());
+        }
+    }
+
+    // The hidden services give the Session2Tokens in a list slice, whose list keeps the own ones; only own ones stay
+    @Test
+    public void hiddenServiceSliceKeepsOwnTokens() {
+        for (String proxy : new String[]{"android.media.session.ISessionManager$Stub$Proxy", "android.media.IMediaCommunicationService$Stub$Proxy"}) {
+            Varargs result = Scripts.run(globals,
+                    "local list = listof(sessionof('com.music'), sessionof('com.app'), sessionof(nil))\n" +
+                            "local p = paramof(sliceof(list))\n" +
+                            "local restricted = after(hookof('getSession2Tokens', '" + proxy + "'), p)\n" +
+                            "local own = paramof(sliceof(listof(sessionof('com.app'))))\n" +
+                            "local kept = after(hookof('getSession2Tokens', '" + proxy + "'), own)\n" +
+                            "local none = after(hookof('getSession2Tokens', '" + proxy + "'), paramof(nil))\n" +
+                            "return restricted, p.set, packages(list), kept, none");
+            assertTrue(proxy, result.arg(1).toboolean());
+            assertFalse(proxy, result.arg(2).toboolean());
+            assertEquals(proxy, "com.app", result.arg(3).tojstring());
+            assertFalse(proxy, result.arg(4).toboolean());
+            assertFalse(proxy, result.arg(5).toboolean());
+        }
     }
 }

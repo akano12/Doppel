@@ -35,9 +35,12 @@ public class MediaSessionListenerScriptTest {
     private static final String KEY = "android.media.session.MediaSessionManager$OnMediaKeyEventSessionChangedListener";
 
     private static final String STUBS = String.join("\n",
-            "function hookof(method, ...)",
+            "MANAGER = 'android.media.session.MediaSessionManager'",
+            "function hookof(method, ...) return classhookof(MANAGER, method, ...) end",
+            "function classhookof(className, method, ...)",
             "  local types = arrayof(...)",
             "  return { getMethodName = function(self) return method end,",
+            "    getClassName = function(self) return className end,",
             "    getParameterTypes = function(self) return types end }",
             "end",
             "values = setmetatable({}, { __mode = 'k' })",
@@ -55,8 +58,15 @@ public class MediaSessionListenerScriptTest {
             "    getValue = function(self, name, scope) return values[scope] and values[scope][name] end }",
             "end",
             "sdk = 34",
+            // Classes of Android have the boot class loader, the ones of the app their own
+            "binders = 0",
             "luajava = { createProxy = function(name, object) object.proxied = name return object end,",
-            "  bindClass = function(name) assert(name == 'android.os.Build$VERSION') return { SDK_INT = sdk } end }",
+            "  newInstance = function(name) assert(name == 'android.os.Binder') binders = binders + 1 return { binder = binders } end,",
+            "  bindClass = function(name)",
+            "    if name == 'java.lang.Class' then return { getClassLoader = function(class) return class.loader end } end",
+            "    if name == 'java.lang.Object' then return { getClass = function(object) return { loader = object.loader or 'app' } end } end",
+            "    if name == 'android.os.Binder' then return { loader = 'boot' } end",
+            "    assert(name == 'android.os.Build$VERSION') return { SDK_INT = sdk } end }",
             "posted = {}",
             "executor = { execute = function(self, runnable) posted[#posted + 1] = runnable end }",
             "told = {}",
@@ -70,7 +80,7 @@ public class MediaSessionListenerScriptTest {
             "  local restricted = before(hook, param)",
             "  local passed = param.args",
             "  param.exception = exception",
-            "  if exception == nil and hook:getMethodName() == 'addOnMediaKeyEventSessionChangedListener' then",
+            "  if exception == nil and hook:getMethodName() == 'addOnMediaKeyEventSessionChangedListener' and hook:getClassName() == MANAGER then",
             "    passed[0]:execute({ run = function()",
             "      passed[1].onMediaKeyEventSessionChanged('com.example.player', 'token') end })",
             "  end",
@@ -213,5 +223,40 @@ public class MediaSessionListenerScriptTest {
         // The one of the public call was not added; removing it is a no-op of Android
         assertEquals(2, result.arg(9).toint());
         assertTrue(result.arg(10).toboolean());
+    }
+
+    // At the hidden session service a binder listener of the app is swapped for one whose binder, the same each time,
+    // ignores the calls, removed when Android added it; the listeners of Android, which the managers pass, stay
+    @Test
+    public void hiddenServiceListenersGetAnIgnoringBinder() {
+        String proxy = "android.media.session.ISessionManager$Stub$Proxy";
+        String[][] methods = {
+                {"addSessionsListener", "android.media.session.IActiveSessionsListener", "removeSessionsListener"},
+                {"addSession2TokensListener", "android.media.session.ISession2TokensListener", "removeSession2TokensListener"},
+                {"addOnMediaKeyEventSessionChangedListener", "android.media.session.IOnMediaKeyEventSessionChangedListener",
+                        "removeOnMediaKeyEventSessionChangedListener"}};
+        for (String[] m : methods) {
+            Varargs result = Scripts.run(globals, "removed = {} told = {}\n" +
+                    "local app = { onMediaKeyEventSessionChanged = listener.onMediaKeyEventSessionChanged }\n" +
+                    "local restricted, passed, method, gone = call(classhookof('" + proxy + "', '" + m[0] + "', '" + m[1] +
+                    "', 'int'), { [0] = app, [1] = 0 })\n" +
+                    "local binder = passed[0].asBinder()\n" +
+                    "local android = { loader = 'boot' }\n" +
+                    "local kept, keptpassed = call(classhookof('" + proxy + "', '" + m[0] + "', '" + m[1] + "', 'int'), { [0] = android })\n" +
+                    "return restricted, passed[0] ~= app, passed[0].proxied, method, gone == passed[0],\n" +
+                    "  binder ~= nil and binder == passed[0].asBinder(), passed[0].onMediaKeyEventSessionChanged, passed[1],\n" +
+                    "  kept, keptpassed[0] == android, #removed");
+            assertTrue(m[0], result.arg(1).toboolean());
+            assertTrue(m[0], result.arg(2).toboolean());
+            assertEquals(m[0], m[1], result.arg(3).tojstring());
+            assertEquals(m[0], m[2], result.arg(4).tojstring());
+            assertTrue(m[0], result.arg(5).toboolean());
+            assertTrue(m[0], result.arg(6).toboolean());
+            assertTrue(m[0], result.arg(7).isnil());
+            assertEquals(m[0], 0, result.arg(8).toint());
+            assertFalse(m[0], result.arg(9).toboolean());
+            assertTrue(m[0], result.arg(10).toboolean());
+            assertEquals(m[0], 1, result.arg(11).toint());
+        }
     }
 }

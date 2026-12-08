@@ -18816,6 +18816,154 @@
     "excludePackages": "android",
     "luaScript": "@media_session_listener"
   },
+  // The same at the hidden session services, which the managers call and apps reach by reflection
+  {
+    "collection": "Privacy",
+    "group": "Read.Notifications",
+    "name": "ISessionManager.getSessions",
+    "author": "akano12",
+    "className": "android.media.session.ISessionManager$Stub$Proxy",
+    "methodName": "getSessions",
+    "parameterTypes": [
+      "android.content.ComponentName",
+      "int"
+    ],
+    "returnType": "java.util.List",
+    "minSdk": 28,
+    "excludePackages": "android",
+    "optional": true,
+    "luaScript": "@media_sessions"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Notifications",
+    "name": "ISessionManager.getSession2Tokens",
+    "author": "akano12",
+    "className": "android.media.session.ISessionManager$Stub$Proxy",
+    "methodName": "getSession2Tokens",
+    "parameterTypes": [
+      "int"
+    ],
+    "returnType": "android.content.pm.ParceledListSlice",
+    "minSdk": 29,
+    "maxSdk": 30,
+    "excludePackages": "android",
+    "optional": true,
+    "luaScript": "@media_sessions"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Notifications",
+    "name": "IMediaCommunicationService.getSession2Tokens",
+    "author": "akano12",
+    "className": "android.media.IMediaCommunicationService$Stub$Proxy",
+    "methodName": "getSession2Tokens",
+    "parameterTypes": [
+      "int"
+    ],
+    "returnType": "android.media.MediaParceledListSlice",
+    "minSdk": 31,
+    "excludePackages": "android",
+    "optional": true,
+    "luaScript": "@media_sessions"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Notifications",
+    "name": "ISessionManager.getMediaKeyEventSessionPackageName",
+    "author": "akano12",
+    "className": "android.media.session.ISessionManager$Stub$Proxy",
+    "methodName": "getMediaKeyEventSessionPackageName",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "java.lang.String",
+    "minSdk": 33,
+    "excludePackages": "android",
+    "optional": true,
+    "luaScript": "@generic_empty_text"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Notifications",
+    "name": "ISessionManager.getMediaKeyEventSession",
+    "author": "akano12",
+    "className": "android.media.session.ISessionManager$Stub$Proxy",
+    "methodName": "getMediaKeyEventSession",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "android.media.session.MediaSession$Token",
+    "minSdk": 33,
+    "excludePackages": "android",
+    "optional": true,
+    "luaScript": "@generic_null_value"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Notifications",
+    "name": "ISessionManager.addSessionsListener",
+    "author": "akano12",
+    "className": "android.media.session.ISessionManager$Stub$Proxy",
+    "methodName": "addSessionsListener",
+    "parameterTypes": [
+      "android.media.session.IActiveSessionsListener",
+      "android.content.ComponentName",
+      "int"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "excludePackages": "android",
+    "optional": true,
+    "luaScript": "@media_session_listener"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Notifications",
+    "name": "ISessionManager.addSession2TokensListener",
+    "author": "akano12",
+    "className": "android.media.session.ISessionManager$Stub$Proxy",
+    "methodName": "addSession2TokensListener",
+    "parameterTypes": [
+      "android.media.session.ISession2TokensListener",
+      "int"
+    ],
+    "returnType": "void",
+    "minSdk": 29,
+    "excludePackages": "android",
+    "optional": true,
+    "luaScript": "@media_session_listener"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Notifications",
+    "name": "ISessionManager.addOnMediaKeyEventSessionChangedListener",
+    "author": "akano12",
+    "className": "android.media.session.ISessionManager$Stub$Proxy",
+    "methodName": "addOnMediaKeyEventSessionChangedListener",
+    "parameterTypes": [
+      "android.media.session.IOnMediaKeyEventSessionChangedListener",
+      "java.lang.String"
+    ],
+    "returnType": "void",
+    "minSdk": 33,
+    "excludePackages": "android",
+    "optional": true,
+    "luaScript": "@media_session_listener"
+  },
+  // A StatusBarNotification read from its parcel, how listeners get each: the fake goes in its field
+  {
+    "collection": "Privacy",
+    "group": "Read.Notifications",
+    "name": "StatusBarNotification.constructor",
+    "author": "akano12",
+    "className": "android.service.notification.StatusBarNotification",
+    "parameterTypes": [
+      "android.os.Parcel"
+    ],
+    "minSdk": 28,
+    "luaScript": "@statusbarnotification_getnotification"
+  },
   {
     "collection": "Privacy",
     "group": "Read.Notifications",

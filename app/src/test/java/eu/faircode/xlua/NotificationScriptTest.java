@@ -73,8 +73,8 @@ public class NotificationScriptTest {
             "    getClassName = function(self) return className or 'android.service.notification.StatusBarNotification' end }",
             "end",
             "function sbnof(notification, packageName, key, override)",
-            "  return { getPackageName = function(self) return packageName or 'com.other' end,",
-            "    getNotification = function(self) return notification end,",
+            "  return { notification = notification, getPackageName = function(self) return packageName or 'com.other' end,",
+            "    getNotification = function(self) return self.notification end,",
             "    getKey = function(self) return key end,",
             "    getOverrideGroupKey = function(self) return override end }",
             "end",
@@ -96,7 +96,8 @@ public class NotificationScriptTest {
             // An accessibility event as services get it, sealed, so without setters
             "function eventof(type, className, packageName, data, ticker)",
             "  local event = { class = 'android.view.accessibility.AccessibilityEvent', type = type, className = className,",
-            "    packageName = packageName, data = data, text = { items = { ticker } } }",
+            "    packageName = packageName, data = data, text = { items = { ticker } }, sealed = true }",
+            "  function event:setParcelableData(value) assert(not self.sealed, 'sealed') self.data = value end",
             "  function event.text:isEmpty() return #self.items == 0 end",
             "  function event.text:clear() self.items = {} end",
             "  function event:getEventType() return self.type end",
@@ -158,6 +159,22 @@ public class NotificationScriptTest {
             "  assert(demoted == 0 and parcel:readLong() == 42 and parcel:dataPosition() == parcel:dataSize())",
             "  return channelof(id, parent, conversation, sound, important == 1)",
             "end }",
+            // The fields of the classes by the name of the field of their stand-in, all listed unless the hidden API
+            // rules leave them out (listed false)
+            "function fieldof(name, key)",
+            "  return { getName = function(self) return name end, setAccessible = function(self, on) assert(on) end,",
+            "    get = function(self, object) return object[key] end, set = function(self, object, value) object[key] = value end,",
+            "    getBoolean = function(self, object) return object[key] end,",
+            "    setBoolean = function(self, object, value) object[key] = value end }",
+            "end",
+            "fields = { ['android.service.notification.StatusBarNotification'] = { fieldof('pkg', 'pkg'), fieldof('notification', 'notification') },",
+            "  ['android.view.accessibility.AccessibilityRecord'] = { fieldof('mParcelableData', 'data'), fieldof('mSealed', 'sealed') } }",
+            "listed = true",
+            "function fieldsof(class)",
+            "  local list = { length = 0 }",
+            "  if listed then for i, field in ipairs(fields[class.name]) do list[i] = field list.length = i end end",
+            "  return list",
+            "end",
             "luajava = {",
             "  newInstance = function(name, context, channel)",
             "    assert(name == 'android.app.Notification$Builder', name)",
@@ -171,6 +188,8 @@ public class NotificationScriptTest {
             "  end,",
             "  bindClass = function(name)",
             "    if name == 'android.os.Parcel' then return { obtain = function(self) return parcelof() end } end",
+            "    if name == 'java.lang.Class' then return { getDeclaredFields = fieldsof } end",
+            "    if fields[name] then return { name = name } end",
             "    if name == 'android.app.Notification' then return { CREATOR = notificationcreator } end",
             "    assert(name == 'android.app.NotificationChannel', name)",
             "    return { CREATOR = channelcreator }",
@@ -373,12 +392,78 @@ public class NotificationScriptTest {
         assertFalse("plain channel restricted", result.arg(12).toboolean());
     }
 
-    // An accessibility event of a notification of another app loses the ticker text when it is read, and the getter of
-    // its data and its text give the fake, the same one each time, while the event keeps the real one, as it is sealed;
-    // without a notification, like on a locked device without a public version, only the text goes
+    // A StatusBarNotification read from its parcel gets the fake in its field, which the getter, the text and the parcel
+    // then keep, the same one; the app's own and one whose field the hidden API rules leave out keep theirs
+    @Test
+    public void sbnFieldGetsFake() {
+        Varargs result = Scripts.run(globals,
+                "local real = notificationof('messages', 'icon')\n" +
+                        "local sbn = sbnof(real)\n" +
+                        "local read = after(hookof(nil), paramof(nil, nil, sbn))\n" +
+                        "local fake = sbn.notification\n" +
+                        "local get = paramof(fake, nil, sbn)\n" +
+                        "after(hookof('getNotification'), get)\n" +
+                        "local text = after(hookof('toString'), paramof('StatusBarNotification(pkg=com.other: ' .. fake:toString() .. ')', nil, sbn))\n" +
+                        "local again = after(hookof(nil), paramof(nil, nil, sbn))\n" +
+                        "local own = sbnof(real, 'com.example')\n" +
+                        "local ownread = after(hookof(nil), paramof(nil, nil, own))\n" +
+                        "listed = false\n" +
+                        "local hidden = sbnof(real)\n" +
+                        "local hiddenread = after(hookof(nil), paramof(nil, nil, hidden))\n" +
+                        "return read, fake ~= real, fake.channel, get.result == fake, text, again, ownread, own.notification == real,\n" +
+                        "  hiddenread, hidden.notification == real, built");
+        assertTrue(result.arg(1).toboolean());
+        assertTrue(result.arg(2).toboolean());
+        assertEquals("messages", result.arg(3).tojstring());
+        assertTrue("getter changed the fake", result.arg(4).toboolean());
+        assertFalse(result.arg(5).toboolean());
+        assertFalse(result.arg(6).toboolean());
+        assertFalse(result.arg(7).toboolean());
+        assertTrue(result.arg(8).toboolean());
+        assertFalse(result.arg(9).toboolean());
+        assertTrue(result.arg(10).toboolean());
+        assertEquals(1, result.arg(11).toint());
+    }
+
+    // An accessibility event of a notification of another app loses the ticker text when it is read and gets the fake as
+    // its data, sealed again, so its field, parcel and copies have it, and the getter and the text keep it
+    @Test
+    public void notificationEventFieldGetsFake() {
+        Varargs result = Scripts.run(globals,
+                "local e, r = 'android.view.accessibility.AccessibilityEvent', 'android.view.accessibility.AccessibilityRecord'\n" +
+                        "local real = notificationof('messages', 'icon')\n" +
+                        "local event = eventof(64, 'android.app.Notification', 'com.other', real, 'Alice: hi')\n" +
+                        "local read = after(hookof('initFromParcel', e), paramof(nil, nil, event))\n" +
+                        "local fake = event.data\n" +
+                        "local data = paramof(fake, nil, event)\n" +
+                        "local kept = after(hookof('getParcelableData', r), data)\n" +
+                        "local text = 'EventType: TYPE_NOTIFICATION_STATE_CHANGED; PackageName: com.other'\n" +
+                        "  .. ' [ ClassName: android.app.Notification; Text: []; ParcelableData: '\n" +
+                        "local described = after(hookof('toString', e), paramof(text .. fake:toString() .. ' ]', nil, event))\n" +
+                        "local again = after(hookof('initFromParcel', e), paramof(nil, nil, event))\n" +
+                        "return read, event.text:isEmpty(), fake ~= real, fake.channel, fake.tickerText, event.sealed, kept,\n" +
+                        "  data.result, described, again, event.data == fake, built");
+        assertTrue(result.arg(1).toboolean());
+        assertTrue(result.arg(2).toboolean());
+        assertTrue("event kept the real one", result.arg(3).toboolean());
+        assertEquals("messages", result.arg(4).tojstring());
+        assertTrue(result.arg(5).isnil());
+        assertTrue("not sealed again", result.arg(6).toboolean());
+        assertFalse("fake faked again", result.arg(7).toboolean());
+        assertTrue(result.arg(8).isnil());
+        assertFalse(result.arg(9).toboolean());
+        assertFalse(result.arg(10).toboolean());
+        assertTrue(result.arg(11).toboolean());
+        assertEquals(1, result.arg(12).toint());
+    }
+
+    // Should Android leave the field of the seal out, the ticker text goes and the getter of the data and the text of
+    // the event give the fake, the same one each time, while the event keeps the real one, as it is sealed; without a
+    // notification, like on a locked device without a public version, only the text goes
     @Test
     public void notificationEventGetsFake() {
         Varargs result = Scripts.run(globals,
+                "listed = false\n" +
                 "local e, r = 'android.view.accessibility.AccessibilityEvent', 'android.view.accessibility.AccessibilityRecord'\n" +
                         "local real = notificationof('messages', 'icon')\n" +
                         "local event = eventof(64, 'android.app.Notification', 'com.other', real, 'Alice: hi')\n" +

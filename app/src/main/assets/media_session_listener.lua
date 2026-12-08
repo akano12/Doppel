@@ -26,6 +26,9 @@
 -- stays added, like the app's would.
 -- shortcut: what Android 17 tells a new listener of the sessions of a package at once is unknown without its source,
 -- so it is told nothing; check when the source is out.
+-- The same at the hidden ISessionManager, which the managers call with listeners of Android, which their hooks handle,
+-- and apps by reflection with binders of their own, which Android then never calls: the listener in between is a binder
+-- which ignores the calls, also the first one of the media key session, so that listener hears nothing.
 function before(hook, param)
     local index = listenerIndex(hook)
     local listener = param:getArgument(index)
@@ -33,7 +36,18 @@ function before(hook, param)
         return false
     end
     local methods = {}
-    if hook:getMethodName() == 'addOnMediaKeyEventSessionChangedListener' then
+    if string.find(hook:getClassName(), '$Stub$Proxy', 1, true) then
+        -- Lua sees a Class as its static members, so the methods of Class get the class as the object
+        local class = luajava.bindClass('java.lang.Class')
+        if class.getClassLoader(luajava.bindClass('java.lang.Object').getClass(listener)) ==
+                class.getClassLoader(luajava.bindClass('android.os.Binder')) then
+            return false
+        end
+        local binder = luajava.newInstance('android.os.Binder')
+        methods.asBinder = function()
+            return binder
+        end
+    elseif hook:getMethodName() == 'addOnMediaKeyEventSessionChangedListener' then
         local name = (luajava.bindClass('android.os.Build$VERSION').SDK_INT >= 34 and '' or nil)
         local told = false
         -- Gets the session of Android, which the app's listener must not hear; only the first call, which Android

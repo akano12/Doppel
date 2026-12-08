@@ -25,7 +25,9 @@
 -- The app's own notifications stay: apps read them back with getActiveNotifications to update or merge them.
 -- The same notification is in the text and in the parcel of the StatusBarNotification and in the accessibility events
 -- of notifications, its group key is the one of a notification without a group, and the channels of the rankings
--- lose the conversation.
+-- lose the conversation. Where Android reads a StatusBarNotification or an event from its parcel, which is how
+-- listeners and accessibility services get each, the fake replaces the real one in the field, which apps read directly
+-- or copy (clone), see sbnfield and notificationevent.
 
 function fakeof(param, real)
     local made = param:getValue('fake', real)
@@ -87,16 +89,54 @@ function fakeof(param, real)
         fake = copy
     end
     param:putValue('fake', fake, real)
+    -- A fake is its own fake, so the getters of an object which has the fake in its field keep it
+    param:putValue('fake', fake, fake)
     return fake
+end
+
+-- Whether a notification is a fake already
+function faked(param, notification)
+    return notification ~= nil and param:getValue('fake', notification) == notification
+end
+
+-- A field a class declares, listed like LuaJ lists them, which Android does not report as a use of a hidden API (see
+-- location.lua); nil if the hidden API rules leave it out for the app, which then cannot read it either
+function declared(class, name)
+    -- Lua sees a Class as its static members, so the methods of Class get the class as the object
+    local fields = luajava.bindClass('java.lang.Class').getDeclaredFields(class)
+    for index = 1, fields['length'] do
+        if fields[index]:getName() == name then
+            fields[index]:setAccessible(true)
+            return fields[index]
+        end
+    end
+    return nil
+end
+
+-- A StatusBarNotification read from its parcel gets the fake in its field (StatusBarNotification.notification), which
+-- apps which target Android 9 or lower or lift the hidden API rules read, and which clone() copies. Its group key,
+-- which the constructor made with the hooked getNotification, is of the fake already.
+function sbnfield(param)
+    local sbn = param:getThis()
+    if sbn == nil or sbn:getPackageName() == param:getPackageName() then
+        return false
+    end
+    local field = declared(luajava.bindClass('android.service.notification.StatusBarNotification'), 'notification')
+    local real = (field ~= nil and field:get(sbn) or nil)
+    if real == nil or faked(param, real) then
+        return false
+    end
+    field:set(sbn, fakeof(param, real))
+    return true
 end
 
 -- An accessibility service gets an event for each notification (TYPE_NOTIFICATION_STATE_CHANGED) with
 -- the notification, or its public version on a locked device, and its ticker text, see
--- NotificationManagerService.sendAccessibilityEvent. Events for services are sealed, and the setter of the seal is
--- hidden, so the getter of the data and toString give the fake; the list of the text is not sealed, so the ticker text
--- goes when the event is read from the parcel, like for a notification without a ticker, which the fake is.
--- shortcut: the parcel of the event (writeToParcel) keeps the real notification, which only reading the parcel by
--- hand shows; upgrade like the parcel of a StatusBarNotification should apps do that.
+-- NotificationManagerService.sendAccessibilityEvent. When the event is read from its parcel, the ticker text goes, like
+-- for a notification without a ticker, which the fake is, and the fake replaces the data, so the field, the parcel of
+-- the event and its copies have it too: events for services are sealed, and the field of the seal (mSealed) is one the
+-- hidden API rules let every app use, so it is lifted for the public setter of the data and put back. Should Android
+-- leave the field out, the getter of the data and toString still give the fake.
 function notificationevent(param, method)
     local event = param:getThis()
     if not param:isInstance(event, 'android.view.accessibility.AccessibilityEvent') or event:getEventType() ~= 64 or
@@ -106,18 +146,30 @@ function notificationevent(param, method)
     end
 
     if method == 'initFromParcel' then
+        local changed = false
         local text = event:getText()
-        if text:isEmpty() then
-            return false
+        if not text:isEmpty() then
+            text:clear()
+            changed = true
         end
-        text:clear()
-        return true
+        local data = param:unhooked(function()
+            return event:getParcelableData()
+        end)
+        local sealed = declared(luajava.bindClass('android.view.accessibility.AccessibilityRecord'), 'mSealed')
+        if sealed ~= nil and param:isInstance(data, 'android.app.Notification') and not faked(param, data) then
+            local seal = sealed:getBoolean(event)
+            sealed:setBoolean(event, false)
+            event:setParcelableData(fakeof(param, data))
+            sealed:setBoolean(event, seal)
+            changed = true
+        end
+        return changed
     end
 
     local real = param:unhooked(function()
         return event:getParcelableData()
     end)
-    if not param:isInstance(real, 'android.app.Notification') then
+    if not param:isInstance(real, 'android.app.Notification') or faked(param, real) then
         return false
     end
     if method == 'getParcelableData' then
@@ -225,6 +277,12 @@ function sbnparcel(param, sbn)
     if start == nil or param:getException() ~= nil then
         return false
     end
+    local real = param:unhooked(function()
+        return sbn:getNotification()
+    end)
+    if faked(param, real) then
+        return false
+    end
     local copy = luajava.bindClass('android.os.Parcel'):obtain()
     local ok, from, to = pcall(function()
         copy:appendFrom(parcel, start, parcel:dataPosition() - start)
@@ -242,9 +300,7 @@ function sbnparcel(param, sbn)
         return from, copy:dataPosition()
     end)
     if ok then
-        local fake = fakeof(param, param:unhooked(function()
-            return sbn:getNotification()
-        end))
+        local fake = fakeof(param, real)
         parcel:setDataSize(start + from)
         parcel:setDataPosition(start + from)
         fake:writeToParcel(parcel, param:getArgument(1))
@@ -271,6 +327,9 @@ function after(hook, param)
         return rankingchannel(param)
     end
 
+    if method == nil then
+        return sbnfield(param)
+    end
     local sbn = param:getThis()
     if sbn ~= nil and sbn:getPackageName() == param:getPackageName() then
         return false
@@ -290,7 +349,7 @@ function after(hook, param)
             return sbn:getNotification()
         end)
         local suffix = ': ' .. real:toString() .. ')'
-        if string.sub(result, -#suffix) ~= suffix then
+        if faked(param, real) or string.sub(result, -#suffix) ~= suffix then
             return false
         end
         param:setResult(string.sub(result, 1, #result - #suffix) .. ': ' .. fakeof(param, real):toString() .. ')')
