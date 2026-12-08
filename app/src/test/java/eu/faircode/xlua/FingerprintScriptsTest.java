@@ -735,6 +735,35 @@ public class FingerprintScriptsTest {
     // The layout of each processor, which every kernel has, is that of 8 equal cores in one cluster, also by the links
     // of /sys/bus/cpu/devices, and each has the capacity of a kernel without capacities; die_id stays, like the other
     // files Linux prints the same for all layouts, and so do the files of the processors after cpu7, which do not exist
+    // The common pool of ForkJoinPool, made in zygote with the processors less one: 7 of 8; a number the property set and
+    // other pools stay
+    @Test
+    public void commonPoolOfEightProcessors() throws Exception {
+        Globals globals = load("cpu_count");
+        Varargs result = Scripts.run(globals,
+                "local common, other = {}, {}\n" +
+                        "luajava.bindClass = function(name)\n" +
+                        "  if name == 'java.lang.Runtime' then\n" +
+                        "    return { getRuntime = function() return { availableProcessors = function() return 4 end } end } end\n" +
+                        "  return { commonPool = function() return common end } end\n" +
+                        "local function poolof(result, this) local p = paramof(result) p.this = this return p end\n" +
+                        "local f = 'java.util.concurrent.ForkJoinPool'\n" +
+                        "local static, mine, set, foreign = poolof(3), poolof(3, common), poolof(2, common), poolof(3, other)\n" +
+                        "local text = poolof('java.util.concurrent.ForkJoinPool@1[Running, parallelism = 3, size = 0, active = 0]', common)\n" +
+                        "return after(hookof('getCommonPoolParallelism', 'int', f), static), static.result,\n" +
+                        "  after(hookof('getParallelism', 'int', f), mine), mine.result,\n" +
+                        "  after(hookof('getParallelism', 'int', f), set), after(hookof('getParallelism', 'int', f), foreign),\n" +
+                        "  after(hookof('toString', 'java.lang.String', f), text), text.result");
+        assertTrue(result.arg1().toboolean());
+        assertEquals(7, result.arg(2).toint());
+        assertTrue(result.arg(3).toboolean());
+        assertEquals(7, result.arg(4).toint());
+        assertFalse(result.arg(5).toboolean());
+        assertFalse(result.arg(6).toboolean());
+        assertTrue(result.arg(7).toboolean());
+        assertEquals("java.util.concurrent.ForkJoinPool@1[Running, parallelism = 7, size = 0, active = 0]", result.arg(8).tojstring());
+    }
+
     @Test
     public void processorLayoutIsOneClusterOfEight() throws Exception {
         Globals globals = load("cpu_count");

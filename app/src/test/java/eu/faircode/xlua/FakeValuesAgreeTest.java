@@ -126,6 +126,14 @@ public class FakeValuesAgreeTest {
                     "version = '#1 SMP PREEMPT Tue Oct 1 12:00:00 UTC 2024' })";
             assertEquals(release[1], run(uname, fake + ".release"));
             String version = run(uname, fake + ".version");
+            // The same of VintfRuntimeInfo, whose kernel version is the numbers of the release
+            String vintf = "fakeof('VintfRuntimeInfo.%s', '%s', '%s', nil, nil, 'android.os.VintfRuntimeInfo')";
+            assertEquals(release[1], run(uname, String.format(vintf, "getOsRelease", "getOsRelease", real)));
+            assertEquals(release[1].replaceAll("^(\\d+\\.\\d+\\.\\d+).*$", "$1"),
+                    run(uname, String.format(vintf, "getKernelVersion", "getKernelVersion", real.replaceAll("^(\\d+\\.\\d+\\.\\d+).*$", "$1"))));
+            assertEquals(version, run(uname, String.format(vintf, "getOsVersion", "getOsVersion", "#1 SMP PREEMPT Tue Oct 1 12:00:00 UTC 2024")));
+            assertEquals("localhost", run(uname, String.format(vintf, "getNodeName", "getNodeName", "phone")));
+            assertEquals("aarch64", run(uname, String.format(vintf, "getHardwareId", "getHardwareId", "aarch64")));
             assertTrue(version, version.matches("#\\d+ SMP PREEMPT [A-Z][a-z]{2} [A-Z][a-z]{2} +\\d+ \\d{2}:\\d{2}:\\d{2} [A-Z]+ \\d{4}"));
             assertEquals(release[1] + "\n", run(proc, "readof('/proc/sys/kernel/osrelease', '" + real + "\\n')"));
             assertEquals(version + "\n", run(proc, "readof('/proc/sys/kernel/version', '#1 SMP PREEMPT Tue Oct 1 12:00:00 UTC 2024\\n')"));

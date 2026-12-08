@@ -76,7 +76,8 @@ public class HookDefinitionsTest {
             "android.app.ActivityThread", "android.app.LoadedApk$ReceiverDispatcher", "android.hardware.SystemSensorManager",
             "android.hardware.input.InputDeviceSensorManager$InputSensorManager",
             "android.app.SharedPreferencesImpl", "android.security.KeyStore",
-            "android.system.keystore2.IKeystoreSecurityLevel$Stub$Proxy", "android.security.keymaster.KeyCharacteristics"));
+            "android.system.keystore2.IKeystoreSecurityLevel$Stub$Proxy", "android.security.keymaster.KeyCharacteristics",
+            "android.os.VintfRuntimeInfo"));
 
     // The defaults XHook.fromJSONObject uses for missing attributes, see docs/DEFINE.md
     private static final Map<String, Object> DEFAULTS = new HashMap<>();
@@ -2869,6 +2870,16 @@ public class HookDefinitionsTest {
         check("Os.uname", "android.system.Os uname() @uname 28-");
         check("Linux.uname", "libcore.io.Linux uname() @uname 28-");
         assertEquals("Use.Tracking", hook("Linux.uname").getString("group"));
+        // And by VintfRuntimeInfo, a hidden test API, with the processors, and the common pool of ForkJoinPool
+        String v = "android.os.VintfRuntimeInfo ";
+        for (String m : new String[]{"getOsRelease", "getOsVersion", "getNodeName", "getKernelVersion"})
+            check("VintfRuntimeInfo." + m, v + m + "() @uname 28-");
+        check("VintfRuntimeInfo.getCpuInfo", v + "getCpuInfo() @cpuinfo 28-");
+        String fjp = "java.util.concurrent.ForkJoinPool ";
+        for (String m : new String[]{"getCommonPoolParallelism", "getParallelism", "toString"}) {
+            check("ForkJoinPool." + m, fjp + m + "() @cpu_count 28-");
+            assertEquals("android", hook("ForkJoinPool." + m).getString("excludePackages"));
+        }
         check("CameraManager2.getCameraCharacteristics", "android.hardware.camera2.CameraManager getCameraCharacteristics(" + s +
                 ") @camera2_open 28-");
         // The version of the camera hardware in the characteristics, which apps of Use.Tracking read without the camera

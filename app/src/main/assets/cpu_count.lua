@@ -167,9 +167,44 @@ function status(param, at)
     return true, real, string.sub(RANGE, 1, -2)
 end
 
+-- The common pool of ForkJoinPool, which zygote makes (preloaded-classes, Android 9 to 15), works with the processors
+-- less one, unless the property java.util.concurrent.ForkJoinPool.common.parallelism sets another number, which
+-- getCommonPoolParallelism, getParallelism and toString of the pool tell: of the 8 processors 7, other numbers and other
+-- pools stay (checked on Android 15: 3 of 4 processors before).
+-- shortcut: the pool still runs at most as many tasks at once as the real number, which an app could count with
+-- tasks which wait, upgrade if apps are seen to do that.
+function pool(hook, param)
+    local class = luajava.bindClass('java.util.concurrent.ForkJoinPool')
+    local method = hook:getMethodName()
+    if method ~= 'getCommonPoolParallelism' and param:getThis() ~= class:commonPool() then
+        return false
+    end
+    local cores = param:unhooked(function()
+        return luajava.bindClass('java.lang.Runtime'):getRuntime():availableProcessors()
+    end)
+    local real, fake = math.max(1, cores - 1), COUNT - 1
+    local result = param:getResult()
+    if method == 'toString' then
+        local text, count = string.gsub(result, ', parallelism = ' .. real .. ',', ', parallelism = ' .. fake .. ',', 1)
+        if count == 0 or text == result then
+            return false
+        end
+        param:setResult(text)
+        return true, tostring(real), tostring(fake)
+    end
+    if result ~= real or result == fake then
+        return false
+    end
+    param:setResult(fake)
+    return true, tostring(real), tostring(fake)
+end
+
 function after(hook, param)
     if param:getException() ~= nil then
         return false
+    end
+    if hook:getClassName() == 'java.util.concurrent.ForkJoinPool' then
+        return pool(hook, param)
     end
     local at = (hook:getMethodName() == 'openat')
     if hook:getMethodName() == 'open' or at then

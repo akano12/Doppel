@@ -154,9 +154,9 @@ function processors(text)
     return table.concat(result, '\n\n') .. (#others > 0 and '\n' or '\n\n')
 end
 
--- openat has no path the filter could compare, see openedat
+-- openat has no path the filter could compare, see openedat, and getCpuInfo no argument
 function filter(hook)
-    if hook:getMethodName() == 'openat' then
+    if hook:getMethodName() == 'openat' or hook:getClassName() == 'android.os.VintfRuntimeInfo' then
         return nil
     end
     return { '*cpuinfo*', '*/uevent*', '*/modalias*' }
@@ -325,6 +325,17 @@ end
 function after(hook, param)
     if param:getException() ~= nil or param:getResult() == nil then
         return false
+    end
+    -- VintfRuntimeInfo.getCpuInfo, a hidden test API which apps reach by reflection where the hidden API rules let them,
+    -- gives the text of /proc/cpuinfo, which it reads natively (checked on Android 15: the 4 real processors before)
+    if hook:getClassName() == 'android.os.VintfRuntimeInfo' then
+        local real = param:getResult()
+        local text = processors((kept(real)))
+        if text == real then
+            return false
+        end
+        param:setResult(text)
+        return true
     end
     local path
     if hook:getMethodName() == 'openat' then

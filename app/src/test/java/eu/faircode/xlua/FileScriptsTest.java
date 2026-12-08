@@ -37,8 +37,8 @@ import static org.junit.Assert.assertTrue;
 public class FileScriptsTest {
     // A param of an opened file, which tells the text the app reads then
     private static final String STUBS = String.join("\n",
-            "function hookof(method)",
-            "  return { getMethodName = function(self) return method end }",
+            "function hookof(method, class)",
+            "  return { getMethodName = function(self) return method end, getClassName = function(self) return class end }",
             "end",
             // The file opened is the one of the script, unless another is given
             "function paramof(text, other)",
@@ -1062,6 +1062,16 @@ public class FileScriptsTest {
         assertFalse(result.arg(6).toboolean());
         assertFalse(result.arg(7).toboolean());
         assertEquals("*cpuinfo*", result.arg(8).tojstring());
+
+        // The same text of VintfRuntimeInfo.getCpuInfo, a hidden test API, as its result, without a filter of the path
+        Varargs vintf = Scripts.run(globals,
+                "local param = { result = [[" + snapdragon + "]], getException = function(self) return nil end,\n" +
+                        "  getResult = function(self) return self.result end, setResult = function(self, value) self.result = value end }\n" +
+                        "local hook = hookof('getCpuInfo', 'android.os.VintfRuntimeInfo')\n" +
+                        "return after(hook, param), param.result, filter(hook)");
+        assertTrue(vintf.arg1().toboolean());
+        assertEquals(result.arg(3).tojstring(), vintf.arg(2).tojstring());
+        assertTrue(vintf.arg(3).isnil());
     }
 
     // The 8 blocks of arm with the given features and core, each like the kernel prints it

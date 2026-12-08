@@ -28415,6 +28415,59 @@
     "usage": false,
     "luaScript": "@uname"
   },
+  // The kernel of VintfRuntimeInfo, a hidden test API which apps reach by reflection, read by uname natively
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "VintfRuntimeInfo.getOsRelease",
+    "author": "akano12",
+    "className": "android.os.VintfRuntimeInfo",
+    "methodName": "getOsRelease",
+    "parameterTypes": [],
+    "returnType": "java.lang.String",
+    "minSdk": 28,
+    "usage": false,
+    "luaScript": "@uname"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "VintfRuntimeInfo.getOsVersion",
+    "author": "akano12",
+    "className": "android.os.VintfRuntimeInfo",
+    "methodName": "getOsVersion",
+    "parameterTypes": [],
+    "returnType": "java.lang.String",
+    "minSdk": 28,
+    "usage": false,
+    "luaScript": "@uname"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "VintfRuntimeInfo.getNodeName",
+    "author": "akano12",
+    "className": "android.os.VintfRuntimeInfo",
+    "methodName": "getNodeName",
+    "parameterTypes": [],
+    "returnType": "java.lang.String",
+    "minSdk": 28,
+    "usage": false,
+    "luaScript": "@uname"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "VintfRuntimeInfo.getKernelVersion",
+    "author": "akano12",
+    "className": "android.os.VintfRuntimeInfo",
+    "methodName": "getKernelVersion",
+    "parameterTypes": [],
+    "returnType": "java.lang.String",
+    "minSdk": 28,
+    "usage": false,
+    "luaScript": "@uname"
+  },
   // The proxy of the package manager reads a package info with the Creator compiled into it on Android 12 (Vector: the
   // real install time of another app by getPackageInfo until the proxy was deoptimized, the list was faked)
   {
@@ -29999,6 +30052,20 @@
     ],
     "returnType": "int",
     "minSdk": 28,
+    "luaScript": "@cpuinfo"
+  },
+  // The text of /proc/cpuinfo by VintfRuntimeInfo, a hidden test API which apps reach by reflection
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "VintfRuntimeInfo.getCpuInfo",
+    "author": "akano12",
+    "className": "android.os.VintfRuntimeInfo",
+    "methodName": "getCpuInfo",
+    "parameterTypes": [],
+    "returnType": "java.lang.String",
+    "minSdk": 28,
+    "usage": false,
     "luaScript": "@cpuinfo"
   },
   // The kernel release and version of /proc, like Os.uname (see kernel_version)
@@ -31855,6 +31922,49 @@
     "methodName": "availableProcessors",
     "parameterTypes": [],
     "returnType": "int",
+    "minSdk": 28,
+    "usage": false,
+    "excludePackages": "android",
+    "luaScript": "@cpu_count"
+  },
+  // The common pool, which zygote makes with the processors less one
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "ForkJoinPool.getCommonPoolParallelism",
+    "author": "akano12",
+    "className": "java.util.concurrent.ForkJoinPool",
+    "methodName": "getCommonPoolParallelism",
+    "parameterTypes": [],
+    "returnType": "int",
+    "minSdk": 28,
+    "usage": false,
+    "excludePackages": "android",
+    "luaScript": "@cpu_count"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "ForkJoinPool.getParallelism",
+    "author": "akano12",
+    "className": "java.util.concurrent.ForkJoinPool",
+    "methodName": "getParallelism",
+    "parameterTypes": [],
+    "returnType": "int",
+    "minSdk": 28,
+    "usage": false,
+    "excludePackages": "android",
+    "luaScript": "@cpu_count"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "ForkJoinPool.toString",
+    "author": "akano12",
+    "className": "java.util.concurrent.ForkJoinPool",
+    "methodName": "toString",
+    "parameterTypes": [],
+    "returnType": "java.lang.String",
     "minSdk": 28,
     "usage": false,
     "excludePackages": "android",

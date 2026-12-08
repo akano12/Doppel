@@ -21,10 +21,27 @@
 -- The release becomes the one of the unstamped build of the newest AOSP kernel of the same version (see kernelrelease).
 -- The version becomes the one the kernel build of AOSP gives without a build stamp, build 1 at time 0
 -- (KBUILD_BUILD_VERSION and SOURCE_DATE_EPOCH), in the form every kernel has, with the time of its build at the end.
--- Also beneath Os.uname, by Libcore.os, which apps reach by reflection.
--- shortcut: native uname and VintfRuntimeInfo keep the real values; VintfRuntimeInfo is a hidden test API, which apps
--- reach only where the hidden API rules let them, upgrade when apps are seen
--- to use them.
+-- Also beneath Os.uname, by Libcore.os, which apps reach by reflection, and by VintfRuntimeInfo, a hidden test API,
+-- which apps reach by reflection where the hidden API rules let them (checked on Android 15: the real release before),
+-- which reads uname natively: its release, version, node name and kernel version, the numbers of the release, like
+-- 6.6.50, agree with Os.uname; its name of the system and machine stay, like here, and its getCpuInfo is /proc/cpuinfo
+-- (see cpuinfo).
+-- shortcut: native uname keeps the real values, upgrade when native code is hooked.
+local VERSION = '#1 SMP PREEMPT Thu Jan  1 00:00:00 UTC 1970'
+
+-- The fake of a getter of VintfRuntimeInfo, nil when it stays
+function vintf(method, real)
+    if method == 'getOsRelease' then
+        return kernelrelease(real)
+    elseif method == 'getKernelVersion' then
+        return string.match(kernelrelease(real), '^%d+%.%d+%.%d+')
+    elseif method == 'getOsVersion' then
+        return VERSION
+    elseif method == 'getNodeName' then
+        return 'localhost'
+    end
+    return nil
+end
 
 function after(hook, param)
     local result = param:getResult()
@@ -32,10 +49,19 @@ function after(hook, param)
         return false
     end
 
+    if hook:getClassName() == 'android.os.VintfRuntimeInfo' then
+        local fake = vintf(hook:getMethodName(), result)
+        if fake == nil or fake == result then
+            return false
+        end
+        param:setResult(fake)
+        return true, result, fake
+    end
+
     local release = result.release
     local fake = kernelrelease(release)
     param:setResult(luajava.newInstance('android.system.StructUtsname',
-            result.sysname, 'localhost', fake, '#1 SMP PREEMPT Thu Jan  1 00:00:00 UTC 1970', result.machine))
+            result.sysname, 'localhost', fake, VERSION, result.machine))
     return true, release, fake
 end
 
