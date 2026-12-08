@@ -28415,6 +28415,8 @@
     "usage": false,
     "luaScript": "@uname"
   },
+  // The proxy of the package manager reads a package info with the Creator compiled into it on Android 12 (Vector: the
+  // real install time of another app by getPackageInfo until the proxy was deoptimized, the list was faked)
   {
     "collection": "Privacy",
     "group": "Use.Tracking",
@@ -28429,6 +28431,10 @@
     "returnType": "android.content.pm.PackageInfo",
     "minSdk": 28,
     "usage": false,
+    "deoptimize": [
+      "android.content.pm.IPackageManager$Stub$Proxy.getPackageInfo",
+      "android.content.pm.IPackageManager$Stub$Proxy.getPackageInfoVersioned"
+    ],
     "luaScript": "@packageinfo_createfromparcel"
   },
   {

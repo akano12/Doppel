@@ -1594,6 +1594,14 @@ public class HookDefinitionsTest {
         assertFalse(hook("IWifiManager.getScanResults35").has("returnType"));
     }
 
+    // A package info read by the proxy of the package manager, which Android 12 compiles the Creator into
+    @Test
+    public void packageInfoOfTheProxy() throws Exception {
+        assertEquals("[\"android.content.pm.IPackageManager$Stub$Proxy.getPackageInfo\"," +
+                        "\"android.content.pm.IPackageManager$Stub$Proxy.getPackageInfoVersioned\"]",
+                hook("PackageInfo.createFromParcel").getJSONArray("deoptimize").toString());
+    }
+
     // Geofences get the fake region in the parcel of their request, not in the builder, of which the app reads it back
     @Test
     public void geofencesByTheirParcel() throws Exception {
