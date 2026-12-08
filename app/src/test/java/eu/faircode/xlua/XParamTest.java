@@ -737,7 +737,9 @@ public class XParamTest {
 
     // A property area like bionic builds it (prop_area::add and find_property): the header, the root, from Android 11
     // the backup of a value, then for each property the nodes of the parts of its name, each in the binary tree of its
-    // siblings, shorter parts first, and the property with its serial, its value and its name, all aligned to 4 bytes
+    // siblings, shorter parts first, and the property with its serial, its value and its name, all aligned to 4 bytes;
+    // a value of 92 bytes or more after it, with the error message and its offset in place of the value
+    // (prop_area::new_prop_info)
     private static ByteBuffer areaOf(boolean backup, String... properties) {
         ByteBuffer area = ByteBuffer.allocate(128 * 1024).order(ByteOrder.nativeOrder());
         area.putInt(8, 0x504f5250).putInt(12, 0xfc6ed0ab);
@@ -773,13 +775,25 @@ public class XParamTest {
                 }
             }
             area.putInt(128 + node + 4, used);
-            area.putInt(128 + used, value.length << 24);
-            for (int i = 0; i < value.length; i++)
-                area.put(128 + used + 4 + i, value[i]);
+            int info = used;
             byte[] full = name.getBytes(StandardCharsets.UTF_8);
             for (int i = 0; i < full.length; i++)
                 area.put(128 + used + 96 + i, full[i]);
             used += (96 + full.length + 1 + 3) & ~3;
+            if (value.length >= 92) {
+                byte[] error = "Must use __system_property_read_callback() to read".getBytes(StandardCharsets.UTF_8);
+                area.putInt(128 + info, error.length << 24 | (1 << 16));
+                for (int i = 0; i < error.length; i++)
+                    area.put(128 + info + 4 + i, error[i]);
+                area.putInt(128 + info + 4 + 56, used - info);
+                for (int i = 0; i < value.length; i++)
+                    area.put(128 + used + i, value[i]);
+                used += (value.length + 1 + 3) & ~3;
+            } else {
+                area.putInt(128 + info, value.length << 24);
+                for (int i = 0; i < value.length; i++)
+                    area.put(128 + info + 4 + i, value[i]);
+            }
         }
         area.putInt(0, used);
         return area;
@@ -822,11 +836,23 @@ public class XParamTest {
 
         assertNull(XParam.replaceProperty(new byte[]{1, 2, 3}, "persist.sys.timezone", "UTC", false));
         assertNull(XParam.replaceProperty(new byte[128 * 1024], "persist.sys.timezone", "UTC", false));
-        // A long value, of ro. properties only, is elsewhere
-        ByteBuffer flagged = areaOf(false, "persist.sys.timezone=Europe/Kyiv");
-        int info = new String(flagged.array(), StandardCharsets.ISO_8859_1).indexOf("persist.sys.timezone\0") - 96;
-        flagged.putInt(info, flagged.getInt(info) | (1 << 16));
-        assertNull("Long", XParam.replaceProperty(flagged.array(), "persist.sys.timezone", "UTC", false));
+        // A long value, of ro. properties only, which is elsewhere, becomes a value in place without the flag of a long
+        // one, like Android keeps a value of its length, without the bytes of the real one
+        String fingerprint = "google/sdk_gphone64_x86_64/emulator64_x86_64_arm64:12/SE1A.220826.008/10564458:userdebug/dev-keys";
+        ByteBuffer flagged = areaOf(false, "ro.build.fingerprint=" + fingerprint, "ro.build.id=SE1A");
+        int info = 128 + flagged.getInt(128 + flagged.getInt(128 + flagged.getInt(128 + flagged.getInt(128 + 16) + 16) + 16) + 4);
+        assertEquals(1 << 16, flagged.getInt(info) & (1 << 16));
+        String fake = "unknown/unknown/unknown:12/unknown/unknown:unknown/unknown";
+        assertEquals(fingerprint, XParam.replaceProperty(flagged.array(), "ro.build.fingerprint", fake, false));
+        assertFalse(holds(flagged, "sdk_gphone"));
+        assertFalse(holds(flagged, "__system_property_read_callback"));
+        assertEquals(fake.length() << 24, flagged.getInt(info));
+        assertEquals(fake, new String(flagged.array(), info + 4, fake.length(), StandardCharsets.UTF_8));
+        assertEquals(0, flagged.get(info + 4 + fake.length()));
+        assertNull("Nothing changed", XParam.replaceProperty(flagged.array(), "ro.build.fingerprint", fake, false));
+        assertEquals("SE1A", XParam.replaceProperty(flagged.array(), "ro.build.id", "unknown", false));
+        ByteBuffer same = areaOf(false, "ro.build.fingerprint=" + fingerprint);
+        assertNull("Same", XParam.replaceProperty(same.array(), "ro.build.fingerprint", fingerprint, false));
 
         // Android 11: the backup holds the value before the last change, which becomes the fake one, unless it is empty
         ByteBuffer backup = areaOf(true, "persist.sys.timezone=Europe/London");
@@ -844,13 +870,13 @@ public class XParamTest {
     }
 
     // The properties of a property area by their whole names, which scripts compare with patterns, like of the IMEIs of
-    // vendors, with their values, also empty ones; long values and files which are no property area give none
+    // vendors, with their values, also empty ones and long ones; files which are no property area give none
     @Test
     public void propertyAreaNames() {
+        String fingerprint = "google/sdk_gphone64_x86_64/emulator64_x86_64_arm64:12/SE1A.220826.008/10564458:userdebug/dev-keys";
         ByteBuffer area = areaOf(true, "ril.serialnumber=R58M1234", "gsm.sim.preiccid_0=89490", "persist.sys.imei1=4901542",
-                "gsm.operator.numeric=310260,", "ril.iccid.sim1=", "gsm.operator.alpha=T-Mobile", "ril.a.b.c=d");
-        int info = new String(area.array(), StandardCharsets.ISO_8859_1).indexOf("ril.a.b.c\0") - 96;
-        area.putInt(info, area.getInt(info) | (1 << 16));
+                "gsm.operator.numeric=310260,", "ril.iccid.sim1=", "gsm.operator.alpha=T-Mobile",
+                "ro.odm.build.fingerprint=" + fingerprint);
         String[] properties = XParam.listProperties(area.array());
         Map<String, String> found = new HashMap<>();
         for (int i = 0; i < properties.length; i += 2)
@@ -862,6 +888,7 @@ public class XParamTest {
         expected.put("gsm.operator.numeric", "310260,");
         expected.put("ril.iccid.sim1", "");
         expected.put("gsm.operator.alpha", "T-Mobile");
+        expected.put("ro.odm.build.fingerprint", fingerprint);
         assertEquals(expected, found);
         assertEquals(0, XParam.listProperties(new byte[]{1, 2, 3}).length);
         assertEquals(0, XParam.listProperties(new byte[128 * 1024]).length);

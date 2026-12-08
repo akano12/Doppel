@@ -1074,7 +1074,7 @@ public class XParam {
     // A property area the hooked method opened, a file of /dev/__properties__ which bionic maps in each process to read
     // the system properties and which apps may read as a file too, with the values of properties replaced, read and
     // written once; the old value of each, null when the method failed, the file is no property area or does not have
-    // the property, its value is empty or long, or nothing changed. shortcut: native code reads the areas bionic
+    // the property, its value is empty, or nothing changed. shortcut: native code reads the areas bionic
     // mapped, which keep the real values, upgrade when native code is hooked.
     @SuppressWarnings("unused")
     public String[] setPropertyValues(String[] names, String[] values) throws Throwable {
@@ -1093,8 +1093,8 @@ public class XParam {
     }
 
     // The names and values of the properties of the property area the hooked method opened, each name followed by its
-    // value, so a script can fake properties it knows by a pattern of their names with setPropertyValues; without the long
-    // values, which only ro. properties have, and none when the method failed or the file is no property area
+    // value, so a script can fake properties it knows by a pattern of their names with setPropertyValues, also the long
+    // values, which only ro. properties have; none when the method failed or the file is no property area
     @SuppressWarnings("unused")
     public String[] getProperties() throws Throwable {
         if (this.param.getThrowable() != null || this.param.getResult() == null)
@@ -1115,15 +1115,23 @@ public class XParam {
             for (int steps = 0; !nodes.isEmpty() && steps <= area.length / NODE_PART; steps++) {
                 int at = AREA_DATA + nodes.pop();
                 int offset = buffer.getInt(at + 4);
-                int serial = (offset == 0 ? LONG_VALUE : buffer.getInt(AREA_DATA + offset));
-                if ((serial & LONG_VALUE) == 0) {
-                    int value = AREA_DATA + offset + 4;
-                    int name = value + VALUE_MAX;
+                if (offset != 0) {
+                    int info = AREA_DATA + offset;
+                    int serial = buffer.getInt(info);
+                    int name = info + 4 + VALUE_MAX;
                     int end = name;
                     while (area[end] != 0)
                         end++;
                     properties.add(new String(area, name, end - name, StandardCharsets.UTF_8));
-                    properties.add(new String(area, value, Math.min(serial >>> 24, VALUE_MAX - 1), StandardCharsets.UTF_8));
+                    if ((serial & LONG_VALUE) == 0)
+                        properties.add(new String(area, info + 4, Math.min(serial >>> 24, VALUE_MAX - 1), StandardCharsets.UTF_8));
+                    else {
+                        int value = info + buffer.getInt(info + 4 + LONG_ERROR);
+                        int stop = value;
+                        while (area[stop] != 0)
+                            stop++;
+                        properties.add(new String(area, value, stop - value, StandardCharsets.UTF_8));
+                    }
                 }
                 // The siblings before and after the node and its children
                 for (int link = 8; link <= 16; link += 4)
@@ -1142,6 +1150,9 @@ public class XParam {
     // with the root of a trie of the parts of the names between the dots: each node has the length of its part, the
     // offset of the property it ends, of its siblings before and after it in a binary tree, and of the tree of its
     // children, then the part. A property has a serial, with the length of its value in the top byte, then the value.
+    // A value of 92 bytes or more, which only ro. properties have, like a long ro.build.fingerprint, is elsewhere in the
+    // data: the serial has the flag of a long value, and the place of the value has an error message of 56 bytes, then the
+    // offset of the value from the property.
     // From Android 15 the folder appcompat_override of /dev/__properties__ has areas of this layout too, which the
     // hooks of opening files fake like the others (checked on Android 15).
     private static final int AREA_MAGIC = 0x504f5250;
@@ -1150,11 +1161,14 @@ public class XParam {
     private static final int NODE_PART = 20;
     private static final int VALUE_MAX = 92;
     private static final int LONG_VALUE = 1 << 16;
+    private static final int LONG_ERROR = 56;
 
     // Replaces the value of a property in the bytes of a property area like Android sets it, also its length in the
     // serial, without the bytes of an older, longer value after it. From Android 11 a copy of the value before the
     // last change of a property of the area follows the root (the dirty backup area), which is the fake value too
-    // when there is one, so no older value is left. The old value, null as for setPropertyValues.
+    // when there is one, so no older value is left. A long value with a fake which is not, which all fakes are, becomes
+    // a value in place, like Android keeps a value of that length, and its bytes are cleared (checked on Android 11 and
+    // 12: the real fingerprint of 92 and 97 bytes was left before). The old value, null as for setPropertyValues.
     static String replaceProperty(byte[] area, String name, String value, boolean backup) {
         ByteBuffer buffer = ByteBuffer.wrap(area).order(ByteOrder.nativeOrder());
         byte[] fake = value.getBytes(StandardCharsets.UTF_8);
@@ -1186,10 +1200,25 @@ public class XParam {
             int info = AREA_DATA + offset;
             int serial = buffer.getInt(info);
             int length = serial >>> 24;
-            if ((serial & LONG_VALUE) != 0 || length == 0 || length >= VALUE_MAX)
-                return null;
-            String old = new String(area, info + 4, length, StandardCharsets.UTF_8);
             byte[] before = area.clone();
+            String old;
+            if ((serial & LONG_VALUE) != 0) {
+                int at = info + buffer.getInt(info + 4 + LONG_ERROR);
+                int end = at;
+                while (area[end] != 0)
+                    end++;
+                if (end == at)
+                    return null;
+                old = new String(area, at, end - at, StandardCharsets.UTF_8);
+                if (old.equals(value))
+                    return null;
+                Arrays.fill(area, at, end, (byte) 0);
+                serial &= ~LONG_VALUE;
+            } else {
+                if (length == 0 || length >= VALUE_MAX)
+                    return null;
+                old = new String(area, info + 4, length, StandardCharsets.UTF_8);
+            }
             Arrays.fill(area, info + 4, info + 4 + VALUE_MAX, (byte) 0);
             System.arraycopy(fake, 0, area, info + 4, fake.length);
             buffer.putInt(info, (fake.length << 24) | (serial & 0xffffff));

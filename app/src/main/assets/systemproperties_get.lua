@@ -499,8 +499,6 @@ end
 -- shortcut: FileInputStream and FileReader of Android 9 open natively, not by the hooks of open (see
 -- hardware_files), so they read the areas unchanged, put the fake in place of the descriptor of the stream if apps
 -- read the areas that way.
--- shortcut: a long value (92 bytes or more, only of ro. properties, like a long ro.build.fingerprint) stays real, since
--- setPropertyValues only replaces short ones, write the long values too if devices have such faked properties.
 function area(hook, param)
     local name = string.match(hook:getName(), '/(.*)$')
     local properties = param:getProperties()
