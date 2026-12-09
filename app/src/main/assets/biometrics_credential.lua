@@ -46,7 +46,8 @@ local BIOMETRIC_WEAK = 255
 
 function before(hook, param)
     local valid = VALID[hook:getMethodName()]
-    if valid == nil then
+    -- The getters of Strings have no arguments: the auth service below them gets their authenticators
+    if valid == nil or hook:getClassName() == 'android.hardware.biometrics.BiometricManager$Strings' then
         return false
     end
     local index = authenticatorsof(hook)

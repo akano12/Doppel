@@ -4054,6 +4054,13 @@ public class DeviceValuesScriptTest {
         assertTrue(result.arg1().toboolean());
         assertEquals(32768, result.arg(2).toint());
 
+        // The getters of Strings have no arguments, which XParam refuses to read; the auth service below them gets theirs
+        result = Scripts.run(globals, "local param = biometricparamof(nil, 0)\n" +
+                "param.getArgument = function(self, index) error('Argument #' .. index) end\n" +
+                "return before(hookof('BiometricManager.Strings.getButtonLabel', 'getButtonLabel', " +
+                "'android.hardware.biometrics.BiometricManager$Strings'), param)");
+        assertFalse(result.arg1().toboolean());
+
         // The auth service has the user first, and the package for the texts
         Scripts.run(globals, "AUTH = 'android.hardware.biometrics.IAuthService$Stub$Proxy'\n" +
                 "function serviceparamof(result, arguments)\n" +
