@@ -4388,6 +4388,29 @@ public class DeviceValuesScriptTest {
         assertFalse(Scripts.run(globals, "return run(hookof('Linux.environ/timezone', 'environ'), " +
                 "paramof(arrayof('PATH=/system/bin', 'TZ=America/New_York'), {}))").arg1().toboolean());
 
+        // The names and values of System.getenv() from Android 13 without the fake TZ, as a new byte[][]
+        result = Scripts.run(globals, "local function bytes(...) local out = {}\n" +
+                "  local reflect = luajava.bindClass('java.lang.reflect.Array')\n" +
+                "  for _, text in ipairs({ ... }) do\n" +
+                "    local b = reflect:newInstance(luajava.bindClass('java.lang.Byte').TYPE, #text)\n" +
+                "    for i = 1, #text do b[i] = string.byte(text, i) end\n" +
+                "    out[#out + 1] = b end\n" +
+                "  local array = luajava.bindClass('java.lang.reflect.Array'):newInstance(luajava.bindClass('java.lang.Class'):forName('[B'), #out)\n" +
+                "  for i = 1, #out do array[i] = out[i] end return array end\n" +
+                "local process = hookof('ProcessEnvironment.environ/timezone', 'environ', 'java.lang.ProcessEnvironment')\n" +
+                "local param = paramof(bytes('PATH', '/system/bin', 'TZ', 'UTC', 'HOME', '/'), {})\n" +
+                "local restricted, fake = run(process, param)\n" +
+                "local before, after = 6, fake['length']\n" +
+                "local names = {}\n" +
+                "for i = 1, param.result['length'] do names[i] = tostring(luajava.newInstance('java.lang.String', param.result[i])) end\n" +
+                "return restricted, before, after, table.concat(names, ' '),\n" +
+                "  run(process, paramof(bytes('TZ', 'America/New_York'), {}))");
+        assertTrue(result.arg1().toboolean());
+        assertEquals(6, result.arg(2).toint());
+        assertEquals(4, result.arg(3).toint());
+        assertEquals("PATH /system/bin HOME /", result.arg(4).tojstring());
+        assertFalse(result.arg(5).toboolean()); // a TZ the app set itself stays
+
         // An app removing TZ keeps the fake one, else tzset reads the property of the device again; other variables go
         result = Scripts.run(globals, "local called = false\n" +
                 "local param = paramof(nil, { [0] = 'TZ' })\n" +

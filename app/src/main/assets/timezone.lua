@@ -92,6 +92,28 @@ function after(hook, param)
         end
         param:setResult(nil)
         return true, id, nil
+    elseif method == 'environ' and hook:getClassName() == 'java.lang.ProcessEnvironment' then
+        -- The names and values in turn, as bytes, of which System.getenv() makes its map, each call from Android 13
+        local result = param:getResult()
+        local kept = {}
+        for index = 1, result['length'] - 1, 2 do
+            local name = tostring(luajava.newInstance('java.lang.String', result[index]))
+            local value = tostring(luajava.newInstance('java.lang.String', result[index + 1]))
+            if name ~= 'TZ' or value ~= fakeid(param) then
+                kept[#kept + 1] = result[index]
+                kept[#kept + 1] = result[index + 1]
+            end
+        end
+        if #kept == result['length'] then
+            return false
+        end
+        local fake = luajava.bindClass('java.lang.reflect.Array'):newInstance(
+                luajava.bindClass('java.lang.Class'):forName('[B'), #kept)
+        for index = 1, #kept do
+            fake[index] = kept[index]
+        end
+        param:setResult(fake)
+        return true, string.format('%d', result['length'] / 2), string.format('%d', #kept / 2)
     elseif method == 'environ' then
         local result = param:getResult()
         local kept = {}

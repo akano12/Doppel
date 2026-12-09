@@ -945,7 +945,10 @@ public class HookDefinitionsTest {
         // Removing TZ keeps the fake one. No filter, though the script names it for getenv: the engine resolves the
         // first String of a hook of Os as a path of a file, and TZ is no path
         check("Os.unsetenv/timezone", "android.system.Os unsetenv(java.lang.String) @timezone 28-");
-        for (String name : new String[]{"Linux.getenv/timezone", "Linux.environ/timezone", "Os.unsetenv/timezone"}) {
+        // The environment of System.getenv(), read again for each call from Android 13
+        check("ProcessEnvironment.environ/timezone", "java.lang.ProcessEnvironment environ() @timezone 33- optional");
+        for (String name : new String[]{"Linux.getenv/timezone", "Linux.environ/timezone", "Os.unsetenv/timezone",
+                "ProcessEnvironment.environ/timezone"}) {
             assertEquals(name, "Read.Timezone", hook(name).getString("group"));
             assertEquals(name, "android", hook(name).getString("excludePackages"));
             assertEquals(name, 1, hook(name).optJSONArray("settings").length());

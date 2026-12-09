@@ -39230,6 +39230,25 @@
     "excludePackages": "android",
     "luaScript": "@timezone"
   },
+  // The environment of System.getenv(), which Android reads again for each call from Android 13, see timezone
+  {
+    "collection": "Privacy",
+    "group": "Read.Timezone",
+    "name": "ProcessEnvironment.environ/timezone",
+    "author": "akano12",
+    "className": "java.lang.ProcessEnvironment",
+    "methodName": "environ",
+    "parameterTypes": [],
+    "returnType": "byte[][]",
+    "minSdk": 33,
+    "optional": true,
+    "usage": false,
+    "settings": [
+      "value.timezone"
+    ],
+    "excludePackages": "android",
+    "luaScript": "@timezone"
+  },
   {
     "collection": "Privacy",
     "group": "Read.Timezone",
