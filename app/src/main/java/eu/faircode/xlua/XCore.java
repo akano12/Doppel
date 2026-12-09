@@ -911,7 +911,7 @@ class XCore {
                 if (!hook.isAvailable(assigned.versionCode))
                     continue;
 
-                // Only install errors are reported, see XProvider.reports
+                // Errors of the install are reported below, those of a script while it runs by reportError
                 install(context, hook, scripts.computeIfAbsent(hook.getLuaScript(), Script::new), assigned.settings, classes);
             } catch (Throwable ex) {
                 if (hook.isOptional() &&
