@@ -38156,6 +38156,1173 @@
     "excludePackages": "android",
     "luaScript": "@features"
   },
+  // The native setup and info beneath Camera, and the hidden binder of the camera service, which apps may call, see
+  // camera_open and camera_service
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.getNumberOfCameras/28",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "getNumberOfCameras",
+    "parameterTypes": [
+      "int"
+    ],
+    "returnType": "int",
+    "minSdk": 28,
+    "maxSdk": 34,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.getNumberOfCameras/35",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "getNumberOfCameras",
+    "parameterTypes": [
+      "int",
+      "int",
+      "int"
+    ],
+    "returnType": "int",
+    "minSdk": 35,
+    "maxSdk": 35,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.getNumberOfCameras/36",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "getNumberOfCameras",
+    "parameterTypes": [
+      "int",
+      "android.content.AttributionSourceState",
+      "int"
+    ],
+    "returnType": "int",
+    "minSdk": 36,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.getCameraInfo/28",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "getCameraInfo",
+    "parameterTypes": [
+      "int"
+    ],
+    "returnType": "android.hardware.CameraInfo",
+    "minSdk": 28,
+    "maxSdk": 33,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.getCameraInfo/34",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "getCameraInfo",
+    "parameterTypes": [
+      "int",
+      "boolean"
+    ],
+    "returnType": "android.hardware.CameraInfo",
+    "minSdk": 34,
+    "maxSdk": 34,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.getCameraInfo/35",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "getCameraInfo",
+    "parameterTypes": [
+      "int",
+      "int",
+      "int",
+      "int"
+    ],
+    "returnType": "android.hardware.CameraInfo",
+    "minSdk": 35,
+    "maxSdk": 35,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.getCameraInfo/36",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "getCameraInfo",
+    "parameterTypes": [
+      "int",
+      "int",
+      "android.content.AttributionSourceState",
+      "int"
+    ],
+    "returnType": "android.hardware.CameraInfo",
+    "minSdk": 36,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.getCameraCharacteristics/28",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "getCameraCharacteristics",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "android.hardware.camera2.impl.CameraMetadataNative",
+    "minSdk": 28,
+    "maxSdk": 30,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.getCameraCharacteristics/31",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "getCameraCharacteristics",
+    "parameterTypes": [
+      "java.lang.String",
+      "int"
+    ],
+    "returnType": "android.hardware.camera2.impl.CameraMetadataNative",
+    "minSdk": 31,
+    "maxSdk": 33,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.getCameraCharacteristics/34",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "getCameraCharacteristics",
+    "parameterTypes": [
+      "java.lang.String",
+      "int",
+      "boolean"
+    ],
+    "returnType": "android.hardware.camera2.impl.CameraMetadataNative",
+    "minSdk": 34,
+    "maxSdk": 34,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.getCameraCharacteristics/35",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "getCameraCharacteristics",
+    "parameterTypes": [
+      "java.lang.String",
+      "int",
+      "int",
+      "int",
+      "int"
+    ],
+    "returnType": "android.hardware.camera2.impl.CameraMetadataNative",
+    "minSdk": 35,
+    "maxSdk": 35,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.getCameraCharacteristics/36",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "getCameraCharacteristics",
+    "parameterTypes": [
+      "java.lang.String",
+      "int",
+      "int",
+      "android.content.AttributionSourceState",
+      "int"
+    ],
+    "returnType": "android.hardware.camera2.impl.CameraMetadataNative",
+    "minSdk": 36,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.connect/28",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "connect",
+    "parameterTypes": [
+      "android.hardware.ICameraClient",
+      "int",
+      "java.lang.String",
+      "int",
+      "int"
+    ],
+    "returnType": "android.hardware.ICamera",
+    "minSdk": 28,
+    "maxSdk": 30,
+    "notify": true,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.connect/31",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "connect",
+    "parameterTypes": [
+      "android.hardware.ICameraClient",
+      "int",
+      "java.lang.String",
+      "int",
+      "int",
+      "int"
+    ],
+    "returnType": "android.hardware.ICamera",
+    "minSdk": 31,
+    "maxSdk": 33,
+    "notify": true,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.connect/34",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "connect",
+    "parameterTypes": [
+      "android.hardware.ICameraClient",
+      "int",
+      "java.lang.String",
+      "int",
+      "int",
+      "int",
+      "boolean",
+      "boolean"
+    ],
+    "returnType": "android.hardware.ICamera",
+    "minSdk": 34,
+    "maxSdk": 34,
+    "notify": true,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.connect/35",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "connect",
+    "parameterTypes": [
+      "android.hardware.ICameraClient",
+      "int",
+      "java.lang.String",
+      "int",
+      "int",
+      "int",
+      "int",
+      "boolean",
+      "int",
+      "int"
+    ],
+    "returnType": "android.hardware.ICamera",
+    "minSdk": 35,
+    "maxSdk": 35,
+    "notify": true,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.connect/36",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "connect",
+    "parameterTypes": [
+      "android.hardware.ICameraClient",
+      "int",
+      "int",
+      "int",
+      "boolean",
+      "android.content.AttributionSourceState",
+      "int"
+    ],
+    "returnType": "android.hardware.ICamera",
+    "minSdk": 36,
+    "notify": true,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.connectDevice/28",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "connectDevice",
+    "parameterTypes": [
+      "android.hardware.camera2.ICameraDeviceCallbacks",
+      "java.lang.String",
+      "java.lang.String",
+      "int"
+    ],
+    "returnType": "android.hardware.camera2.ICameraDeviceUser",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "notify": true,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.connectDevice/30",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "connectDevice",
+    "parameterTypes": [
+      "android.hardware.camera2.ICameraDeviceCallbacks",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "int"
+    ],
+    "returnType": "android.hardware.camera2.ICameraDeviceUser",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "notify": true,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.connectDevice/31",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "connectDevice",
+    "parameterTypes": [
+      "android.hardware.camera2.ICameraDeviceCallbacks",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "int",
+      "int",
+      "int"
+    ],
+    "returnType": "android.hardware.camera2.ICameraDeviceUser",
+    "minSdk": 31,
+    "maxSdk": 33,
+    "notify": true,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.connectDevice/34",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "connectDevice",
+    "parameterTypes": [
+      "android.hardware.camera2.ICameraDeviceCallbacks",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "int",
+      "int",
+      "int",
+      "boolean"
+    ],
+    "returnType": "android.hardware.camera2.ICameraDeviceUser",
+    "minSdk": 34,
+    "maxSdk": 34,
+    "notify": true,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.connectDevice/35",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "connectDevice",
+    "parameterTypes": [
+      "android.hardware.camera2.ICameraDeviceCallbacks",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String",
+      "int",
+      "int",
+      "int",
+      "int",
+      "int",
+      "int"
+    ],
+    "returnType": "android.hardware.camera2.ICameraDeviceUser",
+    "minSdk": 35,
+    "maxSdk": 35,
+    "notify": true,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.connectDevice/36",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "connectDevice",
+    "parameterTypes": [
+      "android.hardware.camera2.ICameraDeviceCallbacks",
+      "java.lang.String",
+      "int",
+      "int",
+      "int",
+      "android.content.AttributionSourceState",
+      "int",
+      "boolean"
+    ],
+    "returnType": "android.hardware.camera2.ICameraDeviceUser",
+    "minSdk": 36,
+    "notify": true,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.addListener",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "addListener",
+    "parameterTypes": [
+      "android.hardware.ICameraServiceListener"
+    ],
+    "returnType": "android.hardware.CameraStatus[]",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.getLegacyParameters",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "getLegacyParameters",
+    "parameterTypes": [
+      "int"
+    ],
+    "returnType": "java.lang.String",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.supportsCameraApi",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "supportsCameraApi",
+    "parameterTypes": [
+      "java.lang.String",
+      "int"
+    ],
+    "returnType": "boolean",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.setTorchMode/28",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "setTorchMode",
+    "parameterTypes": [
+      "java.lang.String",
+      "boolean",
+      "android.os.IBinder"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "maxSdk": 34,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.setTorchMode/35",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "setTorchMode",
+    "parameterTypes": [
+      "java.lang.String",
+      "boolean",
+      "android.os.IBinder",
+      "int",
+      "int"
+    ],
+    "returnType": "void",
+    "minSdk": 35,
+    "maxSdk": 35,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.setTorchMode/36",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "setTorchMode",
+    "parameterTypes": [
+      "java.lang.String",
+      "boolean",
+      "android.os.IBinder",
+      "android.content.AttributionSourceState",
+      "int"
+    ],
+    "returnType": "void",
+    "minSdk": 36,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.isHiddenPhysicalCamera",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "isHiddenPhysicalCamera",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "boolean",
+    "minSdk": 29,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.getConcurrentCameraIds",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "getConcurrentCameraIds",
+    "parameterTypes": [],
+    "returnType": "android.hardware.camera2.utils.ConcurrentCameraIdCombination[]",
+    "minSdk": 30,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.getTorchStrengthLevel/33",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "getTorchStrengthLevel",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "int",
+    "minSdk": 33,
+    "maxSdk": 34,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.getTorchStrengthLevel/35",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "getTorchStrengthLevel",
+    "parameterTypes": [
+      "java.lang.String",
+      "int",
+      "int"
+    ],
+    "returnType": "int",
+    "minSdk": 35,
+    "maxSdk": 35,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.getTorchStrengthLevel/36",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "getTorchStrengthLevel",
+    "parameterTypes": [
+      "java.lang.String",
+      "android.content.AttributionSourceState",
+      "int"
+    ],
+    "returnType": "int",
+    "minSdk": 36,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.turnOnTorchWithStrengthLevel/33",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "turnOnTorchWithStrengthLevel",
+    "parameterTypes": [
+      "java.lang.String",
+      "int",
+      "android.os.IBinder"
+    ],
+    "returnType": "void",
+    "minSdk": 33,
+    "maxSdk": 34,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.turnOnTorchWithStrengthLevel/35",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "turnOnTorchWithStrengthLevel",
+    "parameterTypes": [
+      "java.lang.String",
+      "int",
+      "android.os.IBinder",
+      "int",
+      "int"
+    ],
+    "returnType": "void",
+    "minSdk": 35,
+    "maxSdk": 35,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.turnOnTorchWithStrengthLevel/36",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "turnOnTorchWithStrengthLevel",
+    "parameterTypes": [
+      "java.lang.String",
+      "int",
+      "android.os.IBinder",
+      "android.content.AttributionSourceState",
+      "int"
+    ],
+    "returnType": "void",
+    "minSdk": 36,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.isConcurrentSessionConfigurationSupported/30",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "isConcurrentSessionConfigurationSupported",
+    "parameterTypes": [
+      "android.hardware.camera2.utils.CameraIdAndSessionConfiguration[]"
+    ],
+    "returnType": "boolean",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.isConcurrentSessionConfigurationSupported/31",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "isConcurrentSessionConfigurationSupported",
+    "parameterTypes": [
+      "android.hardware.camera2.utils.CameraIdAndSessionConfiguration[]",
+      "int"
+    ],
+    "returnType": "boolean",
+    "minSdk": 31,
+    "maxSdk": 34,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.isConcurrentSessionConfigurationSupported/35",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "isConcurrentSessionConfigurationSupported",
+    "parameterTypes": [
+      "android.hardware.camera2.utils.CameraIdAndSessionConfiguration[]",
+      "int",
+      "int",
+      "int"
+    ],
+    "returnType": "boolean",
+    "minSdk": 35,
+    "maxSdk": 35,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.isConcurrentSessionConfigurationSupported/36",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "isConcurrentSessionConfigurationSupported",
+    "parameterTypes": [
+      "android.hardware.camera2.utils.CameraIdAndSessionConfiguration[]",
+      "int",
+      "android.content.AttributionSourceState",
+      "int"
+    ],
+    "returnType": "boolean",
+    "minSdk": 36,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.createDefaultRequest/35",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "createDefaultRequest",
+    "parameterTypes": [
+      "java.lang.String",
+      "int",
+      "int",
+      "int"
+    ],
+    "returnType": "android.hardware.camera2.impl.CameraMetadataNative",
+    "minSdk": 35,
+    "maxSdk": 35,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.createDefaultRequest/36",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "createDefaultRequest",
+    "parameterTypes": [
+      "java.lang.String",
+      "int",
+      "android.content.AttributionSourceState",
+      "int"
+    ],
+    "returnType": "android.hardware.camera2.impl.CameraMetadataNative",
+    "minSdk": 36,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.isSessionConfigurationWithParametersSupported/35",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "isSessionConfigurationWithParametersSupported",
+    "parameterTypes": [
+      "java.lang.String",
+      "int",
+      "android.hardware.camera2.params.SessionConfiguration",
+      "int",
+      "int"
+    ],
+    "returnType": "boolean",
+    "minSdk": 35,
+    "maxSdk": 35,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.isSessionConfigurationWithParametersSupported/36",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "isSessionConfigurationWithParametersSupported",
+    "parameterTypes": [
+      "java.lang.String",
+      "int",
+      "android.hardware.camera2.params.SessionConfiguration",
+      "android.content.AttributionSourceState",
+      "int"
+    ],
+    "returnType": "boolean",
+    "minSdk": 36,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.getSessionCharacteristics/35",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "getSessionCharacteristics",
+    "parameterTypes": [
+      "java.lang.String",
+      "int",
+      "int",
+      "android.hardware.camera2.params.SessionConfiguration",
+      "int",
+      "int"
+    ],
+    "returnType": "android.hardware.camera2.impl.CameraMetadataNative",
+    "minSdk": 35,
+    "maxSdk": 35,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "ICameraService.getSessionCharacteristics/36",
+    "author": "akano12",
+    "className": "android.hardware.ICameraService$Stub$Proxy",
+    "methodName": "getSessionCharacteristics",
+    "parameterTypes": [
+      "java.lang.String",
+      "int",
+      "int",
+      "android.hardware.camera2.params.SessionConfiguration",
+      "android.content.AttributionSourceState",
+      "int"
+    ],
+    "returnType": "android.hardware.camera2.impl.CameraMetadataNative",
+    "minSdk": 36,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_service"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "Camera.native_setup/hal",
+    "author": "akano12",
+    "className": "android.hardware.Camera",
+    "methodName": "native_setup",
+    "parameterTypes": [
+      "java.lang.Object",
+      "int",
+      "int",
+      "java.lang.String"
+    ],
+    "returnType": "int",
+    "minSdk": 28,
+    "maxSdk": 30,
+    "notify": true,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "Camera.native_setup/package",
+    "author": "akano12",
+    "className": "android.hardware.Camera",
+    "methodName": "native_setup",
+    "parameterTypes": [
+      "java.lang.Object",
+      "int",
+      "java.lang.String"
+    ],
+    "returnType": "int",
+    "minSdk": 31,
+    "maxSdk": 33,
+    "notify": true,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "Camera.native_setup/portrait",
+    "author": "akano12",
+    "className": "android.hardware.Camera",
+    "methodName": "native_setup",
+    "parameterTypes": [
+      "java.lang.Object",
+      "int",
+      "java.lang.String",
+      "boolean",
+      "boolean"
+    ],
+    "returnType": "int",
+    "minSdk": 34,
+    "maxSdk": 34,
+    "notify": true,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "Camera.native_setup/rotation",
+    "author": "akano12",
+    "className": "android.hardware.Camera",
+    "methodName": "native_setup",
+    "parameterTypes": [
+      "java.lang.Object",
+      "int",
+      "java.lang.String",
+      "int",
+      "boolean",
+      "int",
+      "int"
+    ],
+    "returnType": "int",
+    "minSdk": 35,
+    "maxSdk": 35,
+    "notify": true,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "Camera.native_setup/attribution",
+    "author": "akano12",
+    "className": "android.hardware.Camera",
+    "methodName": "native_setup",
+    "parameterTypes": [
+      "java.lang.Object",
+      "int",
+      "int",
+      "boolean",
+      "android.os.Parcel",
+      "int"
+    ],
+    "returnType": "int",
+    "minSdk": 36,
+    "notify": true,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "Camera.native_setup/compat",
+    "author": "akano12",
+    "className": "android.hardware.Camera",
+    "methodName": "native_setup",
+    "parameterTypes": [
+      "java.lang.Object",
+      "int",
+      "android.content.res.CameraCompatibilityInfo",
+      "boolean",
+      "android.os.Parcel",
+      "int"
+    ],
+    "returnType": "int",
+    "minSdk": 36,
+    "notify": true,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "Camera._getCameraInfo",
+    "author": "akano12",
+    "className": "android.hardware.Camera",
+    "methodName": "_getCameraInfo",
+    "parameterTypes": [
+      "int",
+      "android.hardware.Camera$CameraInfo"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "maxSdk": 33,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "Camera._getCameraInfo/portrait",
+    "author": "akano12",
+    "className": "android.hardware.Camera",
+    "methodName": "_getCameraInfo",
+    "parameterTypes": [
+      "int",
+      "boolean",
+      "android.hardware.Camera$CameraInfo"
+    ],
+    "returnType": "void",
+    "minSdk": 34,
+    "maxSdk": 34,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "Camera._getCameraInfo/rotation",
+    "author": "akano12",
+    "className": "android.hardware.Camera",
+    "methodName": "_getCameraInfo",
+    "parameterTypes": [
+      "int",
+      "int",
+      "int",
+      "int",
+      "android.hardware.Camera$CameraInfo"
+    ],
+    "returnType": "void",
+    "minSdk": 35,
+    "maxSdk": 35,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "Camera._getCameraInfo/attribution",
+    "author": "akano12",
+    "className": "android.hardware.Camera",
+    "methodName": "_getCameraInfo",
+    "parameterTypes": [
+      "int",
+      "int",
+      "android.os.Parcel",
+      "int",
+      "android.hardware.Camera$CameraInfo"
+    ],
+    "returnType": "void",
+    "minSdk": 36,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "Camera._getCameraInfo/compat",
+    "author": "akano12",
+    "className": "android.hardware.Camera",
+    "methodName": "_getCameraInfo",
+    "parameterTypes": [
+      "int",
+      "android.content.res.CameraCompatibilityInfo",
+      "android.os.Parcel",
+      "int",
+      "android.hardware.Camera$CameraInfo"
+    ],
+    "returnType": "void",
+    "minSdk": 36,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@camera_open"
+  },
   {
     "collection": "Privacy",
     "group": "Read.Biometrics",

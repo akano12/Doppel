@@ -44,17 +44,26 @@ function before(hook, param)
     -- The setup of every constructor (cameraInit, cameraInitVersion up to Android 11) returns the error of the camera
     -- service for an id it does not have, from which the constructor throws Android's own exception: -EACCES of a
     -- normal connect, -ENODEV of the legacy connect of the other HAL versions up to Android 11, or its -EPERM above
-    if method == 'cameraInit' or method == 'cameraInitVersion' then
+    -- The native setup beneath them, which apps may call by reflection, answers the same; up to Android 11 with the HAL
+    -- version as its third argument
+    if method == 'cameraInit' or method == 'cameraInitVersion' or method == 'native_setup' then
         local errno = EACCES
-        if method == 'cameraInitVersion' and param:getArgument(1) ~= NORMAL_CONNECT then
+        local hal = NORMAL_CONNECT
+        if method == 'cameraInitVersion' then
+            hal = param:getArgument(1)
+        elseif method == 'native_setup' and hook:getName() == 'Camera.native_setup/hal' then
+            hal = param:getArgument(2)
+        end
+        if hal ~= NORMAL_CONNECT then
             errno = refused(param) and EPERM or ENODEV
         end
         param:setResult(-errno)
         return true
     end
     local message = 'Fail to connect to camera service'
-    -- Android checks the id against the number of cameras first, which is 0, on every version from Android 9 to 17
-    if method == 'getCameraInfo' then
+    -- Android checks the id against the number of cameras first, which is 0, on every version from Android 9 to 17, in
+    -- getCameraInfo and in its native _getCameraInfo, which apps may call by reflection
+    if method == 'getCameraInfo' or method == '_getCameraInfo' then
         message = 'Unknown camera ID'
     end
     -- openLegacy first refuses a HAL version Android does not support (below 1.0 up to Android 11, below 3.0 later), so

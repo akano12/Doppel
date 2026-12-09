@@ -4022,6 +4022,38 @@ public class HookDefinitionsTest {
         check("Camera.getCameraInfo/compat", camera + "getCameraInfo(int," + context + "," + compat +
                 ",android.hardware.Camera$CameraInfo) @camera_open 36- optional");
         check("Camera.getNumberOfCameras/context", camera + "getNumberOfCameras(" + context + ") @generic_zero_value 35- optional");
+        // The native setup and info beneath Camera, which apps may call by reflection, per version
+        String o = "java.lang.Object", parcel = "android.os.Parcel", info = "android.hardware.Camera$CameraInfo";
+        check("Camera.native_setup/hal", camera + "native_setup(" + o + ",int,int," + s + ") @camera_open 28-30 optional");
+        check("Camera.native_setup/package", camera + "native_setup(" + o + ",int," + s + ") @camera_open 31-33 optional");
+        check("Camera.native_setup/portrait", camera + "native_setup(" + o + ",int," + s + ",boolean,boolean) @camera_open 34-34 optional");
+        check("Camera.native_setup/rotation", camera + "native_setup(" + o + ",int," + s + ",int,boolean,int,int) @camera_open 35-35 optional");
+        check("Camera.native_setup/attribution", camera + "native_setup(" + o + ",int,int,boolean," + parcel + ",int) @camera_open 36- optional");
+        check("Camera.native_setup/compat", camera + "native_setup(" + o + ",int," + compat + ",boolean," + parcel + ",int) @camera_open 36- optional");
+        check("Camera._getCameraInfo", camera + "_getCameraInfo(int," + info + ") @camera_open 28-33 optional");
+        check("Camera._getCameraInfo/portrait", camera + "_getCameraInfo(int,boolean," + info + ") @camera_open 34-34 optional");
+        check("Camera._getCameraInfo/rotation", camera + "_getCameraInfo(int,int,int,int," + info + ") @camera_open 35-35 optional");
+        check("Camera._getCameraInfo/attribution", camera + "_getCameraInfo(int,int," + parcel + ",int," + info + ") @camera_open 36- optional");
+        check("Camera._getCameraInfo/compat", camera + "_getCameraInfo(int," + compat + "," + parcel + ",int," + info + ") @camera_open 36- optional");
+        // The hidden binder of the camera service, per version of its interface (frameworks/av ICameraService.aidl)
+        String service = "android.hardware.ICameraService$Stub$Proxy ", as = "android.content.AttributionSourceState";
+        check("ICameraService.getNumberOfCameras/28", service + "getNumberOfCameras(int) @camera_service 28-34 optional");
+        check("ICameraService.getNumberOfCameras/36", service + "getNumberOfCameras(int," + as + ",int) @camera_service 36- optional");
+        check("ICameraService.addListener", service + "addListener(android.hardware.ICameraServiceListener) @camera_service 28- optional");
+        check("ICameraService.getCameraCharacteristics/31", service + "getCameraCharacteristics(" + s + ",int) @camera_service 31-33 optional");
+        check("ICameraService.connectDevice/30", service + "connectDevice(android.hardware.camera2.ICameraDeviceCallbacks," + s + "," + s +
+                "," + s + ",int) @camera_service 30-30 optional");
+        check("ICameraService.connect/36", service + "connect(android.hardware.ICameraClient,int,int,int,boolean," + as +
+                ",int) @camera_service 36- optional");
+        int services = 0;
+        for (JSONObject each : hooks)
+            if (each.getString("className").equals("android.hardware.ICameraService$Stub$Proxy")) {
+                services++;
+                assertEquals(each.getString("name"), "Use.Camera", each.getString("group"));
+                assertEquals(each.getString("name"), "android", each.getString("excludePackages"));
+                assertEquals(each.getString("name"), each.getString("methodName").startsWith("connect"), each.optBoolean("notify"));
+            }
+        assertEquals(47, services);
         // The camcorder profiles of a camera by its id
         String profile = "android.media.CamcorderProfile ";
         check("CamcorderProfile.get/camera", profile + "get(int,int) @camcorder_profile 28-");

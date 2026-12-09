@@ -3153,6 +3153,109 @@ public class NetworkScriptsTest {
         assertTrue(result.arg(5).isnil());
     }
 
+    // The native setup and info, which apps may call by reflection, answer like the methods above them: the errno of the
+    // service for an unknown id, of the legacy connect for a HAL version up to Android 11, and Unknown camera ID
+    @Test
+    public void nativeCameraAnswersLikeItsCallers() throws Exception {
+        Globals globals = load("camera_open");
+        sdk(globals, 30);
+        Varargs result = Scripts.run(globals,
+                "luajava = setmetatable({ newInstance = function(name, message)\n" +
+                        "  return { getMessage = function() return message end } end }, { __index = luajava })\n" +
+                        "local context = { checkSelfPermission = function() return 0 end }\n" +
+                        "local normal = paramof(nil, { [0] = 'camera', [1] = 0, [2] = -2 }, nil, context)\n" +
+                        "local legacy = paramof(nil, { [0] = 'camera', [1] = 0, [2] = 256 }, nil, context)\n" +
+                        "local package = paramof(nil, { [0] = 'camera', [1] = 0, [2] = 'com.example' }, nil, context)\n" +
+                        "local info = paramof()\n" +
+                        "local hal = hookof('native_setup', nil, nil, nil, 'Camera.native_setup/hal')\n" +
+                        "return before(hal, normal), normal.result, before(hal, legacy), legacy.result,\n" +
+                        "  before(hookof('native_setup', nil, nil, nil, 'Camera.native_setup/package'), package), package.result,\n" +
+                        "  before(hookof('_getCameraInfo', nil, nil, nil, 'Camera._getCameraInfo'), info), info.result:getMessage()");
+        assertTrue(result.arg(1).toboolean());
+        assertEquals(-13, result.arg(2).toint());
+        assertTrue(result.arg(3).toboolean());
+        assertEquals(-19, result.arg(4).toint());
+        assertTrue(result.arg(5).toboolean());
+        assertEquals(-13, result.arg(6).toint());
+        assertTrue(result.arg(7).toboolean());
+        assertEquals("Unknown camera ID", result.arg(8).tojstring());
+    }
+
+    // The binder of the camera service answers an app like a device without cameras: none, no statuses and no
+    // combinations; a call for an id asks the service for an id no device has, and its error names the id of the app.
+    // CameraManager and Camera call it themselves, their own hooks answer the app.
+    @Test
+    public void cameraServiceHasNoCameras() throws Exception {
+        Globals globals = load("camera_service");
+        Varargs result = Scripts.run(globals,
+                "FRAMES = {}\n" +
+                        "local current = { getStackTrace = function(self)\n" +
+                        "  local frames = { length = #FRAMES }\n" +
+                        "  for i, class in ipairs(FRAMES) do frames[i] = { getClassName = function(self) return class end } end\n" +
+                        "  return frames end }\n" +
+                        "local bind = luajava.bindClass\n" +
+                        "luajava.bindClass = function(name)\n" +
+                        "  if name == 'java.lang.Thread' then return { currentThread = function(self) return current end } end\n" +
+                        "  return bind(name) end\n" +
+                        "local function service(method, ret, args)\n" +
+                        "  local hook = hookof(method) hook.getReturnType = function() return ret end\n" +
+                        "  local param = paramof(nil, args)\n" +
+                        "  param.setArgument = function(self, index, value) self.args[index] = value end\n" +
+                        "  param.setMessage = function(self, ex, message) ex.message = message end\n" +
+                        "  return hook, param end\n" +
+                        "local h1, count = service('getNumberOfCameras', 'int', { [0] = 0 })\n" +
+                        "local h2, statuses = service('addListener', 'java.lang.String[]', { [0] = 'listener' })\n" +
+                        "local h3, chars = service('getCameraCharacteristics', 'x', { [0] = '0', [1] = 34 })\n" +
+                        "local r3 = before(h3, chars)\n" +
+                        "local probe = chars.args[0]\n" +
+                        "local ex = { message = 'Unable to retrieve camera characteristics for unknown device 1234567: No such file',\n" +
+                        "  getMessage = function(self) return self.message end }\n" +
+                        "chars.getException = function() return ex end\n" +
+                        "local a3 = after(h3, chars)\n" +
+                        "local h4, connect = service('connect', 'x', { [0] = 'client', [1] = 1 })\n" +
+                        "local r4 = before(h4, connect)\n" +
+                        "after(h4, connect)\n" +
+                        "local h5, internal = service('getNumberOfCameras', 'int', { [0] = 0 })\n" +
+                        "FRAMES = { 'app.Main', 'android.hardware.camera2.CameraManager$CameraManagerGlobal' }\n" +
+                        "local r5 = before(h5, internal)\n" +
+                        "FRAMES = {}\n" +
+                        "local h6, none = service('getCameraInfo', 'x', { [0] = 1 })\n" +
+                        "local r6 = before(h6, none)\n" +
+                        "local a6 = after(h6, none)\n" +
+                        "local b1 = before(h1, count)\n" +
+                        "count.result = 2 count.getResult = function(self) return self.result end\n" +
+                        "count.getException = function() return nil end\n" +
+                        "local a1 = after(h1, count)\n" +
+                        "local h7, bad = service('getNumberOfCameras', 'int', { [0] = -1 })\n" +
+                        "bad.getException = function() return ex end\n" +
+                        "local a7 = after(h7, bad)\n" +
+                        "internal.result = 2 internal.getResult = function(self) return self.result end\n" +
+                        "internal.getException = function() return nil end\n" +
+                        "FRAMES = { 'app.Main', 'android.hardware.camera2.CameraManager$CameraManagerGlobal' }\n" +
+                        "local a5 = after(h5, internal)\n" +
+                        "FRAMES = {}\n" +
+                        "return not b1 and a1 and not a7 and not a5 and internal.result == 2, count.result, before(h2, statuses), statuses.result['length'],\n" +
+                        "  r3, probe, a3, ex.message, r4, connect.args[1], connect.args[0], r5, internal.set, r6, a6, after(h6, none)");
+        // The count is made none after Android's checks: an error for a wrong type of camera, and the calls of
+        // CameraManager, stay
+        assertTrue(result.arg(1).toboolean());
+        assertEquals(0, result.arg(2).toint());
+        assertTrue(result.arg(3).toboolean());
+        assertEquals(0, result.arg(4).toint());
+        assertTrue(result.arg(5).toboolean());
+        assertEquals("1234567", result.arg(6).tojstring());
+        assertTrue(result.arg(7).toboolean());
+        assertEquals("Unable to retrieve camera characteristics for unknown device 0: No such file", result.arg(8).tojstring());
+        assertTrue(result.arg(9).toboolean());
+        assertEquals(1234567, result.arg(10).toint()); // the id of connect is its second argument
+        assertEquals("client", result.arg(11).tojstring());
+        assertFalse(result.arg(12).toboolean());
+        assertFalse(result.arg(13).toboolean());
+        assertTrue(result.arg(14).toboolean());
+        assertFalse(result.arg(15).toboolean()); // a result of the service for the unknown id stays
+        assertFalse(result.arg(16).toboolean()); // and the id is forgotten after the call
+    }
+
     // The hidden setup of the constructors gives the errno of the camera service for an unknown id, from which the
     // constructor throws Android's error: -EACCES for a normal connect, -ENODEV for the legacy connect of a HAL version,
     // or -EPERM for it up to Android 10 without the CAMERA permission, which the service checks before the id there
