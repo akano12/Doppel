@@ -257,7 +257,8 @@ To use such classes, load them with *param:findClass*:
 A script can define a *filter* function, which returns the values of the first argument of the hooked method the script is for,
 or *nil* for all calls. The other calls do not run the script, so a method which is called very often can be hooked,
 like opening files, except a value containing `/../`, which always runs it, so the script must check such a value itself.
-Only texts, files and paths of java.nio are compared, the last two by their path;
+Only texts, files and paths of java.nio are compared, the last two by their path,
+and an *int*, like the code of a binder transaction, by its decimal text only, like *'1598246212'*;
 with any other first argument, or none, the script never runs:
 
 ```Lua
