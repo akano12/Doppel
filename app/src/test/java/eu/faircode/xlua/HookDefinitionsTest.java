@@ -1376,6 +1376,16 @@ public class HookDefinitionsTest {
         for (String name : new String[]{"SystemSensorManager.getFullSensorList", "SystemSensorManager.getFullDynamicSensorList",
                 "InputSensorManager.getDefaultSensor", "InputSensorManager.getFullSensorList"})
             assertEquals(name, "Get.Sensors", hook(name).getString("group"));
+        // Where SystemSensorManager reads the sensors from native code, and the events it dispatches
+        String ssm = "android.hardware.SystemSensorManager", sensor = "long,android.hardware.Sensor,int) @sensors ";
+        check("SystemSensorManager.nativeGetSensorAtIndex", ssm + " nativeGetSensorAtIndex(" + sensor + "28- optional");
+        check("SystemSensorManager.nativeGetDefaultDeviceSensorAtIndex", ssm + " nativeGetDefaultDeviceSensorAtIndex(" + sensor + "35- optional");
+        check("SystemSensorManager.nativeGetDynamicSensors", ssm + " nativeGetDynamicSensors(long,java.util.List) @sensors 28- optional");
+        check("SystemSensorManager.nativeGetRuntimeSensors", ssm + " nativeGetRuntimeSensors(long,int,java.util.List) @sensors 34- optional");
+        check("SystemSensorManager.SensorEventQueue.dispatchSensorEvent", ssm + "$SensorEventQueue dispatchSensorEvent(int,float[],int,long) @sensors 28- optional");
+        check("SystemSensorManager.SensorEventQueue.dispatchAdditionalInfoEvent", ssm +
+                "$SensorEventQueue dispatchAdditionalInfoEvent(int,int,int,float[],int[]) @sensors 28- optional");
+        check("SystemSensorManager.TriggerEventQueue.dispatchSensorEvent", ssm + "$TriggerEventQueue dispatchSensorEvent(int,float[],int,long) @sensors 28- optional");
     }
 
     // The listeners of input devices, which hear nothing of external ones, and the parcel of a device, which has the

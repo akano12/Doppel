@@ -19,10 +19,25 @@
 -- unmodifiable like those of Android, of getSensorList the same list for the same type each time, which Android
 -- keeps; dynamic sensors, like the head tracker of headphones, are never reported to a callback; and the screen
 -- cannot be turned off by the proximity sensor.
+-- SystemSensorManager reads the sensors from native code when it is made, into a list and a map by handle which it
+-- dispatches the events by, both hidden fields; apps which lift the hidden API rules read those, call the native
+-- method, or make a Sensor with the handle of a real one and register it. The native methods tell of no sensor, so the
+-- list and the map stay empty, a Sensor given to them stays empty, and an event of a sensor not in the map is dropped,
+-- like of a sensor which was disconnected; the events which still come, of a sensor an app put in the map itself, are
+-- dropped too.
 
 function before(hook, param)
+    local method = hook:getMethodName()
+    if method == 'nativeGetSensorAtIndex' or method == 'nativeGetDefaultDeviceSensorAtIndex' then
+        param:setResult(false)
+        return true
+    elseif method == 'nativeGetDynamicSensors' or method == 'nativeGetRuntimeSensors' or
+            method == 'dispatchSensorEvent' or method == 'dispatchAdditionalInfoEvent' then
+        param:setResult(nil)
+        return true
+    end
     -- registerDynamicSensorCallback: not registered, so it reports no sensor; Android throws for a null callback
-    if hook:getMethodName() ~= 'registerDynamicSensorCallback' or param:getArgument(0) == nil then
+    if method ~= 'registerDynamicSensorCallback' or param:getArgument(0) == nil then
         return false
     end
     param:setResult(nil)

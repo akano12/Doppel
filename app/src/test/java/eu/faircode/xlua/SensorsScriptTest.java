@@ -89,4 +89,20 @@ public class SensorsScriptTest {
                         "  before(hookof('getSensorList'), list), list.result, proximity.result, partial.result");
         assertEquals("true nil false false none false true", text(result));
     }
+
+    // The native methods SystemSensorManager reads the sensors with tell of none and are not run, so the Sensor and the
+    // list they get stay empty; dispatched events are dropped
+    @Test
+    public void nativeSensorsAndEventsAreNone() throws Exception {
+        Globals globals = Scripts.load("sensors", STUBS);
+        Varargs result = Scripts.run(globals,
+                "local out = {}\n" +
+                        "for _, method in ipairs({ 'nativeGetSensorAtIndex', 'nativeGetDefaultDeviceSensorAtIndex', 'nativeGetDynamicSensors',\n" +
+                        "    'nativeGetRuntimeSensors', 'dispatchSensorEvent', 'dispatchAdditionalInfoEvent' }) do\n" +
+                        "  local param = paramof(nil, 0, 'unset')\n" +
+                        "  out[#out + 1] = tostring(before(hookof(method), param)) .. '=' .. tostring(param.result)\n" +
+                        "end\n" +
+                        "return table.concat(out, ' ')");
+        assertEquals("true=false true=false true=nil true=nil true=nil true=nil", text(result));
+    }
 }

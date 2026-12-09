@@ -11632,6 +11632,136 @@
     "minSdk": 28,
     "luaScript": "@sensors"
   },
+  // The sensors where SystemSensorManager reads them from native code, and the events it dispatches, see sensors.lua
+  {
+    "collection": "Privacy",
+    "group": "Get.Sensors",
+    "name": "SystemSensorManager.nativeGetSensorAtIndex",
+    "author": "akano12",
+    "className": "android.hardware.SystemSensorManager",
+    "methodName": "nativeGetSensorAtIndex",
+    "parameterTypes": [
+      "long",
+      "android.hardware.Sensor",
+      "int"
+    ],
+    "returnType": "boolean",
+    "minSdk": 28,
+    "optional": true,
+    "usage": false,
+    "luaScript": "@sensors"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Sensors",
+    "name": "SystemSensorManager.nativeGetDefaultDeviceSensorAtIndex",
+    "author": "akano12",
+    "className": "android.hardware.SystemSensorManager",
+    "methodName": "nativeGetDefaultDeviceSensorAtIndex",
+    "parameterTypes": [
+      "long",
+      "android.hardware.Sensor",
+      "int"
+    ],
+    "returnType": "boolean",
+    "minSdk": 35,
+    "optional": true,
+    "usage": false,
+    "luaScript": "@sensors"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Sensors",
+    "name": "SystemSensorManager.nativeGetDynamicSensors",
+    "author": "akano12",
+    "className": "android.hardware.SystemSensorManager",
+    "methodName": "nativeGetDynamicSensors",
+    "parameterTypes": [
+      "long",
+      "java.util.List"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "optional": true,
+    "usage": false,
+    "luaScript": "@sensors"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Sensors",
+    "name": "SystemSensorManager.nativeGetRuntimeSensors",
+    "author": "akano12",
+    "className": "android.hardware.SystemSensorManager",
+    "methodName": "nativeGetRuntimeSensors",
+    "parameterTypes": [
+      "long",
+      "int",
+      "java.util.List"
+    ],
+    "returnType": "void",
+    "minSdk": 34,
+    "optional": true,
+    "usage": false,
+    "luaScript": "@sensors"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Sensors",
+    "name": "SystemSensorManager.SensorEventQueue.dispatchSensorEvent",
+    "author": "akano12",
+    "className": "android.hardware.SystemSensorManager$SensorEventQueue",
+    "methodName": "dispatchSensorEvent",
+    "parameterTypes": [
+      "int",
+      "float[]",
+      "int",
+      "long"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "optional": true,
+    "usage": false,
+    "luaScript": "@sensors"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Sensors",
+    "name": "SystemSensorManager.SensorEventQueue.dispatchAdditionalInfoEvent",
+    "author": "akano12",
+    "className": "android.hardware.SystemSensorManager$SensorEventQueue",
+    "methodName": "dispatchAdditionalInfoEvent",
+    "parameterTypes": [
+      "int",
+      "int",
+      "int",
+      "float[]",
+      "int[]"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "optional": true,
+    "usage": false,
+    "luaScript": "@sensors"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Sensors",
+    "name": "SystemSensorManager.TriggerEventQueue.dispatchSensorEvent",
+    "author": "akano12",
+    "className": "android.hardware.SystemSensorManager$TriggerEventQueue",
+    "methodName": "dispatchSensorEvent",
+    "parameterTypes": [
+      "int",
+      "float[]",
+      "int",
+      "long"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "optional": true,
+    "usage": false,
+    "luaScript": "@sensors"
+  },
   {
     "collection": "Privacy",
     "group": "Get.Sensors",
