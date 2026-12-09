@@ -701,6 +701,7 @@ public class FakeValuesAgreeTest {
                 "/proc/scsi/scsi", "/proc/bus/input/devices", "/sys/class/camera/rear/rear_camfw",
                 "/system/bin/su", "/system/xbin/su", "/sbin/su", "/su/bin/su", "/system/app/Superuser.apk",
                 "/system/bin/magisk", "/debug_ramdisk/magisk", "/data/adb/magisk.db", "/proc/self/root/system/xbin/su",
+                "/dev/socket/adbd",
                 "/system/framework/edxp.jar", "/system/lib/libriru_edxp.so",
                 "/vendor/etc/permissions/android.hardware.bluetooth.xml",
                 "/product/etc/permissions/carrierwifi.xml", "/system/etc/sysconfig/google.xml",
@@ -719,6 +720,7 @@ public class FakeValuesAgreeTest {
                 "/proc/sys/net/ipv4/ip_forward", "/proc/meminfo", "/proc/netx/arp",
                 "/sys/devices/platform/soc/1d84000.ufshc", "/sys/block/sda/size", "/sys/block/sda/device/queue_depth",
                 "/proc/bus/input/handlers", "/proc/cpuinfo", "/system/bin/sh", "/system/bin/sudo", "/sdcard/su",
+                "/dev/socket/adbdx", "/dev/socket/zygote",
                 "/data/user/0/com.termux/files/usr/bin/su", "/system/xbin/sum", "/system/etc/hosts",
                 "/system/etc/permissionsx", "/system/etc/permissions", "/system/etc/permissions/platform.xml",
                 // The folder of the feature files of the vendor, with the file of Wi-Fi, which features shows

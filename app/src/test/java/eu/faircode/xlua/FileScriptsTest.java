@@ -3069,8 +3069,9 @@ public class FileScriptsTest {
                         "  check('Read.VPN', path)\n" +
                         "end\n" +
                         "for _, path in ipairs({ '/system/xbin/su', '/system/bin/su', '/sbin/su', '/debug_ramdisk/magisk',\n" +
-                        "  '/system/bin/magiskpolicy', '/system/app/Superuser.apk', '/proc/self/root/system/xbin/su',\n" +
-                        "  '/system/bin/sh', '/data/user/0/com.termux/files/usr/bin/su', '/sdcard/su', '/system/bin/sudo' }) do\n" +
+                        "  '/system/bin/magiskpolicy', '/system/app/Superuser.apk', '/proc/self/root/system/xbin/su', '/dev/socket/adbd',\n" +
+                        "  '/system/bin/sh', '/data/user/0/com.termux/files/usr/bin/su', '/sdcard/su', '/system/bin/sudo',\n" +
+                        "  '/dev/socket/zygote' }) do\n" +
                         "  check('Read.Debugging', path)\n" +
                         "end\n" +
                         "local exists = paramof('/sys/class/net/tun0')\n" +
@@ -3081,7 +3082,7 @@ public class FileScriptsTest {
                         "return table.concat((function() local t = {} for i, v in ipairs(results) do t[i] = v and 'T' or 'F' end return t end)()),\n" +
                         "  exists.early, exists.result, filter(hookof('Read.VPN'))[1], tracking['*proc/scsi/*'], tracking['*sys/*'],\n" +
                         "  debugging['/system/xbin/*'], debugging['*magisk*']");
-        assertEquals("TTTF" + "TTTTTTTTTFFFFT" + "TTTFFFF" + "TTTTTTTFFFF", result.arg(1).tojstring());
+        assertEquals("TTTF" + "TTTTTTTTTFFFFT" + "TTTFFFF" + "TTTTTTTTFFFFF", result.arg(1).tojstring());
         assertTrue(result.arg(2).toboolean());
         assertFalse(result.arg(3).toboolean());
         assertEquals("*net/*", result.arg(4).tojstring());

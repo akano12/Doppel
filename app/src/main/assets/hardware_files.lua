@@ -137,6 +137,9 @@ local FILES = {
         '^/system/app/Superuser%.apk$', '^/system/app/Superuser/', '^/system/app/SuperSU/',
         '^/system/bin/magisk', '^/system/bin/resetprop$', '^/system/bin/supolicy$', '^/sbin/magisk', '^/sbin/%.magisk',
         '^/debug_ramdisk/', '^/data/adb/',
+        -- The socket init makes for adbd while it runs, with USB debugging on, and removes when it stops (Service::Reap
+        -- of system/core/init; checked on Android 15 by stopping adbd)
+        '^/dev/socket/adbd$',
         -- Riru and EdXposed, modules of Magisk
         -- (customize.sh and post-fs-data.sh of Riru v19 to v23 and of EdXposed 0.2.9 to master), which Magisk mounts
         -- in /system: the libraries of Riru, from v22 libriru.so, libriruhide.so and libriruloader.so, up to v20 the
@@ -317,6 +320,7 @@ local FILTERS = {
                            '/sbin/*', '/su*', '/data/local/*', '/cache/su', '/dev/su', '/vendor/bin/*',
                            '/vendor/xbin/*', '/product/bin/*', '/system_ext/bin/*', '/odm/bin/*', '/debug_ramdisk*',
                            '/data/adb*', '*bin/su*', '*magisk*', '*debug_ramdisk*', '*/./*', '*//*', '*/../*',
+                           '/dev/socket/adbd', '/dev/socket',
                            '/system/bin', '/system/xbin', '/sbin', '/data/local', '/cache', '/dev', '/vendor/bin',
                            '/vendor/xbin', '/product/bin', '/system_ext/bin', '/odm/bin', '/system/app',
                            '*libriru*', '*libmemtrack_real*',
