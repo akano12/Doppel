@@ -3250,7 +3250,9 @@ public class DeviceValuesScriptTest {
                 "    call('File.getTotalSpace', 'getTotalSpace', blocks * size, file),\n" +
                 "    vfs[3] * size,\n" +
                 "    call('StorageStatsManager.getFreeBytes', 'getFreeBytes', avail * size, nil, 'default'),\n" +
-                "    call('File.getUsableSpace', 'getUsableSpace', avail * size, own)\n" +
+                "    call('File.getUsableSpace', 'getUsableSpace', avail * size, own),\n" +
+                "    call('IStorageStatsManager.getFreeBytes', 'getFreeBytes', avail * size, nil, nil),\n" +
+                "    call('IStorageManager.getAllocatableBytes', 'getAllocatableBytes', avail * size, nil, nil)\n" +
                 "end");
         // 125 GB with 50,123,456,512 bytes free, of which 47801 MiB become 47000 MiB, 120 GB free of it, which is above
         // the faked total of 106811 MiB and becomes that total rounded like free space, 100000 MiB, and 500 MB with
@@ -3263,7 +3265,9 @@ public class DeviceValuesScriptTest {
                 assertEquals(c[1] + " " + i, c[2], result.arg(i).tolong());
             for (int i = 6; i <= 9; i++)
                 assertEquals(c[1] + " " + i, c[3], result.arg(i).tolong());
-            assertEquals(c[2], result.arg(10).tolong());
+            // The binders, with null for the internal storage
+            for (int i = 10; i <= 13; i += i == 10 ? 2 : 1)
+                assertEquals(c[1] + " " + i, c[2], result.arg(i).tolong());
             assertEquals(0, c[2] % 4096);
             assertTrue(c[2] < c[3]);
         }
@@ -3294,7 +3298,9 @@ public class DeviceValuesScriptTest {
                 "  local restricted = after(hookof('StorageStatsManager.getTotalBytes', 'getTotalBytes'), param)\n" +
                 "  local block = paramof(result + 35676160, {})\n" +
                 "  after(hookof('IStorageManager.getInternalStorageBlockDeviceSize', 'getInternalStorageBlockDeviceSize'), block)\n" +
-                "  return restricted, param.result, partitionsize(data), partitionsize(system), block.result\n" +
+                "  local binder = paramof(result, { [0] = uuid ~= 'default' and uuid or nil })\n" +
+                "  after(hookof('IStorageStatsManager.getTotalBytes', 'getTotalBytes'), binder)\n" +
+                "  return restricted, param.result, partitionsize(data), partitionsize(system), block.result, binder.result\n" +
                 "end");
         long[][] cases = {{33, 110000000000L, 3000000000L, 128000000000L}, {33, 25000000000L, 3000000000L, 32000000000L},
                 {34, 130000000000L, 3000000000L, 128000000000L}, {33, 130000000000L, 3000000000L, 256000000000L},
@@ -3310,11 +3316,14 @@ public class DeviceValuesScriptTest {
             assertEquals(roundStorageSize((int) c[0], data + system), device);
             // The block device of the internal storage has the size of the device
             assertEquals(device, result.arg(5).tolong());
+            // The binder behind StorageStatsManager, with null for the internal storage
+            assertEquals(device, result.arg(6).tolong());
             assertTrue(data < device);
         }
         Varargs other = Scripts.run(globals, "return totalbytes(34, 110000000000, 3000000000, 'card', 64000000000)");
         assertFalse(other.arg1().toboolean());
         assertEquals(64000000000L, other.arg(2).tolong());
+        assertEquals(64000000000L, other.arg(6).tolong());
         // A block device whose size the service could not give keeps it
         assertFalse(Scripts.run(globals, "return after(hookof('IStorageManager.getInternalStorageBlockDeviceSize', " +
                 "'getInternalStorageBlockDeviceSize'), paramof(0, {}))").arg1().toboolean());

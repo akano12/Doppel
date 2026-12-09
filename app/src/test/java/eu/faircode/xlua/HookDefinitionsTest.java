@@ -2473,6 +2473,21 @@ public class HookDefinitionsTest {
         assertEquals("android", hook(name).getString("excludePackages"));
     }
 
+    // The binders behind StorageStatsManager and StorageManager.getAllocatableBytes, which apps reach by reflection
+    @Test
+    public void storageBinders() throws Exception {
+        String stats = "android.app.usage.IStorageStatsManager$Stub$Proxy ";
+        check("IStorageStatsManager.getTotalBytes", stats + "getTotalBytes(java.lang.String,java.lang.String) @resources 28- optional");
+        check("IStorageStatsManager.getFreeBytes", stats + "getFreeBytes(java.lang.String,java.lang.String) @resources 28- optional");
+        check("IStorageManager.getAllocatableBytes", "android.os.storage.IStorageManager$Stub$Proxy " +
+                "getAllocatableBytes(java.lang.String,int,java.lang.String) @resources 28- optional");
+        for (String name : new String[]{"IStorageStatsManager.getTotalBytes", "IStorageStatsManager.getFreeBytes",
+                "IStorageManager.getAllocatableBytes"}) {
+            assertEquals(name, "Read.Resources", hook(name).getString("group"));
+            assertEquals(name, "android", hook(name).getString("excludePackages"));
+        }
+    }
+
     // A SecureDirectoryStream opens /proc/cpuinfo and the uevent and modalias of the processors by openat too, of which
     // the script checks the file itself (see openedat of cpuinfo)
     @Test
@@ -3261,17 +3276,18 @@ public class HookDefinitionsTest {
         }
     }
 
-    // The state of adb in the property areas apps read as files, like the model of the device in them
+    // The state of adb and the heap sizes in the property areas apps read as files, like the model of the device in them
     @Test
     public void debuggingInPropertyAreas() throws Exception {
-        for (String name : new String[]{"BlockGuardOs.open", "UnixNativeDispatcher.open"}) {
-            JSONObject device = hook(name + "/device"), debugging = hook(name + "/debugging");
-            assertNotNull(name + "/debugging", debugging);
-            for (String key : new String[]{"className", "methodName", "parameterTypes", "returnType", "minSdk", "luaScript"})
-                assertEquals(name + " " + key, device.get(key).toString(), debugging.get(key).toString());
-            assertFalse(name, debugging.has("maxSdk") || debugging.has("optional"));
-            assertEquals(name, hook("SystemProperties.get/debugging").getString("group"), debugging.getString("group"));
-        }
+        for (String variant : new String[]{"debugging", "resources"})
+            for (String name : new String[]{"BlockGuardOs.open", "UnixNativeDispatcher.open"}) {
+                JSONObject device = hook(name + "/device"), area = hook(name + "/" + variant);
+                assertNotNull(name + "/" + variant, area);
+                for (String key : new String[]{"className", "methodName", "parameterTypes", "returnType", "minSdk", "luaScript"})
+                    assertEquals(name + " " + key, device.get(key).toString(), area.get(key).toString());
+                assertFalse(name, area.has("maxSdk") || area.has("optional"));
+                assertEquals(name, hook("SystemProperties.get/" + variant).getString("group"), area.getString("group"));
+            }
     }
 
     // The fields of Build of a user build, which Android sets once from the properties, in the group of the properties;

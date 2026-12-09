@@ -405,9 +405,11 @@ function quietly(param, fn)
     end)
 end
 
--- Whether a call of StorageManager or StorageStatsManager is of the internal storage
+-- Whether a call of StorageManager or StorageStatsManager is of the internal storage; their binders take the volume as
+-- text, which is null for it (StorageManager.UUID_PRIVATE_INTERNAL)
 function internal(param)
-    return luajava.bindClass('android.os.storage.StorageManager').UUID_DEFAULT:equals(param:getArgument(0))
+    local uuid = param:getArgument(0)
+    return uuid == nil or luajava.bindClass('android.os.storage.StorageManager').UUID_DEFAULT:equals(uuid)
 end
 
 -- The real total of the storage of a free size, for its limit: of the StatFs, file or file store, of the internal
@@ -635,7 +637,7 @@ function after(hook, param)
             return false
         end
         fake = memorysize(result)
-    elseif method == 'getTotalBytes' and string.find(hook:getName(), '^StorageStatsManager%.') then
+    elseif method == 'getTotalBytes' and string.find(hook:getName(), '^I?StorageStatsManager%.') then
         fake = devicesize(param, result, internal(param))
     elseif method == 'getInternalStorageBlockDeviceSize' then
         if result <= 0 then

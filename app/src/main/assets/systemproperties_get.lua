@@ -493,9 +493,8 @@ end
 -- XParam.getProperties and setPropertyValues): the properties the variant fakes get the values get gives, of the serial
 -- also the ICC IDs and IMEIs of vendors by their names in the area, of the device the model and the build, like
 -- ro.product.model in u:object_r:build_prop:s0, of debugging the ones of DEBUGGING, like sys.usb.config and
--- init.svc.adbd. A property with an empty value stays, like for get.
--- shortcut: the variant resources has no hooks of opening files, so the areas keep the real heap sizes, like
--- dalvik.vm.heapsize, and ro.boot.ddr_size, give it the hooks too if apps read the areas for them.
+-- init.svc.adbd, of resources the heap sizes, like dalvik.vm.heapsize, and ro.boot.ddr_size. A property with an empty
+-- value stays, like for get.
 -- shortcut: FileInputStream and FileReader of Android 9 open natively, not by the hooks of open (see
 -- hardware_files), so they read the areas unchanged, put the fake in place of the descriptor of the stream if apps
 -- read the areas that way.
@@ -518,6 +517,10 @@ function area(hook, param)
             fake = fakedebugging(key, properties[index + 1], '')
         elseif name == 'debugging' then
             fake = userbuild(key, properties[index + 1])
+        elseif name == 'resources' and key == DDRSIZE then
+            fake = ''
+        elseif name == 'resources' and HEAP[key] ~= nil and heap(properties[index + 1]) ~= properties[index + 1] then
+            fake = heap(properties[index + 1])
         end
         if fake ~= nil then
             keys[#keys + 1] = key

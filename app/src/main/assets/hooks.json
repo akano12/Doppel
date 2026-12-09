@@ -44209,6 +44209,42 @@
     "minSdk": 28,
     "luaScript": "@resources"
   },
+  // The binder behind StorageStatsManager, which apps reach by reflection (mService), with the volume as text, null for the
+  // internal storage; its free bytes are exact
+  {
+    "collection": "Privacy",
+    "group": "Read.Resources",
+    "name": "IStorageStatsManager.getTotalBytes",
+    "author": "akano12",
+    "className": "android.app.usage.IStorageStatsManager$Stub$Proxy",
+    "methodName": "getTotalBytes",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "long",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@resources"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Resources",
+    "name": "IStorageStatsManager.getFreeBytes",
+    "author": "akano12",
+    "className": "android.app.usage.IStorageStatsManager$Stub$Proxy",
+    "methodName": "getFreeBytes",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "long",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@resources"
+  },
   // The SD cards and USB disks of StorageManager.getDisks, findDiskById and of the volumes (VolumeInfo.disk), which apps
   // reach by reflection, all made of their parcel; no usage, since Android reads the volumes itself, like for
   // StorageManager.getUuidForPath
@@ -44243,6 +44279,25 @@
     ],
     "returnType": "long",
     "minSdk": 28,
+    "excludePackages": "android",
+    "luaScript": "@resources"
+  },
+  // The binder behind it, which apps reach by reflection (mStorageManager), with the volume as text
+  {
+    "collection": "Privacy",
+    "group": "Read.Resources",
+    "name": "IStorageManager.getAllocatableBytes",
+    "author": "akano12",
+    "className": "android.os.storage.IStorageManager$Stub$Proxy",
+    "methodName": "getAllocatableBytes",
+    "parameterTypes": [
+      "java.lang.String",
+      "int",
+      "java.lang.String"
+    ],
+    "returnType": "long",
+    "minSdk": 28,
+    "optional": true,
     "excludePackages": "android",
     "luaScript": "@resources"
   },
@@ -44592,6 +44647,40 @@
     "optional": true,
     "usage": false,
     "excludePackages": "android",
+    "luaScript": "@systemproperties_get"
+  },
+  // The property areas of /dev/__properties__, which apps read as files: the heap sizes and ro.boot.ddr_size like get,
+  // see XParam.setPropertyValues
+  {
+    "collection": "Privacy",
+    "group": "Read.Resources",
+    "name": "BlockGuardOs.open/resources",
+    "author": "akano12",
+    "className": "libcore.io.BlockGuardOs",
+    "methodName": "open",
+    "parameterTypes": [
+      "java.lang.String",
+      "int",
+      "int"
+    ],
+    "returnType": "java.io.FileDescriptor",
+    "minSdk": 28,
+    "luaScript": "@systemproperties_get"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Resources",
+    "name": "UnixNativeDispatcher.open/resources",
+    "author": "akano12",
+    "className": "sun.nio.fs.UnixNativeDispatcher",
+    "methodName": "open",
+    "parameterTypes": [
+      "sun.nio.fs.UnixPath",
+      "int",
+      "int"
+    ],
+    "returnType": "int",
+    "minSdk": 28,
     "luaScript": "@systemproperties_get"
   },
   // Settings people change, which together recognize a device, see settingssecure_getstring.lua

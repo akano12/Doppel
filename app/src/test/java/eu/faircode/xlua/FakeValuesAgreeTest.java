@@ -543,6 +543,23 @@ public class FakeValuesAgreeTest {
         assertEquals("/dev/__properties__/*", run(properties, "filter(hookof('BlockGuardOs.open/debugging', 'open'))[1]"));
     }
 
+    // The heap sizes and ro.boot.ddr_size in the property areas the app reads as files are those of get, for both ways
+    // of opening files; the other settings of the heap and other properties stay
+    @Test
+    public void resourcesInPropertyAreas() throws Exception {
+        Globals properties = load("systemproperties_get");
+        String[][] cases = {{"dalvik.vm.heapsize", "576m"}, {"dalvik.vm.heapgrowthlimit", "200m"}, {"ro.boot.ddr_size", "8GB"}};
+        for (String[] property : cases) {
+            String expected = run(properties, "fakeof('SystemProperties.get/resources', 'get', '" + property[1] + "', { '" +
+                    property[0] + "' })");
+            assertTrue(property[0], !expected.equals(property[1]));
+            for (String hook : new String[]{"BlockGuardOs.open/resources", "UnixNativeDispatcher.open/resources"})
+                assertEquals(property[0], property[0] + "=" + expected, area(properties, hook, "{}", property[0], property[1]));
+        }
+        assertEquals("", area(properties, "BlockGuardOs.open/resources", "{}", "dalvik.vm.heapsize", "512m",
+                "dalvik.vm.heapstartsize", "8m", "ro.product.model", "Pixel 8"));
+    }
+
     // The model and build in the user agent of WebView become the fake Build.MODEL and Build.ID, like http.agent
     // (system_properties), for the default user agent and for the ones the app sets; without a model none is added,
     // and the reduced one of Android 17 and the fake one stay
