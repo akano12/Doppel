@@ -408,7 +408,10 @@ local SHOWN = { 'android.hardware.touchscreen*', 'android.hardware.faketouch*', 
                 'android.hardware.telephony', 'android.hardware.telephony.gsm', 'android.hardware.telephony.cdma',
                 'android.hardware.telephony.data', 'android.hardware.telephony.radio.access',
                 'android.hardware.telephony.subscription', 'android.hardware.telephony.calling',
-                'android.hardware.telephony.messaging', 'android.software.webview' }
+                'android.hardware.telephony.messaging', 'android.software.webview', 'android.software.app_widgets',
+                'android.software.autofill', 'android.software.backup', 'android.software.companion_device_setup',
+                'android.software.credentials', 'android.software.device_lock', 'android.software.print',
+                'android.software.picture_in_picture' }
 
 -- Whether a canonical path is the folder permissions of etc of a partition, like /vendor/etc/permissions, which most
 -- devices have, or a file in it named after a feature Read.Features shows (see SHOWN) or the user keeps (setting

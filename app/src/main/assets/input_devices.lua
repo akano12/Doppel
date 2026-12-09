@@ -526,6 +526,17 @@ function after(hook, param)
     if result == nil then
         return false
     end
+    -- The binder of the input manager, which apps targeting Android 8.1 or lower reach by InputManager.mIm (hidden):
+    -- a call through InputManager is left to its hooks, it keeps the devices for the framework too (KeyCharacterMap.load)
+    if hook:getClassName() == 'android.hardware.input.IInputManager$Stub$Proxy' then
+        local frames = callers()
+        for index = 1, frames['length'] do
+            local class = frames[index]:getClassName()
+            if class == 'android.hardware.input.InputManager' or class == 'android.hardware.input.InputManagerGlobal' then
+                return false
+            end
+        end
+    end
 
     if method == 'getName' or method == 'getVendorId' or method == 'getProductId' or method == 'getDescriptor' or
             method == 'toString' then
@@ -537,7 +548,7 @@ function after(hook, param)
         return true, tostring(result), tostring(fake)
     end
 
-    -- InputManager.getInputDevice, InputDevice.getDevice
+    -- InputManager.getInputDevice, InputDevice.getDevice, and of the binder
     if method == 'getInputDevice' or method == 'getDevice' then
         if not result:isExternal() or ofevent() then
             return false
@@ -549,7 +560,7 @@ function after(hook, param)
         end), nil
     end
 
-    -- InputManager.getInputDeviceIds, InputDevice.getDeviceIds; the lookups of the devices are hooked themselves
+    -- InputManager.getInputDeviceIds, InputDevice.getDeviceIds, and of the binder; the lookups of the devices are hooked themselves
     -- (getInputDevice and getDevice), which would report them as calls of the app
     local kept = param:unhooked(function()
         local inputDevice = luajava.bindClass('android.view.InputDevice')

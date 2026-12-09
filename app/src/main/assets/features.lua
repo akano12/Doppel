@@ -62,37 +62,58 @@ local EVERY = { 'android.hardware.ram.low', 'android.hardware.ram.normal', 'andr
 -- want for those methods of apps targeting them (PhoneInterfaceManager.enforceTelephonyFeatureWithException), with its
 -- GSM or CDMA radio, data, subscriptions, calls and messages, each the device's own answer; and WebView, which works in
 -- the app. The other features of Wi-Fi (Direct, Aware, RTT) and of telephony (eSIM, IMS, MBMS, carrier lock, satellite)
--- stay hidden.
+-- stay hidden. Shown too are the features of services SystemServer starts with them only, whose managers and binders
+-- apps get and whose work they see, like their widgets, backups, autofill and printing: app widgets, autofill, backup,
+-- companion devices, credentials, device lock, printing and picture in picture (MediaResourceMonitorService).
 local SHOWN = { 'android.hardware.touchscreen*', 'android.hardware.faketouch*', 'android.hardware.wifi',
                 'android.hardware.telephony', 'android.hardware.telephony.gsm', 'android.hardware.telephony.cdma',
                 'android.hardware.telephony.data', 'android.hardware.telephony.radio.access',
                 'android.hardware.telephony.subscription', 'android.hardware.telephony.calling',
-                'android.hardware.telephony.messaging', 'android.software.webview' }
+                'android.hardware.telephony.messaging', 'android.software.webview', 'android.software.app_widgets',
+                'android.software.autofill', 'android.software.backup', 'android.software.companion_device_setup',
+                'android.software.credentials', 'android.software.device_lock', 'android.software.print',
+                'android.software.picture_in_picture' }
 
 -- The managers and adapters Android gives only on a device with a feature, else null: by the name of the service of
 -- Context.getSystemService and by the class of the method which gives the adapter, each with the features Android
 -- checks and the version from which it does. The manager of Wi-Fi stays, its feature is shown (see SHOWN); the managers
 -- of Bluetooth and NFC exist on every device, without an adapter. The NFC adapter exists with any of its features
--- (NfcAdapter.getNfcAdapter), Android 14 and 15 check more of them. SystemServer starts the service of MIDI only with
--- its feature, and the one of consumer IR from Android 14; before, every handheld has the IR manager, which tells there
+-- (NfcAdapter.getNfcAdapter), Android 14 and 15 check more of them. SystemServer starts the services of MIDI and, from
+-- Android 12, UWB only with their features, and the one of consumer IR from Android 14; before, every handheld has the IR manager, which tells there
 -- is no emitter without the hardware (ConsumerIrService). WifiManager tells Wi-Fi Direct and RTT too (see SUPPORTED),
 -- false on a device without them: the chip of one without Wi-Fi Direct has no P2P, so also no Wi-Fi Display R2, which
 -- runs over it, the Wi-Fi service clears the RTT of the chip without the feature of RTT,
 -- and the direct links without infrastructure of Android 15 are of Wi-Fi Direct and Aware, off in AOSP.
 -- shortcut: the hidden ways to the same objects stay, like the system services wifiscanner and rttmanager,
 -- NfcAdapter.getNfcAdapter, getDefaultAdapter of NfcAdapter without a context, BluetoothAdapter.createAdapter and
--- the binders of ServiceManager, upgrade when an app is seen to use one.
+-- BluetoothAdapter.sAdapter (max-target-o), upgrade when an app is seen to use one; the binders of ServiceManager
+-- are hidden (see BINDERS).
 local SERVICES = {
     wifip2p = { ['android.hardware.wifi.direct'] = 28 },
     wifiaware = { ['android.hardware.wifi.aware'] = 28 },
     wifirtt = { ['android.hardware.wifi.rtt'] = 28 },
     midi = { ['android.software.midi'] = 28 },
     consumer_ir = { ['android.hardware.consumerir'] = 34 },
+    uwb = { ['android.hardware.uwb'] = 31 },
 }
 local IR = { ['android.hardware.consumerir'] = 28 }
 local BLUETOOTH = { ['android.hardware.bluetooth'] = 28 }
 local NFC = { ['android.hardware.nfc'] = 28, ['android.hardware.nfc.hce'] = 28, ['android.hardware.nfc.hcef'] = 28,
               ['android.hardware.nfc.uicc'] = 34, ['android.hardware.nfc.ese'] = 34, ['android.hardware.nfc.charging'] = 35 }
+-- The binders of these managers and adapters by their names at ServiceManager, whose getService, checkService and
+-- listServices every app may use (hidden APIs): the system starts each service with its features only (SystemServer
+-- for MIDI, consumer IR from Android 14, UWB and Bluetooth, the Wi-Fi service for Direct, Aware and RTT, the NFC app).
+local BINDERS = {
+    wifip2p = SERVICES.wifip2p, wifiaware = SERVICES.wifiaware, wifirtt = SERVICES.wifirtt, midi = SERVICES.midi,
+    consumer_ir = SERVICES.consumer_ir, uwb = SERVICES.uwb, bluetooth_manager = BLUETOOTH, nfc = NFC,
+}
+-- The AIDL HALs of this hardware, which servicemanager lists by the name of their interface, like
+-- android.hardware.bluetooth.IBluetoothHci/default; a device without the hardware has none.
+-- shortcut: the AOSP names only, a vendor's own HAL stays listed; add its name when one is seen.
+local HALS = {
+    ['android.hardware.bluetooth.'] = BLUETOOTH, ['android.hardware.nfc.'] = NFC, ['android.hardware.ir.'] = IR,
+    ['android.hardware.uwb.'] = SERVICES.uwb,
+}
 local SUPPORTED = {
     isP2pSupported = SERVICES.wifip2p,
     isDeviceToApRttSupported = SERVICES.wifirtt,
@@ -130,6 +151,13 @@ function filter(hook)
     local method = hook:getMethodName()
     if method == 'hasSystemFeature' then
         return OWNED[hook:getGroup()]
+    end
+    if method == 'getService' or method == 'checkService' then
+        local names = {}
+        for name in pairs(BINDERS) do
+            names[#names + 1] = name
+        end
+        return names
     end
     if method == 'getSystemService' then
         local names = {}
@@ -588,6 +616,37 @@ function after(hook, param)
             param:setResult(kept)
         end
         return true, tostring(items['length']), tostring(kept:size())
+    end
+
+    -- The binders of ServiceManager (see BINDERS); the framework, which makes the managers by them, gets them
+    if method == 'getService' or method == 'checkService' then
+        local name = param:getArgument(0)
+        if BINDERS[name] == nil or not absent(BINDERS[name], hook:getGroup(), param) or calledbyframework(method, param) then
+            return false
+        end
+        param:setResult(nil)
+        return true, name, nil
+    end
+    if method == 'listServices' then
+        local kept = luajava.newInstance('java.util.ArrayList')
+        for index = 1, result['length'] do
+            local name = result[index]
+            local features = BINDERS[name]
+            for prefix, hal in pairs(HALS) do
+                if string.sub(name, 1, string.len(prefix)) == prefix then
+                    features = hal
+                end
+            end
+            if features == nil or not absent(features, hook:getGroup(), param) then
+                kept:add(name)
+            end
+        end
+        if kept:size() == result['length'] then
+            return false
+        end
+        local stringClass = luajava.bindClass('java.lang.String')
+        param:setResult(kept:toArray(luajava.bindClass('java.lang.reflect.Array'):newInstance(stringClass, 0)))
+        return true, tostring(result['length']), tostring(kept:size())
     end
 
     -- What WifiManager and ConsumerIrManager tell of a feature which is hidden (see SUPPORTED)

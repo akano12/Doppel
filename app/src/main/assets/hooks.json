@@ -37558,6 +37558,52 @@
   {
     "collection": "Privacy",
     "group": "Read.Features",
+    "name": "ServiceManager.getService/features",
+    "author": "akano12",
+    "className": "android.os.ServiceManager",
+    "methodName": "getService",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "android.os.IBinder",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@features"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Features",
+    "name": "ServiceManager.checkService/features",
+    "author": "akano12",
+    "className": "android.os.ServiceManager",
+    "methodName": "checkService",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "android.os.IBinder",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@features"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Features",
+    "name": "ServiceManager.listServices/features",
+    "author": "akano12",
+    "className": "android.os.ServiceManager",
+    "methodName": "listServices",
+    "parameterTypes": [],
+    "returnType": "java.lang.String[]",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@features"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Features",
     "name": "PackageManager.getSystemSharedLibraryNames",
     "author": "akano12",
     "className": "android.content.pm.PackageManager",
@@ -37570,6 +37616,36 @@
   // External input devices, like keyboards and game controllers, which the script tells apart by InputDevice.isExternal:
   // public from Android 10 and hidden before, but on the light greylist of Android 9,
   // so the script calls it on every version
+  {
+    "collection": "Privacy",
+    "group": "Read.Features",
+    "name": "IInputManager.getInputDeviceIds",
+    "author": "akano12",
+    "className": "android.hardware.input.IInputManager$Stub$Proxy",
+    "methodName": "getInputDeviceIds",
+    "parameterTypes": [],
+    "returnType": "int[]",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@input_devices"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Features",
+    "name": "IInputManager.getInputDevice",
+    "author": "akano12",
+    "className": "android.hardware.input.IInputManager$Stub$Proxy",
+    "methodName": "getInputDevice",
+    "parameterTypes": [
+      "int"
+    ],
+    "returnType": "android.view.InputDevice",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@input_devices"
+  },
   {
     "collection": "Privacy",
     "group": "Read.Features",

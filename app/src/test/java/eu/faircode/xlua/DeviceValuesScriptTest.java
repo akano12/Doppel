@@ -2190,6 +2190,43 @@ public class DeviceValuesScriptTest {
             "  return table.concat(list, ',')",
             "end");
 
+    // ServiceManager has no binders of hidden hardware for the app, nor their names; the framework gets them
+    @Test
+    public void binderOfHiddenFeaturesIsNone() throws Exception {
+        Globals globals = load("features");
+        Scripts.run(globals, FEATURES);
+        Scripts.run(globals, "function lookup(method, name)\n" +
+                "  return run(hookof('ServiceManager.' .. method, method, 'android.os.ServiceManager'), featureparamof('binder', name, nil))\n" +
+                "end");
+        Scripts.run(globals, "stack = stackof('android.os.ServiceManager.getService', 'com.example.app.Main.onCreate')");
+        for (String name : new String[]{"wifip2p", "midi", "bluetooth_manager", "nfc", "uwb"}) {
+            Varargs result = Scripts.run(globals, "return lookup('getService', '" + name + "')");
+            assertTrue(name, result.arg1().toboolean());
+            assertTrue(name, result.arg(2).isnil());
+        }
+        // Consumer IR from Android 14 (the stubs are of 14), a service of every device stays
+        assertTrue(Scripts.run(globals, "return lookup('getService', 'consumer_ir')").arg1().toboolean());
+        assertFalse(Scripts.run(globals, "return lookup('getService', 'wifi')").arg1().toboolean());
+        // Kept by the setting
+        Scripts.run(globals, "function nfcparam() local param = featureparamof('binder', 'nfc', 'android.hardware.nfc*') return param end");
+        assertFalse(Scripts.run(globals, "return run(hookof('ServiceManager.checkService', 'checkService', 'android.os.ServiceManager'), nfcparam())").arg1().toboolean());
+        // The framework makes its managers by them
+        Scripts.run(globals, "stack = stackof('android.os.ServiceManager.getService', 'android.os.ServiceManager.getServiceOrThrow', " +
+                "'android.app.SystemServiceRegistry$1.createService', 'com.example.app.Main.onCreate')");
+        assertFalse(Scripts.run(globals, "return lookup('getService', 'wifip2p')").arg1().toboolean());
+
+        // With the AIDL HALs of the hidden hardware
+        Varargs result = Scripts.run(globals, "local names = luajava.bindClass('java.lang.reflect.Array'):newInstance(luajava.bindClass('java.lang.String'), 6)\n" +
+                "names[1] = 'wifi' names[2] = 'midi' names[3] = 'activity' names[4] = 'android.hardware.bluetooth.IBluetoothHci/default'\n" +
+                "names[5] = 'android.hardware.ir.IConsumerIr/default' names[6] = 'android.hardware.wifi.IWifi/default'\n" +
+                "local param = featureparamof(names, nil, nil)\n" +
+                "local restricted = run(hookof('ServiceManager.listServices', 'listServices', 'android.os.ServiceManager'), param)\n" +
+                "local shown = {} for index = 1, param:getResult()['length'] do shown[index] = param:getResult()[index] end\n" +
+                "return restricted, table.concat(shown, ',')");
+        assertTrue(result.arg1().toboolean());
+        assertEquals("wifi,activity,android.hardware.wifi.IWifi/default", result.arg(2).tojstring());
+    }
+
     // The binder of the package manager hides the features like the manager, its list in place; a call through
     // ApplicationPackageManager, which keeps the answers for the process, is left to the hooks of the manager
     @Test
@@ -2347,7 +2384,11 @@ public class DeviceValuesScriptTest {
                 "android.hardware.wifi", "android.software.webview", "android.hardware.telephony",
                 "android.hardware.telephony.gsm", "android.hardware.telephony.cdma", "android.hardware.telephony.data",
                 "android.hardware.telephony.radio.access", "android.hardware.telephony.subscription",
-                "android.hardware.telephony.calling", "android.hardware.telephony.messaging"})
+                "android.hardware.telephony.calling", "android.hardware.telephony.messaging",
+                // Of the services SystemServer starts with them only, which apps get anyway
+                "android.software.app_widgets", "android.software.autofill", "android.software.backup",
+                "android.software.companion_device_setup", "android.software.credentials", "android.software.device_lock",
+                "android.software.print", "android.software.picture_in_picture"})
             assertFalse(name, Scripts.run(globals, has + "true, '" + name + "', nil))").arg1().toboolean());
         for (String name : new String[]{"android.software.ipsec_tunnels", "android.hardware.wifi.direct",
                 "android.hardware.wifi.aware", "android.hardware.wifi.rtt", "android.hardware.wifi.passpoint",
@@ -2572,7 +2613,7 @@ public class DeviceValuesScriptTest {
                 "'Read.Features'))\n" +
                 "table.sort(names)\n" +
                 "return table.concat(names, ','), filter(hookof('x', 'getDefaultAdapter', NFC, 'Read.Features'))");
-        assertEquals("consumer_ir,midi,wifiaware,wifip2p,wifirtt", result.arg1().tojstring());
+        assertEquals("consumer_ir,midi,uwb,wifiaware,wifip2p,wifirtt", result.arg1().tojstring());
         assertTrue(result.arg(2).isnil());
     }
 
@@ -3946,6 +3987,18 @@ public class DeviceValuesScriptTest {
         assertTrue(result.arg1().toboolean());
         assertTrue(result.arg(2).isnil());
         assertFalse(Scripts.run(globals, "return run(hookof('InputManager.getInputDevice', 'getInputDevice'), inputparamof(devices[1]))")
+                .arg1().toboolean());
+
+        // The binder of the input manager, but not through InputManager, which keeps the devices for the framework
+        String proxy = "'android.hardware.input.IInputManager$Stub$Proxy'";
+        result = Scripts.run(globals, "return run(hookof('IInputManager.getInputDevice', 'getInputDevice', " + proxy + "), inputparamof(devices[7]))");
+        assertTrue(result.arg1().toboolean());
+        assertTrue(result.arg(2).isnil());
+        assertTrue(Scripts.run(globals, "return run(hookof('IInputManager.getInputDeviceIds', 'getInputDeviceIds', " + proxy + "), inputparamof(arrayof(1, 7)))")
+                .arg1().toboolean());
+        Scripts.run(globals, "function callers() return { length = 1, { getClassName = function(self) " +
+                "return 'android.hardware.input.InputManagerGlobal' end } } end");
+        assertFalse(Scripts.run(globals, "return run(hookof('IInputManager.getInputDevice', 'getInputDevice', " + proxy + "), inputparamof(devices[7]))")
                 .arg1().toboolean());
     }
 

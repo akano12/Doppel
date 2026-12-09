@@ -38,7 +38,8 @@ import static org.junit.Assert.assertTrue;
 public class InputDevicesScriptTest {
     private static final String STUBS = String.join("\n",
             "function hookof(method)",
-            "  return { getMethodName = function(self) return method end }",
+            "  return { getMethodName = function(self) return method end,",
+            "    getClassName = function(self) return 'android.view.InputDevice' end }",
             "end",
             "function paramof(result)",
             "  return { result = result,",

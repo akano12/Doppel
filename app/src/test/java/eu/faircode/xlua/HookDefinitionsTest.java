@@ -1356,6 +1356,8 @@ public class HookDefinitionsTest {
         String d = "android.view.InputDevice ";
         check("InputManager.getInputDeviceIds", m + "getInputDeviceIds() @input_devices 28-");
         check("InputManager.getInputDevice", m + "getInputDevice(int) @input_devices 28-");
+        check("IInputManager.getInputDeviceIds", "android.hardware.input.IInputManager$Stub$Proxy getInputDeviceIds() @input_devices 28- optional");
+        check("IInputManager.getInputDevice", "android.hardware.input.IInputManager$Stub$Proxy getInputDevice(int) @input_devices 28- optional");
         check("InputDevice.getDeviceIds", d + "getDeviceIds() @input_devices 28-");
         check("InputDevice.getDevice", d + "getDevice(int) @input_devices 28-");
         for (String method : new String[]{"getName", "getVendorId", "getProductId", "getDescriptor", "toString"})
@@ -1422,6 +1424,9 @@ public class HookDefinitionsTest {
             check("IPackageManager.getSharedLibraries/flags" + suffix, pm + "getSharedLibraries(java.lang.String,long,int) @features 33- optional");
         }
         assertEquals("Get.Applications", hook("IPackageManager.getSharedLibraries/apps").getString("group"));
+        check("ServiceManager.getService/features", "android.os.ServiceManager getService(java.lang.String) @features 28- optional");
+        check("ServiceManager.checkService/features", "android.os.ServiceManager checkService(java.lang.String) @features 28- optional");
+        check("ServiceManager.listServices/features", "android.os.ServiceManager listServices() @features 28- optional");
     }
 
     @Test
