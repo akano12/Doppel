@@ -3940,6 +3940,38 @@ public class DeviceValuesScriptTest {
         assertTrue(result.arg1().toboolean());
         assertEquals(32768, result.arg(2).toint());
 
+        // The auth service has the user first, and the package for the texts
+        Scripts.run(globals, "AUTH = 'android.hardware.biometrics.IAuthService$Stub$Proxy'\n" +
+                "function serviceparamof(result, arguments)\n" +
+                "  local param = biometricparamof(result, 0)\n" +
+                "  param.getArgument = function(self, index) return arguments[index] end\n" +
+                "  param.setArgument = function(self, index, value) arguments[index] = value end\n" +
+                "  return param\n" +
+                "end");
+        result = Scripts.run(globals, "local arguments = { [0] = 0, [1] = 'app', [2] = 33023 }\n" +
+                "local restricted = before(hookof('IAuthService.getPromptMessage', 'getPromptMessage', AUTH), serviceparamof(nil, arguments))\n" +
+                "return restricted, arguments[2], arguments[0]");
+        assertTrue(result.arg1().toboolean());
+        assertEquals(32768, result.arg(2).toint());
+        assertEquals(0, result.arg(3).toint());
+        result = Scripts.run(globals, "local arguments = { [0] = 0, [1] = 32783 }\n" +
+                "local restricted = before(hookof('IAuthService.getLastAuthenticationTime', 'getLastAuthenticationTime', AUTH), " +
+                "serviceparamof(nil, arguments))\n" +
+                "return restricted, arguments[1]");
+        assertTrue(result.arg1().toboolean());
+        assertEquals(32768, result.arg(2).toint());
+        result = Scripts.run(globals, "return run(hookof('IAuthService.getLastAuthenticationTime', 'getLastAuthenticationTime', AUTH), " +
+                "serviceparamof(1234, { [0] = 0, [1] = 15 }))");
+        assertTrue(result.arg1().toboolean());
+        assertEquals(-1, result.arg(2).toint());
+        // Its texts of biometrics only are none, of the screen lock they stay
+        result = Scripts.run(globals, "return run(hookof('IAuthService.getButtonLabel', 'getButtonLabel', AUTH), " +
+                "serviceparamof('Use Face Unlock', { [0] = 0, [1] = 'app', [2] = 255 }))");
+        assertTrue(result.arg1().toboolean());
+        assertTrue(result.arg(2).isnil());
+        assertFalse(Scripts.run(globals, "return run(hookof('IAuthService.getButtonLabel', 'getButtonLabel', AUTH), " +
+                "serviceparamof('Use screen lock', { [0] = 0, [1] = 'app', [2] = 32768 }))").arg1().toboolean());
+
         // There was no biometric authentication, the screen lock keeps its time
         result = Scripts.run(globals, "return run(hookof('BiometricManager.getLastAuthenticationTime', 'getLastAuthenticationTime'), " +
                 "biometricparamof(1234, 15))");
@@ -4075,6 +4107,13 @@ public class DeviceValuesScriptTest {
         assertFalse(Scripts.run(globals, String.format(authenticate, "/authenticators", 0, 32783)).arg1().toboolean());
         assertEquals(12, Scripts.run(globals, String.format(authenticate, "", 0, 0)).arg(2).toint());
         assertFalse(Scripts.run(globals, String.format(authenticate, "", 12, 0)).arg1().toboolean());
+        // The same for the auth service, whose authenticators are the third argument
+        String authService = "return run(hookof('IAuthService.canAuthenticate', 'canAuthenticate', " +
+                "'android.hardware.biometrics.IAuthService$Stub$Proxy'), paramof(11, { [0] = 'app', [1] = 0, [2] = %d }))";
+        result = Scripts.run(globals, String.format(authService, 255));
+        assertTrue(result.arg1().toboolean());
+        assertEquals(12, result.arg(2).toint());
+        assertFalse(Scripts.run(globals, String.format(authService, 33023)).arg1().toboolean());
         // Without the permission USE_BIOMETRIC the SecurityException stays, like on a device without the hardware
         assertFalse(Scripts.run(globals, "local param = paramof(nil, { [0] = 15 })\n" +
                 "param.getException = function(self) return 'SecurityException' end\n" +
@@ -4094,7 +4133,8 @@ public class DeviceValuesScriptTest {
         }
 
         // No biometric is enrolled for keystore, as a new long[], from Android 12 by both methods; none stays none
-        for (String name : new String[]{"BiometricManager.getAuthenticatorIds", "BiometricManager.getAuthenticatorIds/user"}) {
+        for (String name : new String[]{"BiometricManager.getAuthenticatorIds", "BiometricManager.getAuthenticatorIds/user",
+                "IAuthService.getAuthenticatorIds/user"}) {
             result = Scripts.run(globals, "return run(hookof('" + name + "', 'getAuthenticatorIds'), " +
                     "paramof({ length = 2 }, { [0] = 0 }))");
             assertTrue(name, result.arg1().toboolean());

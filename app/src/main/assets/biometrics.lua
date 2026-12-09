@@ -36,6 +36,9 @@ local BIOMETRIC = 'biometric'
 -- The AIDL HALs of fingerprint and face, from Android 12, which servicemanager lists by the name of their interface.
 -- shortcut: the AOSP names only, a vendor's own biometric service stays listed; add its name when one is seen.
 local HALS = 'android.hardware.biometrics.'
+-- The auth service BiometricManager asks, from Android 11, which apps can ask too, by the field of the manager
+-- (mService) or by its name (auth), which stays, since devices without the hardware have it too
+local AUTH = 'android.hardware.biometrics.IAuthService$Stub$Proxy'
 
 -- Context.getSystemService, the lookups of ServiceManager and hasSystemFeature are called very often,
 -- so the script runs for these names only
@@ -177,9 +180,15 @@ function after(hook, param)
         return true, name, 'false'
 
     elseif method == 'canAuthenticate' then
-        -- BiometricManager.canAuthenticate(int authenticators), API 30
-        if string.find(hook:getName(), '/authenticators', 1, true) and
-                bit32.band(param:getArgument(0), DEVICE_CREDENTIAL) ~= 0 then
+        -- BiometricManager.canAuthenticate(int authenticators), API 30, and the auth service with (opPackageName,
+        -- userId, authenticators); with the screen lock it stays
+        local authenticators
+        if hook:getClassName() == AUTH then
+            authenticators = param:getArgument(2)
+        elseif string.find(hook:getName(), '/authenticators', 1, true) then
+            authenticators = param:getArgument(0)
+        end
+        if authenticators ~= nil and bit32.band(authenticators, DEVICE_CREDENTIAL) ~= 0 then
             return false
         end
         if result == BIOMETRIC_ERROR_NO_HARDWARE then
@@ -189,7 +198,8 @@ function after(hook, param)
         return true, tostring(result), tostring(BIOMETRIC_ERROR_NO_HARDWARE)
 
     elseif method == 'getAuthenticatorIds' then
-        -- BiometricManager, hidden, which keystore asks for the keys which need a biometric for each use: none enrolled,
+        -- BiometricManager, hidden, and the auth service, which keystore asks for the keys which need a biometric for each
+        -- use: none enrolled,
         -- so their generation fails like on a device without the hardware
         if result == nil or result['length'] == 0 then
             return false

@@ -35342,6 +35342,126 @@
   {
     "collection": "Privacy",
     "group": "Read.Biometrics",
+    "name": "IAuthService.canAuthenticate",
+    "author": "akano12",
+    "className": "android.hardware.biometrics.IAuthService$Stub$Proxy",
+    "methodName": "canAuthenticate",
+    "parameterTypes": [
+      "java.lang.String",
+      "int",
+      "int"
+    ],
+    "returnType": "int",
+    "minSdk": 30,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@biometrics"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Biometrics",
+    "name": "IAuthService.getAuthenticatorIds",
+    "author": "akano12",
+    "className": "android.hardware.biometrics.IAuthService$Stub$Proxy",
+    "methodName": "getAuthenticatorIds",
+    "parameterTypes": [],
+    "returnType": "long[]",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@biometrics"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Biometrics",
+    "name": "IAuthService.getAuthenticatorIds/user",
+    "author": "akano12",
+    "className": "android.hardware.biometrics.IAuthService$Stub$Proxy",
+    "methodName": "getAuthenticatorIds",
+    "parameterTypes": [
+      "int"
+    ],
+    "returnType": "long[]",
+    "minSdk": 31,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@biometrics"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Biometrics",
+    "name": "IAuthService.getButtonLabel",
+    "author": "akano12",
+    "className": "android.hardware.biometrics.IAuthService$Stub$Proxy",
+    "methodName": "getButtonLabel",
+    "parameterTypes": [
+      "int",
+      "java.lang.String",
+      "int"
+    ],
+    "returnType": "java.lang.CharSequence",
+    "minSdk": 31,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@biometrics_credential"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Biometrics",
+    "name": "IAuthService.getPromptMessage",
+    "author": "akano12",
+    "className": "android.hardware.biometrics.IAuthService$Stub$Proxy",
+    "methodName": "getPromptMessage",
+    "parameterTypes": [
+      "int",
+      "java.lang.String",
+      "int"
+    ],
+    "returnType": "java.lang.CharSequence",
+    "minSdk": 31,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@biometrics_credential"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Biometrics",
+    "name": "IAuthService.getSettingName",
+    "author": "akano12",
+    "className": "android.hardware.biometrics.IAuthService$Stub$Proxy",
+    "methodName": "getSettingName",
+    "parameterTypes": [
+      "int",
+      "java.lang.String",
+      "int"
+    ],
+    "returnType": "java.lang.CharSequence",
+    "minSdk": 31,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@biometrics_credential"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Biometrics",
+    "name": "IAuthService.getLastAuthenticationTime",
+    "author": "akano12",
+    "className": "android.hardware.biometrics.IAuthService$Stub$Proxy",
+    "methodName": "getLastAuthenticationTime",
+    "parameterTypes": [
+      "int",
+      "int"
+    ],
+    "returnType": "long",
+    "minSdk": 35,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@biometrics_credential"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Biometrics",
     "name": "BiometricManager.getLastAuthenticationTime",
     "author": "akano12",
     "className": "android.hardware.biometrics.BiometricManager",

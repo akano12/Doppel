@@ -3737,6 +3737,14 @@ public class HookDefinitionsTest {
         String biometric = "android.hardware.biometrics.BiometricManager getAuthenticatorIds(";
         check("BiometricManager.getAuthenticatorIds", biometric + ") @biometrics 30- optional");
         check("BiometricManager.getAuthenticatorIds/user", biometric + "int) @biometrics 31- optional");
+        // The auth service BiometricManager asks, which apps can ask by its field or name
+        String auth = "android.hardware.biometrics.IAuthService$Stub$Proxy ";
+        check("IAuthService.canAuthenticate", auth + "canAuthenticate(java.lang.String,int,int) @biometrics 30- optional");
+        check("IAuthService.getAuthenticatorIds", auth + "getAuthenticatorIds() @biometrics 30-30 optional");
+        check("IAuthService.getAuthenticatorIds/user", auth + "getAuthenticatorIds(int) @biometrics 31- optional");
+        for (String method : new String[]{"getButtonLabel", "getPromptMessage", "getSettingName"})
+            check("IAuthService." + method, auth + method + "(int,java.lang.String,int) @biometrics_credential 31- optional");
+        check("IAuthService.getLastAuthenticationTime", auth + "getLastAuthenticationTime(int,int) @biometrics_credential 35- optional");
         for (String method : new String[]{"getService", "checkService"}) {
             check("ServiceManager." + method + "/biometrics", "android.os.ServiceManager " + method + "(" + s +
                     ") @biometrics 28- optional");
