@@ -33531,6 +33531,290 @@
     "excludePackages": "android",
     "luaScript": "@device_details"
   },
+  // The hidden services behind the checks of the lock, which apps reach by the fields of the managers or by name
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "ITrustManager.isDeviceSecure/lock",
+    "author": "akano12",
+    "className": "android.app.trust.ITrustManager$Stub$Proxy",
+    "methodName": "isDeviceSecure",
+    "parameterTypes": [
+      "int"
+    ],
+    "returnType": "boolean",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@device_details"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "ITrustManager.isDeviceSecure/device/lock",
+    "author": "akano12",
+    "className": "android.app.trust.ITrustManager$Stub$Proxy",
+    "methodName": "isDeviceSecure",
+    "parameterTypes": [
+      "int",
+      "int"
+    ],
+    "returnType": "boolean",
+    "minSdk": 35,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@device_details"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "ITrustManager.isDeviceLocked/lock",
+    "author": "akano12",
+    "className": "android.app.trust.ITrustManager$Stub$Proxy",
+    "methodName": "isDeviceLocked",
+    "parameterTypes": [
+      "int"
+    ],
+    "returnType": "boolean",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@device_details"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "ITrustManager.isDeviceLocked/device/lock",
+    "author": "akano12",
+    "className": "android.app.trust.ITrustManager$Stub$Proxy",
+    "methodName": "isDeviceLocked",
+    "parameterTypes": [
+      "int",
+      "int"
+    ],
+    "returnType": "boolean",
+    "minSdk": 35,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@device_details"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "IWindowManager.isKeyguardSecure/lock",
+    "author": "akano12",
+    "className": "android.view.IWindowManager$Stub$Proxy",
+    "methodName": "isKeyguardSecure",
+    "parameterTypes": [
+      "int"
+    ],
+    "returnType": "boolean",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@device_details"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "IDevicePolicyManager.getPasswordComplexity/lock",
+    "author": "akano12",
+    "className": "android.app.admin.IDevicePolicyManager$Stub$Proxy",
+    "methodName": "getPasswordComplexity",
+    "parameterTypes": [],
+    "returnType": "int",
+    "minSdk": 29,
+    "maxSdk": 29,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@device_details"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "IDevicePolicyManager.getPasswordComplexity/parent/lock",
+    "author": "akano12",
+    "className": "android.app.admin.IDevicePolicyManager$Stub$Proxy",
+    "methodName": "getPasswordComplexity",
+    "parameterTypes": [
+      "boolean"
+    ],
+    "returnType": "int",
+    "minSdk": 30,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@device_details"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "IGateKeeperService.getSecureUserId/lock",
+    "author": "akano12",
+    "className": "android.service.gatekeeper.IGateKeeperService$Stub$Proxy",
+    "methodName": "getSecureUserId",
+    "parameterTypes": [
+      "int"
+    ],
+    "returnType": "long",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@device_details"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "IAuthService.canAuthenticate/lock",
+    "author": "akano12",
+    "className": "android.hardware.biometrics.IAuthService$Stub$Proxy",
+    "methodName": "canAuthenticate",
+    "parameterTypes": [
+      "java.lang.String",
+      "int",
+      "int"
+    ],
+    "returnType": "int",
+    "minSdk": 30,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@device_details"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "IAuthService.getAuthenticatorIds/lock",
+    "author": "akano12",
+    "className": "android.hardware.biometrics.IAuthService$Stub$Proxy",
+    "methodName": "getAuthenticatorIds",
+    "parameterTypes": [],
+    "returnType": "long[]",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@device_details"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "IAuthService.getAuthenticatorIds/user/lock",
+    "author": "akano12",
+    "className": "android.hardware.biometrics.IAuthService$Stub$Proxy",
+    "methodName": "getAuthenticatorIds",
+    "parameterTypes": [
+      "int"
+    ],
+    "returnType": "long[]",
+    "minSdk": 31,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@device_details"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "IAuthService.getLastAuthenticationTime/lock",
+    "author": "akano12",
+    "className": "android.hardware.biometrics.IAuthService$Stub$Proxy",
+    "methodName": "getLastAuthenticationTime",
+    "parameterTypes": [
+      "int",
+      "int"
+    ],
+    "returnType": "long",
+    "minSdk": 35,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@device_details"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "IAuthService.getButtonLabel/lock",
+    "author": "akano12",
+    "className": "android.hardware.biometrics.IAuthService$Stub$Proxy",
+    "methodName": "getButtonLabel",
+    "parameterTypes": [
+      "int",
+      "java.lang.String",
+      "int"
+    ],
+    "returnType": "java.lang.CharSequence",
+    "minSdk": 31,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@device_details"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "IAuthService.getPromptMessage/lock",
+    "author": "akano12",
+    "className": "android.hardware.biometrics.IAuthService$Stub$Proxy",
+    "methodName": "getPromptMessage",
+    "parameterTypes": [
+      "int",
+      "java.lang.String",
+      "int"
+    ],
+    "returnType": "java.lang.CharSequence",
+    "minSdk": 31,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@device_details"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "IFingerprintService.hasEnrolledFingerprints/lock",
+    "author": "akano12",
+    "className": "android.hardware.fingerprint.IFingerprintService$Stub$Proxy",
+    "methodName": "hasEnrolledFingerprints",
+    "parameterTypes": [
+      "int",
+      "java.lang.String"
+    ],
+    "returnType": "boolean",
+    "minSdk": 28,
+    "maxSdk": 30,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@device_details"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "IFingerprintService.hasEnrolledFingerprintsDeprecated/lock",
+    "author": "akano12",
+    "className": "android.hardware.fingerprint.IFingerprintService$Stub$Proxy",
+    "methodName": "hasEnrolledFingerprintsDeprecated",
+    "parameterTypes": [
+      "int",
+      "java.lang.String"
+    ],
+    "returnType": "boolean",
+    "minSdk": 31,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@device_details"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "IFingerprintService.getEnrolledFingerprints/lock",
+    "author": "akano12",
+    "className": "android.hardware.fingerprint.IFingerprintService$Stub$Proxy",
+    "methodName": "getEnrolledFingerprints",
+    "parameterTypes": [
+      "int",
+      "java.lang.String"
+    ],
+    "returnType": "java.util.List",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@device_details"
+  },
   // Without a lock no biometrics are enrolled: none for the checks of apps, the ids keystore asks (see device_details)
   // and the last authentication
   {

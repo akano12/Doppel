@@ -59,6 +59,11 @@ local BIOMETRIC_ERROR_NONE_ENROLLED = 11
 local BIOMETRIC_ERROR_NO_HARDWARE = 12
 local BIOMETRIC_NO_AUTHENTICATION = -1
 local DEVICE_CREDENTIAL = 32768
+-- The auth service BiometricManager asks, which apps can ask too (see biometrics), with (opPackageName, userId,
+-- authenticators) for canAuthenticate and (userId, opPackageName, authenticators) for the texts; the other hidden
+-- services of the lock (trust, window manager, device policy, gatekeeper, fingerprint) have the names of the methods
+-- of their managers, so they answer alike
+local AUTH = 'android.hardware.biometrics.IAuthService$Stub$Proxy'
 -- The modalities whose name Android's texts of a sensor have (fingerprint_app_setting_name and so on), else biometric
 local MODALITIES = { 'fingerprint', 'face' }
 -- The features of the biometric sensors
@@ -487,6 +492,11 @@ function withoutlock(method, label)
     return (method == 'getButtonLabel') and label or message
 end
 
+-- The BiometricManager of the app, for the texts of a call of the auth service (see sensorname)
+function biometricmanager(param)
+    return param:getApplicationContext():getSystemService(luajava.bindClass('android.hardware.biometrics.BiometricManager'))
+end
+
 -- The number of channels of a channel configuration of AudioFormat, like AudioFormat.channelCountFromOutChannelMask,
 -- which also counts the two old ones of mono and stereo right
 function channels(mask)
@@ -617,7 +627,7 @@ function after(hook, param)
         param:setResult(empty)
         return true
     elseif method == 'isDeviceSecure' or method == 'isKeyguardSecure' or method == 'isDeviceLocked' or
-            method == 'hasEnrolledFingerprints' then
+            method == 'hasEnrolledFingerprints' or method == 'hasEnrolledFingerprintsDeprecated' then
         fake = false
     elseif method == 'getEnrolledFingerprints' then
         -- The list of a device with none enrolled, which comes over binder as an ArrayList; null of no service stays
@@ -636,7 +646,16 @@ function after(hook, param)
         end
         return false
     elseif method == 'getButtonLabel' or method == 'getPromptMessage' then
-        local strings = param:getValue('lock.strings', param:getThis())
+        local strings
+        if hook:getClassName() == AUTH then
+            -- The texts of the service, for a request of the lock and biometrics, like the ones of getStrings
+            local authenticators = param:getArgument(2)
+            if bit32.band(authenticators, DEVICE_CREDENTIAL) ~= 0 and authenticators ~= DEVICE_CREDENTIAL then
+                strings = { manager = biometricmanager(param), authenticators = authenticators }
+            end
+        else
+            strings = param:getValue('lock.strings', param:getThis())
+        end
         if strings == nil or result == nil then
             return false
         end
@@ -677,12 +696,13 @@ function after(hook, param)
         end
         fake = BIOMETRIC_ERROR_NONE_ENROLLED
         -- The one without arguments asks for BIOMETRIC_WEAK alone
+        local auth = (hook:getClassName() == AUTH)
         local _, authenticators = pcall(function()
-            return param:getArgument(0)
+            return param:getArgument(auth and 2 or 0)
         end)
         if type(authenticators) == 'number' and bit32.band(authenticators, DEVICE_CREDENTIAL) ~= 0 and
                 authenticators ~= DEVICE_CREDENTIAL then
-            local manager = param:getThis()
+            local manager = auth and biometricmanager(param) or param:getThis()
             local ok, label = pcall(function()
                 return sensorname(manager, authenticators, param:getApplicationContext())
             end)

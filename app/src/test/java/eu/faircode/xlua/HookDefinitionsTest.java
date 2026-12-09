@@ -3635,6 +3635,33 @@ public class HookDefinitionsTest {
         check("FaceManager.getAuthenticatorId/lock",
                 "android.hardware.face.FaceManager getAuthenticatorId() @device_details 29- optional");
         check("BiometricManager.getLastAuthenticationTime/lock", bm + "getLastAuthenticationTime(int) @device_details 35-");
+        // The hidden services behind them, which apps reach by the fields of the managers or by name
+        String trust = "android.app.trust.ITrustManager$Stub$Proxy ", auth = "android.hardware.biometrics.IAuthService$Stub$Proxy ",
+                fs = "android.hardware.fingerprint.IFingerprintService$Stub$Proxy ", dpm = "android.app.admin.IDevicePolicyManager$Stub$Proxy ";
+        String[][] services = {
+                {"ITrustManager.isDeviceSecure/lock", trust + "isDeviceSecure(int) @device_details 28- optional"},
+                {"ITrustManager.isDeviceSecure/device/lock", trust + "isDeviceSecure(int,int) @device_details 35- optional"},
+                {"ITrustManager.isDeviceLocked/lock", trust + "isDeviceLocked(int) @device_details 28- optional"},
+                {"ITrustManager.isDeviceLocked/device/lock", trust + "isDeviceLocked(int,int) @device_details 35- optional"},
+                {"IWindowManager.isKeyguardSecure/lock", "android.view.IWindowManager$Stub$Proxy isKeyguardSecure(int) @device_details 28- optional"},
+                {"IDevicePolicyManager.getPasswordComplexity/lock", dpm + "getPasswordComplexity() @device_details 29-29 optional"},
+                {"IDevicePolicyManager.getPasswordComplexity/parent/lock", dpm + "getPasswordComplexity(boolean) @device_details 30- optional"},
+                {"IGateKeeperService.getSecureUserId/lock",
+                        "android.service.gatekeeper.IGateKeeperService$Stub$Proxy getSecureUserId(int) @device_details 28- optional"},
+                {"IAuthService.canAuthenticate/lock", auth + "canAuthenticate(java.lang.String,int,int) @device_details 30- optional"},
+                {"IAuthService.getAuthenticatorIds/lock", auth + "getAuthenticatorIds() @device_details 30-30 optional"},
+                {"IAuthService.getAuthenticatorIds/user/lock", auth + "getAuthenticatorIds(int) @device_details 31- optional"},
+                {"IAuthService.getLastAuthenticationTime/lock", auth + "getLastAuthenticationTime(int,int) @device_details 35- optional"},
+                {"IAuthService.getButtonLabel/lock", auth + "getButtonLabel(int,java.lang.String,int) @device_details 31- optional"},
+                {"IAuthService.getPromptMessage/lock", auth + "getPromptMessage(int,java.lang.String,int) @device_details 31- optional"},
+                {"IFingerprintService.hasEnrolledFingerprints/lock", fs + "hasEnrolledFingerprints(int,java.lang.String) @device_details 28-30 optional"},
+                {"IFingerprintService.hasEnrolledFingerprintsDeprecated/lock",
+                        fs + "hasEnrolledFingerprintsDeprecated(int,java.lang.String) @device_details 31- optional"},
+                {"IFingerprintService.getEnrolledFingerprints/lock", fs + "getEnrolledFingerprints(int,java.lang.String) @device_details 28- optional"}};
+        for (String[] service : services) {
+            check(service[0], service[1]);
+            assertEquals(service[0], "Use.Tracking", hook(service[0]).getString("group"));
+        }
         // The texts of a request of the lock and biometrics, which name the lock only with a lock (android12 to main)
         String strings = "android.hardware.biometrics.BiometricManager$Strings ";
         check("BiometricManager.getStrings/lock", bm + "getStrings(int) @device_details 31-");

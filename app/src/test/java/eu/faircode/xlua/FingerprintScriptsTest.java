@@ -2716,6 +2716,47 @@ public class FingerprintScriptsTest {
         assertFalse(result.arg(11).toboolean());
     }
 
+    // The hidden auth service, which apps call by the field of BiometricManager or by name, answers like the manager:
+    // its authenticators are the third argument, and the texts ask the BiometricManager of the app for the sensor
+    @Test
+    public void authServiceOfNoScreenLock() throws Exception {
+        Varargs result = Scripts.run(load("device_details"),
+                "local AUTH = 'android.hardware.biometrics.IAuthService$Stub$Proxy'\n" +
+                        "local bind = luajava.bindClass\n" +
+                        "local names = { face_app_setting_name = 'Use face', face_or_screen_lock_dialog_default_subtitle = 'Face or lock' }\n" +
+                        "luajava.bindClass = function(name)\n" +
+                        "  if name ~= 'android.content.res.Resources' then return bind(name) end\n" +
+                        "  return { getSystem = function(self) return {\n" +
+                        "    getIdentifier = function(self, name) return names[name] and name or 0 end,\n" +
+                        "    getString = function(self, id) return names[id] end } end }\n" +
+                        "end\n" +
+                        "local manager = { getStrings = function(self, authenticators)\n" +
+                        "  return { getButtonLabel = function(self) return 'Use face' end, getSettingName = function(self) return nil end } end }\n" +
+                        "local context = { getSystemService = function(self, class) return manager end }\n" +
+                        "local function ask(method, result, arguments)\n" +
+                        "  local param = paramof(result, arguments)\n" +
+                        "  param.getApplicationContext = function(self) return context end\n" +
+                        "  param.unhooked = function(self, f) return f() end\n" +
+                        "  local restricted = after(hookof(method, nil, AUTH), param)\n" +
+                        "  return param.result, restricted\n" +
+                        "end\n" +
+                        "local a = ask('canAuthenticate', 0, { [0] = 'app', [1] = 0, [2] = 32768 })\n" +
+                        "local b = ask('getButtonLabel', 'Use screen lock', { [0] = 0, [1] = 'app', [2] = 32768 + 255 })\n" +
+                        "local c = ask('getPromptMessage', 'Use your screen lock', { [0] = 0, [1] = 'app', [2] = 32768 + 255 })\n" +
+                        "local _, d = ask('getButtonLabel', 'Use screen lock', { [0] = 0, [1] = 'app', [2] = 32768 })\n" +
+                        "local e = ask('getLastAuthenticationTime', 1234, { [0] = 0, [1] = 32768 })\n" +
+                        "local f = ask('hasEnrolledFingerprintsDeprecated', true, { [0] = 0, [1] = 'app' })\n" +
+                        "luajava.bindClass = bind\n" +
+                        "return a, b, c, d, e, f");
+        assertEquals(11, result.arg(1).toint());
+        assertEquals("Use face", result.arg(2).tojstring());
+        assertEquals("Face or lock", result.arg(3).tojstring());
+        // The lock alone has the same texts with a lock and without
+        assertFalse(result.arg(4).toboolean());
+        assertEquals(-1, result.arg(5).tolong());
+        assertFalse(result.arg(6).toboolean());
+    }
+
     // The texts of a request which allows the screen lock and biometrics name the sensor, like on a device without a
     // lock, where Android takes the sensor it names for the biometrics alone when none is enrolled, else the one strong
     // enough; of sensors all too weak there are no texts and no hardware
