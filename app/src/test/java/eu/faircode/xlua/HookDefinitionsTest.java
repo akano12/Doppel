@@ -74,6 +74,7 @@ public class HookDefinitionsTest {
             "android.content.pm.LauncherApps$CallbackMessageHandler",
             "android.app.PendingIntent$FinishedDispatcher", "android.content.IntentSender$FinishedDispatcher",
             "android.app.ActivityThread", "android.app.LoadedApk$ReceiverDispatcher", "android.hardware.SystemSensorManager",
+            "android.os.IBatteryPropertiesRegistrar$Stub$Proxy", "android.os.BatteryProperty", "android.os.IPowerManager$Stub$Proxy",
             "android.hardware.input.InputDeviceSensorManager$InputSensorManager",
             "android.app.SharedPreferencesImpl", "android.security.KeyStore",
             "android.system.keystore2.IKeystoreSecurityLevel$Stub$Proxy", "android.security.keymaster.KeyCharacteristics",
@@ -2206,6 +2207,20 @@ public class HookDefinitionsTest {
                 "getInputDeviceBluetoothAddress(int) @generic_null_value 34- optional");
         check("PowerManager.getLocationPowerSaveMode", "android.os.PowerManager getLocationPowerSaveMode() @generic_zero_value 28-");
         check("PowerManager.getBatteryDischargePrediction", "android.os.PowerManager getBatteryDischargePrediction() @battery 31-");
+        // The binder proxies BatteryManager and PowerManager call, which apps can call by their hidden fields too
+        String power = "android.os.IPowerManager$Stub$Proxy ", stats = "com.android.internal.app.IBatteryStats$Stub$Proxy ";
+        check("IBatteryPropertiesRegistrar.getProperty", "android.os.IBatteryPropertiesRegistrar$Stub$Proxy " +
+                "getProperty(int,android.os.BatteryProperty) @battery 28-");
+        check("BatteryProperty.getLong", "android.os.BatteryProperty getLong() @battery 28-");
+        check("BatteryManager.getIntProperty", "android.os.BatteryManager getIntProperty(int) @battery 28-");
+        check("BatteryManager.getLongProperty", "android.os.BatteryManager getLongProperty(int) @battery 28-");
+        check("IBatteryStats.computeChargeTimeRemaining", stats + "computeChargeTimeRemaining() @battery 28-");
+        check("IBatteryStats.computeBatteryTimeRemaining", stats + "computeBatteryTimeRemaining() @battery 28-");
+        check("IPowerManager.isPowerSaveMode", power + "isPowerSaveMode() @battery 28-");
+        check("IPowerManager.getPowerSaveState", power + "getPowerSaveState(int) @battery 28-");
+        check("IPowerManager.getBatteryDischargePrediction", power + "getBatteryDischargePrediction() @battery 31- optional");
+        check("IPowerManager.isBatteryDischargePredictionPersonalized", power +
+                "isBatteryDischargePredictionPersonalized() @battery 31- optional");
         check("PowerManager.isBatteryDischargePredictionPersonalized", "android.os.PowerManager " +
                 "isBatteryDischargePredictionPersonalized() @battery 31-");
         check("NsdManager.registerServiceInfoCallback/discovery", "android.net.nsd.NsdManager registerServiceInfoCallback(" +

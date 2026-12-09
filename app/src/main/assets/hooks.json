@@ -40764,13 +40764,56 @@
   {
     "collection": "Privacy",
     "group": "Read.Battery",
-    "name": "BatteryManager.computeChargeTimeRemaining",
+    "name": "IBatteryPropertiesRegistrar.getProperty",
     "author": "akano12",
-    "className": "android.os.BatteryManager",
+    "className": "android.os.IBatteryPropertiesRegistrar$Stub$Proxy",
+    "methodName": "getProperty",
+    "parameterTypes": [
+      "int",
+      "android.os.BatteryProperty"
+    ],
+    "returnType": "int",
+    "minSdk": 28,
+    "excludePackages": "android",
+    "luaScript": "@battery"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Battery",
+    "name": "BatteryProperty.getLong",
+    "author": "akano12",
+    "className": "android.os.BatteryProperty",
+    "methodName": "getLong",
+    "parameterTypes": [],
+    "returnType": "long",
+    "minSdk": 28,
+    "excludePackages": "android",
+    "luaScript": "@battery"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Battery",
+    "name": "IBatteryStats.computeChargeTimeRemaining",
+    "author": "akano12",
+    "className": "com.android.internal.app.IBatteryStats$Stub$Proxy",
     "methodName": "computeChargeTimeRemaining",
     "parameterTypes": [],
     "returnType": "long",
     "minSdk": 28,
+    "excludePackages": "android",
+    "luaScript": "@battery"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Battery",
+    "name": "IBatteryStats.computeBatteryTimeRemaining",
+    "author": "akano12",
+    "className": "com.android.internal.app.IBatteryStats$Stub$Proxy",
+    "methodName": "computeBatteryTimeRemaining",
+    "parameterTypes": [],
+    "returnType": "long",
+    "minSdk": 28,
+    "excludePackages": "android",
     "luaScript": "@battery"
   },
   // The design capacity of the battery, which apps read by reflection; getBatteryCapacity calls getAveragePower,
@@ -40989,13 +41032,57 @@
   {
     "collection": "Privacy",
     "group": "Read.Battery",
-    "name": "PowerManager.isPowerSaveMode",
+    "name": "IPowerManager.isPowerSaveMode",
     "author": "akano12",
-    "className": "android.os.PowerManager",
+    "className": "android.os.IPowerManager$Stub$Proxy",
     "methodName": "isPowerSaveMode",
     "parameterTypes": [],
     "returnType": "boolean",
     "minSdk": 28,
+    "excludePackages": "android",
+    "luaScript": "@battery"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Battery",
+    "name": "IPowerManager.getPowerSaveState",
+    "author": "akano12",
+    "className": "android.os.IPowerManager$Stub$Proxy",
+    "methodName": "getPowerSaveState",
+    "parameterTypes": [
+      "int"
+    ],
+    "returnType": "android.os.PowerSaveState",
+    "minSdk": 28,
+    "excludePackages": "android",
+    "luaScript": "@battery"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Battery",
+    "name": "IPowerManager.getBatteryDischargePrediction",
+    "author": "akano12",
+    "className": "android.os.IPowerManager$Stub$Proxy",
+    "methodName": "getBatteryDischargePrediction",
+    "parameterTypes": [],
+    "returnType": "android.os.ParcelDuration",
+    "minSdk": 31,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@battery"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Battery",
+    "name": "IPowerManager.isBatteryDischargePredictionPersonalized",
+    "author": "akano12",
+    "className": "android.os.IPowerManager$Stub$Proxy",
+    "methodName": "isBatteryDischargePredictionPersonalized",
+    "parameterTypes": [],
+    "returnType": "boolean",
+    "minSdk": 31,
+    "optional": true,
+    "excludePackages": "android",
     "luaScript": "@battery"
   },
   {

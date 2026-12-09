@@ -2731,32 +2731,46 @@ public class DeviceValuesScriptTest {
     public void batteryCapacityIsRounded() throws Exception {
         Globals globals = load("battery");
         Scripts.run(globals, BATTERY_LEVELS);
+        // The registrar fills a BatteryProperty with a property, whose getLong gives it; one it did not fill
+        // (status not 0) and one of another property stay
+        Scripts.run(globals, "function property(id, value, status)\n" +
+                "  local filled = {}\n" +
+                "  local fill = paramof(status or 0, { [0] = id, [1] = filled })\n" +
+                "  assert(not run(hookof('IBatteryPropertiesRegistrar.getProperty', 'getProperty'), fill))\n" +
+                "  local param = paramof(value, {})\n" +
+                "  param.getThis = function(self) return filled end\n" +
+                "  return run(hookof('BatteryProperty.getLong', 'getLong'), param)\n" +
+                "end");
+        Varargs result = Scripts.run(globals, "return property(4, 57)");
+        assertTrue(result.arg1().toboolean());
+        assertEquals(60, result.arg(2).toint());
+        Scripts.run(globals, "VALUES = {}");
+        assertFalse(Scripts.run(globals, "return property(4, 57, -1)").arg1().toboolean());
+        // The status of the battery stays, apps act on charging
+        assertFalse(Scripts.run(globals, "return property(6, 2)").arg1().toboolean());
+        // At least 15 percent, where devices warn, also for an empty battery
+        for (int level : new int[]{0, 3, 12})
+            assertEquals(String.valueOf(level), 15, Scripts.run(globals, "return property(4, " + level + ")").arg(2).toint());
+        // On the side of the warning level (20) and the close level (25) of the real capacity, like BATTERY_CHANGED
+        for (int[] level : new int[][]{{15, 15}, {18, 20}, {22, 21}, {25, 25}, {26, 30}})
+            assertEquals(String.valueOf(level[0]), level[1], Scripts.run(globals,
+                    "return property(4, " + level[0] + ")").arg(2).toint());
+        // Other properties as not supported, Long.MIN_VALUE, which BatteryManager casts for getIntProperty
+        assertEquals(Long.MIN_VALUE, Scripts.run(globals, "return property(2, -1234)").arg(2).tolong());
+        // BatteryManager, whose getLong the boot image inlines, the same: an int is 0 for apps made for Android 8.1 or
+        // earlier, else its minimum
         for (String method : new String[]{"getIntProperty", "getLongProperty"}) {
-            Varargs result = Scripts.run(globals, "return run(hookof('BatteryManager." + method + "', '" + method + "'), " +
+            result = Scripts.run(globals, "return run(hookof('BatteryManager." + method + "', '" + method + "'), " +
                     "paramof(57, { [0] = 4 }))");
             assertTrue(method, result.arg1().toboolean());
             assertEquals(method, 60, result.arg(2).toint());
+            assertFalse(method, Scripts.run(globals, "return run(hookof('BatteryManager." + method + "', '" + method + "'), " +
+                    "paramof(3, { [0] = 6 }))").arg1().toboolean());
         }
-        // At least 15 percent, where devices warn, also for an empty battery
-        for (int level : new int[]{0, 3, 12})
-            assertEquals(String.valueOf(level), 15, Scripts.run(globals, "return run(hookof('BatteryManager.getIntProperty', " +
-                    "'getIntProperty'), paramof(" + level + ", { [0] = 4 }))").arg(2).toint());
-        // On the side of the warning level (20) and the close level (25) of the real capacity, like BATTERY_CHANGED
-        for (int[] level : new int[][]{{15, 15}, {18, 20}, {22, 21}, {25, 25}, {26, 30}})
-            assertEquals(String.valueOf(level[0]), level[1], Scripts.run(globals, "return run(hookof(" +
-                    "'BatteryManager.getIntProperty', 'getIntProperty'), paramof(" + level[0] + ", { [0] = 4 }))").arg(2).toint());
-        // Other properties as not supported: an int is 0 for apps made for Android 8.1 or earlier, else its minimum,
-        // with the version of Android of the test, so a device runs the same branches as the JVM
-        Scripts.run(globals, "local real = luajava.bindClass\n" +
-                "luajava.bindClass = function(name)\n" +
-                "  if name == 'android.os.Build$VERSION' then return { SDK_INT = sdk } end\n" +
-                "  return real(name)\n" +
-                "end");
-        for (int[] version : new int[][]{{34, 27, 0}, {34, 34, Integer.MIN_VALUE}, {28, 28, Integer.MIN_VALUE}})
-            assertEquals(version[0] + "/" + version[1], version[2], Scripts.run(globals,
-                    "sdk = " + version[0] + " target = " + version[1] + "\n" +
-                            "return run(hookof('BatteryManager.getIntProperty', 'getIntProperty'), " +
-                            "paramof(-1234, { [0] = 2 }))").arg(2).toint());
+        for (int[] target : new int[][]{{27, 0}, {34, Integer.MIN_VALUE}})
+            assertEquals(String.valueOf(target[0]), target[1], Scripts.run(globals, "target = " + target[0] + "\n" +
+                    "return run(hookof('BatteryManager.getIntProperty', 'getIntProperty'), paramof(-1234, { [0] = 2 }))")
+                    .arg(2).toint());
         assertEquals(Long.MIN_VALUE, Scripts.run(globals, "return run(hookof('BatteryManager.getLongProperty', " +
                 "'getLongProperty'), paramof(-1234, { [0] = 2 }))").arg(2).tolong());
     }
@@ -2866,7 +2880,7 @@ public class DeviceValuesScriptTest {
                 "/power_profile', 'loadXmlResourceParser'))[1]").arg1().tojstring());
         assertTrue(Scripts.run(globals, "return filter(hookof('XmlBlock.Parser.getText/power_profile', 'getText'))")
                 .arg1().isnil());
-        assertTrue(Scripts.run(globals, "return filter(hookof('BatteryManager.getIntProperty', 'getIntProperty'))")
+        assertTrue(Scripts.run(globals, "return filter(hookof('BatteryProperty.getLong', 'getLong'))")
                 .arg1().isnil());
 
         // A parser of the resource of the framework is marked, one of a resource of the app with the name is not
@@ -2925,10 +2939,11 @@ public class DeviceValuesScriptTest {
         Scripts.run(globals, BATTERY_LEVELS);
         Scripts.run(globals, "function charging(result, level)\n" +
                 "  local param = paramof(result, {})\n" +
-                "  param.getThis = function(self) return { getLongProperty = function(self, id)\n" +
-                "    assert(id == 4, 'id') assert(param.inside, 'hooked') return level end } end\n" +
+                "  param.getApplicationContext = function(self) return { getSystemService = function(self, class)\n" +
+                "    return { getLongProperty = function(self, id)\n" +
+                "    assert(id == 4, 'id') assert(param.inside, 'hooked') return level end } end } end\n" +
                 "  param.unhooked = function(self, fn) param.inside = true local value = fn() param.inside = false return value end\n" +
-                "  return run(hookof('BatteryManager.computeChargeTimeRemaining', 'computeChargeTimeRemaining'), param)\n" +
+                "  return run(hookof('IBatteryStats.computeChargeTimeRemaining', 'computeChargeTimeRemaining'), param)\n" +
                 "end");
         assertFalse(Scripts.run(globals, "return charging(-1, 57)").arg1().toboolean());
         // Half a step rounds down and the warning levels (20 and 25) keep their side, like getIntProperty
@@ -2948,7 +2963,8 @@ public class DeviceValuesScriptTest {
     @Test
     public void batteryDischargePredictionIsUnknown() throws Exception {
         Globals globals = load("battery");
-        String prediction = "return run(hookof('PowerManager.getBatteryDischargePrediction', 'getBatteryDischargePrediction'), " +
+        String prediction = "return run(hookof('PowerManager.getBatteryDischargePrediction', 'getBatteryDischargePrediction', " +
+                "'android.os.PowerManager'), " +
                 "paramof(%s, {}))";
         Varargs result = Scripts.run(globals, String.format(prediction, "luajava.bindClass('java.time.Duration'):ofMinutes(250)"));
         assertTrue(result.arg1().toboolean());
@@ -2963,6 +2979,65 @@ public class DeviceValuesScriptTest {
         assertTrue(result.arg1().toboolean());
         assertFalse(result.arg(2).toboolean());
         assertFalse(Scripts.run(globals, String.format(personalized, "false")).arg1().toboolean());
+
+        // The power service gives a ParcelDuration, faked when the script can use it, like the app, else it stays
+        Scripts.run(globals, "PARCELS = {}\n" +
+                "local real = luajava.newInstance\n" +
+                "luajava.newInstance = function(name, ...)\n" +
+                "  if name ~= 'android.os.ParcelDuration' then return real(name, ...) end\n" +
+                "  local duration = ... PARCELS[#PARCELS + 1] = duration return { getDuration = function() return duration end } end\n" +
+                "function parcel(minutes) return { getDuration = function() return luajava.bindClass('java.time.Duration')" +
+                ":ofMinutes(minutes) end } end");
+        String proxy = "return run(hookof('IPowerManager.getBatteryDischargePrediction', 'getBatteryDischargePrediction', " +
+                "'android.os.IPowerManager$Stub$Proxy'), paramof(%s, {}))";
+        result = Scripts.run(globals, String.format(proxy, "parcel(250)"));
+        assertTrue(result.arg1().toboolean());
+        assertEquals(Duration.ofMillis(-1), Scripts.run(globals, "return PARCELS[1]").arg1().checkuserdata(Duration.class));
+        assertFalse(Scripts.run(globals, String.format(proxy, "nil")).arg1().toboolean());
+        assertFalse(Scripts.run(globals, String.format(proxy, "{ getDuration = function() error('hidden') end }"))
+                .arg1().toboolean());
+        // The remaining time of BatteryStats is unknown too
+        result = Scripts.run(globals, "return run(hookof('IBatteryStats.computeBatteryTimeRemaining', " +
+                "'computeBatteryTimeRemaining'), paramof(9000000, {}))");
+        assertTrue(result.arg1().toboolean());
+        assertEquals(-1, result.arg(2).tolong());
+        assertFalse(Scripts.run(globals, "return run(hookof('IBatteryStats.computeBatteryTimeRemaining', " +
+                "'computeBatteryTimeRemaining'), paramof(-1, {}))").arg1().toboolean());
+    }
+
+    // Stand-in of PowerSaveState with the fields of Android 15, final like there
+    public static final class PowerSaveState {
+        public final boolean batterySaverEnabled;
+        public final boolean globalBatterySaverEnabled;
+        public final int locationMode;
+        public final int soundTriggerMode;
+        public final float brightnessFactor;
+
+        PowerSaveState(boolean on, int locationMode) {
+            this.batterySaverEnabled = on;
+            this.globalBatterySaverEnabled = on;
+            this.locationMode = locationMode;
+            this.soundTriggerMode = (on ? 2 : 0);
+            this.brightnessFactor = 0.5f;
+        }
+    }
+
+    // The state of battery saver is the one when it is off, the brightness factor stays
+    @Test
+    public void powerSaveStateIsOff() throws Exception {
+        Globals globals = load("battery");
+        PowerSaveState on = new PowerSaveState(true, 3);
+        globals.set("STATE", CoerceJavaToLua.coerce(on));
+        Varargs result = Scripts.run(globals, "return run(hookof('IPowerManager.getPowerSaveState', 'getPowerSaveState'), " +
+                "paramof(STATE, { [0] = 1 }))");
+        assertTrue(result.arg1().toboolean());
+        assertFalse(on.batterySaverEnabled || on.globalBatterySaverEnabled);
+        assertEquals(0, on.locationMode);
+        assertEquals(0, on.soundTriggerMode);
+        assertEquals(0.5f, on.brightnessFactor, 0);
+        globals.set("STATE", CoerceJavaToLua.coerce(new PowerSaveState(false, 0)));
+        assertFalse(Scripts.run(globals, "return run(hookof('IPowerManager.getPowerSaveState', 'getPowerSaveState'), " +
+                "paramof(STATE, { [0] = 1 }))").arg1().toboolean());
     }
 
     // A total tells only the size the device would be sold with and is no sold size itself: the memory 0.93 of it, like

@@ -23,7 +23,10 @@
 -- The time until the battery is full stays unknown (-1) where Android has none, on battery and right after plugging in;
 -- else it is the one of a typical charger, a minute per percent, from the faked level, instead of the real one,
 -- which tells the charger and the wear of the battery.
--- Battery saver is a setting people switch, it appears off.
+-- Battery saver is a setting people switch, it appears off, also in the state of it PowerManager asks the power
+-- service for (getPowerSaveState).
+-- The hooks are on the binder proxies of the services BatteryManager and PowerManager call, which apps can call too
+-- (the fields mBatteryPropertiesRegistrar, mBatteryStats and mService), so both give the fake.
 -- The remaining time on battery, which tells how the device is used, is unknown like before the first drop of
 -- the level after unplugging: -1 ms, the value of BatteryStats PowerManagerService gives; while powered it stays null.
 -- shortcut: it stays -1 ms the whole time on battery, where Android gets an estimate after a while, until the time
@@ -45,6 +48,8 @@
 -- The files of the kernel with the capacities (charge_full, charge_full_design of /sys/class/power_supply)
 -- need no hooks: SELinux denies apps reading them (sysfs_batteryinfo, Android 10 and later).
 local CAPACITY = 'battery.capacity'
+-- The id of the property a BatteryProperty was filled with, see getProperty
+local PROPERTY = 'battery.property'
 -- battery.capacity of core/res/res/xml/power_profile.xml of AOSP; the charge_counter of intent_createfromparcel.lua agrees
 local DESIGN_CAPACITY = 1000
 local MS_PER_PERCENT = 60 * 1000
@@ -140,6 +145,36 @@ function after(hook, param)
         return true, tostring(result), tostring(fake)
     end
 
+    -- The state of battery saver for a feature: the one of battery saver off, without the reduced location mode and
+    -- sound triggers (0, no change); the brightness factor is the same when off. The fields are final, set like Android
+    -- sets them, by reflection, also hidden ones, which the app sees only when the hidden API rules let it, then also
+    -- this script; else they stay, and the app cannot read them either.
+    if method == 'getPowerSaveState' then
+        if result == nil then
+            return false
+        end
+        local FAKE = { batterySaverEnabled = false, globalBatterySaverEnabled = false, locationMode = 0,
+                       soundTriggerMode = 0 }
+        local fields = luajava.bindClass('java.lang.Class').getDeclaredFields(result:getClass())
+        local changed = {}
+        for index = 1, fields['length'] do
+            local field = fields[index]
+            local fake = FAKE[field:getName()]
+            if fake ~= nil then
+                field:setAccessible(true)
+                local real = field:get(result)
+                if real ~= fake then
+                    field:set(result, fake)
+                    changed[#changed + 1] = field:getName() .. '=' .. tostring(real)
+                end
+            end
+        end
+        if #changed == 0 then
+            return false
+        end
+        return true, table.concat(changed, ','), 'off'
+    end
+
     if method == 'isPowerSaveMode' then
         if not result then
             return false
@@ -155,7 +190,8 @@ function after(hook, param)
             return false
         end
         local level = param:unhooked(function()
-            return param:getThis():getLongProperty(4) -- BATTERY_PROPERTY_CAPACITY
+            return param:getApplicationContext():getSystemService(luajava.bindClass('android.os.BatteryManager'))
+                        :getLongProperty(4) -- BATTERY_PROPERTY_CAPACITY
         end)
         local fake = -1 -- Unknown
         if level >= 0 then
@@ -168,14 +204,38 @@ function after(hook, param)
         return true, tostring(result), tostring(fake)
     end
 
-    if method == 'getBatteryDischargePrediction' then
-        -- Duration is an object, compared by its value
-        if result == nil or result:toMillis() == -1 then
+    -- The remaining time on battery of BatteryStats, which PowerManager gives when it has no personalized one
+    if method == 'computeBatteryTimeRemaining' then
+        if result == -1 then
             return false
         end
+        param:setResult(-1)
+        return true, tostring(result), '-1'
+    end
+
+    if method == 'getBatteryDischargePrediction' then
+        -- Duration is an object, compared by its value; the power service gives it as a ParcelDuration, whose members
+        -- the app can use only when the hidden API rules let it, then also this script, else PowerManager fakes it
         local fake = luajava.bindClass('java.time.Duration'):ofMillis(-1)
+        local duration = result
+        if result ~= nil and hook:getClassName() ~= 'android.os.PowerManager' then
+            local ok
+            ok, duration = pcall(function()
+                return result:getDuration()
+            end)
+            if not ok then
+                return false
+            end
+            ok, fake = pcall(luajava.newInstance, 'android.os.ParcelDuration', fake)
+            if not ok then
+                return false
+            end
+        end
+        if duration == nil or duration:toMillis() == -1 then
+            return false
+        end
         param:setResult(fake)
-        return true, tostring(result), tostring(fake)
+        return true, tostring(duration), '-1'
     end
 
     if method == 'isBatteryDischargePredictionPersonalized' then
@@ -187,12 +247,28 @@ function after(hook, param)
         return true, 'true', 'false'
     end
 
-    local id = param:getArgument(0)
-    if id == 6 then -- BATTERY_PROPERTY_STATUS
+    -- The registrar fills a BatteryProperty, whose getLong gives the value to BatteryManager and to apps by reflection;
+    -- its id is kept with it, only when it was filled (status 0). BatteryManager has its own hooks: the boot image
+    -- inlines getLong there on Android 12 and later (checked on 12 and 15).
+    if method == 'getProperty' then
+        if result == 0 then
+            param:putValue(PROPERTY, param:getArgument(0), param:getArgument(1))
+        end
         return false
     end
 
-    -- getIntProperty and getLongProperty give the same capacity
+    local id
+    if method == 'getLong' then
+        id = param:getValue(PROPERTY, param:getThis())
+    else
+        id = param:getArgument(0)
+    end
+    if id == nil or id == 6 then -- BATTERY_PROPERTY_STATUS
+        return false
+    end
+
+    -- getIntProperty, getLongProperty and getLong give the same capacity; others as not supported, like for properties
+    -- a device does not have
     local fake
     if id == 4 then -- BATTERY_PROPERTY_CAPACITY, percent
         if result < 0 then
