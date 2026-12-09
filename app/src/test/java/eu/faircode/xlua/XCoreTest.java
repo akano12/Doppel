@@ -567,6 +567,10 @@ public class XCoreTest {
             return "real";
         }
 
+        public String transact(int code) {
+            return "real";
+        }
+
         public String lstat(String path) {
             return "real";
         }
@@ -994,6 +998,26 @@ public class XCoreTest {
         XCall none = new XCall(open, new Target(), new Object[]{null});
         callbacks.get(0).before(none);
         assertFalse(none.isReturnEarly());
+    }
+
+    // A number as the first argument, like the code of a binder transaction, matches its decimal text only: no prefix
+    // or path, so a code no file filter could resolve as a path
+    @Test
+    public void numberFilter() throws Throwable {
+        Method transact = Target.class.getMethod("transact", int.class);
+        install("numberFilter",
+                "function filter(hook) return { '1598246212', '15*' } end\n" +
+                        "function before(hook, param) param:setResult('fake') return true end", transact);
+
+        XCall matched = new XCall(transact, new Target(), new Object[]{1598246212});
+        callbacks.get(0).before(matched);
+        assertEquals("fake", matched.getResult());
+
+        for (int code : new int[]{1, 1598246213, 15}) {
+            XCall other = new XCall(transact, new Target(), new Object[]{code});
+            callbacks.get(0).before(other);
+            assertFalse(String.valueOf(code), other.isReturnEarly());
+        }
     }
 
     // A value ending in * stands for all values starting with the text before it

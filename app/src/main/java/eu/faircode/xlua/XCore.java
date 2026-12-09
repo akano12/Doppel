@@ -1454,6 +1454,9 @@ class XCore {
             // A hook after the method ends what the hooks of the call resolved, also when a script changed its value
             if (after)
                 lastResolved.get().after = true;
+            // A number, like the code of a binder transaction, by its decimal text only, never as a path
+            if (args[0] instanceof Integer)
+                return this.values.contains(args[0].toString());
             String value = filterValue(args[0]);
             if (value == null)
                 return false;

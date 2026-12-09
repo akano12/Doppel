@@ -280,13 +280,20 @@ public class HookDefinitionsTest {
                     "getMethodName = function() return H_METHOD end, getReturnType = function() return H_RETURN end })").call();
             if (values.isnil())
                 continue;
-            // XCore.filterValue compares texts, files and java.nio paths, which are of UnixPath; else the script never runs
+            // XCore.filterValue compares texts, files and java.nio paths, which are of UnixPath, and Filter.matches an int by its
+            // text; else the script never runs
             JSONArray types = hook.optJSONArray("parameterTypes");
             String first = (types == null || types.length() == 0 ? null : types.getString(0));
             assertTrue(hook.getString("name") + " has a filter, its first parameter is " + first, Arrays.asList(
-                    "java.lang.String", "java.io.File", "java.nio.file.Path", "sun.nio.fs.UnixPath").contains(first));
+                    "java.lang.String", "java.io.File", "java.nio.file.Path", "sun.nio.fs.UnixPath", "int").contains(first));
             for (int i = 1; i <= values.length(); i++) {
                 String value = values.get(i).tojstring();
+                // An int matches whole numbers only
+                if ("int".equals(first)) {
+                    if (!value.matches("-?[0-9]+"))
+                        errors.add(hook.getString("name") + ": " + value);
+                    continue;
+                }
                 String inner = value.replaceAll("^\\*", "").replaceAll("\\*$", "");
                 boolean known = !inner.contains("*") && (!value.startsWith("*") || (value.length() > 1 && value.endsWith("*")));
                 if (!known)
