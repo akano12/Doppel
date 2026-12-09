@@ -423,9 +423,9 @@ function realtotal(hook, param)
     return quietly(param, function()
         local this = param:getThis()
         if string.find(name, '^StatFs%.') then
-            return this:getClass():getName() == 'android.os.StatFs' and this:getTotalBytes() or nil
+            return this:getClass() == luajava.bindClass('android.os.StatFs') and this:getTotalBytes() or nil
         elseif string.find(name, '^File%.') then
-            return this:getClass():getName() == 'java.io.File' and this:getTotalSpace() or nil
+            return this:getClass() == luajava.bindClass('java.io.File') and this:getTotalSpace() or nil
         elseif string.find(name, '^UnixFileStore%.') then
             return this:getTotalSpace()
         elseif internal(param) then

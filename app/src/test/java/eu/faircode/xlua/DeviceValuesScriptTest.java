@@ -3227,7 +3227,10 @@ public class DeviceValuesScriptTest {
                 "  after(hookof(name, method), param)\n" +
                 "  return param.result\n" +
                 "end\n" +
-                "function classof(name) return function() return { getName = function() return name end } end end\n" +
+                "CLASSES = {}\n" +
+                "local bindclass = luajava.bindClass\n" +
+                "luajava.bindClass = function(name) return CLASSES[name] or bindclass(name) end\n" +
+                "function classof(name) CLASSES[name] = CLASSES[name] or { class = name } return function() return CLASSES[name] end end\n" +
                 "function sizes(blocks, avail)\n" +
                 "  local size = 4096\n" +
                 "  local statfs = { getBlockSizeLong = function() return size end, getClass = classof('android.os.StatFs'),\n" +
