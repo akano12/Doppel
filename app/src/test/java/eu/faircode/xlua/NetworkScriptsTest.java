@@ -2041,7 +2041,15 @@ public class NetworkScriptsTest {
                         "  local param = paramfor(object, {})\n" +
                         "  param.result = object\n" +
                         "  param.getException = function() return nil end\n" +
-                        "  local restricted = after(hookof('createFromParcel', object.class), param)\n" +
+                        "  local hook = hookof('CREATOR:createFromParcel', object.class)\n" +
+                        "  -- before has the creator for this, which it leaves alone\n" +
+                        "  assert(before(hook, paramfor({ class = 'creator' }, { {} })) == false)\n" +
+                        "  -- after of hashCode has the number for its result, which it leaves alone\n" +
+                        "  local hashed = paramfor(object, {})\n" +
+                        "  hashed.result = 7\n" +
+                        "  hashed.getException = function() return nil end\n" +
+                        "  assert(after(hookof('hashCode', object.class), hashed) == false and hashed.result == 7)\n" +
+                        "  local restricted = after(hook, param)\n" +
                         "  return restricted, param.result end\n" +
                         "local object = vpn()\n" +
                         "local restricted, copy = read(object)\n" +
