@@ -34852,6 +34852,7 @@
     "excludePackages": "android",
     "luaScript": "@device_details"
   },
+  // From 33: the updates of Android 13 of 2024 (like TE1A.240213.009) have only these with the device id
   {
     "collection": "Privacy",
     "group": "Use.Tracking",
@@ -34864,7 +34865,7 @@
       "int"
     ],
     "returnType": "boolean",
-    "minSdk": 35,
+    "minSdk": 33,
     "optional": true,
     "excludePackages": "android",
     "luaScript": "@device_details"
@@ -34897,7 +34898,7 @@
       "int"
     ],
     "returnType": "boolean",
-    "minSdk": 35,
+    "minSdk": 33,
     "optional": true,
     "excludePackages": "android",
     "luaScript": "@device_details"
@@ -38813,6 +38814,7 @@
     "excludePackages": "android",
     "luaScript": "@camera_service"
   },
+  // From 33: the updates of Android 13 of 2024 (like TE1A.240213.009) have the portrait override of 14 too
   {
     "collection": "Privacy",
     "group": "Use.Camera",
@@ -38825,7 +38827,7 @@
       "boolean"
     ],
     "returnType": "android.hardware.CameraInfo",
-    "minSdk": 34,
+    "minSdk": 33,
     "maxSdk": 34,
     "optional": true,
     "excludePackages": "android",
@@ -38918,7 +38920,7 @@
       "boolean"
     ],
     "returnType": "android.hardware.camera2.impl.CameraMetadataNative",
-    "minSdk": 34,
+    "minSdk": 33,
     "maxSdk": 34,
     "optional": true,
     "excludePackages": "android",
@@ -39028,7 +39030,7 @@
       "boolean"
     ],
     "returnType": "android.hardware.ICamera",
-    "minSdk": 34,
+    "minSdk": 33,
     "maxSdk": 34,
     "notify": true,
     "optional": true,
@@ -39170,7 +39172,7 @@
       "boolean"
     ],
     "returnType": "android.hardware.camera2.ICameraDeviceUser",
-    "minSdk": 34,
+    "minSdk": 33,
     "maxSdk": 34,
     "notify": true,
     "optional": true,
@@ -39719,6 +39721,7 @@
     "excludePackages": "android",
     "luaScript": "@camera_open"
   },
+  // From 33, see ICameraService.getCameraInfo/34
   {
     "collection": "Privacy",
     "group": "Use.Camera",
@@ -39734,7 +39737,7 @@
       "boolean"
     ],
     "returnType": "int",
-    "minSdk": 34,
+    "minSdk": 33,
     "maxSdk": 34,
     "notify": true,
     "optional": true,
@@ -39827,6 +39830,7 @@
     "excludePackages": "android",
     "luaScript": "@camera_open"
   },
+  // From 33, see ICameraService.getCameraInfo/34
   {
     "collection": "Privacy",
     "group": "Use.Camera",
@@ -39840,7 +39844,7 @@
       "android.hardware.Camera$CameraInfo"
     ],
     "returnType": "void",
-    "minSdk": 34,
+    "minSdk": 33,
     "maxSdk": 34,
     "optional": true,
     "excludePackages": "android",

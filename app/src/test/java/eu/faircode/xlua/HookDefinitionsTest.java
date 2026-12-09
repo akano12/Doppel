@@ -3847,9 +3847,9 @@ public class HookDefinitionsTest {
                 fs = "android.hardware.fingerprint.IFingerprintService$Stub$Proxy ", dpm = "android.app.admin.IDevicePolicyManager$Stub$Proxy ";
         String[][] services = {
                 {"ITrustManager.isDeviceSecure/lock", trust + "isDeviceSecure(int) @device_details 28- optional"},
-                {"ITrustManager.isDeviceSecure/device/lock", trust + "isDeviceSecure(int,int) @device_details 35- optional"},
+                {"ITrustManager.isDeviceSecure/device/lock", trust + "isDeviceSecure(int,int) @device_details 33- optional"},
                 {"ITrustManager.isDeviceLocked/lock", trust + "isDeviceLocked(int) @device_details 28- optional"},
-                {"ITrustManager.isDeviceLocked/device/lock", trust + "isDeviceLocked(int,int) @device_details 35- optional"},
+                {"ITrustManager.isDeviceLocked/device/lock", trust + "isDeviceLocked(int,int) @device_details 33- optional"},
                 {"IWindowManager.isKeyguardSecure/lock", "android.view.IWindowManager$Stub$Proxy isKeyguardSecure(int) @device_details 28- optional"},
                 {"IDevicePolicyManager.getPasswordComplexity/lock", dpm + "getPasswordComplexity() @device_details 29-29 optional"},
                 {"IDevicePolicyManager.getPasswordComplexity/parent/lock", dpm + "getPasswordComplexity(boolean) @device_details 30- optional"},
@@ -4102,12 +4102,12 @@ public class HookDefinitionsTest {
         String o = "java.lang.Object", parcel = "android.os.Parcel", info = "android.hardware.Camera$CameraInfo";
         check("Camera.native_setup/hal", camera + "native_setup(" + o + ",int,int," + s + ") @camera_open 28-30 optional");
         check("Camera.native_setup/package", camera + "native_setup(" + o + ",int," + s + ") @camera_open 31-33 optional");
-        check("Camera.native_setup/portrait", camera + "native_setup(" + o + ",int," + s + ",boolean,boolean) @camera_open 34-34 optional");
+        check("Camera.native_setup/portrait", camera + "native_setup(" + o + ",int," + s + ",boolean,boolean) @camera_open 33-34 optional");
         check("Camera.native_setup/rotation", camera + "native_setup(" + o + ",int," + s + ",int,boolean,int,int) @camera_open 35-35 optional");
         check("Camera.native_setup/attribution", camera + "native_setup(" + o + ",int,int,boolean," + parcel + ",int) @camera_open 36- optional");
         check("Camera.native_setup/compat", camera + "native_setup(" + o + ",int," + compat + ",boolean," + parcel + ",int) @camera_open 36- optional");
         check("Camera._getCameraInfo", camera + "_getCameraInfo(int," + info + ") @camera_open 28-33 optional");
-        check("Camera._getCameraInfo/portrait", camera + "_getCameraInfo(int,boolean," + info + ") @camera_open 34-34 optional");
+        check("Camera._getCameraInfo/portrait", camera + "_getCameraInfo(int,boolean," + info + ") @camera_open 33-34 optional");
         check("Camera._getCameraInfo/rotation", camera + "_getCameraInfo(int,int,int,int," + info + ") @camera_open 35-35 optional");
         check("Camera._getCameraInfo/attribution", camera + "_getCameraInfo(int,int," + parcel + ",int," + info + ") @camera_open 36- optional");
         check("Camera._getCameraInfo/compat", camera + "_getCameraInfo(int," + compat + "," + parcel + ",int," + info + ") @camera_open 36- optional");
