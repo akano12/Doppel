@@ -1098,18 +1098,54 @@ function provider(hook, param, group)
     return true
 end
 
+-- The settings of the scales of IWindowManager.getAnimationScale and getAnimationScales by their index; the animator
+-- duration scale (2) stays, like its setting
+local SCALES = { [0] = 'window_animation_scale', [1] = 'transition_animation_scale' }
+
+-- The window and transition animation scales of the window manager, like their settings: one by its index, or all
+-- of them in an array, which the binder made for the app
+function scales(param)
+    local result = param:getResult()
+    if param:getException() ~= nil or result == nil then
+        return false
+    end
+    if type(result) == 'number' then
+        local key = SCALES[param:getArgument(0)]
+        local fake = key and tonumber(PERSONAL[key])
+        if fake == nil or fake == result then
+            return false
+        end
+        param:setResult(fake)
+        return true, tostring(result), tostring(fake)
+    end
+    local old, new = {}, {}
+    for index, key in pairs(SCALES) do
+        local fake = tonumber(PERSONAL[key])
+        if index < result['length'] and result[index + 1] ~= fake then
+            old[#old + 1], new[#new + 1] = tostring(result[index + 1]), tostring(fake)
+            result[index + 1] = fake
+        end
+    end
+    if #old == 0 then
+        return false
+    end
+    return true, table.concat(old, ' '), table.concat(new, ' ')
+end
+
 function after(hook, param)
-    -- Data roaming as the phone process reads it from the setting: off, like data_roaming. It has no arguments, so
-    -- this comes before the name. The exception of Android stays, like the SecurityException without ACCESS_NETWORK_STATE.
-    -- shortcut: SubscriptionInfo.getDataRoaming, its text and its parcel stay real (they need READ_PHONE_STATE), which
-    -- the DataSettingsManager of Android 14 does not update with the setting, upgrade when apps are seen
-    -- comparing them.
+    -- Data roaming as the phone process reads it from the setting: off, like data_roaming, and like SubscriptionInfo
+    -- (see telephony_createfromparcel). It has no arguments, so this comes before the name. The exception of Android
+    -- stays, like the SecurityException without ACCESS_NETWORK_STATE.
     if hook:getMethodName() == 'isDataRoamingEnabled' then
         if param:getException() ~= nil or not param:getResult() then
             return false
         end
         param:setResult(false)
         return true, 'true', 'false'
+    end
+
+    if hook:getMethodName() == 'getAnimationScale' or hook:getMethodName() == 'getAnimationScales' then
+        return scales(param)
     end
 
     -- The getters are called for all settings, so check the name first; the second argument of

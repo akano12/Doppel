@@ -212,6 +212,62 @@ public class ContentResolverOpenScriptTest {
         assertTrue(photo.arg(1).toboolean());
     }
 
+    // The binder of a provider, which apps call themselves, with the caller before the uri (the package, also the feature
+    // on Android 11, the AttributionSource from Android 12): the answer of ContentProviderClient; when ContentResolver or
+    // ContentProviderClient call it, their own hooks answered already
+    @Test
+    public void binderOfTheProvider() {
+        Scripts.run(globals, "FRAMES = {}\n" +
+                "local bind = luajava.bindClass\n" +
+                "luajava.bindClass = function(name)\n" +
+                "  if name ~= 'java.lang.Thread' then return bind(name) end\n" +
+                "  return { currentThread = function(self) return { getStackTrace = function(self)\n" +
+                "    local frames = { length = #FRAMES }\n" +
+                "    for i, class in ipairs(FRAMES) do frames[i] = { getClassName = function(self) return class end } end\n" +
+                "    return frames end } end }\n" +
+                "end\n" +
+                "function binder(name, method, callers, uri, mode, found)\n" +
+                "  local param = paramof(uri, mode, nil, found, nil)\n" +
+                "  local get = param.getArgument\n" +
+                "  param.getArgument = function(self, index)\n" +
+                "    if index < callers then return 'caller' end\n" +
+                "    return get(self, index - callers)\n" +
+                "  end\n" +
+                "  local hook = hookof(name, method, 'android.content.ContentProviderProxy')\n" +
+                "  local types = { length = callers + 3 }\n" +
+                "  for i = 1, callers do types[i] = 'java.lang.String' end\n" +
+                "  types[callers + 1], types[callers + 2], types[callers + 3] = 'android.net.Uri', 'java.lang.String', 'x'\n" +
+                "  hook.getParameterTypes = function(self) return types end\n" +
+                "  local restricted = before(hook, param)\n" +
+                "  if param.result == nil then return restricted end\n" +
+                "  return restricted, param.result.name, param.result.message\n" +
+                "end");
+        String missing = "open failed: ENOENT (No such file or directory)";
+        String sound = "'content://settings/system/ringtone_cache'";
+        for (String[] c : new String[][]{{"ContentProviderProxy.openAssetFile28/settings", "openAssetFile", "1"},
+                {"ContentProviderProxy.openFile30/settings", "openFile", "2"},
+                {"ContentProviderProxy.openAssetFile31/settings", "openAssetFile", "1"}}) {
+            Varargs result = Scripts.run(globals, "return binder('" + c[0] + "', '" + c[1] + "', " + c[2] + ", " + sound + ", 'r', {})");
+            assertTrue(c[0], result.arg(1).toboolean());
+            assertEquals(c[0], "java.io.FileNotFoundException", result.arg(2).tojstring());
+            assertEquals(c[0], missing, result.arg(3).tojstring());
+        }
+        assertEquals("Can't open content://settings/system/ringtone_cache as type audio/*", Scripts.run(globals,
+                "return binder('ContentProviderProxy.openTypedAssetFile31/settings', 'openTypedAssetFile', 1, " + sound +
+                        ", 'audio/*', {})").arg(3).tojstring());
+        assertEquals("No photo file found for ID 1", Scripts.run(globals,
+                "return binder('ContentProviderProxy.openAssetFile31/contacts', 'openAssetFile', 1, " +
+                        "'content://com.android.contacts/display_photo/1', 'r', {})").arg(3).tojstring());
+        // Called by ContentResolver or ContentProviderClient, and other providers, pass
+        for (String frame : new String[]{"android.content.ContentResolver", "android.content.ContentProviderClient"})
+            assertFalse(frame, Scripts.run(globals, "FRAMES = { 'app.Main', '" + frame + "' }\n" +
+                    "return binder('ContentProviderProxy.openAssetFile31/settings', 'openAssetFile', 1, " + sound +
+                    ", 'r', {})").arg1().toboolean());
+        assertFalse(Scripts.run(globals, "FRAMES = {}\n" +
+                "return binder('ContentProviderProxy.openAssetFile31/settings', 'openAssetFile', 1, " +
+                "'content://media/external/images/media/1', 'r', {})").arg1().toboolean());
+    }
+
     // The copies of the sounds which the settings provider plays them from are missing, like after None was chosen, with
     // the message of ParcelFileDescriptor.open and for a typed open of another type that of ContentProvider, with the
     // user, which the settings provider keeps (singleUser), also as Integer.parseInt reads it or encoded, and every mode which

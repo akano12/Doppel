@@ -615,6 +615,38 @@ public class SettingsScriptTest {
         assertTrue(result.arg(2).isnil());
     }
 
+    // The window and transition animation scales of the window manager are those of a new device, like their settings,
+    // one by its index or in the array of all of them; the animator duration scale, other indexes and errors stay
+    @Test
+    public void animationScalesOfTheWindowManager() {
+        String call = "local param = paramof({ [0] = %s }, {})\n" +
+                "param.getResult = function(self) return self.result end\n" +
+                "param.result = %s\n" +
+                "param.getException = function(self) return %s end\n" +
+                "param.setResult = function(self, value) self.result = value end\n" +
+                "local restricted = after(hookof('IWindowManager.%s/settings', 'android.view.IWindowManager$Stub$Proxy', '%s'), param)\n" +
+                "local r = param.result\n" +
+                "if type(r) == 'table' then return restricted, r[1] .. ' ' .. r[2] .. ' ' .. r[3] end\n" +
+                "return restricted, r";
+        String one = "getAnimationScale", all = "getAnimationScales";
+        Varargs result = run(String.format(call, "0", "0.5", "nil", one, one));
+        assertTrue(result.arg1().toboolean());
+        assertEquals(1.0, result.arg(2).todouble(), 0);
+        result = run(String.format(call, "1", "0", "nil", one, one));
+        assertEquals(1.0, result.arg(2).todouble(), 0);
+        for (String which : new String[]{"2", "3"}) {
+            result = run(String.format(call, which, "0.5", "nil", one, one));
+            assertFalse(which, result.arg1().toboolean());
+            assertEquals(which, 0.5, result.arg(2).todouble(), 0);
+        }
+        assertFalse(run(String.format(call, "0", "1.0", "nil", one, one)).arg1().toboolean());
+        assertFalse(run(String.format(call, "0", "nil", "'android.os.DeadObjectException'", one, one)).arg1().toboolean());
+        result = run(String.format(call, "nil", "{ 0.5, 0, 0.5, length = 3 }", "nil", all, all));
+        assertTrue(result.arg1().toboolean());
+        assertEquals("1 1 0.5", result.arg(2).tojstring());
+        assertFalse(run(String.format(call, "nil", "{ 1, 1, 0, length = 3 }", "nil", all, all)).arg1().toboolean());
+    }
+
     // Identifiers which manufacturers and SDKs keep in settings appear missing, like on a device without them, in any
     // table, since ROMs move them: of Huawei, Amazon Fire OS, Xiaomi, OnePlus and the SDKs of Baidu
     @Test

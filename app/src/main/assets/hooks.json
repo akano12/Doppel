@@ -8953,6 +8953,192 @@
     "minSdk": 31,
     "luaScript": "@contentresolver_open"
   },
+  // The binder of the provider, which apps call themselves, see contentresolver_open (uriat)
+  {
+    "collection": "Privacy",
+    "group": "Get.Call.log",
+    "name": "ContentProviderProxy.openFile28/call_log",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openFile",
+    "parameterTypes": [
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.ICancellationSignal",
+      "android.os.IBinder"
+    ],
+    "returnType": "android.os.ParcelFileDescriptor",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@contentresolver_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Call.log",
+    "name": "ContentProviderProxy.openFile30/call_log",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openFile",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.ICancellationSignal",
+      "android.os.IBinder"
+    ],
+    "returnType": "android.os.ParcelFileDescriptor",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@contentresolver_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Call.log",
+    "name": "ContentProviderProxy.openFile31/call_log",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openFile",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.os.ParcelFileDescriptor",
+    "minSdk": 31,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@contentresolver_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Call.log",
+    "name": "ContentProviderProxy.openAssetFile28/call_log",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openAssetFile",
+    "parameterTypes": [
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.content.res.AssetFileDescriptor",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@contentresolver_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Call.log",
+    "name": "ContentProviderProxy.openAssetFile30/call_log",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openAssetFile",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.content.res.AssetFileDescriptor",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@contentresolver_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Call.log",
+    "name": "ContentProviderProxy.openAssetFile31/call_log",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openAssetFile",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.content.res.AssetFileDescriptor",
+    "minSdk": 31,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@contentresolver_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Call.log",
+    "name": "ContentProviderProxy.openTypedAssetFile28/call_log",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openTypedAssetFile",
+    "parameterTypes": [
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.content.res.AssetFileDescriptor",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@contentresolver_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Call.log",
+    "name": "ContentProviderProxy.openTypedAssetFile30/call_log",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openTypedAssetFile",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.content.res.AssetFileDescriptor",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@contentresolver_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Call.log",
+    "name": "ContentProviderProxy.openTypedAssetFile31/call_log",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openTypedAssetFile",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.content.res.AssetFileDescriptor",
+    "minSdk": 31,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@contentresolver_open"
+  },
   // The asserts of batches (applyBatch), whose queries the provider runs itself, select nothing
   {
     "collection": "Privacy",
@@ -9655,6 +9841,192 @@
     "settings": [
       "contacts.starred"
     ],
+    "luaScript": "@contentresolver_open"
+  },
+  // The binder of the provider, which apps call themselves, see contentresolver_open (uriat)
+  {
+    "collection": "Privacy",
+    "group": "Get.Contacts",
+    "name": "ContentProviderProxy.openFile28/contacts",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openFile",
+    "parameterTypes": [
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.ICancellationSignal",
+      "android.os.IBinder"
+    ],
+    "returnType": "android.os.ParcelFileDescriptor",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@contentresolver_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Contacts",
+    "name": "ContentProviderProxy.openFile30/contacts",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openFile",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.ICancellationSignal",
+      "android.os.IBinder"
+    ],
+    "returnType": "android.os.ParcelFileDescriptor",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@contentresolver_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Contacts",
+    "name": "ContentProviderProxy.openFile31/contacts",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openFile",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.os.ParcelFileDescriptor",
+    "minSdk": 31,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@contentresolver_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Contacts",
+    "name": "ContentProviderProxy.openAssetFile28/contacts",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openAssetFile",
+    "parameterTypes": [
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.content.res.AssetFileDescriptor",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@contentresolver_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Contacts",
+    "name": "ContentProviderProxy.openAssetFile30/contacts",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openAssetFile",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.content.res.AssetFileDescriptor",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@contentresolver_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Contacts",
+    "name": "ContentProviderProxy.openAssetFile31/contacts",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openAssetFile",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.content.res.AssetFileDescriptor",
+    "minSdk": 31,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@contentresolver_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Contacts",
+    "name": "ContentProviderProxy.openTypedAssetFile28/contacts",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openTypedAssetFile",
+    "parameterTypes": [
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.content.res.AssetFileDescriptor",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@contentresolver_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Contacts",
+    "name": "ContentProviderProxy.openTypedAssetFile30/contacts",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openTypedAssetFile",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.content.res.AssetFileDescriptor",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@contentresolver_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Contacts",
+    "name": "ContentProviderProxy.openTypedAssetFile31/contacts",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openTypedAssetFile",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.content.res.AssetFileDescriptor",
+    "minSdk": 31,
+    "optional": true,
+    "excludePackages": "android",
     "luaScript": "@contentresolver_open"
   },
   {
@@ -11546,6 +11918,192 @@
     ],
     "returnType": "android.content.res.AssetFileDescriptor",
     "minSdk": 29,
+    "luaScript": "@contentresolver_open"
+  },
+  // The binder of the provider, which apps call themselves, see contentresolver_open (uriat)
+  {
+    "collection": "Privacy",
+    "group": "Get.Messages",
+    "name": "ContentProviderProxy.openFile28/mmssms",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openFile",
+    "parameterTypes": [
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.ICancellationSignal",
+      "android.os.IBinder"
+    ],
+    "returnType": "android.os.ParcelFileDescriptor",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@contentresolver_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Messages",
+    "name": "ContentProviderProxy.openFile30/mmssms",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openFile",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.ICancellationSignal",
+      "android.os.IBinder"
+    ],
+    "returnType": "android.os.ParcelFileDescriptor",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@contentresolver_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Messages",
+    "name": "ContentProviderProxy.openFile31/mmssms",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openFile",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.os.ParcelFileDescriptor",
+    "minSdk": 31,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@contentresolver_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Messages",
+    "name": "ContentProviderProxy.openAssetFile28/mmssms",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openAssetFile",
+    "parameterTypes": [
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.content.res.AssetFileDescriptor",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@contentresolver_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Messages",
+    "name": "ContentProviderProxy.openAssetFile30/mmssms",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openAssetFile",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.content.res.AssetFileDescriptor",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@contentresolver_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Messages",
+    "name": "ContentProviderProxy.openAssetFile31/mmssms",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openAssetFile",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.content.res.AssetFileDescriptor",
+    "minSdk": 31,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@contentresolver_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Messages",
+    "name": "ContentProviderProxy.openTypedAssetFile28/mmssms",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openTypedAssetFile",
+    "parameterTypes": [
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.content.res.AssetFileDescriptor",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@contentresolver_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Messages",
+    "name": "ContentProviderProxy.openTypedAssetFile30/mmssms",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openTypedAssetFile",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.content.res.AssetFileDescriptor",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@contentresolver_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Messages",
+    "name": "ContentProviderProxy.openTypedAssetFile31/mmssms",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openTypedAssetFile",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.content.res.AssetFileDescriptor",
+    "minSdk": 31,
+    "optional": true,
+    "excludePackages": "android",
     "luaScript": "@contentresolver_open"
   },
   {
@@ -45001,6 +45559,54 @@
     "excludePackages": "android",
     "luaScript": "@settingssecure_getstring"
   },
+  // The data roaming of a SubscriptionInfo, which its getter, parcel, text and reflection give, off like the setting
+  // (see telephony_createfromparcel)
+  {
+    "collection": "Privacy",
+    "group": "Read.Settings",
+    "name": "SubscriptionInfo.createFromParcel/settings",
+    "author": "akano12",
+    "className": "android.telephony.SubscriptionInfo",
+    "methodName": "CREATOR:createFromParcel",
+    "parameterTypes": [
+      "android.os.Parcel"
+    ],
+    "returnType": "android.telephony.SubscriptionInfo",
+    "minSdk": 28,
+    "luaScript": "@telephony_createfromparcel"
+  },
+  // The window and transition animation scales of the window manager, which apps reach by the binder of
+  // WindowManagerGlobal.getWindowManagerService, like their settings
+  {
+    "collection": "Privacy",
+    "group": "Read.Settings",
+    "name": "IWindowManager.getAnimationScale/settings",
+    "author": "akano12",
+    "className": "android.view.IWindowManager$Stub$Proxy",
+    "methodName": "getAnimationScale",
+    "parameterTypes": [
+      "int"
+    ],
+    "returnType": "float",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@settingssecure_getstring"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Settings",
+    "name": "IWindowManager.getAnimationScales/settings",
+    "author": "akano12",
+    "className": "android.view.IWindowManager$Stub$Proxy",
+    "methodName": "getAnimationScales",
+    "parameterTypes": [],
+    "returnType": "float[]",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@settingssecure_getstring"
+  },
   // The copies of the sounds which the settings provider plays them from, which the settings name no more, see contentresolver_open.lua
   {
     "collection": "Privacy",
@@ -45105,6 +45711,192 @@
     ],
     "returnType": "android.content.res.AssetFileDescriptor",
     "minSdk": 29,
+    "excludePackages": "android",
+    "luaScript": "@contentresolver_open"
+  },
+  // The binder of the provider, which apps call themselves, see contentresolver_open (uriat)
+  {
+    "collection": "Privacy",
+    "group": "Read.Settings",
+    "name": "ContentProviderProxy.openFile28/settings",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openFile",
+    "parameterTypes": [
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.ICancellationSignal",
+      "android.os.IBinder"
+    ],
+    "returnType": "android.os.ParcelFileDescriptor",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@contentresolver_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Settings",
+    "name": "ContentProviderProxy.openFile30/settings",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openFile",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.ICancellationSignal",
+      "android.os.IBinder"
+    ],
+    "returnType": "android.os.ParcelFileDescriptor",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@contentresolver_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Settings",
+    "name": "ContentProviderProxy.openFile31/settings",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openFile",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.os.ParcelFileDescriptor",
+    "minSdk": 31,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@contentresolver_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Settings",
+    "name": "ContentProviderProxy.openAssetFile28/settings",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openAssetFile",
+    "parameterTypes": [
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.content.res.AssetFileDescriptor",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@contentresolver_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Settings",
+    "name": "ContentProviderProxy.openAssetFile30/settings",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openAssetFile",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.content.res.AssetFileDescriptor",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@contentresolver_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Settings",
+    "name": "ContentProviderProxy.openAssetFile31/settings",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openAssetFile",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.content.res.AssetFileDescriptor",
+    "minSdk": 31,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@contentresolver_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Settings",
+    "name": "ContentProviderProxy.openTypedAssetFile28/settings",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openTypedAssetFile",
+    "parameterTypes": [
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.content.res.AssetFileDescriptor",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@contentresolver_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Settings",
+    "name": "ContentProviderProxy.openTypedAssetFile30/settings",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openTypedAssetFile",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.content.res.AssetFileDescriptor",
+    "minSdk": 30,
+    "maxSdk": 30,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@contentresolver_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Settings",
+    "name": "ContentProviderProxy.openTypedAssetFile31/settings",
+    "author": "akano12",
+    "className": "android.content.ContentProviderProxy",
+    "methodName": "openTypedAssetFile",
+    "parameterTypes": [
+      "android.content.AttributionSource",
+      "android.net.Uri",
+      "java.lang.String",
+      "android.os.Bundle",
+      "android.os.ICancellationSignal"
+    ],
+    "returnType": "android.content.res.AssetFileDescriptor",
+    "minSdk": 31,
+    "optional": true,
     "excludePackages": "android",
     "luaScript": "@contentresolver_open"
   },

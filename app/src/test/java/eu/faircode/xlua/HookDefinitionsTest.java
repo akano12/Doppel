@@ -2473,6 +2473,47 @@ public class HookDefinitionsTest {
         assertEquals("android", hook(name).getString("excludePackages"));
     }
 
+    // The files of providers by their binder, which apps call themselves, for each group which hides them, with the
+    // caller of each version before the uri
+    @Test
+    public void providerFilesByTheBinder() throws Exception {
+        String[] callers = {"java.lang.String,", "java.lang.String,java.lang.String,", "android.content.AttributionSource,"};
+        String[] versions = {"28-29", "30-30", "31-"};
+        String[] suffixes = {"28", "30", "31"};
+        for (String variant : new String[]{"settings", "contacts", "call_log", "mmssms"}) {
+            String group = hook("ContentProviderClient.openTypedAssetFile/" + variant).getString("group");
+            for (int v = 0; v < 3; v++) {
+                String proxy = "android.content.ContentProviderProxy ";
+                String token = (v < 2 ? ",android.os.IBinder" : "");
+                check("ContentProviderProxy.openFile" + suffixes[v] + "/" + variant, proxy + "openFile(" + callers[v] +
+                        "android.net.Uri,java.lang.String,android.os.ICancellationSignal" + token + ") @contentresolver_open " +
+                        versions[v] + " optional");
+                check("ContentProviderProxy.openAssetFile" + suffixes[v] + "/" + variant, proxy + "openAssetFile(" + callers[v] +
+                        "android.net.Uri,java.lang.String,android.os.ICancellationSignal) @contentresolver_open " +
+                        versions[v] + " optional");
+                check("ContentProviderProxy.openTypedAssetFile" + suffixes[v] + "/" + variant, proxy + "openTypedAssetFile(" +
+                        callers[v] + "android.net.Uri,java.lang.String,android.os.Bundle,android.os.ICancellationSignal) " +
+                        "@contentresolver_open " + versions[v] + " optional");
+                for (String method : new String[]{"openFile", "openAssetFile", "openTypedAssetFile"})
+                    assertEquals(variant, group, hook("ContentProviderProxy." + method + suffixes[v] + "/" + variant).getString("group"));
+            }
+        }
+    }
+
+    // The data roaming of a SubscriptionInfo and the animation scales of the window manager, like their settings
+    @Test
+    public void settingsOfSubscriptionsAndWindows() throws Exception {
+        check("SubscriptionInfo.createFromParcel/settings", "android.telephony.SubscriptionInfo CREATOR:createFromParcel(" +
+                "android.os.Parcel) @telephony_createfromparcel 28-");
+        check("IWindowManager.getAnimationScale/settings", "android.view.IWindowManager$Stub$Proxy getAnimationScale(int) " +
+                "@settingssecure_getstring 28- optional");
+        check("IWindowManager.getAnimationScales/settings", "android.view.IWindowManager$Stub$Proxy getAnimationScales() " +
+                "@settingssecure_getstring 28- optional");
+        for (String name : new String[]{"SubscriptionInfo.createFromParcel/settings", "IWindowManager.getAnimationScale/settings",
+                "IWindowManager.getAnimationScales/settings"})
+            assertEquals(name, "Read.Settings", hook(name).getString("group"));
+    }
+
     // The binders behind StorageStatsManager and StorageManager.getAllocatableBytes, which apps reach by reflection
     @Test
     public void storageBinders() throws Exception {

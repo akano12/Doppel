@@ -40,8 +40,8 @@ import static org.junit.Assert.assertTrue;
 // the script makes Android objects, which are stubs in unit tests
 public class ValueScriptsTest {
     private static final String STUBS = String.join("\n",
-            "function hookof(method, class, count)",
-            "  return { getMethodName = function(self) return method end,",
+            "function hookof(method, class, count, name)",
+            "  return { getMethodName = function(self) return method end, getName = function(self) return name or method end,",
             "    getClassName = function(self) return class end,",
             "    getParameterTypes = function(self) return { length = count or 0 } end }",
             "end",
@@ -340,10 +340,11 @@ public class ValueScriptsTest {
             "function infoof(iccid, number, rom, card)",
             "  local info = { iccid = iccid, number = number, rom = rom, card = card, icon = 'bitmap' }",
             "  function info:getIccId() return self.iccid end function info:getNumber() return self.number end",
+            "  function info:getDataRoaming() return self.roaming or 0 end",
             "  function info:writeToParcel(p, flags) p:writeInt(7) p:writeString(self.iccid) p:writeInt(0) p:put('text', 'SIM')",
             "    p:put('text', 'Carrier') p:writeInt(1) p:writeInt(2) if self.rom then p:writeString('rom') end",
             "    p:writeString(self.number)",
-            "    if sdk >= 28 then p:writeInt(0)",
+            "    if sdk >= 28 then p:writeInt(self.roaming or 0)",
             "      if sdk == 28 then p:writeInt(204) p:writeInt(8) else p:writeString('204') p:writeString('08') end",
             "      p:writeString('nl') p:put(self.icon, 'icon') p:writeInt(0) p:writeInt(self.rules and #self.rules or -1)",
             "      for _, rule in ipairs(self.rules or {}) do p:writeInt(1) p:put('bytes', rule) p:writeString('pkg') p:put('long', 0) end",
@@ -352,7 +353,7 @@ public class ValueScriptsTest {
             "  return info end",
             "infos = { createFromParcel = function(self, p) assert(p:readInt() == 7) local iccid = p:readString()",
             "  p:readInt() p:get('text') p:get('text') p:readInt() p:readInt() local info = infoof(iccid, p:readString())",
-            "  if sdk >= 28 then p:readInt() if sdk == 28 then p:readInt() p:readInt() else p:readString() p:readString() end",
+            "  if sdk >= 28 then info.roaming = p:readInt() if sdk == 28 then p:readInt() p:readInt() else p:readString() p:readString() end",
             "    p:readString() p:setDataPosition(p:dataPosition() + 1) p:readInt() local rules = p:readInt()",
             "    if rules >= 0 then info.rules = {} end",
             "    for i = 1, rules do assert(p:readInt() == 1) info.rules[i] = p:get('bytes') p:readString() p:get('long') end",
@@ -408,6 +409,31 @@ public class ValueScriptsTest {
                 "return after(" + hook + ", param) == false and param.set == false").arg1().toboolean());
         assertTrue(Scripts.run(globals, "parcels = {} local param = paramof(infoof('8931440000000000001', '+31612345678', true))\n" +
                 "return after(" + hook + ", param) == false and param.set == false and recycled()").arg1().toboolean());
+    }
+
+    // With the variant settings the data roaming of a SubscriptionInfo is off, like the setting, the rest copied; off
+    // stays, and the ICCID and number stay for Read.Telephony
+    @Test
+    public void subscriptionInfoRoamingIsOff() throws Exception {
+        Globals globals = load("telephony_createfromparcel");
+        Scripts.run(globals, PARCELS);
+        String hook = "hookof('CREATOR:createFromParcel', 'android.telephony.SubscriptionInfo', 1, " +
+                "'SubscriptionInfo.createFromParcel/settings')";
+        for (String sdk : new String[]{"28", "29", "33"}) {
+            Varargs made = Scripts.run(globals, "sdk = " + sdk + " parcels = {}\n" +
+                    "local info = infoof('8931440000000000001', '+31612345678', nil, 'card') info.roaming = 1\n" +
+                    "local param = paramof(info)\n" +
+                    "return after(" + hook + ", param), param.result.roaming, param.result.iccid, param.result.number,\n" +
+                    "  param.result.card, recycled()");
+            assertTrue(sdk, made.arg(1).toboolean());
+            assertEquals(sdk, 0, made.arg(2).toint());
+            assertEquals(sdk, "8931440000000000001", made.arg(3).tojstring());
+            assertEquals(sdk, "+31612345678", made.arg(4).tojstring());
+            assertEquals(sdk, "card", made.arg(5).tojstring());
+            assertTrue(sdk, made.arg(6).toboolean());
+        }
+        assertTrue(Scripts.run(globals, "local param = paramof(infoof('8931440000000000001', '+31612345678'))\n" +
+                "return after(" + hook + ", param) == false and param.set == false").arg1().toboolean());
     }
 
     // On Android 9 and 10 the card id or card string of a SubscriptionInfo, which is the ICCID of a SIM card, is none like

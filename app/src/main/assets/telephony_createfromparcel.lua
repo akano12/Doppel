@@ -24,6 +24,7 @@
 -- like of a ROM which writes other fields first, or which does not read back whole, stays as it is.
 -- On Android 9 and 10 the card id or card string, which apps with the phone state permission get, is the ICCID of a SIM
 -- card too, and is made none like the ICCID (see card).
+-- With the variant settings the data roaming, see roaming.
 -- shortcut: the EID of an eSIM in the card id or card string, the card string of Android 11 and later (which only apps
 -- with identifier access get) and the group UUID of a SubscriptionInfo stay real in its parcel and fields, upgrade when
 -- apps are seen reading them so.
@@ -34,7 +35,9 @@ function after(hook, param)
         return false
     end
     local write = account
-    if hook:getClassName() == 'android.telephony.SubscriptionInfo' then
+    if string.find(hook:getName(), '/settings$') then
+        write = roaming
+    elseif hook:getClassName() == 'android.telephony.SubscriptionInfo' then
         write = subscription
     end
     local made, old, new = remade(param, result, luajava.bindClass(hook:getClassName()).CREATOR, write)
@@ -122,6 +125,32 @@ function subscription(param, info, real, fake)
         card(real, fake, iccid)
     end
     return tostring(iccid) .. ' ' .. tostring(number), tostring(fakeiccid) .. ' ' .. tostring(fakenumber)
+end
+
+-- The data roaming of a SubscriptionInfo, which Android 9 to 17 write after its number: off (DATA_ROAMING_DISABLE),
+-- like the setting data_roaming of Read.Settings (see settingssecure_getstring); the old and the new value, nil when it
+-- stays
+function roaming(param, info, real, fake)
+    local text = luajava.bindClass('android.text.TextUtils').CHAR_SEQUENCE_CREATOR
+    real:readInt() -- the id
+    real:readString() -- the ICCID
+    real:readInt() -- the slot
+    text:createFromParcel(real) -- the display name
+    text:createFromParcel(real) -- the carrier name
+    real:readInt() -- the name source
+    real:readInt() -- the icon tint
+    real:readString() -- the number
+    local at = real:dataPosition()
+    local value = real:readInt()
+    local read = param:unhooked(function()
+        return value == info:getDataRoaming()
+    end)
+    if not read or value == 0 then
+        return nil
+    end
+    fake:appendFrom(real, 0, at)
+    fake:writeInt(0)
+    return tostring(value), '0'
 end
 
 -- The card id (Android 9) or the card string (Android 10) of a SubscriptionInfo, which Android writes after its number,

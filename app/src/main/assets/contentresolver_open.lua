@@ -24,6 +24,7 @@
 -- go to them. With the variant settings, the copies of the ringtone, notification and alarm sounds which the settings
 -- provider plays them from (content://settings/system/ringtone_cache and the others), which any app can read, are
 -- missing, like after the user chose None, since the settings name no sound (see settingssecure_getstring).
+-- Also by the binder of the provider, see uriat.
 
 local FLAG_GRANT_READ_URI_PERMISSION = 1
 local FLAG_GRANT_WRITE_URI_PERMISSION = 2
@@ -356,10 +357,40 @@ function missing(uri, authority, segments, filter)
     return luajava.newInstance('java.io.FileNotFoundException', message)
 end
 
+-- The index of the uri of a hooked method, after which come the mode or type: the first argument, but of the binder of a
+-- provider (ContentProviderProxy), which apps past the limits of hidden APIs get from ContentResolver.acquireProvider and
+-- call themselves, after the caller: the package, also the feature on Android 11, the AttributionSource from Android 12
+function uriat(hook)
+    if hook:getClassName() ~= 'android.content.ContentProviderProxy' then
+        return 0
+    end
+    local types = hook:getParameterTypes()
+    for index = 1, types['length'] do
+        if types[index] == 'android.net.Uri' then
+            return index - 1
+        end
+    end
+    return 0
+end
+
+-- Whether ContentResolver or ContentProviderClient call the binder of the provider, after their own hooks: a frame of
+-- them below this one
+function internal()
+    local frames = luajava.bindClass('java.lang.Thread'):currentThread():getStackTrace()
+    for index = 1, frames['length'] do
+        local class = frames[index]:getClassName()
+        if class == 'android.content.ContentResolver' or class == 'android.content.ContentProviderClient' then
+            return true
+        end
+    end
+    return false
+end
+
 function before(hook, param)
     -- Android throws a NullPointerException for a uri, mode or type which is null before it calls the provider
-    local uri = param:getArgument(0)
-    if uri == nil or param:getArgument(1) == nil then
+    local at = uriat(hook)
+    local uri = param:getArgument(at)
+    if uri == nil or param:getArgument(at + 1) == nil then
         return false
     end
 
@@ -367,6 +398,9 @@ function before(hook, param)
     local _, name = string.match(hook:getName(), '^([^/]*)/?(.*)$')
     local authority = authorityof(uri)
     if not restricts(name, authority) then
+        return false
+    end
+    if at > 0 and internal() then
         return false
     end
 
@@ -379,7 +413,7 @@ function before(hook, param)
     -- The second argument of the typed methods is a type, they read
     local method = hook:getMethodName()
     local filter
-    local mode = param:getArgument(1)
+    local mode = param:getArgument(at + 1)
     if method == 'openTypedAssetFile' or method == 'openTypedAssetFileDescriptor' then
         filter, mode = mode, 'r'
     end
