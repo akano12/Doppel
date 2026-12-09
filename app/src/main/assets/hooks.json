@@ -19984,6 +19984,165 @@
     "minSdk": 28,
     "luaScript": "@sync_activity"
   },
+  // The binder of the content service behind ContentResolver, which apps get from ContentResolver.getContentService,
+  // with the component of the sync adapter, which the script does not look at
+  {
+    "collection": "Privacy",
+    "group": "Read.Sync",
+    "name": "IContentService.getCurrentSyncs",
+    "author": "akano12",
+    "className": "android.content.IContentService$Stub$Proxy",
+    "methodName": "getCurrentSyncs",
+    "parameterTypes": [],
+    "returnType": "java.util.List",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@sync_activity"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Sync",
+    "name": "IContentService.getCurrentSyncsAsUser",
+    "author": "akano12",
+    "className": "android.content.IContentService$Stub$Proxy",
+    "methodName": "getCurrentSyncsAsUser",
+    "parameterTypes": [
+      "int"
+    ],
+    "returnType": "java.util.List",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@sync_activity"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Sync",
+    "name": "IContentService.isSyncActive",
+    "author": "akano12",
+    "className": "android.content.IContentService$Stub$Proxy",
+    "methodName": "isSyncActive",
+    "parameterTypes": [
+      "android.accounts.Account",
+      "java.lang.String",
+      "android.content.ComponentName"
+    ],
+    "returnType": "boolean",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@sync_activity"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Sync",
+    "name": "IContentService.isSyncPending",
+    "author": "akano12",
+    "className": "android.content.IContentService$Stub$Proxy",
+    "methodName": "isSyncPending",
+    "parameterTypes": [
+      "android.accounts.Account",
+      "java.lang.String",
+      "android.content.ComponentName"
+    ],
+    "returnType": "boolean",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@sync_activity"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Sync",
+    "name": "IContentService.isSyncPendingAsUser",
+    "author": "akano12",
+    "className": "android.content.IContentService$Stub$Proxy",
+    "methodName": "isSyncPendingAsUser",
+    "parameterTypes": [
+      "android.accounts.Account",
+      "java.lang.String",
+      "android.content.ComponentName",
+      "int"
+    ],
+    "returnType": "boolean",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@sync_activity"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Sync",
+    "name": "IContentService.getPeriodicSyncs",
+    "author": "akano12",
+    "className": "android.content.IContentService$Stub$Proxy",
+    "methodName": "getPeriodicSyncs",
+    "parameterTypes": [
+      "android.accounts.Account",
+      "java.lang.String",
+      "android.content.ComponentName"
+    ],
+    "returnType": "java.util.List",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@sync_activity"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Sync",
+    "name": "IContentService.getSyncStatus",
+    "author": "akano12",
+    "className": "android.content.IContentService$Stub$Proxy",
+    "methodName": "getSyncStatus",
+    "parameterTypes": [
+      "android.accounts.Account",
+      "java.lang.String",
+      "android.content.ComponentName"
+    ],
+    "returnType": "android.content.SyncStatusInfo",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@sync_activity"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Sync",
+    "name": "IContentService.getSyncStatusAsUser",
+    "author": "akano12",
+    "className": "android.content.IContentService$Stub$Proxy",
+    "methodName": "getSyncStatusAsUser",
+    "parameterTypes": [
+      "android.accounts.Account",
+      "java.lang.String",
+      "android.content.ComponentName",
+      "int"
+    ],
+    "returnType": "android.content.SyncStatusInfo",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@sync_activity"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Sync",
+    "name": "IContentService.addStatusChangeListener",
+    "author": "akano12",
+    "className": "android.content.IContentService$Stub$Proxy",
+    "methodName": "addStatusChangeListener",
+    "parameterTypes": [
+      "int",
+      "android.content.ISyncStatusObserver"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@sync_activity"
+  },
   // Read telephony data
   // https://developer.android.com/reference/android/telephony/SubscriptionInfo.html
   // https://developer.android.com/reference/android/telephony/TelephonyManager.html

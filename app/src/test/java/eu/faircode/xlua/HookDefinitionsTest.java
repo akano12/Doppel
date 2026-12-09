@@ -2500,6 +2500,24 @@ public class HookDefinitionsTest {
         }
     }
 
+    // The syncs by the binder of the content service, which apps get from ContentResolver.getContentService, with the
+    // component of the sync adapter after the account and authority
+    @Test
+    public void syncsByTheBinder() throws Exception {
+        String proxy = "android.content.IContentService$Stub$Proxy ";
+        String sync = "android.accounts.Account,java.lang.String,android.content.ComponentName";
+        String[][] cases = {{"getCurrentSyncs", ""}, {"getCurrentSyncsAsUser", "int"}, {"isSyncActive", sync},
+                {"isSyncPending", sync}, {"isSyncPendingAsUser", sync + ",int"}, {"getPeriodicSyncs", sync},
+                {"getSyncStatus", sync}, {"getSyncStatusAsUser", sync + ",int"},
+                {"addStatusChangeListener", "int,android.content.ISyncStatusObserver"}};
+        for (String[] c : cases) {
+            String name = "IContentService." + c[0];
+            check(name, proxy + c[0] + "(" + c[1] + ") @sync_activity 28- optional");
+            assertEquals(name, "Read.Sync", hook(name).getString("group"));
+            assertEquals(name, "android", hook(name).getString("excludePackages"));
+        }
+    }
+
     // The data roaming of a SubscriptionInfo and the animation scales of the window manager, like their settings
     @Test
     public void settingsOfSubscriptionsAndWindows() throws Exception {
