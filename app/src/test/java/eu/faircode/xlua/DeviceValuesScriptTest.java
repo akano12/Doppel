@@ -2190,6 +2190,40 @@ public class DeviceValuesScriptTest {
             "  return table.concat(list, ',')",
             "end");
 
+    // The binder of the package manager hides the features like the manager, its list in place; a call through
+    // ApplicationPackageManager, which keeps the answers for the process, is left to the hooks of the manager
+    @Test
+    public void packageManagerBinderHidesFeatures() throws Exception {
+        Globals globals = load("features");
+        Scripts.run(globals, FEATURES);
+        Scripts.run(globals, "PACKAGES = 'android.content.pm.IPackageManager$Stub$Proxy'\n" +
+                "function binder(method, result, name)\n" +
+                "  local param = featureparamof(result, name, nil)\n" +
+                "  return run(hookof('IPackageManager.' .. method, method, PACKAGES), param)\n" +
+                "end");
+        Scripts.run(globals, "stack = stackof('android.content.pm.IPackageManager$Stub$Proxy.hasSystemFeature', " +
+                "'com.example.app.Main.onCreate')");
+        Varargs result = Scripts.run(globals, "return binder('hasSystemFeature', true, 'android.hardware.bluetooth')");
+        assertTrue(result.arg1().toboolean());
+        assertFalse(result.arg(2).toboolean());
+        Scripts.run(globals, "stack = stackof('android.content.pm.IPackageManager$Stub$Proxy.hasSystemFeature', " +
+                "'android.app.PropertyInvalidatedCache.query', 'android.app.ApplicationPackageManager.hasSystemFeature', " +
+                "'com.example.app.Main.onCreate')");
+        assertFalse(Scripts.run(globals, "return binder('hasSystemFeature', true, 'android.hardware.bluetooth')").arg1().toboolean());
+
+        // The list of a ParceledListSlice, changed in place
+        Scripts.run(globals, "stack = stackof('android.content.pm.IPackageManager$Stub$Proxy.getSystemAvailableFeatures', " +
+                "'com.example.app.Main.onCreate')");
+        result = Scripts.run(globals, "local list = luajava.newInstance('java.util.ArrayList')\n" +
+                "list:add(featureof('android.hardware.bluetooth')) list:add(featureof(nil)) list:add(featureof('android.hardware.wifi'))\n" +
+                "local slice = { getList = function(self) return list end }\n" +
+                "local restricted, same = binder('getSystemAvailableFeatures', slice, nil)\n" +
+                "return restricted, same == slice, names(list:toArray())");
+        assertTrue(result.arg1().toboolean());
+        assertTrue(result.arg(2).toboolean());
+        assertEquals("nil,android.hardware.wifi", result.arg(3).tojstring());
+    }
+
     // All features are hidden but the kept ones; the framework gets its features when it asks itself
     @Test
     public void featuresAreHiddenButTheKeptOnes() throws Exception {
@@ -2700,6 +2734,21 @@ public class DeviceValuesScriptTest {
         assertEquals("android.hardware.camera*", result.arg1().tojstring());
         assertTrue(result.arg(2).isnil());
         assertTrue(result.arg(3).isnil());
+    }
+
+    // The binder of the package manager lists no biometric features to the app, in place
+    @Test
+    public void packageManagerBinderHidesBiometricFeatures() throws Exception {
+        Varargs result = Scripts.run(load("biometrics"), "local list = luajava.newInstance('java.util.ArrayList')\n" +
+                "local function feature(name) local info = luajava.newInstance('android.content.pm.FeatureInfo') info.name = name return info end\n" +
+                "list:add(feature('android.hardware.fingerprint')) list:add(feature('android.hardware.wifi'))\n" +
+                "local param = paramof({ getList = function(self) return list end }, {})\n" +
+                "local restricted = after(hookof('IPackageManager.getSystemAvailableFeatures/biometrics', 'getSystemAvailableFeatures', " +
+                "'android.content.pm.IPackageManager$Stub$Proxy'), param)\n" +
+                "return restricted, list:size(), list:get(0).name");
+        assertTrue(result.arg1().toboolean());
+        assertEquals(1, result.arg(2).toint());
+        assertEquals("android.hardware.wifi", result.arg(3).tojstring());
     }
 
     // The names biometrics hides are the ones of its group, which features.lua leaves to it

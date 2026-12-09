@@ -133,19 +133,40 @@ function after(hook, param)
 
     local result = param:getResult()
 
+    -- The binder of the package manager, which apps reach by hidden APIs every app may use (see features.lua); a call
+    -- through ApplicationPackageManager is left to its hooks, its list is the app's, changed in place
+    local list
+    if hook:getClassName() == 'android.content.pm.IPackageManager$Stub$Proxy' then
+        local frames = luajava.bindClass('java.lang.Thread'):currentThread():getStackTrace()
+        for index = 1, frames['length'] do
+            if frames[index]:getClassName() == 'android.app.ApplicationPackageManager' then
+                return false
+            end
+        end
+        if method == 'getSystemAvailableFeatures' and result ~= nil then
+            list = result:getList()
+        end
+    end
+
     if method == 'getSystemAvailableFeatures' then
         -- The same features as hasSystemFeature finds
         if result == nil then
             return false
         end
+        local items = (list and list:toArray() or result)
         local kept = luajava.newInstance('java.util.ArrayList')
-        for index = 1, result['length'] do
-            if not FEATURES[result[index].name] then
-                kept:add(result[index])
+        for index = 1, items['length'] do
+            if not FEATURES[items[index].name] then
+                kept:add(items[index])
             end
         end
-        if kept:size() == result['length'] then
+        if kept:size() == items['length'] then
             return false
+        end
+        if list ~= nil then
+            list:clear()
+            list:addAll(kept)
+            return true, tostring(items['length']), tostring(kept:size())
         end
         local featureClass = luajava.bindClass('android.content.pm.FeatureInfo')
         local arrayClass = luajava.bindClass('java.lang.reflect.Array')

@@ -1402,6 +1402,28 @@ public class HookDefinitionsTest {
 
     // The managers and adapters which Android gives only with their features, on every version (see features); the system
     // server is not an app, so it keeps them
+    // The binder of the package manager, which apps reach by ActivityThread.getPackageManager, in each group that hides
+    // features, and for its libraries
+    @Test
+    public void packageManagerBinder() throws Exception {
+        String pm = "android.content.pm.IPackageManager$Stub$Proxy ";
+        String[][] groups = {{"Read.Features", "", "features"}, {"Get.Sensors", "/sensors", "features"},
+                {"Record.Audio", "/microphone", "features"}, {"Use.Camera", "/camera", "features"},
+                {"Read.Biometrics", "/biometrics", "biometrics"}};
+        for (String[] group : groups) {
+            check("IPackageManager.hasSystemFeature" + group[1], pm + "hasSystemFeature(java.lang.String,int) @" + group[2] + " 28- optional");
+            check("IPackageManager.getSystemAvailableFeatures" + group[1], pm + "getSystemAvailableFeatures() @" + group[2] + " 28- optional");
+            assertEquals(group[0], hook("IPackageManager.hasSystemFeature" + group[1]).getString("group"));
+            assertEquals(group[0], hook("IPackageManager.getSystemAvailableFeatures" + group[1]).getString("group"));
+        }
+        check("IPackageManager.getSystemSharedLibraryNames", pm + "getSystemSharedLibraryNames() @features 28- optional");
+        for (String suffix : new String[]{"", "/apps"}) {
+            check("IPackageManager.getSharedLibraries" + suffix, pm + "getSharedLibraries(java.lang.String,int,int) @features 28-32 optional");
+            check("IPackageManager.getSharedLibraries/flags" + suffix, pm + "getSharedLibraries(java.lang.String,long,int) @features 33- optional");
+        }
+        assertEquals("Get.Applications", hook("IPackageManager.getSharedLibraries/apps").getString("group"));
+    }
+
     @Test
     public void managersOfHiddenFeatures() throws Exception {
         check("Context.getSystemService/features", "android.app.ContextImpl getSystemService(java.lang.String) @features 28-");

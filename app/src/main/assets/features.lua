@@ -206,6 +206,23 @@ function absent(features, group, param)
     return checked
 end
 
+-- The binder of the package manager, which apps reach by ActivityThread.getPackageManager and
+-- ApplicationPackageManager.mPM (both hidden APIs every app may use): its answers are hidden like the ones of the
+-- manager, its lists (ParceledListSlice) in place. A call through ApplicationPackageManager is left to the hooks of the
+-- manager: from Android 11 it keeps the answers of hasSystemFeature for the process (sHasSystemFeatureCache), for the
+-- framework too, which gets the real ones.
+local PACKAGES = 'android.content.pm.IPackageManager$Stub$Proxy'
+
+function throughmanager()
+    local frames = callers()
+    for index = 1, frames['length'] do
+        if frames[index]:getClassName() == 'android.app.ApplicationPackageManager' then
+            return true
+        end
+    end
+    return false
+end
+
 -- The classes on the stack, which tell the calls of the framework from the ones of the app
 function callers()
     return luajava.bindClass('java.lang.Thread'):currentThread():getStackTrace()
@@ -425,7 +442,7 @@ function hidedependents(list, param)
     return items['length']
 end
 
-function hidelibraries(result, param)
+function hidelibraries(result, param, inplace)
     local items = result:toArray()
     local kept = luajava.newInstance('java.util.ArrayList')
     -- The packages the libraries name: the one declaring each and its dependents
@@ -454,7 +471,12 @@ function hidelibraries(result, param)
         return false
     end
     if kept:size() ~= items['length'] then
-        param:setResult(kept)
+        if inplace then
+            result:clear()
+            result:addAll(kept)
+        else
+            param:setResult(kept)
+        end
     end
     return true, tostring(named), tostring(shown)
 end
@@ -505,6 +527,17 @@ function after(hook, param)
         return false
     end
 
+    -- The binder of the package manager (see PACKAGES), whose lists are the app's, changed in place
+    local list
+    if hook:getClassName() == PACKAGES then
+        if throughmanager() then
+            return false
+        end
+        if method == 'getSystemAvailableFeatures' or method == 'getSharedLibraries' then
+            list = result:getList()
+        end
+    end
+
     -- A broadcast of hidden hardware, which is marked (see BROADCASTS), many intents are read, so the check comes first
     if method == 'CREATOR:createFromParcel' then
         if broadcasthidden(result, hook:getGroup(), param) then
@@ -520,12 +553,12 @@ function after(hook, param)
         return true, result:getAction(), nil
     end
     if (method == 'getSharedLibraries' or method == 'getSharedLibrariesAsUser') and hook:getGroup() == 'Get.Applications' then
-        return hidelibraries(result, param)
+        return hidelibraries(list or result, param, list ~= nil)
     end
     if method == 'getSystemSharedLibraryNames' or method == 'getSharedLibraries' then
         -- A string array of names, or a list of SharedLibraryInfo
         local names = (method == 'getSystemSharedLibraryNames')
-        local items = (names and result or result:toArray())
+        local items = (names and result or (list or result):toArray())
         local kept = luajava.newInstance('java.util.ArrayList')
         local apps
         for index = 1, items['length'] do
@@ -548,6 +581,9 @@ function after(hook, param)
             local stringClass = luajava.bindClass('java.lang.String')
             local arrayClass = luajava.bindClass('java.lang.reflect.Array')
             param:setResult(kept:toArray(arrayClass:newInstance(stringClass, 0)))
+        elseif list ~= nil then
+            list:clear()
+            list:addAll(kept)
         else
             param:setResult(kept)
         end
@@ -587,15 +623,21 @@ function after(hook, param)
     if calledbyframework(method, param) then
         return false
     end
+    local items = (list and list:toArray() or result)
     local shown = luajava.newInstance('java.util.ArrayList')
-    for index = 1, result['length'] do
-        local name = result[index].name
+    for index = 1, items['length'] do
+        local name = items[index].name
         if not hides(hook:getGroup(), name, param) then
-            shown:add(result[index])
+            shown:add(items[index])
         end
     end
-    if shown:size() == result['length'] then
+    if shown:size() == items['length'] then
         return false
+    end
+    if list ~= nil then
+        list:clear()
+        list:addAll(shown)
+        return true, tostring(items['length']), tostring(shown:size())
     end
     local featureClass = luajava.bindClass('android.content.pm.FeatureInfo')
     local arrayClass = luajava.bindClass('java.lang.reflect.Array')

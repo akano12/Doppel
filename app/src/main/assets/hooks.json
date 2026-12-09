@@ -37311,6 +37311,250 @@
     "minSdk": 28,
     "luaScript": "@features"
   },
+  // The binder of the package manager, which apps reach by ActivityThread.getPackageManager (see features.lua)
+  {
+    "collection": "Privacy",
+    "group": "Read.Features",
+    "name": "IPackageManager.hasSystemFeature",
+    "author": "akano12",
+    "className": "android.content.pm.IPackageManager$Stub$Proxy",
+    "methodName": "hasSystemFeature",
+    "parameterTypes": [
+      "java.lang.String",
+      "int"
+    ],
+    "returnType": "boolean",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@features"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Features",
+    "name": "IPackageManager.getSystemAvailableFeatures",
+    "author": "akano12",
+    "className": "android.content.pm.IPackageManager$Stub$Proxy",
+    "methodName": "getSystemAvailableFeatures",
+    "parameterTypes": [],
+    "returnType": "android.content.pm.ParceledListSlice",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@features"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Sensors",
+    "name": "IPackageManager.hasSystemFeature/sensors",
+    "author": "akano12",
+    "className": "android.content.pm.IPackageManager$Stub$Proxy",
+    "methodName": "hasSystemFeature",
+    "parameterTypes": [
+      "java.lang.String",
+      "int"
+    ],
+    "returnType": "boolean",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@features"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Sensors",
+    "name": "IPackageManager.getSystemAvailableFeatures/sensors",
+    "author": "akano12",
+    "className": "android.content.pm.IPackageManager$Stub$Proxy",
+    "methodName": "getSystemAvailableFeatures",
+    "parameterTypes": [],
+    "returnType": "android.content.pm.ParceledListSlice",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@features"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Record.Audio",
+    "name": "IPackageManager.hasSystemFeature/microphone",
+    "author": "akano12",
+    "className": "android.content.pm.IPackageManager$Stub$Proxy",
+    "methodName": "hasSystemFeature",
+    "parameterTypes": [
+      "java.lang.String",
+      "int"
+    ],
+    "returnType": "boolean",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@features"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Record.Audio",
+    "name": "IPackageManager.getSystemAvailableFeatures/microphone",
+    "author": "akano12",
+    "className": "android.content.pm.IPackageManager$Stub$Proxy",
+    "methodName": "getSystemAvailableFeatures",
+    "parameterTypes": [],
+    "returnType": "android.content.pm.ParceledListSlice",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@features"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "IPackageManager.hasSystemFeature/camera",
+    "author": "akano12",
+    "className": "android.content.pm.IPackageManager$Stub$Proxy",
+    "methodName": "hasSystemFeature",
+    "parameterTypes": [
+      "java.lang.String",
+      "int"
+    ],
+    "returnType": "boolean",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@features"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "IPackageManager.getSystemAvailableFeatures/camera",
+    "author": "akano12",
+    "className": "android.content.pm.IPackageManager$Stub$Proxy",
+    "methodName": "getSystemAvailableFeatures",
+    "parameterTypes": [],
+    "returnType": "android.content.pm.ParceledListSlice",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@features"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Biometrics",
+    "name": "IPackageManager.hasSystemFeature/biometrics",
+    "author": "akano12",
+    "className": "android.content.pm.IPackageManager$Stub$Proxy",
+    "methodName": "hasSystemFeature",
+    "parameterTypes": [
+      "java.lang.String",
+      "int"
+    ],
+    "returnType": "boolean",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@biometrics"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Biometrics",
+    "name": "IPackageManager.getSystemAvailableFeatures/biometrics",
+    "author": "akano12",
+    "className": "android.content.pm.IPackageManager$Stub$Proxy",
+    "methodName": "getSystemAvailableFeatures",
+    "parameterTypes": [],
+    "returnType": "android.content.pm.ParceledListSlice",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@biometrics"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Features",
+    "name": "IPackageManager.getSystemSharedLibraryNames",
+    "author": "akano12",
+    "className": "android.content.pm.IPackageManager$Stub$Proxy",
+    "methodName": "getSystemSharedLibraryNames",
+    "parameterTypes": [],
+    "returnType": "java.lang.String[]",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@features"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Features",
+    "name": "IPackageManager.getSharedLibraries",
+    "author": "akano12",
+    "className": "android.content.pm.IPackageManager$Stub$Proxy",
+    "methodName": "getSharedLibraries",
+    "parameterTypes": [
+      "java.lang.String",
+      "int",
+      "int"
+    ],
+    "returnType": "android.content.pm.ParceledListSlice",
+    "minSdk": 28,
+    "maxSdk": 32,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@features"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Features",
+    "name": "IPackageManager.getSharedLibraries/flags",
+    "author": "akano12",
+    "className": "android.content.pm.IPackageManager$Stub$Proxy",
+    "methodName": "getSharedLibraries",
+    "parameterTypes": [
+      "java.lang.String",
+      "long",
+      "int"
+    ],
+    "returnType": "android.content.pm.ParceledListSlice",
+    "minSdk": 33,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@features"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "IPackageManager.getSharedLibraries/apps",
+    "author": "akano12",
+    "className": "android.content.pm.IPackageManager$Stub$Proxy",
+    "methodName": "getSharedLibraries",
+    "parameterTypes": [
+      "java.lang.String",
+      "int",
+      "int"
+    ],
+    "returnType": "android.content.pm.ParceledListSlice",
+    "minSdk": 28,
+    "maxSdk": 32,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@features"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "IPackageManager.getSharedLibraries/flags/apps",
+    "author": "akano12",
+    "className": "android.content.pm.IPackageManager$Stub$Proxy",
+    "methodName": "getSharedLibraries",
+    "parameterTypes": [
+      "java.lang.String",
+      "long",
+      "int"
+    ],
+    "returnType": "android.content.pm.ParceledListSlice",
+    "minSdk": 33,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@features"
+  },
   {
     "collection": "Privacy",
     "group": "Read.Features",
