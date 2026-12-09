@@ -37,6 +37,37 @@ local KEPT = {
     [false] = { [16] = true, [18] = true, [TYPE_REMOTE_SUBMIX] = true }
 }
 
+-- The internal types of the device ports of the kept devices (AudioSystem DEVICE_OUT_* and DEVICE_IN_*, the inputs with
+-- the bit 0x80000000, negative as an int): the earpiece, the speaker, the line of calls both ways, the speaker of
+-- sonification, the FM tuner and the remote submix, whose address the text of its port tells (AudioDevicePort.toString)
+local PORTS = { [0x1] = true, [0x2] = true, [0x10000] = true, [0x400000] = true,
+                [-2147483648 + 0x2000] = true, [-2147483648 + 0x40] = true, [-2147483648 + 0x100] = 'submix' }
+
+-- Whether a port of AudioManager.listAudioPorts stays: the ports of mixes and sessions, and of the kept devices
+function keptport(port)
+    -- Lua sees a Class as its static members, so the class is compared, not asked for its name
+    if port == nil or port:getClass() ~= luajava.bindClass('android.media.AudioDevicePort') then
+        return true
+    end
+    local kept = PORTS[port:type()]
+    if kept == 'submix' then
+        return string.match(port:toString(), 'mAddress: (.-)}$') == '0'
+    end
+    return kept == true
+end
+
+-- Whether a patch of AudioManager.listAudioPatches stays: all its sources and sinks are of kept ports
+function keptpatch(patch)
+    for _, configs in ipairs({ patch:sources(), patch:sinks() }) do
+        for index = 1, configs['length'] do
+            if not keptport(configs[index]:port()) then
+                return false
+            end
+        end
+    end
+    return true
+end
+
 function builtin(device)
     if device == nil or KEPT[device:isSink()][device:getType()] ~= true then
         return false
@@ -108,6 +139,31 @@ end
 function after(hook, param)
     local result = param:getResult()
     local method = hook:getMethodName()
+
+    -- The ports and patches of the hidden AudioManager.listAudioPorts, listAudioDevicePorts and listAudioPatches, which
+    -- apps may call and whose text names each device and its address, and the microphones of AudioSystem.getMicrophones:
+    -- in the list of the app, which Android filled, only the ports getDevices keeps, the patches between them and mixes,
+    -- and no microphone, like AudioManager.getMicrophones
+    if method == 'listAudioPorts' or method == 'listAudioDevicePorts' or method == 'listAudioPatches' or
+            method == 'getMicrophones' then
+        local list = param:getArgument(0)
+        if result ~= 0 or list == nil then
+            return false
+        end
+        local count = list:size()
+        local items = list:iterator()
+        while items:hasNext() do
+            local item = items:next()
+            if method == 'getMicrophones' or not (method == 'listAudioPatches' and keptpatch(item) or
+                    method ~= 'listAudioPatches' and keptport(item)) then
+                items:remove()
+            end
+        end
+        if list:size() == count then
+            return false
+        end
+        return true, tostring(count), tostring(list:size())
+    end
 
     -- These pick from the devices of infoListFromPortList, which leave out the hidden ones already, so a hidden device
     -- for calls or sound comes as none; the answer of Android tells it from no device at all

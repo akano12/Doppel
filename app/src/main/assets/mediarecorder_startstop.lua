@@ -54,8 +54,11 @@ function before(hook, param)
         forget(param, this)
         return false
     end
-    -- Android prepares the recorder and sets its output format itself, which after keeps
-    if method == 'prepare' or method == 'setOutputFormat' then
+    -- Android prepares the recorder and sets its output format itself, which after keeps; also by the native _prepare
+    -- beneath prepare, which apps for Android 9 and older may call (max-target-p)
+    -- shortcut: _prepare called without the output file prepare opens (_setOutputFile) succeeds, after which Android's
+    -- start throws IllegalStateException while the fake start returns; hook _setOutputFile if apps are seen to do that
+    if method == 'prepare' or method == '_prepare' or method == 'setOutputFormat' then
         return false
     end
 
@@ -123,7 +126,7 @@ function after(hook, param)
     if param:getException() ~= nil then
         return false
     end
-    if method == 'prepare' then
+    if method == 'prepare' or method == '_prepare' then
         param:putValue(STATE, 'prepared', this)
     elseif method == 'setOutputFormat' then
         param:putValue(FORMAT, param:getArgument(0), this)

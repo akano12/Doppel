@@ -34,12 +34,14 @@ function before(hook, param)
         return false
     end
 
-    if method == 'startRecording' then
+    -- The natives beneath start, stop and read, which apps may call by reflection, act like them: native_start returns
+    -- the status of a start which worked (SUCCESS), the reads take whether they block instead of a mode
+    if method == 'startRecording' or method == 'native_start' then
         param:putValue('audio.start', clock(), record)
         param:putValue('audio.frames', 0, record)
-        param:setResult(nil)
+        param:setResult(method == 'native_start' and 0 or nil)
         return true
-    elseif method == 'stop' then
+    elseif method == 'stop' or method == 'native_stop' then
         param:putValue('audio.start', nil, record)
         param:setResult(nil)
         return true
@@ -54,9 +56,10 @@ function before(hook, param)
         return true
     end
 
-    -- read: AudioRecord.read/<byte|short|float|buffer>[/mode]
+    -- read: AudioRecord.read/<byte|short|float|buffer>[/mode] and AudioRecord.native_read_in_<...>/<kind>
     local kind = string.match(hook:getName(), '/(%a+)')
     local data = param:getArgument(0)
+    local native = (string.sub(method, 1, 7) == 'native_')
     local offset, size, mode
     if kind == 'buffer' then
         offset = 0
@@ -74,6 +77,10 @@ function before(hook, param)
         if data == nil or offset < 0 or size < 0 or offset + size > data['length'] then
             return false
         end
+    end
+    if native then
+        local blocking = param:getArgument(hook:getParameterTypes()['length'] - 1)
+        mode = (blocking and 0 or READ_NON_BLOCKING)
     end
     local float = (record:getAudioFormat() == ENCODING_PCM_FLOAT)
     if (mode ~= 0 and mode ~= READ_NON_BLOCKING) or (kind == 'float') ~= float and kind ~= 'buffer' then

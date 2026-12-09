@@ -389,6 +389,55 @@ public class AuditFixesScriptTest {
         assertEquals(1, result.arg(5).toint());
     }
 
+    // The hidden lists of ports and patches, which name each device by its text, keep in the list of the app only the
+    // ports of the devices getDevices keeps and the ports of mixes, and the patches between them; AudioSystem lists no
+    // microphone, and a call which failed is left alone
+    @Test
+    public void hiddenPortListsKeepBuiltInDevices() throws Exception {
+        Globals globals = Scripts.load("audio_devices", PARAM + "\n" + Scripts.ARRAYOF);
+        Varargs result = Scripts.run(globals,
+                "CLASSES = {}\n" +
+                        "local bindclass = luajava.bindClass\n" +
+                        "luajava.bindClass = function(name) return CLASSES[name] or bindclass(name) end\n" +
+                        "local function classof(name) CLASSES[name] = CLASSES[name] or { class = name } return function() return CLASSES[name] end end\n" +
+                        "local function port(type, address) return { getClass = classof('android.media.AudioDevicePort'),\n" +
+                        "  type = function() return type end, name = tostring(type),\n" +
+                        "  toString = function() return '{{mHandle: 1}, mType: x, mAddress: ' .. (address or '0') .. '}' end } end\n" +
+                        "local mix = { getClass = classof('android.media.AudioMixPort'), name = 'mix' }\n" +
+                        "local function listof(...) local l = luajava.newInstance('java.util.ArrayList')\n" +
+                        "  for _, x in ipairs({ ... }) do l:add(x) end return l end\n" +
+                        "local function names(l) local o = {} for i = 0, l:size() - 1 do o[#o + 1] = l:get(i).name end\n" +
+                        "  return table.concat(o, ' ') end\n" +
+                        "local function ports() return listof(port(2), port(-2147483644), mix, port(0x80), port(-2147483392),\n" +
+                        "  port(-2147483392, '1:ap:mix'), port(-2147475456)) end\n" +
+                        "local function config(p) return { port = function() return p end } end\n" +
+                        "local function patch(name, source, sink) return { name = name,\n" +
+                        "  sources = function() return arrayof(config(source)) end, sinks = function() return arrayof(config(sink)) end } end\n" +
+                        "local all = paramof(0, { ports() })\n" +
+                        "local devices = paramof(0, { ports() })\n" +
+                        "local patches = paramof(0, { listof(patch('speaker', mix, port(2)), patch('a2dp', mix, port(0x80)),\n" +
+                        "  patch('mic', port(-2147483644), mix)) })\n" +
+                        "local mics = paramof(0, { listof('mic1', 'mic2') })\n" +
+                        "local failed = paramof(-1, { ports() })\n" +
+                        "local kept = paramof(0, { listof(port(1), mix) })\n" +
+                        "return after(hookof('listAudioPorts'), all), names(all.arguments[1]),\n" +
+                        "  after(hookof('listAudioDevicePorts'), devices), names(devices.arguments[1]),\n" +
+                        "  after(hookof('listAudioPatches'), patches), names(patches.arguments[1]),\n" +
+                        "  after(hookof('getMicrophones', 'android.media.AudioSystem'), mics), mics.arguments[1]:size(),\n" +
+                        "  after(hookof('listAudioPorts'), failed), failed.arguments[1]:size(), after(hookof('listAudioPorts'), kept)");
+        assertTrue(result.arg(1).toboolean());
+        assertEquals("2 mix -2147483392 -2147475456", result.arg(2).tojstring());
+        assertTrue(result.arg(3).toboolean());
+        assertEquals("2 mix -2147483392 -2147475456", result.arg(4).tojstring());
+        assertTrue(result.arg(5).toboolean());
+        assertEquals("speaker", result.arg(6).tojstring());
+        assertTrue(result.arg(7).toboolean());
+        assertEquals(0, result.arg(8).toint());
+        assertFalse(result.arg(9).toboolean());
+        assertEquals(7, result.arg(10).toint());
+        assertFalse(result.arg(11).toboolean());
+    }
+
     // The supported device types have only the inputs the devices keep, like the devices and the microphone feature;
     // the outputs stay
     @Test
@@ -428,6 +477,57 @@ public class AuditFixesScriptTest {
         assertTrue(result.arg(12).toboolean());
         assertFalse(result.arg(13).toboolean());
         assertTrue(result.arg(14).isnil());
+    }
+
+    // The natives beneath start, stop and read, which apps may call by reflection, act like them: a record the app
+    // started natively gives silence to the public and the native reads, which block unless told not to; before a start
+    // the native reads go to Android
+    @Test
+    public void nativeRecordGivesSilence() throws Exception {
+        Globals globals = Scripts.load("audio_record", PARAM);
+        Varargs result = Scripts.run(globals,
+                "now = 1000\n" +
+                        "function clock() return now end\n" +
+                        "local values = {}\n" +
+                        "local record = { getState = function() return 1 end, getAudioFormat = function() return 2 end,\n" +
+                        "  getChannelCount = function() return 1 end, getSampleRate = function() return 48000 end }\n" +
+                        "local function call(name, ...)\n" +
+                        "  local args = { ... }\n" +
+                        "  local param = paramof(nil, args)\n" +
+                        "  param.getThis = function() return record end\n" +
+                        "  param.putValue = function(self, key, value, scope) values[key] = value end\n" +
+                        "  param.getValue = function(self, key, scope) return values[key] end\n" +
+                        "  local hook = { getMethodName = function() return string.match(name, '^[^/]+%.([%a_]+)') end,\n" +
+                        "    getName = function() return name end,\n" +
+                        "    getParameterTypes = function() return { length = #args } end }\n" +
+                        "  local restricted = before(hook, param)\n" +
+                        "  return restricted, param.result end\n" +
+                        "local array = luajava.bindClass('java.lang.reflect.Array')\n" +
+                        "local shorts = array:newInstance(luajava.bindClass('java.lang.Short').TYPE, 100)\n" +
+                        "for i = 1, 100 do shorts[i] = 7 end\n" +
+                        "local early = call('AudioRecord.native_read_in_short_array/short', shorts, 0, 96, true)\n" +
+                        "local started, status = call('AudioRecord.native_start', 0, 0)\n" +
+                        "local _, state = call('AudioRecord.getRecordingState')\n" +
+                        "local _, none = call('AudioRecord.native_read_in_short_array/short', shorts, 0, 96, false)\n" +
+                        "local _, blocking = call('AudioRecord.native_read_in_short_array/short', shorts, 0, 96, true)\n" +
+                        "local s1 = shorts[1]\n" +
+                        "for i = 1, 100 do shorts[i] = 7 end\n" +
+                        "local _, public = call('AudioRecord.read/short', shorts, 0, 48)\n" +
+                        "local s2 = shorts[1]\n" +
+                        "local stopped, stopresult = call('AudioRecord.native_stop')\n" +
+                        "local after = call('AudioRecord.native_read_in_short_array/short', shorts, 0, 96, true)\n" +
+                        "return early, started, status, state, none, blocking, s1, public, s2, stopped, after");
+        assertFalse(result.arg(1).toboolean());
+        assertTrue(result.arg(2).toboolean());
+        assertEquals(0, result.arg(3).toint()); // SUCCESS
+        assertEquals(3, result.arg(4).toint()); // recording
+        assertEquals(0, result.arg(5).toint()); // non-blocking: nothing new without time
+        assertEquals(96, result.arg(6).toint()); // blocking: waits for its frames
+        assertEquals(0, result.arg(7).toint());
+        assertEquals(48, result.arg(8).toint());
+        assertEquals(0, result.arg(9).toint());
+        assertTrue(result.arg(10).toboolean());
+        assertFalse(result.arg(11).toboolean());
     }
 
     // A started record gives silence at the pace of its sample rate: zeros in whole frames, a blocking read waits for

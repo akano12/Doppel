@@ -2517,6 +2517,36 @@ public class HookDefinitionsTest {
         }
     }
 
+    // The recordings by the binder of the audio service, the hidden ports, patches and microphones, and the listener of
+    // their changes, which any app may call
+    @Test
+    public void audioPortsAndRecordings() throws Exception {
+        String proxy = "android.media.IAudioService$Stub$Proxy ";
+        check("IAudioService.getActiveRecordingConfigurations", proxy + "getActiveRecordingConfigurations() @generic_empty 28- optional");
+        check("IAudioService.registerRecordingCallback", proxy + "registerRecordingCallback(android.media.IRecordingConfigDispatcher) " +
+                "@generic_block 28- optional");
+        for (String method : new String[]{"listAudioPorts", "listAudioDevicePorts", "listAudioPatches"})
+            check("AudioManager." + method, "android.media.AudioManager " + method + "(java.util.ArrayList) @audio_devices 28- optional");
+        check("AudioManager.registerAudioPortUpdateListener", "android.media.AudioManager registerAudioPortUpdateListener(" +
+                "android.media.AudioManager$OnAudioPortUpdateListener) @generic_block 28- optional");
+        check("AudioSystem.getMicrophones", "android.media.AudioSystem getMicrophones(java.util.ArrayList) @audio_devices 28- optional");
+        for (String group : new String[]{"Audio", "Video", "Camera"})
+            check("MediaRecorder._prepare." + group, "android.media.MediaRecorder _prepare() @mediarecorder_startstop 28- optional");
+        String record = "android.media.AudioRecord ";
+        check("AudioRecord.native_start", record + "native_start(int,int) @audio_record 28- optional");
+        check("AudioRecord.native_stop", record + "native_stop() @audio_record 28- optional");
+        check("AudioRecord.native_read_in_byte_array/byte", record + "native_read_in_byte_array(byte[],int,int,boolean) @audio_record 28- optional");
+        check("AudioRecord.native_read_in_short_array/short", record + "native_read_in_short_array(short[],int,int,boolean) @audio_record 28- optional");
+        check("AudioRecord.native_read_in_float_array/float", record + "native_read_in_float_array(float[],int,int,boolean) @audio_record 28- optional");
+        check("AudioRecord.native_read_in_direct_buffer/buffer", record + "native_read_in_direct_buffer(java.lang.Object,int,boolean) @audio_record 28- optional");
+        for (String name : new String[]{"IAudioService.getActiveRecordingConfigurations", "IAudioService.registerRecordingCallback",
+                "AudioManager.listAudioPorts", "AudioManager.listAudioDevicePorts", "AudioManager.listAudioPatches",
+                "AudioManager.registerAudioPortUpdateListener", "AudioSystem.getMicrophones"}) {
+            assertEquals(name, "Record.Audio", hook(name).getString("group"));
+            assertEquals(name, "android", hook(name).getString("excludePackages"));
+        }
+    }
+
     // The syncs by the binder of the content service, which apps get from ContentResolver.getContentService, with the
     // component of the sync adapter after the account and authority
     @Test

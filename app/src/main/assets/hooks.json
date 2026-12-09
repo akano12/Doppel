@@ -22621,6 +22621,107 @@
     "minSdk": 28,
     "luaScript": "@audio_record"
   },
+  // The natives beneath them, which apps may call by reflection (max-target-o), see audio_record
+  {
+    "collection": "Privacy",
+    "group": "Record.Audio",
+    "name": "AudioRecord.native_start",
+    "author": "akano12",
+    "className": "android.media.AudioRecord",
+    "methodName": "native_start",
+    "parameterTypes": [
+      "int",
+      "int"
+    ],
+    "returnType": "int",
+    "minSdk": 28,
+    "optional": true,
+    "luaScript": "@audio_record"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Record.Audio",
+    "name": "AudioRecord.native_stop",
+    "author": "akano12",
+    "className": "android.media.AudioRecord",
+    "methodName": "native_stop",
+    "parameterTypes": [],
+    "returnType": "void",
+    "minSdk": 28,
+    "optional": true,
+    "luaScript": "@audio_record"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Record.Audio",
+    "name": "AudioRecord.native_read_in_byte_array/byte",
+    "author": "akano12",
+    "className": "android.media.AudioRecord",
+    "methodName": "native_read_in_byte_array",
+    "parameterTypes": [
+      "byte[]",
+      "int",
+      "int",
+      "boolean"
+    ],
+    "returnType": "int",
+    "minSdk": 28,
+    "optional": true,
+    "luaScript": "@audio_record"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Record.Audio",
+    "name": "AudioRecord.native_read_in_short_array/short",
+    "author": "akano12",
+    "className": "android.media.AudioRecord",
+    "methodName": "native_read_in_short_array",
+    "parameterTypes": [
+      "short[]",
+      "int",
+      "int",
+      "boolean"
+    ],
+    "returnType": "int",
+    "minSdk": 28,
+    "optional": true,
+    "luaScript": "@audio_record"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Record.Audio",
+    "name": "AudioRecord.native_read_in_float_array/float",
+    "author": "akano12",
+    "className": "android.media.AudioRecord",
+    "methodName": "native_read_in_float_array",
+    "parameterTypes": [
+      "float[]",
+      "int",
+      "int",
+      "boolean"
+    ],
+    "returnType": "int",
+    "minSdk": 28,
+    "optional": true,
+    "luaScript": "@audio_record"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Record.Audio",
+    "name": "AudioRecord.native_read_in_direct_buffer/buffer",
+    "author": "akano12",
+    "className": "android.media.AudioRecord",
+    "methodName": "native_read_in_direct_buffer",
+    "parameterTypes": [
+      "java.lang.Object",
+      "int",
+      "boolean"
+    ],
+    "returnType": "int",
+    "minSdk": 28,
+    "optional": true,
+    "luaScript": "@audio_record"
+  },
   // The audio the device plays, which a Visualizer captures with RECORD_AUDIO, is silence (see visualizer)
   // https://developer.android.com/reference/android/media/audiofx/Visualizer
   {
@@ -22890,6 +22991,119 @@
     "minSdk": 28,
     "luaScript": "@generic_block"
   },
+  // The binder of the audio service behind them, which apps get from AudioManager.getService
+  {
+    "collection": "Privacy",
+    "group": "Record.Audio",
+    "name": "IAudioService.getActiveRecordingConfigurations",
+    "author": "akano12",
+    "className": "android.media.IAudioService$Stub$Proxy",
+    "methodName": "getActiveRecordingConfigurations",
+    "parameterTypes": [],
+    "returnType": "java.util.List",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@generic_empty"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Record.Audio",
+    "name": "IAudioService.registerRecordingCallback",
+    "author": "akano12",
+    "className": "android.media.IAudioService$Stub$Proxy",
+    "methodName": "registerRecordingCallback",
+    "parameterTypes": [
+      "android.media.IRecordingConfigDispatcher"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@generic_block"
+  },
+  // The hidden ports and patches of the devices, which apps may call, see audio_devices; the listener of their changes
+  // hears of none
+  {
+    "collection": "Privacy",
+    "group": "Record.Audio",
+    "name": "AudioManager.listAudioPorts",
+    "author": "akano12",
+    "className": "android.media.AudioManager",
+    "methodName": "listAudioPorts",
+    "parameterTypes": [
+      "java.util.ArrayList"
+    ],
+    "returnType": "int",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@audio_devices"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Record.Audio",
+    "name": "AudioManager.listAudioDevicePorts",
+    "author": "akano12",
+    "className": "android.media.AudioManager",
+    "methodName": "listAudioDevicePorts",
+    "parameterTypes": [
+      "java.util.ArrayList"
+    ],
+    "returnType": "int",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@audio_devices"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Record.Audio",
+    "name": "AudioManager.listAudioPatches",
+    "author": "akano12",
+    "className": "android.media.AudioManager",
+    "methodName": "listAudioPatches",
+    "parameterTypes": [
+      "java.util.ArrayList"
+    ],
+    "returnType": "int",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@audio_devices"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Record.Audio",
+    "name": "AudioManager.registerAudioPortUpdateListener",
+    "author": "akano12",
+    "className": "android.media.AudioManager",
+    "methodName": "registerAudioPortUpdateListener",
+    "parameterTypes": [
+      "android.media.AudioManager$OnAudioPortUpdateListener"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@generic_block"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Record.Audio",
+    "name": "AudioSystem.getMicrophones",
+    "author": "akano12",
+    "className": "android.media.AudioSystem",
+    "methodName": "getMicrophones",
+    "parameterTypes": [
+      "java.util.ArrayList"
+    ],
+    "returnType": "int",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@audio_devices"
+  },
   {
     "collection": "Privacy",
     "group": "Record.Audio",
@@ -22928,6 +23142,19 @@
     "parameterTypes": [],
     "returnType": "void",
     "minSdk": 28,
+    "luaScript": "@mediarecorder_startstop"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Record.Audio",
+    "name": "MediaRecorder._prepare.Audio",
+    "author": "akano12",
+    "className": "android.media.MediaRecorder",
+    "methodName": "_prepare",
+    "parameterTypes": [],
+    "returnType": "void",
+    "minSdk": 28,
+    "optional": true,
     "luaScript": "@mediarecorder_startstop"
   },
   {
@@ -24374,6 +24601,19 @@
     "parameterTypes": [],
     "returnType": "void",
     "minSdk": 28,
+    "luaScript": "@mediarecorder_startstop"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Record.Video",
+    "name": "MediaRecorder._prepare.Video",
+    "author": "akano12",
+    "className": "android.media.MediaRecorder",
+    "methodName": "_prepare",
+    "parameterTypes": [],
+    "returnType": "void",
+    "minSdk": 28,
+    "optional": true,
     "luaScript": "@mediarecorder_startstop"
   },
   {
@@ -28131,6 +28371,19 @@
     "parameterTypes": [],
     "returnType": "void",
     "minSdk": 28,
+    "luaScript": "@mediarecorder_startstop"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "MediaRecorder._prepare.Camera",
+    "author": "akano12",
+    "className": "android.media.MediaRecorder",
+    "methodName": "_prepare",
+    "parameterTypes": [],
+    "returnType": "void",
+    "minSdk": 28,
+    "optional": true,
     "luaScript": "@mediarecorder_startstop"
   },
   {

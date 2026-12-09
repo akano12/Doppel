@@ -2493,6 +2493,26 @@ public class NetworkScriptsTest {
         }
     }
 
+    // The native _prepare beneath prepare, which apps for Android 9 may call, prepares the recorder for the hooks too,
+    // so a start after it acts like after prepare, not like a start of a recorder which is not prepared
+    @Test
+    public void nativePrepareIsPrepare() throws Exception {
+        Globals globals = load("mediarecorder_setsource");
+        globals.set("control", load("mediarecorder_startstop"));
+        Scripts.run(globals, RECORDER);
+        Varargs result = Scripts.run(globals,
+                "local native, none = {}, {}\n" +
+                        "source(native, 'setAudioSource', 'Record.Audio', 1)\n" +
+                        "source(none, 'setAudioSource', 'Record.Audio', 1)\n" +
+                        "android(native, '_prepare', { 'Record.Audio' })\n" +
+                        "local started = { call(native, 'start', { 'Record.Audio' }) }\n" +
+                        "local refused = { call(none, 'start', { 'Record.Audio' }) }\n" +
+                        "return started[2], started[3], refused[3]");
+        assertTrue(result.arg(1).toboolean());
+        assertTrue(result.arg(2).isnil());
+        thrown(IllegalStateException.class, null, result.arg(3));
+    }
+
     // The group of the restricted source reports and notifies, whichever hook runs first; a recording without data
     // fails to stop like on Android, which leaves the recorder in an error state
     @Test
