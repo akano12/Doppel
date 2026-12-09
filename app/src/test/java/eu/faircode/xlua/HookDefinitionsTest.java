@@ -2755,6 +2755,18 @@ public class HookDefinitionsTest {
         check("ClipboardManager.hasText", "android.content.ClipboardManager hasText() @clipboard_getprimaryclip 28-");
         check("ClipboardManager.hasPrimaryClip", "android.content.ClipboardManager hasPrimaryClip() " +
                 "@clipboard_getprimaryclip 28-");
+        // And by the binder of the clipboard service below it, which apps can call themselves, per version
+        String proxy = "android.content.IClipboard$Stub$Proxy ", s = "java.lang.String";
+        String[][] eras = {{"/28", s, "28-28"}, {"/29", s + ",int", "29-33"}, {"", s + "," + s + ",int,int", "34-"}};
+        for (String[] era : eras) {
+            for (String method : new String[]{"getPrimaryClip", "getPrimaryClipDescription", "hasPrimaryClip", "hasClipboardText"})
+                check("IClipboard." + method + era[0], proxy + method + "(" + era[1] + ") @clipboard_getprimaryclip " +
+                        era[2] + " optional");
+            check("IClipboard.setPrimaryClip" + era[0], proxy + "setPrimaryClip(android.content.ClipData," + era[1] +
+                    ") @clipboard_getprimaryclip " + era[2] + " optional");
+            check("IClipboard.addPrimaryClipChangedListener" + era[0], proxy + "addPrimaryClipChangedListener(" +
+                    "android.content.IOnPrimaryClipChangedListener," + era[1] + ") @generic_block " + era[2] + " optional");
+        }
     }
 
     // Other ways to apps hidden by Get.Applications: from the version which has the method, ordered and sticky

@@ -194,7 +194,9 @@ public class UserAgentClipScriptTest {
     // unless before answered, then after; the description the manager gives without the hooks is of the same clip.
     // Returns whether restricted, whether the real answer stayed and whether the real method was called.
     private static final String CLIP = String.join("\n",
-            "function hookof(method) return { getMethodName = function(self) return method end } end",
+            "function hookof(method, class, count) return { getMethodName = function(self) return method end,",
+            "  getClassName = function(self) return class or 'android.content.ClipboardManager' end,",
+            "  getParameterTypes = function(self) return { length = count or 0 } end } end",
             "values, unhooked = {}, false",
             "function paramof(result, exception, this, argument)",
             "  local param = { result = result }",
@@ -260,6 +262,51 @@ public class UserAgentClipScriptTest {
         // No description: the call runs, its answer stays
         for (String method : new String[]{"getPrimaryClip", "getPrimaryClipDescription"})
             check(globals, "return read('" + method + "', nil)", false, true, true);
+    }
+
+    // The binder below the manager, which apps can call themselves, answers alike: the description is read with the
+    // arguments of the call (package; and user; from Android 14 also attribution tag and device), a foreign clip is no
+    // clip, and the clip the app set by the binder is its own
+    @Test
+    public void binderClipIsLikeTheManagers() throws Exception {
+        Globals globals = Scripts.load("clipboard_getprimaryclip", CLIP + "\n" + String.join("\n",
+                "PROXY = 'android.content.IClipboard$Stub$Proxy'",
+                "clock = 0",
+                "now = function() return clock end",
+                "function binderparam(count, stamp, result, argument)",
+                "  local args = { [0] = argument or 'app', 0, 0, 0 }",
+                "  if count == 4 then args[1] = 'tag' end",
+                "  local binder = { getPrimaryClipDescription = function(self, a, b, c, d)",
+                "    assert(unhooked, 'hooked call') seen = { a, b, c, d } return stamp and descriptionof(stamp) end }",
+                "  local param = paramof(result, nil, binder)",
+                "  param.getArgument = function(self, index) return args[index] end",
+                "  return param",
+                "end"));
+        for (int count : new int[]{1, 2, 4}) {
+            String hook = "', PROXY, " + count + ")";
+            Varargs result = Scripts.run(globals, "seen = nil local param = binderparam(" + count + ", 1700000000000)\n" +
+                    "return before(hookof('getPrimaryClip" + hook + ", param), param.result == nil, #seen, seen[1], seen[2]");
+            assertTrue(result.arg(1).toboolean());
+            assertTrue(result.arg(2).toboolean());
+            assertEquals(count, result.arg(3).toint());
+            assertEquals("app", result.arg(4).tojstring());
+            if (count == 4)
+                assertEquals("tag", result.arg(5).tojstring());
+            result = Scripts.run(globals, "local param = binderparam(" + count + ", 1700000000000, true)\n" +
+                    "return after(hookof('hasClipboardText" + hook + ", param), param.result");
+            assertTrue(result.arg(1).toboolean());
+            assertFalse(result.arg(2).toboolean());
+            // The clip the app sets by the binder (the clip first, then the arguments of setPrimaryClip) is its own
+            result = Scripts.run(globals, "local clip = clipof(0)\n" +
+                    "clock = 100 before(hookof('setPrimaryClip" + hook + ", binderparam(" + count + ", nil, nil, clip))\n" +
+                    "clock = 110 after(hookof('setPrimaryClip" + hook + ", binderparam(" + count + ", nil, nil, clip))\n" +
+                    "local param = binderparam(" + count + ", 105)\n" +
+                    "local text = binderparam(" + count + ", 105, true)\n" +
+                    "return before(hookof('getPrimaryClip" + hook + ", param), after(hookof('hasClipboardText" + hook + ", text), text.result");
+            assertFalse(result.arg(1).toboolean());
+            assertFalse(result.arg(2).toboolean());
+            assertTrue(result.arg(3).toboolean());
+        }
     }
 
     // Android stamps a clip with the time during the call of setPrimaryClip, so the clip of a time within the app's

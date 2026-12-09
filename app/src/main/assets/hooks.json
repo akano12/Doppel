@@ -13451,6 +13451,339 @@
     "minSdk": 28,
     "luaScript": "@generic_block"
   },
+  // The binder of the clipboard service below ClipboardManager, which apps past the hidden API limits can call
+  // themselves; the same answers, by its description read with the same arguments (the package and user, from
+  // Android 14 the attribution tag and device too)
+  {
+    "collection": "Privacy",
+    "group": "Read.Clipboard",
+    "name": "IClipboard.getPrimaryClip/28",
+    "author": "akano12",
+    "className": "android.content.IClipboard$Stub$Proxy",
+    "methodName": "getPrimaryClip",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "android.content.ClipData",
+    "minSdk": 28,
+    "maxSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@clipboard_getprimaryclip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Clipboard",
+    "name": "IClipboard.getPrimaryClip/29",
+    "author": "akano12",
+    "className": "android.content.IClipboard$Stub$Proxy",
+    "methodName": "getPrimaryClip",
+    "parameterTypes": [
+      "java.lang.String",
+      "int"
+    ],
+    "returnType": "android.content.ClipData",
+    "minSdk": 29,
+    "maxSdk": 33,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@clipboard_getprimaryclip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Clipboard",
+    "name": "IClipboard.getPrimaryClip",
+    "author": "akano12",
+    "className": "android.content.IClipboard$Stub$Proxy",
+    "methodName": "getPrimaryClip",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "int",
+      "int"
+    ],
+    "returnType": "android.content.ClipData",
+    "minSdk": 34,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@clipboard_getprimaryclip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Clipboard",
+    "name": "IClipboard.getPrimaryClipDescription/28",
+    "author": "akano12",
+    "className": "android.content.IClipboard$Stub$Proxy",
+    "methodName": "getPrimaryClipDescription",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "android.content.ClipDescription",
+    "minSdk": 28,
+    "maxSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@clipboard_getprimaryclip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Clipboard",
+    "name": "IClipboard.getPrimaryClipDescription/29",
+    "author": "akano12",
+    "className": "android.content.IClipboard$Stub$Proxy",
+    "methodName": "getPrimaryClipDescription",
+    "parameterTypes": [
+      "java.lang.String",
+      "int"
+    ],
+    "returnType": "android.content.ClipDescription",
+    "minSdk": 29,
+    "maxSdk": 33,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@clipboard_getprimaryclip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Clipboard",
+    "name": "IClipboard.getPrimaryClipDescription",
+    "author": "akano12",
+    "className": "android.content.IClipboard$Stub$Proxy",
+    "methodName": "getPrimaryClipDescription",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "int",
+      "int"
+    ],
+    "returnType": "android.content.ClipDescription",
+    "minSdk": 34,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@clipboard_getprimaryclip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Clipboard",
+    "name": "IClipboard.hasPrimaryClip/28",
+    "author": "akano12",
+    "className": "android.content.IClipboard$Stub$Proxy",
+    "methodName": "hasPrimaryClip",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "boolean",
+    "minSdk": 28,
+    "maxSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@clipboard_getprimaryclip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Clipboard",
+    "name": "IClipboard.hasPrimaryClip/29",
+    "author": "akano12",
+    "className": "android.content.IClipboard$Stub$Proxy",
+    "methodName": "hasPrimaryClip",
+    "parameterTypes": [
+      "java.lang.String",
+      "int"
+    ],
+    "returnType": "boolean",
+    "minSdk": 29,
+    "maxSdk": 33,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@clipboard_getprimaryclip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Clipboard",
+    "name": "IClipboard.hasPrimaryClip",
+    "author": "akano12",
+    "className": "android.content.IClipboard$Stub$Proxy",
+    "methodName": "hasPrimaryClip",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "int",
+      "int"
+    ],
+    "returnType": "boolean",
+    "minSdk": 34,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@clipboard_getprimaryclip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Clipboard",
+    "name": "IClipboard.hasClipboardText/28",
+    "author": "akano12",
+    "className": "android.content.IClipboard$Stub$Proxy",
+    "methodName": "hasClipboardText",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "boolean",
+    "minSdk": 28,
+    "maxSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@clipboard_getprimaryclip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Clipboard",
+    "name": "IClipboard.hasClipboardText/29",
+    "author": "akano12",
+    "className": "android.content.IClipboard$Stub$Proxy",
+    "methodName": "hasClipboardText",
+    "parameterTypes": [
+      "java.lang.String",
+      "int"
+    ],
+    "returnType": "boolean",
+    "minSdk": 29,
+    "maxSdk": 33,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@clipboard_getprimaryclip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Clipboard",
+    "name": "IClipboard.hasClipboardText",
+    "author": "akano12",
+    "className": "android.content.IClipboard$Stub$Proxy",
+    "methodName": "hasClipboardText",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "int",
+      "int"
+    ],
+    "returnType": "boolean",
+    "minSdk": 34,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@clipboard_getprimaryclip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Clipboard",
+    "name": "IClipboard.setPrimaryClip/28",
+    "author": "akano12",
+    "className": "android.content.IClipboard$Stub$Proxy",
+    "methodName": "setPrimaryClip",
+    "parameterTypes": [
+      "android.content.ClipData",
+      "java.lang.String"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "maxSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@clipboard_getprimaryclip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Clipboard",
+    "name": "IClipboard.setPrimaryClip/29",
+    "author": "akano12",
+    "className": "android.content.IClipboard$Stub$Proxy",
+    "methodName": "setPrimaryClip",
+    "parameterTypes": [
+      "android.content.ClipData",
+      "java.lang.String",
+      "int"
+    ],
+    "returnType": "void",
+    "minSdk": 29,
+    "maxSdk": 33,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@clipboard_getprimaryclip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Clipboard",
+    "name": "IClipboard.setPrimaryClip",
+    "author": "akano12",
+    "className": "android.content.IClipboard$Stub$Proxy",
+    "methodName": "setPrimaryClip",
+    "parameterTypes": [
+      "android.content.ClipData",
+      "java.lang.String",
+      "java.lang.String",
+      "int",
+      "int"
+    ],
+    "returnType": "void",
+    "minSdk": 34,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@clipboard_getprimaryclip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Clipboard",
+    "name": "IClipboard.addPrimaryClipChangedListener/28",
+    "author": "akano12",
+    "className": "android.content.IClipboard$Stub$Proxy",
+    "methodName": "addPrimaryClipChangedListener",
+    "parameterTypes": [
+      "android.content.IOnPrimaryClipChangedListener",
+      "java.lang.String"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "maxSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@generic_block"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Clipboard",
+    "name": "IClipboard.addPrimaryClipChangedListener/29",
+    "author": "akano12",
+    "className": "android.content.IClipboard$Stub$Proxy",
+    "methodName": "addPrimaryClipChangedListener",
+    "parameterTypes": [
+      "android.content.IOnPrimaryClipChangedListener",
+      "java.lang.String",
+      "int"
+    ],
+    "returnType": "void",
+    "minSdk": 29,
+    "maxSdk": 33,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@generic_block"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Clipboard",
+    "name": "IClipboard.addPrimaryClipChangedListener",
+    "author": "akano12",
+    "className": "android.content.IClipboard$Stub$Proxy",
+    "methodName": "addPrimaryClipChangedListener",
+    "parameterTypes": [
+      "android.content.IOnPrimaryClipChangedListener",
+      "java.lang.String",
+      "java.lang.String",
+      "int",
+      "int"
+    ],
+    "returnType": "void",
+    "minSdk": 34,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@generic_block"
+  },
   // The settings of a text field go to the keyboard as an EditorInfo through binder, for all kinds of text fields
   // (views, WebView, Compose); the keyboard is asked not to learn what is typed, like in incognito mode
   {

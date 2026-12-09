@@ -60,9 +60,26 @@ end
 -- later): getPrimaryClip and getPrimaryClipDescription null, hasPrimaryClip and hasText false; so does Doppel for a
 -- clip which is not the app's own. The description, which Android gives without a grant and without the notice of a
 -- paste, read without the hooks, tells whether there is a clip and whether it is the app's own.
-function described_own(param)
-    local manager = param:getThis()
-    local description = param:unhooked(function() return manager:getPrimaryClipDescription() end)
+-- The binder of the clipboard service, which ClipboardManager calls and apps past the hidden API limits can too; its
+-- getters of a clip, its description and whether there is one take the same arguments in each version
+local PROXY = 'android.content.IClipboard$Stub$Proxy'
+
+-- The description of the clip, from the manager or the binder the hook is of, with the arguments of the call
+function described_own(hook, param)
+    local this = param:getThis()
+    local description = param:unhooked(function()
+        if hook:getClassName() ~= PROXY then
+            return this:getPrimaryClipDescription()
+        end
+        local count = hook:getParameterTypes()['length']
+        if count == 1 then
+            return this:getPrimaryClipDescription(param:getArgument(0))
+        elseif count == 2 then
+            return this:getPrimaryClipDescription(param:getArgument(0), param:getArgument(1))
+        end
+        return this:getPrimaryClipDescription(param:getArgument(0), param:getArgument(1), param:getArgument(2),
+            param:getArgument(3))
+    end)
     return description, description ~= nil and own(param, description)
 end
 
@@ -82,7 +99,7 @@ function before(hook, param)
     -- paste (Android 12 and later), so a clip which is not the app's own is not asked for; no clip or the own one is,
     -- and its items are compared after
     if method == 'getPrimaryClip' then
-        local description, mine = described_own(param)
+        local description, mine = described_own(hook, param)
         if description == nil or mine then
             return false
         end
@@ -107,11 +124,11 @@ function after(hook, param)
     end
 
     -- Android answers these itself, not from getPrimaryClip: true only for a clip, which the description tells
-    if method == 'hasText' or method == 'hasPrimaryClip' then
+    if method == 'hasText' or method == 'hasPrimaryClip' or method == 'hasClipboardText' then
         if result ~= true then
             return false
         end
-        local _, mine = described_own(param)
+        local _, mine = described_own(hook, param)
         if mine then
             return false
         end
