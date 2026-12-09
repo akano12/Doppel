@@ -25,6 +25,8 @@ import org.luaj.vm2.LuaValue;
 import org.luaj.vm2.Varargs;
 import org.luaj.vm2.lib.jse.CoerceJavaToLua;
 
+import java.io.File;
+import java.io.FileInputStream;
 import java.util.UUID;
 
 import static org.junit.Assert.assertEquals;
@@ -4387,5 +4389,54 @@ public class FileScriptsTest {
         assertEquals("android.system.ErrnoException:mkdir:30", result.arg(10).tojstring());
         assertEquals("x path:" + microphone + "~", result.arg(11).tojstring());
         assertEquals("/vendor/etc/permissions/handheld_core_hardware.xml nil", result.arg(12).tojstring());
+    }
+
+    // FileInputStream of Android 9 opens by Libcore.os.open (stream_open), with the answers of its native open0: a
+    // stream another hook opened stays, a missing file and a folder fail with the path and the reason, like open0; the
+    // open itself, which sets the number of the descriptor of the stream (setInt$, of Android), is checked on Android 9
+    @Test
+    public void streamsOfAndroid9OpenLikeOpen0() throws Exception {
+        Globals globals = Scripts.load("stream_open", String.join("\n",
+                "OPENED = {}",
+                "local bind = luajava.bindClass",
+                "luajava.bindClass = function(name)",
+                "  if name == 'libcore.io.Libcore' then return { os = {",
+                "    open = function(self, path, flags, mode) table.insert(OPENED, path .. ' ' .. flags .. ' ' .. mode)",
+                "      if path == '/missing' then error('android.system.ErrnoException: open failed: ENOENT (No such file or directory)') end",
+                "      return path end,",
+                "    fstat = function(self, fd) return { st_mode = (fd == '/folder' and 16877 or 33188) } end,",
+                "    close = function(self, fd) table.insert(OPENED, 'closed ' .. fd) end } } end",
+                "  if name == 'android.system.OsConstants' then return { O_RDONLY = 0, ENOENT = 2, EISDIR = 21,",
+                "    S_ISDIR = function(self, mode) return mode == 16877 end } end",
+                "  if name == 'android.system.Os' then return { strerror = function(self, errno)",
+                "    return errno == 2 and 'No such file or directory' or 'Is a directory' end } end",
+                "  return bind(name)",
+                "end",
+                "function paramof(path, stream)",
+                "  return { getArgument = function(self, i) return path end,",
+                "    getException = function(self) return nil end,",
+                "    getThis = function(self) return stream end,",
+                "    setResult = function(self, value) self.result = value self.set = true end }",
+                "end"));
+        File file = File.createTempFile("stream", null);
+        try (FileInputStream opened = new FileInputStream(file)) {
+            globals.set("OPENED_STREAM", CoerceJavaToLua.coerce(opened));
+            Varargs result = Scripts.run(globals, String.join("\n",
+                    "local stream = luajava.newInstance('java.io.FileInputStream', luajava.newInstance('java.io.FileDescriptor'))",
+                    "local open = paramof('/proc/cpuinfo', OPENED_STREAM)",
+                    "local kept = before(nil, open)",
+                    "local missing = paramof('/missing//', stream)",
+                    "local m = before(nil, missing)",
+                    "local folder = paramof('/folder/', stream)",
+                    "local f = before(nil, folder)",
+                    "return tostring(kept) .. ' ' .. tostring(open.set), tostring(m) .. ' ' .. missing.result:getMessage(),",
+                    "  tostring(f) .. ' ' .. folder.result:getMessage(), table.concat(OPENED, ',')"));
+            assertEquals("false nil", result.arg(1).tojstring());
+            assertEquals("false /missing// (No such file or directory)", result.arg(2).tojstring());
+            assertEquals("false /folder/ (Is a directory)", result.arg(3).tojstring());
+            assertEquals("/missing 0 438,/folder 0 438,closed /folder", result.arg(4).tojstring());
+        } finally {
+            assertTrue(file.delete());
+        }
     }
 }

@@ -495,9 +495,7 @@ end
 -- ro.product.model in u:object_r:build_prop:s0, of debugging the ones of DEBUGGING, like sys.usb.config and
 -- init.svc.adbd, of resources the heap sizes, like dalvik.vm.heapsize, and ro.boot.ddr_size. A property with an empty
 -- value stays, like for get.
--- shortcut: FileInputStream and FileReader of Android 9 open natively, not by the hooks of open (see
--- hardware_files), so they read the areas unchanged, put the fake in place of the descriptor of the stream if apps
--- read the areas that way.
+-- FileInputStream of Android 9, which opens natively, opens by the hooks of open too (stream_open).
 function area(hook, param)
     local name = string.match(hook:getName(), '/(.*)$')
     local properties = param:getProperties()

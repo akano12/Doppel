@@ -24174,8 +24174,7 @@
     "luaScript": "@features"
   },
   // The other feature files of the system are read without the microphone feature, and a file of its own does not
-  // exist, like for a device without a microphone (see hardware_files), but by FileInputStream and FileReader of
-  // Android 9, which open natively (open0) and read them in full (see featuretext there)
+  // exist, like for a device without a microphone (see hardware_files)
   {
     "collection": "Privacy",
     "group": "Record.Audio",
@@ -28823,8 +28822,7 @@
     "luaScript": "@features"
   },
   // The files of the camera features do not exist and the other feature files of the system are read without the
-  // camera features, like for a device without a camera (see hardware_files), but by FileInputStream and FileReader of
-  // Android 9, which open natively (open0) and read them in full (see featuretext there)
+  // camera features, like for a device without a camera (see hardware_files)
   {
     "collection": "Privacy",
     "group": "Use.Camera",
@@ -45310,6 +45308,217 @@
     "returnType": "int",
     "minSdk": 28,
     "luaScript": "@hardware_files"
+  },
+  // Android 9: FileInputStream opens by Libcore.os.open, so the hooks of open of the group see it (stream_open)
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "FileInputStream.open0/opened",
+    "author": "akano12",
+    "className": "java.io.FileInputStream",
+    "methodName": "open0",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "maxSdk": 28,
+    "luaScript": "@stream_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Debugging",
+    "name": "FileInputStream.open0/opened_debugging",
+    "author": "akano12",
+    "className": "java.io.FileInputStream",
+    "methodName": "open0",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "maxSdk": 28,
+    "luaScript": "@stream_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "FileInputStream.open0/opened_applications",
+    "author": "akano12",
+    "className": "java.io.FileInputStream",
+    "methodName": "open0",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "maxSdk": 28,
+    "luaScript": "@stream_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Sensors",
+    "name": "FileInputStream.open0/opened_sensors",
+    "author": "akano12",
+    "className": "java.io.FileInputStream",
+    "methodName": "open0",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "maxSdk": 28,
+    "luaScript": "@stream_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Biometrics",
+    "name": "FileInputStream.open0/opened_biometrics",
+    "author": "akano12",
+    "className": "java.io.FileInputStream",
+    "methodName": "open0",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "maxSdk": 28,
+    "luaScript": "@stream_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Features",
+    "name": "FileInputStream.open0/opened_features",
+    "author": "akano12",
+    "className": "java.io.FileInputStream",
+    "methodName": "open0",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "maxSdk": 28,
+    "luaScript": "@stream_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Identifiers",
+    "name": "FileInputStream.open0/opened_identifiers",
+    "author": "akano12",
+    "className": "java.io.FileInputStream",
+    "methodName": "open0",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "maxSdk": 28,
+    "luaScript": "@stream_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Network",
+    "name": "FileInputStream.open0/opened_network",
+    "author": "akano12",
+    "className": "java.io.FileInputStream",
+    "methodName": "open0",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "maxSdk": 28,
+    "luaScript": "@stream_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.VPN",
+    "name": "FileInputStream.open0/opened_vpn",
+    "author": "akano12",
+    "className": "java.io.FileInputStream",
+    "methodName": "open0",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "maxSdk": 28,
+    "luaScript": "@stream_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Record.Audio",
+    "name": "FileInputStream.open0/opened_audio",
+    "author": "akano12",
+    "className": "java.io.FileInputStream",
+    "methodName": "open0",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "maxSdk": 28,
+    "luaScript": "@stream_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Camera",
+    "name": "FileInputStream.open0/opened_camera",
+    "author": "akano12",
+    "className": "java.io.FileInputStream",
+    "methodName": "open0",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "maxSdk": 28,
+    "luaScript": "@stream_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Locale",
+    "name": "FileInputStream.open0/opened_locale",
+    "author": "akano12",
+    "className": "java.io.FileInputStream",
+    "methodName": "open0",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "maxSdk": 28,
+    "luaScript": "@stream_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Resources",
+    "name": "FileInputStream.open0/opened_resources",
+    "author": "akano12",
+    "className": "java.io.FileInputStream",
+    "methodName": "open0",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "maxSdk": 28,
+    "luaScript": "@stream_open"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Timezone",
+    "name": "FileInputStream.open0/opened_timezone",
+    "author": "akano12",
+    "className": "java.io.FileInputStream",
+    "methodName": "open0",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "maxSdk": 28,
+    "luaScript": "@stream_open"
   },
   // FileInputStream, which FileReader opens too, and FileOutputStream of Android 9 open natively (open0), not by
   // BlockGuardOs.open, which they use from Android 10

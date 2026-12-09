@@ -3314,6 +3314,29 @@ public class HookDefinitionsTest {
         }
     }
 
+    // FileInputStream of Android 9 opens natively (open0), so each group with hooks of open on Android 9 opens it by
+    // Libcore.os.open (stream_open), which runs them, and no other group does
+    @Test
+    public void streamsOfAndroid9OpenByTheHooksOfOpen() throws Exception {
+        Set<String> opening = new HashSet<>(), streams = new HashSet<>();
+        for (JSONObject jhook : hooks) {
+            boolean on9 = jhook.optInt("minSdk", 1) <= 28 && jhook.optInt("maxSdk", Integer.MAX_VALUE) >= 28;
+            if (on9 && "libcore.io.BlockGuardOs".equals(jhook.getString("className")) &&
+                    "open".equals(jhook.optString("methodName")))
+                opening.add(jhook.getString("group"));
+            if ("@stream_open".equals(jhook.getString("luaScript"))) {
+                String name = jhook.getString("name");
+                assertEquals(name, "java.io.FileInputStream open0(java.lang.String) 28-28",
+                        jhook.getString("className") + " " + jhook.getString("methodName") + "(" +
+                                jhook.getJSONArray("parameterTypes").join(",").replace("\"", "") + ") " +
+                                jhook.getInt("minSdk") + "-" + jhook.getInt("maxSdk"));
+                assertTrue("Twice in " + jhook.getString("group"), streams.add(jhook.getString("group")));
+            }
+        }
+        assertFalse(opening.isEmpty());
+        assertEquals(opening, streams);
+    }
+
     // The calls of making by a name of Get.Applications, which the groups of the sensor files do not all have
     private static final List<String> PRIVAPP_MAKING = Arrays.asList("Os.mkdir", "Os.mkfifo", "Os.symlink",
             "UnixNativeDispatcher.mkdir", "UnixNativeDispatcher.symlink", "UnixNativeDispatcher.mknod");

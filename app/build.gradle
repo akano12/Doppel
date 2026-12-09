@@ -114,7 +114,8 @@ android {
         // which Android allows apps
         unitTests.all {
             jvmArgs '--add-opens', 'java.base/java.util=ALL-UNNAMED', '--add-opens', 'java.base/java.lang.reflect=ALL-UNNAMED',
-                    '--add-opens', 'java.base/java.lang=ALL-UNNAMED', '--add-opens', 'java.base/java.nio=ALL-UNNAMED'
+                    '--add-opens', 'java.base/java.lang=ALL-UNNAMED', '--add-opens', 'java.base/java.nio=ALL-UNNAMED',
+                    '--add-opens', 'java.base/java.io=ALL-UNNAMED'
             // The tests read scripts, definitions and resources from the source folders, which are no inputs of the
             // compiled tests: a change of one of these files alone would else leave the tests up to date
             inputs.dir('src/main/assets')

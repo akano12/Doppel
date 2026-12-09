@@ -27,17 +27,14 @@
 -- and java.nio.file. The paths are resolved first,
 -- so the links of /sys do not lead to the files either, like /sys/bus/mmc/devices/mmc0:0001/cid.
 -- Each variant hides the files of its group, and folders listed with java.nio.file leave the names of hidden files out.
--- The feature files of the system which stay are read without the features the group hides (see FEATURES), but by
--- FileInputStream and FileReader of Android 9 (see featuretext).
+-- The feature files of the system which stay are read without the features the group hides (see FEATURES).
 -- A SecureDirectoryStream of java.nio, which Files.newDirectoryStream gives, opens, removes and moves the files of its
 -- folder and reads their attributes by the descriptor of the folder and their name (openat, unlinkat, renameat and
 -- fstatat, see atpath), which only the groups which hook those calls cover. Not covered is native code. FileInputStream,
--- which FileReader opens too, and FileOutputStream of Android 9 open natively (open0), not by the hooks of open;
--- Read.VPN, Read.Debugging, Read.Biometrics and Get.Applications hook open0 to hide their files (see before), but not
--- to rewrite them (see tables, featuretext and packagetext). The property areas of /dev/__properties__ have the fake
--- values of the properties, see systemproperties_get.
--- shortcut: the other groups do not hook open0, so on Android 9 FileInputStream and FileReader still open their
--- files, add the hooks of Read.VPN to them if apps read the files that way.
+-- which FileReader opens too, and FileOutputStream of Android 9 open natively (open0), not by the hooks of open: every
+-- group with hooks of open opens the FileInputStream of Android 9 by them (stream_open), and Read.VPN, Read.Debugging,
+-- Read.Biometrics, Get.Applications, Record.Audio and Use.Camera hook open0 of both to hide their files (see before).
+-- The property areas of /dev/__properties__ have the fake values of the properties, see systemproperties_get.
 -- shortcut: a SecureDirectoryStream of a folder in the one of the stream (its newDirectoryStream) has no filter, so it
 -- lists the names of hidden files, which openat then does not find, hook its constructor to add a filter if apps do so.
 -- For Use.Tracking the tables of the process which every app reads of itself name the hardware too (see tables): the
@@ -988,12 +985,8 @@ end
 -- without the files of the vendor (see unmapped) and the mount tables with the partitions by name (see byname), for
 -- Read.Debugging the mount tables without the mounts of Magisk (see unmagisked). Both hooks of an open replace the
 -- text, each the one the other left (see XParam.getFileText), and the faked_files hooks of both groups give the stat,
--- size and link of the descriptor of the table, not of the fake.
--- shortcut: on Android 9 FileInputStream, which FileReader opens too, opens by its native open0, not by
--- IoBridge.open and the hooks of open (AOSP libcore oreo-mr1-release and pie-release, FileInputStream(File)), so it reads
--- the tables as they are, the maps with the files of the vendor and the mount tables with the mounts of Magisk, while
--- RandomAccessFile, Os.open and java.nio read them rewritten; the hooks of open0 of Read.Debugging only hide its files
--- (see before), put the fake in place of the descriptor of the stream there (Os.dup2) if apps read the tables that way.
+-- size and link of the descriptor of the table, not of the fake. FileInputStream of Android 9 opens them by the hooks
+-- of open too (stream_open).
 function tables(hook, param)
     local path, group = pathof(param), about(hook).group
     if param:getException() ~= nil or param:getResult() == nil then
@@ -1895,10 +1888,7 @@ end
 -- A feature file the app opened, without the features the group hides (see FEATURES); a hidden file did not open.
 -- Only when opened for reading: the text of a file opened for writing cannot be read, and replacing its descriptor
 -- would lose what the app writes. The flags are the second argument of both BlockGuardOs.open and
--- UnixNativeDispatcher.open.
--- shortcut: FileInputStream and FileReader of Android 9 open natively (open0), which returns no descriptor to
--- replace, so they read these files in full, with the features of the group, while java.nio reads them without; replace
--- the descriptor of the stream after open0 if apps read the feature files like that there
+-- UnixNativeDispatcher.open, and FileInputStream of Android 9 opens by them too (stream_open).
 function featuretext(hook, param)
     local names = FEATURES[about(hook).group]
     if names == nil or bit32.band(param:getArgument(1), O_ACCMODE) ~= 0 or param:getException() ~= nil or
@@ -1964,8 +1954,6 @@ end
 
 -- A permission or configuration file the app opened, without the other apps it names (see withoutpackages), for
 -- Get.Applications; only when opened for reading, like featuretext.
--- shortcut: FileInputStream and FileReader of Android 9 open natively (open0), which returns no descriptor to
--- replace, so they read these files with the apps, like the feature files (see featuretext).
 function packagetext(hook, param)
     if bit32.band(param:getArgument(1), O_ACCMODE) ~= 0 or param:getException() ~= nil or param:getResult() == nil or
             not configfile(pathof(param), param) then
