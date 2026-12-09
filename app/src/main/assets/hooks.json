@@ -38634,6 +38634,109 @@
   {
     "collection": "Privacy",
     "group": "Read.Locale",
+    "name": "IActivityManager.getConfiguration",
+    "author": "akano12",
+    "className": "android.app.IActivityManager$Stub$Proxy",
+    "methodName": "getConfiguration",
+    "parameterTypes": [],
+    "returnType": "android.content.res.Configuration",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@locale"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Locale",
+    "name": "ActivityThread.handleConfigurationChanged/locale",
+    "author": "akano12",
+    "className": "android.app.ActivityThread",
+    "methodName": "handleConfigurationChanged",
+    "parameterTypes": [
+      "android.content.res.Configuration",
+      "android.content.res.CompatibilityInfo"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "maxSdk": 30,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@locale"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Locale",
+    "name": "ConfigurationController.handleConfigurationChanged/locale",
+    "author": "akano12",
+    "className": "android.app.ConfigurationController",
+    "methodName": "handleConfigurationChanged",
+    "parameterTypes": [
+      "android.content.res.Configuration",
+      "android.content.res.CompatibilityInfo"
+    ],
+    "returnType": "void",
+    "minSdk": 31,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@locale"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Locale",
+    "name": "ResourcesManager.applyConfigurationToResourcesLocked/locale",
+    "author": "akano12",
+    "className": "android.app.ResourcesManager",
+    "methodName": "applyConfigurationToResourcesLocked",
+    "parameterTypes": [
+      "android.content.res.Configuration",
+      "android.content.res.CompatibilityInfo"
+    ],
+    "returnType": "boolean",
+    "minSdk": 28,
+    "maxSdk": 30,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@locale"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Locale",
+    "name": "ResourcesManager.applyConfigurationToResources/adjustments/locale",
+    "author": "akano12",
+    "className": "android.app.ResourcesManager",
+    "methodName": "applyConfigurationToResources",
+    "parameterTypes": [
+      "android.content.res.Configuration",
+      "android.content.res.CompatibilityInfo",
+      "android.view.DisplayAdjustments"
+    ],
+    "returnType": "boolean",
+    "minSdk": 31,
+    "maxSdk": 32,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@locale"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Locale",
+    "name": "ResourcesManager.applyConfigurationToResources/locale",
+    "author": "akano12",
+    "className": "android.app.ResourcesManager",
+    "methodName": "applyConfigurationToResources",
+    "parameterTypes": [
+      "android.content.res.Configuration",
+      "android.content.res.CompatibilityInfo"
+    ],
+    "returnType": "boolean",
+    "minSdk": 33,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@locale"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Locale",
     "name": "LocaleManager.getSystemLocales",
     "author": "akano12",
     "className": "android.app.LocaleManager",

@@ -32,9 +32,12 @@
 -- services, providers, activities and registered callbacks, and the changes of the multi-window and picture-in-picture
 -- modes); so do the configurations Activity.dump prints (see dumped); the broadcast of a change of the languages does
 -- not reach the app (see receiver_skip).
--- shortcut: the configuration of the process, which only hidden methods give, the one of a change a window context
--- (Context.createWindowContext) is told of, and the one an activity was last told of until its first change (see
--- reported), read by reflection, keep the languages of the device; a compiled caller can have the small
+-- The configuration of the process, which apps read by reflection (ActivityThread.mConfiguration and
+-- ResourcesManager.mResConfiguration) or from the activity manager (IActivityManager.getConfiguration, also through
+-- LocalePicker.getLocales), has the same languages (see processconfig).
+-- shortcut: the one of a change a window context (Context.createWindowContext) is told of, and the one an activity
+-- was last told of until its first change (see reported), read by reflection, keep the languages of the device, and
+-- the configuration of the process has them while the app is told of a change; a compiled caller can have the small
 -- performConfigurationChanged inline, which leaves the application, services and providers with them too; upgrade by
 -- the configuration the system sends to the process when a probe shows either.
 -- shortcut: the hooks of the configuration of a change and of Activity.dump run the app's own code
@@ -425,6 +428,34 @@ function reported(hook, param)
     return ok and found
 end
 
+-- The configuration of the process in place, with the languages of the defaults (see fakeconfig): of ActivityThread,
+-- the one of ConfigurationController from Android 12, and of ResourcesManager, each change from the system brings the
+-- languages of the device again. The system then finds a change of the languages on each change, like for activities
+-- (see the shortcut above). Not in system server, like pushconfig.
+function processconfig(param)
+    if param:getPackageName() == 'android' then
+        return false
+    end
+    local ok, changed = pcall(function()
+        local thread = luajava.bindClass('android.app.ActivityThread')
+        local resources = luajava.bindClass('android.app.ResourcesManager')
+        local owners = { { thread, 'mConfiguration', thread:currentActivityThread() },
+                         { resources, 'mResConfiguration', resources:getInstance() } }
+        local changed = false
+        for _, owner in ipairs(owners) do
+            local field = owner[3] and declared(owner[1], owner[2])
+            local config = field and field:get(owner[3])
+            local copy = config and fakeconfig(param, config)
+            if copy ~= nil then
+                config:setLocales(copy:getLocales())
+                changed = true
+            end
+        end
+        return changed
+    end)
+    return ok and changed
+end
+
 -- Activity.dump prints the configurations of the activity: the one it was last told of, with the languages of the
 -- device until its first change (see reported), and from Android 14 the ones of its window (ViewRootImpl), of which
 -- the one from the system has them always. The dump goes to a buffer first, then to the writer with each list of the
@@ -539,8 +570,25 @@ end
 function after(hook, param)
     local method = hook:getMethodName()
     if method == '#sLastExplicitlySetLocaleList' then
-        -- When the hooks are installed: the system set the defaults already
-        return push(param)
+        -- When the hooks are installed: the system set the defaults and the configuration of the process already
+        local pushed, old, new = push(param)
+        if processconfig(param) and not pushed then
+            return true, nil, nil
+        end
+        return pushed, old, new
+    elseif method == 'handleConfigurationChanged' or method == 'applyConfigurationToResources' or
+            method == 'applyConfigurationToResourcesLocked' then
+        -- A change of the configuration of the process (see processconfig)
+        return processconfig(param)
+    elseif method == 'getConfiguration' then
+        -- IActivityManager.getConfiguration, the configuration of the device
+        local result = param:getResult()
+        local copy, new = result and fakeconfig(param, result)
+        if copy == nil then
+            return false
+        end
+        param:setResult(copy)
+        return true, result:getLocales():toLanguageTags(), new
     elseif method == 'dumpInner' then
         return dumped(param)
     elseif method == 'getSystemLocales' then

@@ -189,6 +189,51 @@ public class LocaleScriptTest {
         assertFalse(result.arg(17).toboolean());
     }
 
+    // The configuration of the process (ActivityThread.mConfiguration, ResourcesManager.mResConfiguration) gets them in
+    // place, after a change and when the hooks are installed; the activity manager gives a copy with them; not in system
+    // server
+    @Test
+    public void processConfigurationHasTheFakeLanguages() throws Exception {
+        Globals globals = load();
+        Varargs result = Scripts.run(globals,
+                "local real = luajava\n" +
+                        "local function fieldof(name)\n" +
+                        "  return { getName = function(self) return name end, setAccessible = function(self, on) end,\n" +
+                        "    get = function(self, object) return object[name] end }\n" +
+                        "end\n" +
+                        "thread = { mConfiguration = configof({ 'de-DE', 'tr-TR' }) }\n" +
+                        "manager = { mResConfiguration = configof({ 'de-DE', 'tr-TR' }) }\n" +
+                        "local classes = {\n" +
+                        "  ['android.app.ActivityThread'] = { fields = { fieldof('mConfiguration') },\n" +
+                        "    currentActivityThread = function(self) return thread end },\n" +
+                        "  ['android.app.ResourcesManager'] = { fields = { fieldof('mResConfiguration') },\n" +
+                        "    getInstance = function(self) return manager end },\n" +
+                        "  ['java.lang.Class'] = { getDeclaredFields = function(class)\n" +
+                        "    local fields = { length = #class.fields }\n" +
+                        "    for index, field in ipairs(class.fields) do fields[index] = field end\n" +
+                        "    return fields end } }\n" +
+                        "luajava = { bindClass = function(name) return classes[name] or real.bindClass(name) end,\n" +
+                        "  newInstance = function(name, config) return configof(config.tags) end }\n" +
+                        "local threadConfig = thread.mConfiguration\n" +
+                        "local changed = after(hookof('android.app.ConfigurationController', 'handleConfigurationChanged', 2), paramof(nil))\n" +
+                        "local again = after(hookof('android.app.ResourcesManager', 'applyConfigurationToResources', 2), paramof(nil))\n" +
+                        "local am = paramof(configof({ 'de-DE', 'tr-TR' }))\n" +
+                        "local faked = after(hookof('android.app.IActivityManager$Stub$Proxy', 'getConfiguration', 0), am)\n" +
+                        "manager.mResConfiguration = configof({ 'de-DE', 'tr-TR' })\n" +
+                        "local server = paramof(nil) server.packageName = 'android'\n" +
+                        "local inserver = after(hookof('android.app.ResourcesManager', 'applyConfigurationToResources', 2), server)\n" +
+                        "return changed, table.concat(thread.mConfiguration.tags, ','), thread.mConfiguration == threadConfig,\n" +
+                        "  table.concat(manager.mResConfiguration.tags, ','), again, faked, table.concat(am.result.tags, ','), inserver");
+        assertTrue(result.arg(1).toboolean());
+        assertEquals("en-US,fr-FR", result.arg(2).tojstring());
+        assertTrue(result.arg(3).toboolean());
+        assertEquals("de-DE,tr-TR", result.arg(4).tojstring());
+        assertFalse(result.arg(5).toboolean());
+        assertTrue(result.arg(6).toboolean());
+        assertEquals("en-US,fr-FR", result.arg(7).tojstring());
+        assertFalse(result.arg(8).toboolean());
+    }
+
     // The configuration of a change the app is told of gets them too, as a copy: the one of the application, services
     // and providers, of the multi-window and picture-in-picture modes, and the one of an activity, of which the
     // configuration it was last told of gets them as well (Activity.mCurrentConfig, of the record from Android 14), so a

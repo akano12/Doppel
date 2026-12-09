@@ -1404,6 +1404,18 @@ public class HookDefinitionsTest {
 
     // The managers and adapters which Android gives only with their features, on every version (see features); the system
     // server is not an app, so it keeps them
+    // The configuration of the process and of the activity manager, with the fake languages
+    @Test
+    public void configurationOfTheProcess() throws Exception {
+        String c = "android.content.res.Configuration,android.content.res.CompatibilityInfo";
+        check("IActivityManager.getConfiguration", "android.app.IActivityManager$Stub$Proxy getConfiguration() @locale 28- optional");
+        check("ActivityThread.handleConfigurationChanged/locale", "android.app.ActivityThread handleConfigurationChanged(" + c + ") @locale 28-30 optional");
+        check("ConfigurationController.handleConfigurationChanged/locale", "android.app.ConfigurationController handleConfigurationChanged(" + c + ") @locale 31- optional");
+        check("ResourcesManager.applyConfigurationToResourcesLocked/locale", "android.app.ResourcesManager applyConfigurationToResourcesLocked(" + c + ") @locale 28-30 optional");
+        check("ResourcesManager.applyConfigurationToResources/adjustments/locale", "android.app.ResourcesManager applyConfigurationToResources(" + c + ",android.view.DisplayAdjustments) @locale 31-32 optional");
+        check("ResourcesManager.applyConfigurationToResources/locale", "android.app.ResourcesManager applyConfigurationToResources(" + c + ") @locale 33- optional");
+    }
+
     // The binder of the package manager, which apps reach by ActivityThread.getPackageManager, in each group that hides
     // features, and for its libraries
     @Test
