@@ -463,6 +463,17 @@ function restrict(hook, param)
         return true, result, nil
     end
 
+    -- The flags, address and MTU of a network interface by its name (ioctl of Linux, hidden), like of an interface
+    -- which does not exist: ENODEV
+    if method == 'ioctlFlags' or method == 'ioctlInetAddress' or method == 'ioctlMTU' then
+        local name = param:getArgument(method == 'ioctlInetAddress' and 2 or 1)
+        if param:getException() ~= nil or not isvpninterface(name) then
+            return false
+        end
+        param:setResult(luajava.newInstance('android.system.ErrnoException', 'ioctl', 19))
+        return true, name, 'ENODEV'
+    end
+
     if method == 'hasTransport' then
         local transport = param:getArgument(0)
         if transport == TRANSPORT_VPN or transport == TRANSPORT_LOWPAN then

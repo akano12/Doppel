@@ -946,6 +946,17 @@ public class HookDefinitionsTest {
         // first String of a hook of Os as a path of a file, and TZ is no path
         check("Os.unsetenv/timezone", "android.system.Os unsetenv(java.lang.String) @timezone 28-");
         // The environment of System.getenv(), read again for each call from Android 13
+        for (String method : new String[]{"ioctlFlags(java.io.FileDescriptor,java.lang.String)",
+                "ioctlInetAddress(java.io.FileDescriptor,int,java.lang.String)", "ioctlMTU(java.io.FileDescriptor,java.lang.String)"}) {
+            String name = "Linux." + method.substring(0, method.indexOf('(')) + "/vpn";
+            check(name, "libcore.io.Linux " + method + " @vpn 28- optional");
+            assertEquals(name, "Read.VPN", hook(name).getString("group"));
+            assertEquals(name, "android", hook(name).getString("excludePackages"));
+        }
+        for (String cls : new String[]{"NetworkCapabilities", "NetworkInfo", "LinkProperties"}) {
+            check(cls + ".createFromParcel/vpn", "android.net." + cls + " CREATOR:createFromParcel(android.os.Parcel) @vpn_parcel 28-");
+            assertEquals(cls, "Read.VPN", hook(cls + ".createFromParcel/vpn").getString("group"));
+        }
         check("ProcessEnvironment.environ/timezone", "java.lang.ProcessEnvironment environ() @timezone 33- optional");
         for (String name : new String[]{"Linux.getenv/timezone", "Linux.environ/timezone", "Os.unsetenv/timezone",
                 "ProcessEnvironment.environ/timezone"}) {

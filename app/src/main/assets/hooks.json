@@ -41103,6 +41103,52 @@
     "excludePackages": "android",
     "luaScript": "@vpn_parcel"
   },
+  // The objects of a VPN as the app gets them, read from their parcel, see vpn_parcel
+  {
+    "collection": "Privacy",
+    "group": "Read.VPN",
+    "name": "NetworkCapabilities.createFromParcel/vpn",
+    "author": "akano12",
+    "className": "android.net.NetworkCapabilities",
+    "methodName": "CREATOR:createFromParcel",
+    "parameterTypes": [
+      "android.os.Parcel"
+    ],
+    "returnType": "android.net.NetworkCapabilities",
+    "minSdk": 28,
+    "excludePackages": "android",
+    "luaScript": "@vpn_parcel"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.VPN",
+    "name": "NetworkInfo.createFromParcel/vpn",
+    "author": "akano12",
+    "className": "android.net.NetworkInfo",
+    "methodName": "CREATOR:createFromParcel",
+    "parameterTypes": [
+      "android.os.Parcel"
+    ],
+    "returnType": "android.net.NetworkInfo",
+    "minSdk": 28,
+    "excludePackages": "android",
+    "luaScript": "@vpn_parcel"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.VPN",
+    "name": "LinkProperties.createFromParcel/vpn",
+    "author": "akano12",
+    "className": "android.net.LinkProperties",
+    "methodName": "CREATOR:createFromParcel",
+    "parameterTypes": [
+      "android.os.Parcel"
+    ],
+    "returnType": "android.net.LinkProperties",
+    "minSdk": 28,
+    "excludePackages": "android",
+    "luaScript": "@vpn_parcel"
+  },
   // The connectivity broadcast of a VPN which connects or disconnects, of the type VPN, is the one of the network it runs
   // over (see intent_createfromparcel)
   {
@@ -42291,6 +42337,60 @@
     ],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "excludePackages": "android",
+    "luaScript": "@vpn"
+  },
+  // The flags, address and MTU of an interface by its name, which apps reach by reflection (Os, max-target-o, and
+  // Libcore.os), beneath every Os
+  {
+    "collection": "Privacy",
+    "group": "Read.VPN",
+    "name": "Linux.ioctlFlags/vpn",
+    "author": "akano12",
+    "className": "libcore.io.Linux",
+    "methodName": "ioctlFlags",
+    "parameterTypes": [
+      "java.io.FileDescriptor",
+      "java.lang.String"
+    ],
+    "returnType": "int",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@vpn"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.VPN",
+    "name": "Linux.ioctlInetAddress/vpn",
+    "author": "akano12",
+    "className": "libcore.io.Linux",
+    "methodName": "ioctlInetAddress",
+    "parameterTypes": [
+      "java.io.FileDescriptor",
+      "int",
+      "java.lang.String"
+    ],
+    "returnType": "java.net.InetAddress",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@vpn"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.VPN",
+    "name": "Linux.ioctlMTU/vpn",
+    "author": "akano12",
+    "className": "libcore.io.Linux",
+    "methodName": "ioctlMTU",
+    "parameterTypes": [
+      "java.io.FileDescriptor",
+      "java.lang.String"
+    ],
+    "returnType": "int",
+    "minSdk": 28,
+    "optional": true,
     "excludePackages": "android",
     "luaScript": "@vpn"
   },

@@ -320,7 +320,7 @@ function before(hook, param)
     local method = hook:getMethodName()
     local class = hook:getClassName()
     local object = param:getThis()
-    if param:isSystem() or param:getValue('vpn.parcel', object) then
+    if method == 'createFromParcel' or param:isSystem() or param:getValue('vpn.parcel', object) then
         return false
     end
 
@@ -357,5 +357,24 @@ function before(hook, param)
     param:setResult(param:unhooked(function()
         return left:equals(right)
     end))
+    return true
+end
+
+-- The objects Android gives the app come from their parcel, like for getNetworkCapabilities and the callbacks of
+-- networks: one of a VPN is the copy read back from its fake parcel, so its hidden fields, like mTransportTypes of the
+-- capabilities (max-target-o), which apps read by reflection, are those of the fakes too. The copy is no VPN, so reading
+-- it back here, which runs this hook again, keeps it.
+function after(hook, param)
+    local class = hook:getClassName()
+    local object = param:getResult()
+    if object == nil or param:getException() ~= nil or param:isSystem() or agent() or
+            not isvpn(param, class, object) then
+        return false
+    end
+    local ok, again = pcall(fakeof, param, class, object, 0)
+    if not ok then
+        return false
+    end
+    param:setResult(again)
     return true
 end

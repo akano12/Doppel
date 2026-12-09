@@ -685,6 +685,29 @@ public class NetworkScriptsTest {
         assertFalse(result.arg(6).toboolean());
     }
 
+    // The flags, address and MTU of the interface of a VPN by its name (ioctl) are like for an interface which does
+    // not exist, ENODEV; other interfaces and errors of Android stay
+    @Test
+    public void vpnInterfaceIoctlIsMissing() throws Exception {
+        Globals globals = load("vpn");
+        Varargs result = Scripts.run(globals,
+                "local made = {}\n" +
+                        "luajava = setmetatable({ newInstance = function(name, ...) made = { name, ... } return made end }, { __index = luajava })\n" +
+                        "local address = paramof('10.99.0.2', { [0] = 'fd', [1] = 35093, [2] = 'tun0' })\n" +
+                        "local mtu = paramof(1500, { [0] = 'fd', [1] = 'wg0' })\n" +
+                        "local flags = paramof(4163, { [0] = 'fd', [1] = 'ppp0' })\n" +
+                        "local wifi = paramof('192.168.1.5', { [0] = 'fd', [1] = 35093, [2] = 'wlan0' })\n" +
+                        "return after(hookof('ioctlInetAddress'), address), address.result[1] .. ' ' .. address.result[2], address.result[3],\n" +
+                        "  after(hookof('ioctlMTU'), mtu), after(hookof('ioctlFlags'), flags), after(hookof('ioctlInetAddress'), wifi), wifi.result");
+        assertTrue(result.arg(1).toboolean());
+        assertEquals("android.system.ErrnoException ioctl", result.arg(2).tojstring());
+        assertEquals(19, result.arg(3).toint()); // ENODEV
+        assertTrue(result.arg(4).toboolean());
+        assertTrue(result.arg(5).toboolean());
+        assertFalse(result.arg(6).toboolean());
+        assertEquals("192.168.1.5", result.arg(7).tojstring());
+    }
+
     // The fake value of a hook calls the same hook, which then sees the real value
     @Test
     public void vpnNestedCallIsReal() throws Exception {
@@ -1999,6 +2022,44 @@ public class NetworkScriptsTest {
         assertFalse(kept.arg(3).toboolean());
         assertFalse(kept.arg(4).toboolean());
         assertTrue(kept.arg(5).toboolean());
+    }
+
+    // The capabilities and link properties of a VPN which the app reads from their parcel, like those Android gives it,
+    // are the copy of their fake parcel, so their hidden fields have the fakes too; others, and those of the system,
+    // stay
+    @Test
+    public void vpnReadFromParcelIsTheFakeCopy() throws Exception {
+        Globals globals = load("vpn_parcel");
+        Scripts.run(globals, PARCELS);
+        globals.set("sdk", LuaValue.valueOf(34));
+        Varargs result = Scripts.run(globals,
+                "local nc = 'android.net.NetworkCapabilities'\n" +
+                        "local function vpn() return objectof(nc, { values = bitsof(12, 13, 14), forbidden = 0,\n" +
+                        "  transports = bitsof(1, 4), up = 0, down = 0, info = 'VpnTransportInfo', signal = -2147483648, uids = -1 },\n" +
+                        "  { values = bitsof(12, 13, 14, 15), transports = bitsof(1), info = 'WifiInfo', signal = -55 }) end\n" +
+                        "local function read(object)\n" +
+                        "  local param = paramfor(object, {})\n" +
+                        "  param.result = object\n" +
+                        "  param.getException = function() return nil end\n" +
+                        "  local restricted = after(hookof('createFromParcel', object.class), param)\n" +
+                        "  return restricted, param.result end\n" +
+                        "local object = vpn()\n" +
+                        "local restricted, copy = read(object)\n" +
+                        "local wifi = objectof(nc, copy.fields)\n" +
+                        "local plain, same = read(wifi)\n" +
+                        "system = true\n" +
+                        "local sys, kept = read(vpn())\n" +
+                        "system = nil\n" +
+                        "return restricted, copy ~= object, copy.fields.transports == bitsof(1), copy.fields.info,\n" +
+                        "  plain, same == wifi, sys, kept.fields.transports == bitsof(1, 4)");
+        assertTrue(result.arg(1).toboolean());
+        assertTrue(result.arg(2).toboolean());
+        assertTrue(result.arg(3).toboolean());
+        assertEquals("WifiInfo", result.arg(4).tojstring());
+        assertFalse(result.arg(5).toboolean());
+        assertTrue(result.arg(6).toboolean());
+        assertFalse(result.arg(7).toboolean());
+        assertTrue(result.arg(8).toboolean());
     }
 
     // The network info of the type VPN stays, not connected, like on a device without a VPN, by its type or in the
