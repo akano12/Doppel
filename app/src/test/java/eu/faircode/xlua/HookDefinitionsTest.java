@@ -3621,11 +3621,13 @@ public class HookDefinitionsTest {
     // The hooks of the stat of BlockGuardOs behind Os.stat (Android 12 and 13), of the time of UnixFileSystem behind
     // File.lastModified and of the creator of Intent behind the sticky intent registerReceiver returns (Android 12) did not
     // run on the emulators, likely since the boot image compiled them into those callers, not yet confirmed on a device:
-    // every hook of these methods, in each group, names the callers to deoptimize, so the hook runs for them too
+    // every hook of these methods, in each group, names the callers to deoptimize, so the hook runs for them too; on
+    // Android 13 (TE1A.240213.009) Os.stat also passes AndroidOs.stat, which calls ForwardingOs.stat by invoke-super
     @Test
     public void inlinedMethodsAreDeoptimized() throws Exception {
         Map<String, String> callers = new HashMap<>();
-        callers.put("libcore.io.BlockGuardOs stat", "[\"android.system.Os.stat\",\"libcore.io.ForwardingOs.stat\"]");
+        callers.put("libcore.io.BlockGuardOs stat",
+                "[\"android.system.Os.stat\",\"libcore.io.ForwardingOs.stat\",\"android.app.ActivityThread$AndroidOs.stat\"]");
         callers.put("libcore.io.BlockGuardOs lstat", "[\"android.system.Os.lstat\",\"libcore.io.ForwardingOs.lstat\"]");
         callers.put("java.io.UnixFileSystem getLastModifiedTime", "[\"java.io.File.lastModified\"]");
         callers.put("android.content.Intent CREATOR:createFromParcel", "[" +

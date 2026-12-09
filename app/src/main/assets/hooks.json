@@ -5988,7 +5988,8 @@
     "minSdk": 28,
     "deoptimize": [
       "android.system.Os.stat",
-      "libcore.io.ForwardingOs.stat"
+      "libcore.io.ForwardingOs.stat",
+      "android.app.ActivityThread$AndroidOs.stat"
     ],
     "luaScript": "@hardware_files"
   },
@@ -12479,7 +12480,8 @@
     "minSdk": 28,
     "deoptimize": [
       "android.system.Os.stat",
-      "libcore.io.ForwardingOs.stat"
+      "libcore.io.ForwardingOs.stat",
+      "android.app.ActivityThread$AndroidOs.stat"
     ],
     "luaScript": "@hardware_files"
   },
@@ -15635,7 +15637,8 @@
     "minSdk": 28,
     "deoptimize": [
       "android.system.Os.stat",
-      "libcore.io.ForwardingOs.stat"
+      "libcore.io.ForwardingOs.stat",
+      "android.app.ActivityThread$AndroidOs.stat"
     ],
     "luaScript": "@hardware_files"
   },
@@ -24205,7 +24208,8 @@
     "minSdk": 28,
     "deoptimize": [
       "android.system.Os.stat",
-      "libcore.io.ForwardingOs.stat"
+      "libcore.io.ForwardingOs.stat",
+      "android.app.ActivityThread$AndroidOs.stat"
     ],
     "luaScript": "@hardware_files"
   },
@@ -28853,7 +28857,8 @@
     "minSdk": 28,
     "deoptimize": [
       "android.system.Os.stat",
-      "libcore.io.ForwardingOs.stat"
+      "libcore.io.ForwardingOs.stat",
+      "android.app.ActivityThread$AndroidOs.stat"
     ],
     "luaScript": "@hardware_files"
   },
@@ -31577,7 +31582,8 @@
     "minSdk": 28,
     "deoptimize": [
       "android.system.Os.stat",
-      "libcore.io.ForwardingOs.stat"
+      "libcore.io.ForwardingOs.stat",
+      "android.app.ActivityThread$AndroidOs.stat"
     ],
     "luaScript": "@faked_files"
   },
@@ -31751,7 +31757,8 @@
     ],
     "deoptimize": [
       "android.system.Os.stat",
-      "libcore.io.ForwardingOs.stat"
+      "libcore.io.ForwardingOs.stat",
+      "android.app.ActivityThread$AndroidOs.stat"
     ],
     "luaScript": "@storage_times"
   },
@@ -31919,7 +31926,8 @@
     "minSdk": 28,
     "deoptimize": [
       "android.system.Os.stat",
-      "libcore.io.ForwardingOs.stat"
+      "libcore.io.ForwardingOs.stat",
+      "android.app.ActivityThread$AndroidOs.stat"
     ],
     "luaScript": "@hardware_files"
   },
@@ -36088,7 +36096,8 @@
     "minSdk": 28,
     "deoptimize": [
       "android.system.Os.stat",
-      "libcore.io.ForwardingOs.stat"
+      "libcore.io.ForwardingOs.stat",
+      "android.app.ActivityThread$AndroidOs.stat"
     ],
     "luaScript": "@hardware_files"
   },
@@ -37733,7 +37742,8 @@
     ],
     "deoptimize": [
       "android.system.Os.stat",
-      "libcore.io.ForwardingOs.stat"
+      "libcore.io.ForwardingOs.stat",
+      "android.app.ActivityThread$AndroidOs.stat"
     ],
     "luaScript": "@hardware_files"
   },
@@ -43264,7 +43274,8 @@
     "minSdk": 28,
     "deoptimize": [
       "android.system.Os.stat",
-      "libcore.io.ForwardingOs.stat"
+      "libcore.io.ForwardingOs.stat",
+      "android.app.ActivityThread$AndroidOs.stat"
     ],
     "luaScript": "@hardware_files"
   },
@@ -45585,7 +45596,8 @@
     "minSdk": 28,
     "deoptimize": [
       "android.system.Os.stat",
-      "libcore.io.ForwardingOs.stat"
+      "libcore.io.ForwardingOs.stat",
+      "android.app.ActivityThread$AndroidOs.stat"
     ],
     "luaScript": "@hardware_files"
   },
@@ -46366,7 +46378,8 @@
     "minSdk": 28,
     "deoptimize": [
       "android.system.Os.stat",
-      "libcore.io.ForwardingOs.stat"
+      "libcore.io.ForwardingOs.stat",
+      "android.app.ActivityThread$AndroidOs.stat"
     ],
     "luaScript": "@faked_files"
   },
