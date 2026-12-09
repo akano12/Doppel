@@ -47785,5 +47785,24 @@
     "minSdk": 28,
     "excludePackages": "android",
     "luaScript": "@commands_blocked"
+  },
+  // The shell commands of system services by their binder, which the program cmd runs, see shell_command
+  {
+    "collection": "Privacy",
+    "group": "Run.Commands",
+    "name": "BinderProxy.transact/commands",
+    "author": "akano12",
+    "className": "android.os.BinderProxy",
+    "methodName": "transact",
+    "parameterTypes": [
+      "int",
+      "android.os.Parcel",
+      "android.os.Parcel",
+      "int"
+    ],
+    "returnType": "boolean",
+    "minSdk": 28,
+    "excludePackages": "android",
+    "luaScript": "@shell_command"
   }
 ]

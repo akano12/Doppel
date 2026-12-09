@@ -44,6 +44,48 @@ public class AuditFixesScriptTest {
             "  getClassName = function(self) return class end,",
             "  getParameterTypes = function(self) return { length = 0 } end } end");
 
+    // A shell command sent by the binder of a service ('_CMD') is refused like by a service without shell commands:
+    // -1 to the result receiver of the command, the SecurityException in the reply and true; the parcel of the app is
+    // where it was, its descriptors read here are closed, and other transactions go to Android
+    @Test
+    public void shellCommandByBinderIsRefused() throws Exception {
+        Globals globals = Scripts.load("shell_command", PARAM);
+        Varargs result = Scripts.run(globals,
+                "local sent, closed, made = nil, 0, nil\n" +
+                        "local bind = luajava.bindClass\n" +
+                        "luajava = setmetatable({\n" +
+                        "  bindClass = function(name)\n" +
+                        "    if name == 'android.os.ShellCallback' then return { CREATOR = { createFromParcel = function(self, p) p:next() end } } end\n" +
+                        "    if name == 'android.os.ResultReceiver' then return { CREATOR = { createFromParcel = function(self, p) p:next()\n" +
+                        "      return { send = function(self, code, data) sent = code end } end } } end\n" +
+                        "    return bind(name) end,\n" +
+                        "  newInstance = function(name, message) made = name .. ': ' .. message return made end }, { __index = luajava })\n" +
+                        "local function fd() return { close = function() closed = closed + 1 end } end\n" +
+                        "local data = { at = 5, slots = { fd(), fd(), fd(), { length = 2, 'package', 'list' }, 'callback', 'receiver' }, i = 0,\n" +
+                        "  dataPosition = function(self) return self.at end, setDataPosition = function(self, at) self.at = at self.i = 0 end,\n" +
+                        "  next = function(self) self.i = self.i + 1 return self.slots[self.i] end }\n" +
+                        "data.readFileDescriptor = data.next data.createStringArray = data.next\n" +
+                        "local exception\n" +
+                        "local reply = { writeException = function(self, ex) exception = ex end }\n" +
+                        "local cmd = paramof(false, { 1598246212, data, reply, 0 })\n" +
+                        "local r1, command = before(hookof('transact'), cmd)\n" +
+                        "local ping = paramof(nil, { 1599098439, data, reply, 0 })\n" +
+                        "local oneway = paramof(nil, { 1598246212, data, nil, 1 })\n" +
+                        "local r3 = before(hookof('transact'), oneway)\n" +
+                        "return r1, cmd.result, command, sent, exception, data.at, closed, before(hookof('transact'), ping), ping.set, r3, oneway.result");
+        assertTrue(result.arg(1).toboolean());
+        assertTrue(result.arg(2).toboolean());
+        assertEquals("package", result.arg(3).tojstring());
+        assertEquals(-1, result.arg(4).toint());
+        assertEquals("java.lang.SecurityException: Shell commands are only callable by ADB", result.arg(5).tojstring());
+        assertEquals(5, result.arg(6).toint());
+        assertEquals(6, result.arg(7).toint()); // three of each command
+        assertFalse(result.arg(8).toboolean());
+        assertTrue(result.arg(9).isnil());
+        assertTrue(result.arg(10).toboolean()); // a one-way command has no reply
+        assertTrue(result.arg(11).toboolean());
+    }
+
     // A name or a component of a hidden app is nothing, like Android gives for an app the caller may not see
     @Test
     public void callsWhichAnswerWithAnApp() throws Exception {

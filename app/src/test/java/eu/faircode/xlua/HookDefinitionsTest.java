@@ -69,7 +69,7 @@ public class HookDefinitionsTest {
 
     // Hidden framework classes, which are not part of the SDK, and a class of which the hooked members are hidden
     private static final Set<String> HIDDEN = new HashSet<>(Arrays.asList(
-            "android.os.SystemProperties", "android.app.ContextImpl", "android.app.Instrumentation",
+            "android.os.SystemProperties", "android.os.BinderProxy", "android.app.ContextImpl", "android.app.Instrumentation",
             "android.app.LoadedApk$ServiceDispatcher", "android.content.pm.PackageInstaller$SessionCallbackDelegate",
             "android.content.pm.LauncherApps$CallbackMessageHandler",
             "android.app.PendingIntent$FinishedDispatcher", "android.content.IntentSender$FinishedDispatcher",
@@ -964,6 +964,10 @@ public class HookDefinitionsTest {
             check(cls + ".createFromParcel/vpn", "android.net." + cls + " CREATOR:createFromParcel(android.os.Parcel) @vpn_parcel 28-");
             assertEquals(cls, "Read.VPN", hook(cls + ".createFromParcel/vpn").getString("group"));
         }
+        // The shell commands of services by their binder
+        check("BinderProxy.transact/commands", "android.os.BinderProxy transact(int,android.os.Parcel,android.os.Parcel,int) " +
+                "@shell_command 28-");
+        assertEquals("Run.Commands", hook("BinderProxy.transact/commands").getString("group"));
         check("ProcessEnvironment.environ/timezone", "java.lang.ProcessEnvironment environ() @timezone 33- optional");
         for (String name : new String[]{"Linux.getenv/timezone", "Linux.environ/timezone", "Os.unsetenv/timezone",
                 "ProcessEnvironment.environ/timezone"}) {
