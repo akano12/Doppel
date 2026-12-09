@@ -26115,6 +26115,9 @@
     "returnType": "android.content.pm.ApplicationInfo",
     "minSdk": 28,
     "excludePackages": "android",
+    "deoptimize": [
+      "android.content.pm.IPackageManager$Stub$Proxy.getApplicationInfo"
+    ],
     "luaScript": "@analytics_metadata"
   },
   // The app's own APK file, which the app parses itself

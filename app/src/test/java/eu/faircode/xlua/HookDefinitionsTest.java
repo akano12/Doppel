@@ -1666,6 +1666,9 @@ public class HookDefinitionsTest {
         assertEquals("[\"android.content.pm.IPackageManager$Stub$Proxy.getPackageInfo\"," +
                         "\"android.content.pm.IPackageManager$Stub$Proxy.getPackageInfoVersioned\"]",
                 hook("PackageInfo.createFromParcel").getJSONArray("deoptimize").toString());
+        // And the application info of its getApplicationInfo, with the meta-data of the analytics SDKs
+        assertEquals("[\"android.content.pm.IPackageManager$Stub$Proxy.getApplicationInfo\"]",
+                hook("ApplicationInfo.createFromParcel/analytics").getJSONArray("deoptimize").toString());
     }
 
     // Geofences get the fake region in the parcel of their request, not in the builder, of which the app reads it back
