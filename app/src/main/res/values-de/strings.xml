@@ -37,6 +37,7 @@
     <string name="title_value_longitude">Längengrad</string>
     <string name="title_value_accuracy">Grobe Genauigkeit (Meter)</string>
     <string name="title_value_contacts">Kontakte</string>
+    <string name="title_value_lock">Displaysperre</string>
     <string name="title_global">Alle Apps: %1$s</string>
     <string-array name="location_types">
         <item>Standard (0, 0)</item>
@@ -47,6 +48,10 @@
         <item>Standard (alle verbergen)</item>
         <item>Nur markierte Kontakte</item>
         <item>Nur nicht markierte Kontakte</item>
+    </string-array>
+    <string-array name="lock_types">
+        <item>Standard (keine)</item>
+        <item>Sichere Sperre</item>
     </string-array>
 
     <string name="msg_saved">Gespeichert</string>

@@ -3871,6 +3871,24 @@ public class HookDefinitionsTest {
             check(service[0], service[1]);
             assertEquals(service[0], "Use.Tracking", hook(service[0]).getString("group"));
         }
+        // A secure lock by the setting lock.type: the checks of the lock and of the policy of an admin, and the time to
+        // lock which the admin sets (oreo-mr1 to main, android12-release for the requirement of the device)
+        String admin = "android.app.admin.DevicePolicyManager ";
+        check("DevicePolicyManager.isActivePasswordSufficient", admin + "isActivePasswordSufficient() @device_details 28-");
+        check("DevicePolicyManager.isActivePasswordSufficientForDeviceRequirement",
+                admin + "isActivePasswordSufficientForDeviceRequirement() @device_details 31-");
+        check("DevicePolicyManager.setMaximumTimeToLock",
+                admin + "setMaximumTimeToLock(android.content.ComponentName,long) @device_details 28-");
+        for (String name : new String[]{"KeyguardManager.isDeviceSecure", "KeyguardManager.isKeyguardSecure",
+                "KeyguardManager.isDeviceSecure/user", "KeyguardManager.isDeviceSecure/device",
+                "DevicePolicyManager.getPasswordComplexity", "ITrustManager.isDeviceSecure/lock",
+                "ITrustManager.isDeviceSecure/device/lock", "IWindowManager.isKeyguardSecure/lock",
+                "IDevicePolicyManager.getPasswordComplexity/lock", "IDevicePolicyManager.getPasswordComplexity/parent/lock",
+                "DevicePolicyManager.isActivePasswordSufficient", "DevicePolicyManager.isActivePasswordSufficientForDeviceRequirement",
+                "DevicePolicyManager.setMaximumTimeToLock"}) {
+            assertEquals(name, "Use.Tracking", hook(name).getString("group"));
+            assertEquals(name, "[\"lock.type\"]", hook(name).getJSONArray("settings").toString());
+        }
         // The texts of a request of the lock and biometrics, which name the lock only with a lock (android12 to main)
         String strings = "android.hardware.biometrics.BiometricManager$Strings ";
         check("BiometricManager.getStrings/lock", bm + "getStrings(int) @device_details 31-");

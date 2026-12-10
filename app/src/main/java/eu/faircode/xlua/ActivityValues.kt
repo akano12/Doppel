@@ -147,6 +147,7 @@ class ActivityValues : ActivityBase() {
         private const val TYPE_TIMEZONE = 2
         private const val TYPE_LOCATION = 3
         private const val TYPE_CONTACTS = 4
+        private const val TYPE_LOCK = 5
 
         private const val INHERIT = FakeIds.INHERIT
 
@@ -167,6 +168,7 @@ class ActivityValues : ActivityBase() {
         // Dropdown positions to setting values; the first item is no value, which for an app means the value of all apps
         private val LOCATION_VALUES = arrayOf<String?>(null, "set", "coarse")
         private val CONTACTS_VALUES = arrayOf<String?>(null, "1", "0")
+        private val LOCK_VALUES = arrayOf<String?>(null, "secure")
 
         private data class Field(
             val key: String,
@@ -197,7 +199,8 @@ class ActivityValues : ActivityBase() {
             Field("value.locale", R.string.title_value_locale, TYPE_TEXT, "en-US"),
             Section(R.string.section_device),
             Field("features.keep", R.string.title_value_features, TYPE_TEXT, null),
-            Field("contacts.starred", R.string.title_value_contacts, TYPE_CONTACTS, null)
+            Field("contacts.starred", R.string.title_value_contacts, TYPE_CONTACTS, null),
+            Field("lock.type", R.string.title_value_lock, TYPE_LOCK, null)
         )
 
         @JvmStatic
@@ -288,7 +291,7 @@ class ActivityValues : ActivityBase() {
         }
 
         private fun isDropdown(field: Field): Boolean =
-            field.type == TYPE_LOCATION || field.type == TYPE_CONTACTS
+            field.type == TYPE_LOCATION || field.type == TYPE_CONTACTS || field.type == TYPE_LOCK
 
         // The location type which the script uses the value for, null when it is always used
         private fun locationTypeOf(key: String): String? = when (key) {
@@ -559,12 +562,20 @@ class ActivityValues : ActivityBase() {
         if (field.title == 0) field.key else getString(field.title)
 
     private fun dropdownValues(field: Field): List<String?> =
-        (if (field.type == TYPE_LOCATION) LOCATION_VALUES else CONTACTS_VALUES).toList()
+        when (field.type) {
+            TYPE_LOCATION -> LOCATION_VALUES
+            TYPE_LOCK -> LOCK_VALUES
+            else -> CONTACTS_VALUES
+        }.toList()
 
     // The first item is no value, which for an app means the value for all apps, when there is one
     private fun dropdownLabels(field: Field): List<String> {
         val names = resources.getStringArray(
-            if (field.type == TYPE_LOCATION) R.array.location_types else R.array.contacts_types
+            when (field.type) {
+                TYPE_LOCATION -> R.array.location_types
+                TYPE_LOCK -> R.array.lock_types
+                else -> R.array.contacts_types
+            }
         )
         val global = dropdownValues(field).indexOf(globals[field.key])
         if (global > 0) names[0] = getString(R.string.title_global, names[global])

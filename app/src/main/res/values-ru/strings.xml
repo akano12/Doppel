@@ -37,6 +37,7 @@
     <string name="title_value_longitude">Долгота</string>
     <string name="title_value_accuracy">Грубая точность (метры)</string>
     <string name="title_value_contacts">Контакты</string>
+    <string name="title_value_lock">Блокировка экрана</string>
     <string name="title_global">Все приложения: %1$s</string>
     <string-array name="location_types">
         <item>По умолчанию (0, 0)</item>
@@ -47,6 +48,10 @@
         <item>По умолчанию (скрыть все)</item>
         <item>Только избранные контакты</item>
         <item>Только не избранные контакты</item>
+    </string-array>
+    <string-array name="lock_types">
+        <item>По умолчанию (нет)</item>
+        <item>Надёжная блокировка</item>
     </string-array>
 
     <string name="msg_saved">Сохранено</string>

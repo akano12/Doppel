@@ -53,6 +53,16 @@
 --   the real lock is locked, which keystore checks itself; the listener of KeyguardManager for the locked state and the
 --   hidden FaceManager.hasEnrolledTemplates stay, which need permissions apps do not get; a prompt which allows the
 --   screen lock (BiometricPrompt) still shows it; fake these when the user wants it or apps are seen comparing them.
+--   With the setting lock.type 'secure' the screen lock is instead a secure one, for apps which refuse to work without,
+--   like the mail app of a company whose device admin asks for one: secure (isDeviceSecure, also of a user, and
+--   isKeyguardSecure), of the highest complexity (getPasswordComplexity), which meets the policy of any admin, and
+--   sufficient for the policy of the admin of the app (DevicePolicyManager.isActivePasswordSufficient, also for the
+--   requirement of the device); the time to lock which that admin sets (setMaximumTimeToLock) is not set, so Android
+--   keeps the screen timeout of the user. A real lock stays as it is, with its other details, which are not hidden then.
+--   shortcut: the rest of a lock which is not there is not faked: never locked, no intent to confirm it, no way to
+--   authenticate by it (canAuthenticate of DEVICE_CREDENTIAL) and no secure user id, so a key which needs the user to
+--   authenticate still cannot be made; the hidden services of the admin (IDevicePolicyManager) are not hooked for its
+--   checks and its time to lock, whose parameters change with each version; fake these when apps are seen using them.
 local PROPERTIES = { ['android.media.property.OUTPUT_FRAMES_PER_BUFFER'] = '256' }
 local BIOMETRIC_SUCCESS = 0
 local BIOMETRIC_ERROR_NONE_ENROLLED = 11
@@ -66,6 +76,17 @@ local DEVICE_CREDENTIAL = 32768
 local AUTH = 'android.hardware.biometrics.IAuthService$Stub$Proxy'
 -- The modalities whose name Android's texts of a sensor have (fingerprint_app_setting_name and so on), else biometric
 local MODALITIES = { 'fingerprint', 'face' }
+-- The value of the setting lock.type for a secure screen lock, see above
+local SECURE_LOCK = 'secure'
+-- What the checks of the screen lock answer with a secure lock: secure, the highest complexity
+-- (PASSWORD_COMPLEXITY_HIGH, above LOW and MEDIUM), and sufficient for the policy of an admin
+local SECURE = { isDeviceSecure = true, isKeyguardSecure = true, getPasswordComplexity = 327680,
+    isActivePasswordSufficient = true, isActivePasswordSufficientForDeviceRequirement = true }
+-- The other details of the screen lock, which a secure lock leaves as they are, see above
+local LOCK = { isDeviceLocked = true, hasEnrolledFingerprints = true, hasEnrolledFingerprintsDeprecated = true,
+    getEnrolledFingerprints = true, getStrings = true, getButtonLabel = true, getPromptMessage = true,
+    createConfirmDeviceCredentialIntent = true, canAuthenticate = true, getLastAuthenticationTime = true,
+    getSecureUserId = true, getAuthenticatorId = true, getAuthenticatorIds = true }
 -- The features of the biometric sensors
 local SENSORS = { 'android.hardware.fingerprint', 'android.hardware.biometrics.face', 'android.hardware.biometrics.iris' }
 -- The checks of keystore, by class and method, which ask for the secure user id and the ids of the enrolled
@@ -104,6 +125,15 @@ end
 -- can listen to both the status and the headroom, so it is remembered for each.
 function before(hook, param)
     local method = hook:getMethodName()
+    -- With a secure lock the time to lock of the admin of the app is not set, see above; without one, the admin sets it
+    -- like on a device with a lock, which Android applies to the screen timeout
+    if method == 'setMaximumTimeToLock' then
+        if param:getSetting('lock.type') ~= SECURE_LOCK then
+            return false
+        end
+        param:setResult(nil)
+        return true, tostring(param:getArgument(1)), nil
+    end
     -- A system certificate the user disabled is there, like on a device where it is enabled: the store asks for
     -- those itself, also below containsAlias, aliases, getCreationDate and the overloads without the flag, which the
     -- trust of connections does not use. Not reported, since nearly all system certificates are enabled.
@@ -515,6 +545,25 @@ function after(hook, param)
     local method = hook:getMethodName()
     local result = param:getResult()
     local fake
+    -- A secure lock, see above: its checks pass and its other details stay. Without the setting the checks of the
+    -- admin answer themselves, which a device without a lock answers so too: met only by a policy which asks for none
+    if SECURE[method] ~= nil or LOCK[method] then
+        if param:getSetting('lock.type') == SECURE_LOCK then
+            -- The complexities grow with the lock, so a real one which is HIGH stays
+            if LOCK[method] or result == nil or
+                    (method == 'getPasswordComplexity' and result >= SECURE.getPasswordComplexity) then
+                return false
+            end
+            fake = SECURE[method]
+            if result == fake then
+                return false
+            end
+            param:setResult(fake)
+            return true, tostring(result), tostring(fake)
+        elseif method == 'isActivePasswordSufficient' or method == 'isActivePasswordSufficientForDeviceRequirement' then
+            return false
+        end
+    end
     if method == 'getThermalHeadroom' or method == 'getResonantFrequency' or method == 'getQFactor' then
         if result ~= result then
             return false

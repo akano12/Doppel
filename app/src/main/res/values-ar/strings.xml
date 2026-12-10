@@ -37,6 +37,7 @@
     <string name="title_value_longitude">خط الطول</string>
     <string name="title_value_accuracy">الدقة التقريبية (بالأمتار)</string>
     <string name="title_value_contacts">جهات الاتصال</string>
+    <string name="title_value_lock">قفل الشاشة</string>
     <string name="title_global">كل التطبيقات: %1$s</string>
     <string-array name="location_types">
         <item>افتراضي (0، 0)</item>
@@ -47,6 +48,10 @@
         <item>افتراضي (إخفاء الكل)</item>
         <item>جهات الاتصال المميزة بنجمة فقط</item>
         <item>جهات الاتصال غير المميزة بنجمة فقط</item>
+    </string-array>
+    <string-array name="lock_types">
+        <item>افتراضي (بدون)</item>
+        <item>قفل آمن</item>
     </string-array>
 
     <string name="msg_saved">تم الحفظ</string>

@@ -55,6 +55,7 @@
     <string name="title_value_longitude">Longitude</string>
     <string name="title_value_accuracy">Coarse accuracy (meters)</string>
     <string name="title_value_contacts">Contacts</string>
+    <string name="title_value_lock">Screen lock</string>
     <string name="title_global">All apps: %1$s</string>
     <string-array name="location_types">
         <item>Default (0, 0)</item>
@@ -65,6 +66,10 @@
         <item>Default (hide all)</item>
         <item>Only starred contacts</item>
         <item>Only not starred contacts</item>
+    </string-array>
+    <string-array name="lock_types">
+        <item>Default (none)</item>
+        <item>Secure lock</item>
     </string-array>
 
     <!-- Messages -->

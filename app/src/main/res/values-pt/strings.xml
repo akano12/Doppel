@@ -37,6 +37,7 @@
     <string name="title_value_longitude">Longitude</string>
     <string name="title_value_accuracy">Precisão aproximada (metros)</string>
     <string name="title_value_contacts">Contatos</string>
+    <string name="title_value_lock">Bloqueio de tela</string>
     <string name="title_global">Todos os apps: %1$s</string>
     <string-array name="location_types">
         <item>Padrão (0, 0)</item>
@@ -47,6 +48,10 @@
         <item>Padrão (ocultar todos)</item>
         <item>Somente contatos com estrela</item>
         <item>Somente contatos sem estrela</item>
+    </string-array>
+    <string-array name="lock_types">
+        <item>Padrão (nenhum)</item>
+        <item>Bloqueio seguro</item>
     </string-array>
 
     <string name="msg_saved">Salvo</string>

@@ -34671,6 +34671,9 @@
     "returnType": "boolean",
     "minSdk": 28,
     "excludePackages": "android",
+    "settings": [
+      "lock.type"
+    ],
     "luaScript": "@device_details"
   },
   {
@@ -34684,6 +34687,9 @@
     "returnType": "boolean",
     "minSdk": 28,
     "excludePackages": "android",
+    "settings": [
+      "lock.type"
+    ],
     "luaScript": "@device_details"
   },
   {
@@ -34713,6 +34719,9 @@
     "returnType": "int",
     "minSdk": 29,
     "excludePackages": "android",
+    "settings": [
+      "lock.type"
+    ],
     "luaScript": "@device_details"
   },
   {
@@ -34761,6 +34770,9 @@
     "minSdk": 28,
     "optional": true,
     "excludePackages": "android",
+    "settings": [
+      "lock.type"
+    ],
     "luaScript": "@device_details"
   },
   {
@@ -34778,6 +34790,9 @@
     "minSdk": 35,
     "optional": true,
     "excludePackages": "android",
+    "settings": [
+      "lock.type"
+    ],
     "luaScript": "@device_details"
   },
   {
@@ -34858,6 +34873,9 @@
     "minSdk": 28,
     "optional": true,
     "excludePackages": "android",
+    "settings": [
+      "lock.type"
+    ],
     "luaScript": "@device_details"
   },
   // From 33: the updates of Android 13 of 2024 (like TE1A.240213.009) have only these with the device id
@@ -34876,6 +34894,9 @@
     "minSdk": 33,
     "optional": true,
     "excludePackages": "android",
+    "settings": [
+      "lock.type"
+    ],
     "luaScript": "@device_details"
   },
   {
@@ -34925,6 +34946,9 @@
     "minSdk": 28,
     "optional": true,
     "excludePackages": "android",
+    "settings": [
+      "lock.type"
+    ],
     "luaScript": "@device_details"
   },
   {
@@ -34940,6 +34964,9 @@
     "maxSdk": 29,
     "optional": true,
     "excludePackages": "android",
+    "settings": [
+      "lock.type"
+    ],
     "luaScript": "@device_details"
   },
   {
@@ -34956,6 +34983,62 @@
     "minSdk": 30,
     "optional": true,
     "excludePackages": "android",
+    "settings": [
+      "lock.type"
+    ],
+    "luaScript": "@device_details"
+  },
+  // With a secure lock (the setting lock.type) the checks of a device admin whether the lock meets its policy pass, and
+  // the time to lock it sets is not set, so Android does not shorten the screen timeout of a device without a lock
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "DevicePolicyManager.isActivePasswordSufficient",
+    "author": "akano12",
+    "className": "android.app.admin.DevicePolicyManager",
+    "methodName": "isActivePasswordSufficient",
+    "parameterTypes": [],
+    "returnType": "boolean",
+    "minSdk": 28,
+    "excludePackages": "android",
+    "settings": [
+      "lock.type"
+    ],
+    "luaScript": "@device_details"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "DevicePolicyManager.isActivePasswordSufficientForDeviceRequirement",
+    "author": "akano12",
+    "className": "android.app.admin.DevicePolicyManager",
+    "methodName": "isActivePasswordSufficientForDeviceRequirement",
+    "parameterTypes": [],
+    "returnType": "boolean",
+    "minSdk": 31,
+    "excludePackages": "android",
+    "settings": [
+      "lock.type"
+    ],
+    "luaScript": "@device_details"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "DevicePolicyManager.setMaximumTimeToLock",
+    "author": "akano12",
+    "className": "android.app.admin.DevicePolicyManager",
+    "methodName": "setMaximumTimeToLock",
+    "parameterTypes": [
+      "android.content.ComponentName",
+      "long"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "excludePackages": "android",
+    "settings": [
+      "lock.type"
+    ],
     "luaScript": "@device_details"
   },
   {
