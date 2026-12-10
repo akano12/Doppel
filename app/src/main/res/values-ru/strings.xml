@@ -740,6 +740,7 @@
     <string name="group_read_biometrics">Чтение биометрических датчиков</string>
     <string name="group_read_clipboard">Чтение буфера обмена</string>
     <string name="group_learn_typing">Обучение на вводе</string>
+    <string name="group_detect_screen">Обнаружение показа экрана</string>
     <string name="group_read_debugging">Чтение состояния отладки</string>
     <string name="group_read_resources">Чтение памяти и хранилища</string>
     <string name="group_read_settings">Чтение настроек устройства</string>
@@ -773,6 +774,7 @@
     <string name="group_desc_read_battery">Точный уровень заряда, зарядка и износ батареи, которые помогают узнать устройство</string>
     <string name="group_desc_read_clipboard">Содержимое буфера обмена</string>
     <string name="group_desc_learn_typing">То, чему клавиатура учится при вводе, хотя её просят этого не сохранять</string>
+    <string name="group_desc_detect_screen">Снимки экрана, запись экрана и трансляция на другой дисплей, о которых сообщается приложению</string>
     <string name="group_desc_read_debugging">Включены ли параметры разработчика и отладка по USB или Wi-Fi, а также su и Magisk</string>
     <string name="group_desc_read_resources">Точный объём памяти и хранилища и свободное место, которые помогают узнать устройство</string>
     <string name="group_desc_read_settings">Настройки вроде масштаба анимации окон, тайм-аута экрана и звука будильника, которые помогают узнать устройство</string>

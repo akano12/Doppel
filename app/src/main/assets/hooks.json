@@ -13827,6 +13827,114 @@
     "minSdk": 28,
     "luaScript": "@keyboard_incognito"
   },
+  // Detect screen sharing
+  // Screenshots: Activity.registerScreenCaptureCallback (Android 14+) registers one observer per activity with the
+  // activity task manager, which tells it of each screenshot of the activity; the observer is not registered, so the
+  // callbacks of the app stay registered in the app (also for their unregistration) and are never called.
+  // https://developer.android.com/about/versions/14/features/screenshot-detection
+  {
+    "collection": "Privacy",
+    "group": "Detect.Screen",
+    "name": "IActivityTaskManager.registerScreenCaptureObserver",
+    "author": "akano12",
+    "className": "android.app.IActivityTaskManager$Stub$Proxy",
+    "methodName": "registerScreenCaptureObserver",
+    "parameterTypes": [
+      "android.os.IBinder",
+      "android.app.IScreenCaptureObserver"
+    ],
+    "returnType": "void",
+    "minSdk": 34,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@generic_block"
+  },
+  // Screen recording: WindowManager.addScreenRecordingCallback (Android 15+) registers one callback per process with the
+  // window manager, which answers whether a window of the app is in a recording; the callback is not registered and
+  // the answer is false, so the state the app is told is SCREEN_RECORDING_STATE_NOT_VISIBLE and never changes
+  // https://developer.android.com/about/versions/15/features#screen-recording-detection
+  {
+    "collection": "Privacy",
+    "group": "Detect.Screen",
+    "name": "IWindowManager.registerScreenRecordingCallback",
+    "author": "akano12",
+    "className": "android.view.IWindowManager$Stub$Proxy",
+    "methodName": "registerScreenRecordingCallback",
+    "parameterTypes": [
+      "android.window.IScreenRecordingCallback"
+    ],
+    "returnType": "boolean",
+    "minSdk": 35,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@generic_block"
+  },
+  // Casting and mirroring: the displays other than the screens of the device, see screen_displays
+  {
+    "collection": "Privacy",
+    "group": "Detect.Screen",
+    "name": "IDisplayManager.getDisplayIds",
+    "author": "akano12",
+    "className": "android.hardware.display.IDisplayManager$Stub$Proxy",
+    "methodName": "getDisplayIds",
+    "parameterTypes": [],
+    "returnType": "int[]",
+    "minSdk": 28,
+    "maxSdk": 33,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@screen_displays"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Detect.Screen",
+    "name": "IDisplayManager.getDisplayIds/disabled",
+    "author": "akano12",
+    "className": "android.hardware.display.IDisplayManager$Stub$Proxy",
+    "methodName": "getDisplayIds",
+    "parameterTypes": [
+      "boolean"
+    ],
+    "returnType": "int[]",
+    "minSdk": 34,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@screen_displays"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Detect.Screen",
+    "name": "DisplayManagerGlobal.onDisplayEvent",
+    "author": "akano12",
+    "className": "android.hardware.display.DisplayManagerGlobal$DisplayManagerCallback",
+    "methodName": "onDisplayEvent",
+    "parameterTypes": [
+      "int",
+      "int"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@screen_displays"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Detect.Screen",
+    "name": "DisplayManagerGlobal.onDisplaySnapshot",
+    "author": "akano12",
+    "className": "android.hardware.display.DisplayManagerGlobal$DisplayManagerCallback",
+    "methodName": "onDisplaySnapshot",
+    "parameterTypes": [
+      "int[]",
+      "int[]"
+    ],
+    "returnType": "void",
+    "minSdk": 37,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@screen_displays"
+  },
   // Read identifiers
   // https://developer.android.com/reference/android/os/Build.html
   // https://android.googlesource.com/platform/frameworks/base/+/main/core/java/android/os/SystemProperties.java

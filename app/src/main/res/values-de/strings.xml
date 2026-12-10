@@ -633,6 +633,7 @@
     <string name="group_read_biometrics">Biometrische Sensoren lesen</string>
     <string name="group_read_clipboard">Zwischenablage lesen</string>
     <string name="group_learn_typing">Tippen lernen</string>
+    <string name="group_detect_screen">Bildschirmfreigabe erkennen</string>
     <string name="group_read_debugging">Debugging-Status lesen</string>
     <string name="group_read_resources">Arbeitsspeicher und Speicherplatz lesen</string>
     <string name="group_read_settings">Geräteeinstellungen lesen</string>
@@ -666,6 +667,7 @@
     <string name="group_desc_read_battery">Genauer Akkustand, Ladung und Verschleiß, die helfen, das Gerät wiederzuerkennen</string>
     <string name="group_desc_read_clipboard">Inhalt der Zwischenablage</string>
     <string name="group_desc_learn_typing">Was die Tastatur beim Tippen lernt, obwohl sie gebeten wird, es nicht zu behalten</string>
+    <string name="group_desc_detect_screen">Screenshots, Bildschirmaufnahmen und Übertragung auf ein anderes Display, von denen die App erfährt</string>
     <string name="group_desc_read_debugging">Ob Entwickleroptionen und USB- oder WLAN-Debugging aktiv sind, sowie su und Magisk</string>
     <string name="group_desc_read_resources">Genaue Größe von Arbeitsspeicher und Speicherplatz und der freie Platz, die helfen, das Gerät wiederzuerkennen</string>
     <string name="group_desc_read_settings">Einstellungen wie Fensteranimationsmaßstab, Bildschirm-Timeout und Weckton, die helfen, das Gerät wiederzuerkennen</string>

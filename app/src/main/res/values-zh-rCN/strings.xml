@@ -581,6 +581,7 @@
     <string name="group_read_biometrics">读取生物识别传感器</string>
     <string name="group_read_clipboard">读取剪贴板</string>
     <string name="group_learn_typing">学习输入</string>
+    <string name="group_detect_screen">检测屏幕共享</string>
     <string name="group_read_debugging">读取调试状态</string>
     <string name="group_read_resources">读取内存和存储</string>
     <string name="group_read_settings">读取设备设置</string>
@@ -614,6 +615,7 @@
     <string name="group_desc_read_battery">精确的电量、充电状态和损耗，可用于识别设备</string>
     <string name="group_desc_read_clipboard">剪贴板内容</string>
     <string name="group_desc_learn_typing">键盘从输入中学习的内容，即使已要求它不保留</string>
+    <string name="group_desc_detect_screen">应用会获知的截屏、录屏以及投屏到其他显示屏</string>
     <string name="group_desc_read_debugging">开发者选项以及 USB 或无线调试是否开启，以及 su 和 Magisk</string>
     <string name="group_desc_read_resources">内存和存储的精确大小及可用空间，可用于识别设备</string>
     <string name="group_desc_read_settings">窗口动画缩放、屏幕超时和闹钟铃声等设置，可用于识别设备</string>

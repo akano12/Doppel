@@ -210,6 +210,9 @@ The details are in [hooks.json](app/src/main/assets/hooks.json).
 * **Read clipboard**: nothing copied, except the app's own copies
 * **Learn typing**: ask the keyboard not to learn what is typed, like in incognito mode; keyboards can ignore it
 * **Read notifications**: hide the notifications and media sessions of other apps
+* **Detect screen sharing**: no screenshot callbacks (Android 14+), never in a screen recording (Android 15+), and no
+  displays other than the screens of the device, like a TV, monitor or wireless display the screen is cast or mirrored
+  to, except displays the app made or is shown on
 * **Read sync data**: hide sync data
 
 </details>

@@ -688,6 +688,7 @@
     <string name="group_read_biometrics">Ler sensores biométricos</string>
     <string name="group_read_clipboard">Ler área de transferência</string>
     <string name="group_learn_typing">Aprender digitação</string>
+    <string name="group_detect_screen">Detectar compartilhamento de tela</string>
     <string name="group_read_debugging">Ler estado de depuração</string>
     <string name="group_read_resources">Ler memória e armazenamento</string>
     <string name="group_read_settings">Ler configurações do dispositivo</string>
@@ -721,6 +722,7 @@
     <string name="group_desc_read_battery">Nível exato da bateria, carga e desgaste, que ajudam a reconhecer o dispositivo</string>
     <string name="group_desc_read_clipboard">Conteúdo da área de transferência</string>
     <string name="group_desc_learn_typing">O que o teclado aprende com a digitação, que ele é instruído a não guardar</string>
+    <string name="group_desc_detect_screen">Capturas de tela, gravações de tela e transmissão para outra tela, das quais o app é avisado</string>
     <string name="group_desc_read_debugging">Se as opções do desenvolvedor e a depuração USB ou sem fio estão ativadas, e su e Magisk</string>
     <string name="group_desc_read_resources">Tamanho exato da memória e do armazenamento e o espaço livre, que ajudam a reconhecer o dispositivo</string>
     <string name="group_desc_read_settings">Configurações como a escala de animação de janela, o tempo limite da tela e o som do alarme, que ajudam a reconhecer o dispositivo</string>

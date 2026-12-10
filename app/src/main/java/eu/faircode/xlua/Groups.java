@@ -47,6 +47,7 @@ final class Groups {
     private static final Map<String, Integer> ICON = new HashMap<>();
 
     static {
+        group("Detect.Screen", R.string.group_detect_screen, R.string.group_desc_detect_screen, R.drawable.ic_group_screen);
         group("Determine.Activity", R.string.group_determine_activity, R.string.group_desc_determine_activity,
                 R.drawable.ic_group_activity);
         group("Get.Applications", R.string.group_get_applications, R.string.group_desc_get_applications, R.drawable.ic_apps);
@@ -87,7 +88,8 @@ final class Groups {
                 "Read.Timezone", "Read.Locale", "Read.Features", "Read.Battery", "Read.Resources", "Read.Settings",
                 "Read.Biometrics", "Read.Debugging", "Read.Account", "Read.Sync");
         put(R.string.section_personal, "Get.Contacts", "Get.Call.log", "Get.Messages", "Send.Messages",
-                "Get.Calendars", "Get.Applications", "Read.Clipboard", "Read.Notifications", "Learn.Typing");
+                "Get.Calendars", "Get.Applications", "Read.Clipboard", "Read.Notifications", "Learn.Typing",
+                "Detect.Screen");
         put(R.string.section_media, "Use.Camera", "Record.Audio", "Record.Video");
         put(R.string.section_tracking, "Use.Analytics", "Use.Tracking", "Run.Commands");
     }
