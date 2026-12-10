@@ -661,6 +661,34 @@ public class XParamTest {
         assertTrue("Other package for the system", param(1000).isOwnPackage("other.app"));
     }
 
+    // Packages the user lets an app see (packages.visible) stay visible like the app itself, by name, by a name ending
+    // in *, in lists of whole apps and by their application info, without a lookup; others stay hidden
+    @Test
+    public void allowedPackages() throws NoSuchFieldException {
+        Map<String, String> settings = new HashMap<>();
+        settings.put(XParam.VISIBLE_PACKAGES, " com.example.module , org.example.* ,");
+        XParam param = new XParam(context(UID), XParamTest.class.getDeclaredField("field"), settings);
+        assertTrue(param.isAllowedPackage("com.example.module"));
+        assertTrue(param.isAllowedPackage("org.example.module"));
+        assertFalse(param.isAllowedPackage("com.example.module.other"));
+        assertFalse(param.isAllowedPackage("org.other"));
+        assertFalse(param.isAllowedPackage(null));
+        assertTrue("Lookup", param.isPackageVisible("com.example.module"));
+        assertTrue("List of whole apps", param.isOwnPackage("org.example.module"));
+        ApplicationInfo allowed = app(10124, ApplicationInfo.FLAG_INSTALLED);
+        allowed.packageName = "com.example.module";
+        assertTrue("Application info", param.isVisible(allowed));
+        ApplicationInfo other = app(10125, ApplicationInfo.FLAG_INSTALLED);
+        other.packageName = "other.app";
+        assertFalse("Other app", param.isVisible(other));
+
+        // Without the setting, and after it changed, of another app
+        assertFalse(param().isAllowedPackage("com.example.module"));
+        settings.put(XParam.VISIBLE_PACKAGES, "other.app");
+        assertTrue(param.isVisible(other));
+        assertFalse(param.isAllowedPackage("com.example.module"));
+    }
+
     // A lookup without the hooks gets a copy of an intent of the app of Android's own class, so the overrides of a
     // subclass of the app do not run there
     @Test

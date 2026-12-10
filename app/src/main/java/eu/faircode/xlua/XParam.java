@@ -228,13 +228,54 @@ public class XParam {
         return (Util.getAppId(getUid()) < Process.FIRST_APPLICATION_UID);
     }
 
-    // Packages which stay visible to an app: its own package, packages sharing its user id and system packages,
-    // which the Android framework, like WebView, looks up in the app process; null has no package to hide.
-    // All packages are visible to processes of the system, see isSystem.
+    // Packages which stay visible to an app: its own package, packages sharing its user id, system packages, which the
+    // Android framework, like WebView, looks up in the app process, and the packages the user lets it see (see
+    // isAllowedPackage); null has no package to hide. All packages are visible to processes of the system, see isSystem.
     @SuppressWarnings("unused")
     public boolean isVisible(ApplicationInfo ai) {
         return (ai == null || isSystem() || ai.uid == getUid() ||
-                (ai.flags & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0);
+                (ai.flags & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0 ||
+                isAllowedPackage(ai.packageName));
+    }
+
+    // The setting of the packages an app may see, like a module which works inside it: names separated by commas,
+    // of which one ending in * matches the names starting with what comes before it, like com.example.*; see
+    // ActivityValues
+    static final String VISIBLE_PACKAGES = "packages.visible";
+
+    // The value of VISIBLE_PACKAGES with its names, parsed once; one process has the settings of its app only
+    private static final class Allowed {
+        final String value;
+        final List<String> names;
+
+        Allowed(String value) {
+            this.value = value;
+            this.names = Util.split(value);
+        }
+    }
+
+    private static volatile Allowed allowedPackages;
+
+    // Whether the user lets the app see a package, which then stays visible like the app itself: in lookups, in lists
+    // of components and of whole apps, by its user id and in the broadcasts about it
+    @SuppressWarnings("unused")
+    public boolean isAllowedPackage(String packageName) {
+        String value = this.settings.get(VISIBLE_PACKAGES);
+        if (packageName == null || value == null)
+            return false;
+        Allowed allowed = allowedPackages;
+        if (allowed == null || !allowed.value.equals(value)) {
+            allowed = new Allowed(value);
+            allowedPackages = allowed;
+        }
+        return allowed(allowed.names, packageName);
+    }
+
+    static boolean allowed(List<String> names, String packageName) {
+        for (String name : names)
+            if (name.endsWith("*") ? packageName.startsWith(name.substring(0, name.length() - 1)) : packageName.equals(name))
+                return true;
+        return false;
     }
 
     // The package of WebView, which can be an app of the user, like WebView Beta, null when unknown
@@ -256,7 +297,8 @@ public class XParam {
     // also the package of WebView, which the framework looks up in the app process, whichever app it is
     @SuppressWarnings("unused")
     public boolean isPackageVisible(String packageName) {
-        if (packageName == null || isSystem() || packageName.equals(this.context.getPackageName()))
+        if (packageName == null || isSystem() || packageName.equals(this.context.getPackageName()) ||
+                isAllowedPackage(packageName))
             return true;
 
         Boolean visible = visiblePackages.get(packageName);
@@ -343,10 +385,12 @@ public class XParam {
 
     // Whether a package is the app itself or another package of its user id: all that the lists of whole apps keep, like
     // the launchers, tasks, widgets and sync adapters, which the Android code in the app does not read, unlike the
-    // lookups and the components of isPackageVisible and isVisible, so system apps are left out of them too
+    // lookups and the components of isPackageVisible and isVisible, so system apps are left out of them too; a package
+    // the user lets the app see (see isAllowedPackage) is kept like the app's own
     @SuppressWarnings("unused")
     public boolean isOwnPackage(String packageName) {
-        if (packageName == null || isSystem() || packageName.equals(this.context.getPackageName()))
+        if (packageName == null || isSystem() || packageName.equals(this.context.getPackageName()) ||
+                isAllowedPackage(packageName))
             return true;
         // The lookup calls hooked methods, see isPackageVisible
         XCore.enterService();

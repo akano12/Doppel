@@ -43,6 +43,8 @@ public class LauncherCallbacksScriptTest {
             "end }",
             // The app has user id 10123, which com.app.shared shares, and user 0 has serial number 0
             "SYSTEM = false",
+            // The packages of the setting packages.visible, see XParam.isAllowedPackage
+            "ALLOWED = {}",
             "context = {",
             "  getPackageManager = function(self) return { getPackagesForUid = function(self, uid)",
             "    if uid == 10123 then return arrayof('com.app', 'com.app.shared') end return nil end } end,",
@@ -54,6 +56,7 @@ public class LauncherCallbacksScriptTest {
             "  local args = { ... }",
             "  local p = { set = false,",
             "    isSystem = function(self) return SYSTEM end,",
+            "    isAllowedPackage = function(self, name) return ALLOWED[name] == true end,",
             "    getUid = function(self) return 10123 end,",
             "    getApplicationContext = function(self) return context end,",
             "    unhooked = function(self, f) return f() end,",
@@ -93,6 +96,15 @@ public class LauncherCallbacksScriptTest {
         Varargs result = Scripts.run(globals, "return post(ONE, 'com.android.settings', userof(0))");
         assertTrue(result.arg1().toboolean());
         assertTrue(result.arg(2).toboolean());
+    }
+
+    // A package the user lets the app see (packages.visible) is posted like the app's own
+    @Test
+    public void allowedPackageIsPosted() {
+        Varargs result = Scripts.run(globals, "ALLOWED = { ['com.example.module'] = true }\n" +
+                "return post(ONE, 'com.example.module', userof(0))");
+        assertFalse(result.arg1().toboolean());
+        assertFalse(result.arg(2).toboolean());
     }
 
     // A package sharing the app's user id is the app's own, which Android always lets it see

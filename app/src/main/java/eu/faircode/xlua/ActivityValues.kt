@@ -200,7 +200,8 @@ class ActivityValues : ActivityBase() {
             Section(R.string.section_device),
             Field("features.keep", R.string.title_value_features, TYPE_TEXT, null),
             Field("contacts.starred", R.string.title_value_contacts, TYPE_CONTACTS, null),
-            Field("lock.type", R.string.title_value_lock, TYPE_LOCK, null)
+            Field("lock.type", R.string.title_value_lock, TYPE_LOCK, null),
+            Field(XParam.VISIBLE_PACKAGES, R.string.title_value_packages, TYPE_TEXT, null)
         )
 
         @JvmStatic
@@ -808,7 +809,11 @@ class ActivityValues : ActivityBase() {
     private fun fieldHint(field: Field): String? {
         val needed = locationTypeOf(field.key)
         if (needed == null)
-            return if (field.key == "features.keep") getString(R.string.title_value_features_hint) else null
+            return when (field.key) {
+                "features.keep" -> getString(R.string.title_value_features_hint)
+                XParam.VISIBLE_PACKAGES -> getString(R.string.title_value_packages_hint)
+                else -> null
+            }
         if (needed == locationType()) return null
         val titles = resources.getStringArray(R.array.location_types)
         return getString(R.string.title_value_used_with, titles[LOCATION_VALUES.indexOf(needed)])

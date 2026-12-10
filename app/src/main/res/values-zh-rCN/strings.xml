@@ -38,6 +38,8 @@
     <string name="title_value_accuracy">粗略精度（米）</string>
     <string name="title_value_contacts">联系人</string>
     <string name="title_value_lock">屏幕锁定</string>
+    <string name="title_value_packages">可见应用</string>
+    <string name="title_value_packages_hint">受限应用仍可看到的软件包，以逗号分隔，例如 com.example.module*</string>
     <string name="title_global">所有应用：%1$s</string>
     <string-array name="location_types">
         <item>默认 (0, 0)</item>

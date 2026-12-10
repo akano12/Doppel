@@ -714,6 +714,9 @@
     "returnType": "java.util.List",
     "minSdk": 28,
     "excludePackages": "android",
+    "settings": [
+      "packages.visible"
+    ],
     "luaScript": "@generic_filter_by_uid"
   },
   {
@@ -729,6 +732,9 @@
     "returnType": "java.util.List",
     "minSdk": 33,
     "excludePackages": "android",
+    "settings": [
+      "packages.visible"
+    ],
     "luaScript": "@generic_filter_by_uid"
   },
   {
@@ -744,6 +750,9 @@
     "returnType": "java.util.List",
     "minSdk": 28,
     "excludePackages": "android",
+    "settings": [
+      "packages.visible"
+    ],
     "luaScript": "@generic_filter_by_uid"
   },
   // Shared libraries name the apps which use them and the apps which declare static and SDK libraries (see features)
@@ -828,6 +837,9 @@
     "returnType": "android.content.pm.PackageInfo",
     "minSdk": 28,
     "excludePackages": "android",
+    "settings": [
+      "packages.visible"
+    ],
     "luaScript": "@package_probe"
   },
   {
@@ -844,6 +856,9 @@
     "returnType": "android.content.pm.PackageInfo",
     "minSdk": 33,
     "excludePackages": "android",
+    "settings": [
+      "packages.visible"
+    ],
     "luaScript": "@package_probe"
   },
   {
@@ -1473,6 +1488,9 @@
     "returnType": "android.content.pm.ApplicationInfo",
     "minSdk": 28,
     "excludePackages": "android",
+    "settings": [
+      "packages.visible"
+    ],
     "luaScript": "@package_probe"
   },
   {
@@ -1489,6 +1507,9 @@
     "returnType": "android.content.pm.ApplicationInfo",
     "minSdk": 33,
     "excludePackages": "android",
+    "settings": [
+      "packages.visible"
+    ],
     "luaScript": "@package_probe"
   },
   {
@@ -4442,6 +4463,9 @@
     "returnType": "java.util.List",
     "minSdk": 33,
     "excludePackages": "android",
+    "settings": [
+      "packages.visible"
+    ],
     "luaScript": "@generic_filter_by_uid"
   },
   {

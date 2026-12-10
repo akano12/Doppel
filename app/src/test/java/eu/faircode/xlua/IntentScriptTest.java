@@ -53,6 +53,9 @@ public class IntentScriptTest {
             "      return name == 'com.example.app' or (visible ~= nil and visible[name] == true) end,",
             "    isSystem = function(self) return system == true end,",
             "    getSetting = function(self, name) return settings and settings[name] end,",
+            // XParam.isAllowedPackage, of names of the setting packages.visible
+            "    isAllowedPackage = function(self, name) local value = settings and settings['packages.visible']",
+            "      return value ~= nil and string.find(',' .. value .. ',', ',' .. name .. ',', 1, true) ~= nil end,",
             // XParam.unhooked, and XParam.uuidOf with an offset of the sequence of the battery of 0xc for the key, which
             // would be far larger if more than its first digit were read
             "    unhooked = function(self, fn) unhooked = true local value = fn() unhooked = false return value end,",
@@ -338,6 +341,21 @@ public class IntentScriptTest {
                 {"dispatchof('ReceiverDispatcher.performReceive/network', 'performReceive', 7), " +
                         "{ [0] = removed, [4] = false, [5] = false }", "false", ""},
         });
+    }
+
+    // A package the user lets the app see (packages.visible) is like the app's own: its broadcasts arrive as they are
+    @Test
+    public void allowedPackageBroadcastsAreDelivered() throws Exception {
+        Varargs result = run("added = intentof('android.intent.action.PACKAGE_ADDED', {}, 'com.example.module')\n" +
+                "other = intentof('android.intent.action.PACKAGE_ADDED', {}, 'com.example.bank')\n" +
+                "hook = hookof('Intent.createFromParcel/package')\n" +
+                "local settings = { ['packages.visible'] = 'com.example.module' }\n" +
+                "after(hook, paramof(added, nil, nil, settings))\n" +
+                "after(hook, paramof(other, nil, nil, settings))\n" +
+                "return store[added] == nil, added.data:getSchemeSpecificPart(), store[other]['package.hidden']");
+        assertTrue("Not marked", result.arg1().toboolean());
+        assertEquals("com.example.module", result.arg(2).tojstring());
+        assertTrue("Other package marked", result.arg(3).toboolean());
     }
 
     @Test

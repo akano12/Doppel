@@ -255,7 +255,8 @@ function after(hook, param)
         local data = intent:getData()
         local package = (data ~= nil and data:getScheme() == 'package' and data:getSchemeSpecificPart() or nil)
         local extras = intent:getExtras()
-        if package == param:getPackageName() or
+        -- Also of a package the user lets the app see (setting packages.visible, see XParam.isAllowedPackage)
+        if package == param:getPackageName() or (package ~= nil and param:isAllowedPackage(package)) or
                 (extras ~= nil and extras:getInt('android.intent.extra.UID', -1) == param:getUid()) then
             return false
         end

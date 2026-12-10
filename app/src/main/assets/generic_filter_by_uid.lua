@@ -42,6 +42,18 @@ local OWN = {
 
 local MATCH_ALL = 0x20000 -- PackageManager
 
+-- Whether an item of a list of packages, kept by its user id, is of a package the user lets the app see (setting
+-- packages.visible, see XParam.isAllowedPackage): items with a package name, like PackageInfo and ApplicationInfo
+function allowed(param, item)
+    if item == nil then
+        return false
+    end
+    local ok, name = pcall(function()
+        return item.packageName
+    end)
+    return ok and type(name) == 'string' and param:isAllowedPackage(name)
+end
+
 -- Flags with MATCH_ALL, an int or from Android 13 ResolveInfoFlags, of which a long has more bits than bit32
 function matchall(flags)
     local value = (type(flags) == 'number' and flags or flags:getValue())
@@ -305,7 +317,9 @@ function after(hook, param)
         elseif packageName ~= nil then
             visible = param:isPackageVisible(packageName)
         else
-            visible = (uid == cuid)
+            -- Also a package the user lets the app see (setting packages.visible, see XParam.isAllowedPackage), like a
+            -- PackageInfo or ApplicationInfo of it
+            visible = (uid == cuid) or allowed(param, item)
         end
         if not visible then
             filtered = true

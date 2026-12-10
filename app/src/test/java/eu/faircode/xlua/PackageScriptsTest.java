@@ -65,6 +65,8 @@ public class PackageScriptsTest {
             "  function param:getValue(name, scope) return scope[name] end",
             "  function param:putValue(name, value, scope) scope[name] = value end",
             "  function param:getSetting(name) return self.settings and self.settings[name] end",
+            // XParam.isAllowedPackage: the packages of the setting packages.visible, here one name
+            "  function param:isAllowedPackage(name) return self.settings ~= nil and self.settings['packages.visible'] == name end",
             // XParam.plainIntent: the intent itself, which the tests of the copy replace
             "  function param:plainIntent(intent) return intent end",
             "  return param",
@@ -1817,6 +1819,40 @@ public class PackageScriptsTest {
         assertEquals("false " + name + ".x123456789 nil", looked.arg(6).tojstring());
         // The keyboard and the system looked the service up, the app's own package and a substitute did not
         assertEquals(3, looked.arg(7).toint());
+    }
+
+    // A package the user lets the app see (packages.visible) stays in the lists of packages, like the app itself,
+    // by its PackageInfo and its ApplicationInfo; other apps and items without a package name are still left out
+    @Test
+    public void packageListsKeepAllowedPackages() throws Exception {
+        Globals globals = load("generic_filter_by_uid");
+        String items = "local own = { uid = 10001, packageName = 'com.example.app' }\n" +
+                "local module = { uid = 10077, packageName = 'com.example.module' }\n" +
+                "local other = { uid = 10078, packageName = 'com.example.bank' }\n";
+        Varargs packages = Scripts.run(globals, items +
+                "local list = listof({ { applicationInfo = other, packageName = other.packageName },\n" +
+                "  { applicationInfo = module, packageName = module.packageName },\n" +
+                "  { applicationInfo = own, packageName = own.packageName } })\n" +
+                "local param = paramof({}, {})\n" +
+                "param.settings = { ['packages.visible'] = 'com.example.module' }\n" +
+                "param.result = list\n" +
+                "return after(hookof('PackageManager.getInstalledPackages'), param), list:size(),\n" +
+                "  list:get(0).packageName, list:get(1).packageName");
+        assertTrue(packages.arg(1).toboolean());
+        assertEquals(2, packages.arg(2).toint());
+        assertEquals("com.example.module", packages.arg(3).tojstring());
+        assertEquals("com.example.app", packages.arg(4).tojstring());
+        Varargs applications = Scripts.run(globals, items +
+                "local list = listof({ other, module, own, { uid = 10079 } })\n" +
+                "local param = paramof({}, {})\n" +
+                "param.settings = { ['packages.visible'] = 'com.example.module' }\n" +
+                "param.result = list\n" +
+                "return after(hookof('PackageManager.getInstalledApplications.33'), param), list:size(),\n" +
+                "  list:get(0) == module, list:get(1) == own");
+        assertTrue(applications.arg(1).toboolean());
+        assertEquals(2, applications.arg(2).toint());
+        assertTrue(applications.arg(3).toboolean());
+        assertTrue(applications.arg(4).toboolean());
     }
 
     // Lists of packages leave out every other app, also the framework package android and Settings, which have the

@@ -666,12 +666,15 @@ public class HookDefinitionsTest {
 
     // The settings attribute declares the settings a script reads, which the values screen offers.
     // Scripts shared by hooks can read a setting for some of the hooks only. The suffix of package_probe is a value
-    // of the service, new each boot (see FakeIds), which nobody sets.
+    // of the service, new each boot (see FakeIds), which nobody sets. The packages an app may see (packages.visible)
+    // are read by XParam for the scripts which ask it whether a package is visible, and declared by some of their hooks.
     @Test
     public void settingsAreDeclared() throws Exception {
+        Pattern visibilityCheck = Pattern.compile("param:is(Visible|PackageVisible|UidVisible|OwnPackage|InstalledVisible|AllowedPackage)\\(");
         Pattern pattern = Pattern.compile("getSetting\\('([^']+)'\\)");
         Map<String, Set<String>> read = new HashMap<>();
         Map<String, Set<String>> declared = new HashMap<>();
+        Set<String> visibility = new HashSet<>();
         for (JSONObject hook : hooks) {
             String script = hook.getString("luaScript");
             if (!read.containsKey(script)) {
@@ -681,6 +684,8 @@ public class HookDefinitionsTest {
                     keys.add(m.group(1));
                 keys.remove(FakeIds.PROBE_SUFFIX);
                 read.put(script, keys);
+                if (visibilityCheck.matcher(read(new File(ASSETS, script.substring(1) + ".lua"))).find())
+                    visibility.add(script);
                 declared.put(script, new HashSet<>());
             }
 
@@ -688,8 +693,10 @@ public class HookDefinitionsTest {
             if (jsettings != null)
                 for (int i = 0; i < jsettings.length(); i++) {
                     String key = jsettings.getString(i);
-                    assertTrue(hook.getString("name") + " does not read " + key, read.get(script).contains(key));
-                    declared.get(script).add(key);
+                    boolean byXParam = key.equals(XParam.VISIBLE_PACKAGES) && visibility.contains(script);
+                    assertTrue(hook.getString("name") + " does not read " + key, read.get(script).contains(key) || byXParam);
+                    if (!byXParam)
+                        declared.get(script).add(key);
                 }
         }
         for (String script : read.keySet())

@@ -35,7 +35,8 @@ function before(hook, param)
     -- which would else restrict the lookup and report a call the app did not make
     local own = nil
     local function mine(name)
-        if name == param:getPackageName() then
+        -- Also a package the user lets the app see (setting packages.visible, see XParam.isAllowedPackage)
+        if name == param:getPackageName() or (name ~= nil and param:isAllowedPackage(name)) then
             return true
         end
         if own == nil then
