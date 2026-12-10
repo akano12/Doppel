@@ -38,6 +38,9 @@
     <string name="title_value_accuracy">Grobe Genauigkeit (Meter)</string>
     <string name="title_value_contacts">Kontakte</string>
     <string name="title_value_lock">Displaysperre</string>
+    <string name="title_value_operator">Mobilfunkanbieter</string>
+    <string name="title_operator_default">Standard (Testnetz)</string>
+    <string name="title_operator_country">Land</string>
     <string name="title_value_packages">Sichtbare Apps</string>
     <string name="title_value_packages_hint">Pakete, die eingeschränkte Apps weiter sehen, durch Kommas getrennt, wie com.example.module*</string>
     <string name="title_choose_apps">Apps auswählen</string>

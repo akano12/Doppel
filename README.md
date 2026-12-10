@@ -153,7 +153,8 @@ The details are in [hooks.json](app/src/main/assets/hooks.json).
   serial, card id and IMSI
 * **Use tracking**: fake device model and build (unknown, which Android gives for a value that is not set, with the
   fingerprint Android makes of them and no fingerprints of the partitions), no security patch, also in the keys of
-  the app, and no key attestation, operator, device name, WebView user agent, kernel (the release and build of the
+  the app, and no key attestation, operator (the test network, or the one chosen by country in *Mobile operator* of
+  *Fake values*, as if its SIM were in the device at home, also in the configuration of the app), device name, WebView user agent, kernel (the release and build of the
   newest AOSP kernel of the same version), install times of other apps,
   boot id and the folder times and inodes that tell when the device was set up; the hardware files in /sys, the
   property files of the partitions, the GPU drivers and the vendor's HAL manifests, SELinux contexts and display
@@ -468,6 +469,7 @@ Attribution
 * [libxposed service](https://github.com/libxposed/service). See [license](https://github.com/libxposed/service/blob/master/LICENSE) (Apache License 2.0).
 * [IBM Plex](https://github.com/IBM/plex) fonts, also in the images of this page. Copyright © 2017 IBM Corp. with Reserved Font Name "Plex". See [license](LICENSE-FONTS.txt) (SIL Open Font License 1.1).
 * [Material Symbols](https://github.com/google/material-design-icons) icons, also in the images of this page. Copyright Google LLC. See [license](https://www.apache.org/licenses/LICENSE-2.0) (Apache License 2.0).
+* The mobile operators of *Mobile operator*: the [MCC-MNC database](https://mcc-mnc.com/) of interactive digital media GmbH, and the carrier ids of the [carrier database](https://android.googlesource.com/platform/packages/providers/TelephonyProvider/+/main/assets/) of Android. Copyright (C) The Android Open Source Project. See [license](https://www.apache.org/licenses/LICENSE-2.0) (Apache License 2.0).
 
 </details>
 

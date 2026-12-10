@@ -372,6 +372,11 @@ class Backup {
         for (int i = 0; jhooks != null && i < jhooks.length(); i++)
             try {
                 JSONObject jhook = jhooks.getJSONObject(i);
+                // A copy of Downloads of a definition which is built in now would replace it, see XDatabase.ADOPTED
+                if (XDatabase.isAdopted(jhook)) {
+                    Log.i(TAG, "Copy of built-in definition not restored: " + jhook.optString("name"));
+                    continue;
+                }
                 ActivityHookEdit.check(jhook);
                 plan.hooks.add(jhook);
             } catch (Throwable ex) {

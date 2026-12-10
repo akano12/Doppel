@@ -30473,6 +30473,9 @@
     ],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@systemproperties_get"
   },
   {
@@ -30488,6 +30491,9 @@
     "returnType": "java.lang.String",
     "minSdk": 28,
     "optional": true,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@systemproperties_get"
   },
   {
@@ -30503,6 +30509,9 @@
     ],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@systemproperties_get"
   },
   {
@@ -30518,6 +30527,9 @@
     ],
     "returnType": "int",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@systemproperties_get"
   },
   {
@@ -30533,6 +30545,9 @@
     ],
     "returnType": "long",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@systemproperties_get"
   },
   // The natives behind get(key, default), getInt and getLong, which apps reach by reflection: native_get_long any app,
@@ -30551,6 +30566,9 @@
     "returnType": "java.lang.String",
     "minSdk": 28,
     "optional": true,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@systemproperties_get"
   },
   {
@@ -30567,6 +30585,9 @@
     "returnType": "int",
     "minSdk": 28,
     "optional": true,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@systemproperties_get"
   },
   {
@@ -30583,6 +30604,9 @@
     "returnType": "long",
     "minSdk": 28,
     "optional": true,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@systemproperties_get"
   },
   // The same properties in the property areas apps can read as files (/dev/__properties__), see XParam.setPropertyValues
@@ -30600,6 +30624,9 @@
     ],
     "returnType": "java.io.FileDescriptor",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@systemproperties_get"
   },
   {
@@ -30616,6 +30643,9 @@
     ],
     "returnType": "int",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@systemproperties_get"
   },
   // Properties of the model and the build of the device, which apps read when the fields of android.os.Build are restricted
@@ -31207,6 +31237,9 @@
     "parameterTypes": [],
     "returnType": "java.lang.CharSequence",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -31219,6 +31252,9 @@
     "parameterTypes": [],
     "returnType": "int",
     "minSdk": 29,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -31231,6 +31267,9 @@
     "parameterTypes": [],
     "returnType": "java.lang.CharSequence",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -31243,6 +31282,9 @@
     "parameterTypes": [],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@operator_tostring"
   },
   {
@@ -31255,6 +31297,9 @@
     "parameterTypes": [],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@operator_tostring"
   },
   // The fields of a subscription, which its parcel and equals give, with the names, codes and country of the getters
@@ -31270,6 +31315,9 @@
     ],
     "returnType": "android.telephony.SubscriptionInfo",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -31283,6 +31331,9 @@
     ],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -31296,6 +31347,9 @@
     ],
     "returnType": "int",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -31308,6 +31362,9 @@
     "parameterTypes": [],
     "returnType": "java.lang.String",
     "minSdk": 29,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -31321,6 +31378,9 @@
     ],
     "returnType": "int",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -31333,6 +31393,9 @@
     "parameterTypes": [],
     "returnType": "java.lang.String",
     "minSdk": 29,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -31346,6 +31409,9 @@
     ],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -31360,6 +31426,9 @@
     ],
     "returnType": "java.lang.String",
     "minSdk": 30,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -31373,6 +31442,9 @@
     ],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -31385,6 +31457,9 @@
     "parameterTypes": [],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -31398,6 +31473,9 @@
     ],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -31411,6 +31489,9 @@
     ],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -31423,6 +31504,9 @@
     "parameterTypes": [],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -31435,6 +31519,9 @@
     "parameterTypes": [],
     "returnType": "java.lang.String",
     "minSdk": 30,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -31447,6 +31534,9 @@
     "parameterTypes": [],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -31459,6 +31549,9 @@
     "parameterTypes": [],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -31471,6 +31564,9 @@
     "parameterTypes": [],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -31483,6 +31579,9 @@
     "parameterTypes": [],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@operator_tostring"
   },
   // The fields of a service state, which its parcel, equals and hashCode give, with the operator of the getters
@@ -31498,6 +31597,9 @@
     ],
     "returnType": "android.telephony.ServiceState",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   // The sticky broadcasts of the names the status bar shows and of the service state have the carrier as strings
@@ -31518,7 +31620,31 @@
       "android.app.IActivityManager$Stub$Proxy.registerReceiver",
       "android.app.IActivityManager$Stub$Proxy.registerReceiverWithFeature"
     ],
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@intent_createfromparcel"
+  },
+  // The configuration of the app has the codes of the operator too, which it gets from the system as a parcel, also
+  // in each change of the configuration; it is not reported, the app gets it without asking for it
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "Configuration.createFromParcel",
+    "author": "M66B, akano12",
+    "className": "android.content.res.Configuration",
+    "methodName": "CREATOR:createFromParcel",
+    "parameterTypes": [
+      "android.os.Parcel"
+    ],
+    "returnType": "android.content.res.Configuration",
+    "minSdk": 28,
+    "excludePackages": "android",
+    "usage": false,
+    "settings": [
+      "sim.operator"
+    ],
+    "luaScript": "@configuration_createfromparcel"
   },
   {
     "collection": "Privacy",
@@ -31542,6 +31668,9 @@
     "parameterTypes": [],
     "returnType": "int",
     "minSdk": 29,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -31554,6 +31683,9 @@
     "parameterTypes": [],
     "returnType": "java.lang.CharSequence",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -31566,6 +31698,9 @@
     "parameterTypes": [],
     "returnType": "int",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   // The carrier id of the codes of the SIM, without a permission
@@ -31579,6 +31714,9 @@
     "parameterTypes": [],
     "returnType": "int",
     "minSdk": 29,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   // The script runs for the paths containing boot_id and fakes /proc/sys/kernel/random/boot_id only,
@@ -33172,6 +33310,9 @@
     "parameterTypes": [],
     "returnType": "java.lang.String",
     "minSdk": 29,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@operator_tostring"
   },
   // The codes and names of the cells in their text, which CellInfo, the network registrations and the service state print
@@ -33187,6 +33328,9 @@
     "returnType": "java.lang.String",
     "minSdk": 28,
     "usage": false,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@operator_tostring"
   },
   {
@@ -33200,6 +33344,9 @@
     "returnType": "java.lang.String",
     "minSdk": 28,
     "usage": false,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@operator_tostring"
   },
   {
@@ -33213,6 +33360,9 @@
     "returnType": "java.lang.String",
     "minSdk": 28,
     "usage": false,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@operator_tostring"
   },
   {
@@ -33226,6 +33376,9 @@
     "returnType": "java.lang.String",
     "minSdk": 28,
     "usage": false,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@operator_tostring"
   },
   {
@@ -33239,6 +33392,9 @@
     "returnType": "java.lang.String",
     "minSdk": 29,
     "usage": false,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@operator_tostring"
   },
   {
@@ -35612,6 +35768,9 @@
     "parameterTypes": [],
     "returnType": "java.lang.String",
     "minSdk": 29,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -35624,6 +35783,9 @@
     "parameterTypes": [],
     "returnType": "java.lang.String",
     "minSdk": 29,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   // The text of a mode of the display lists the other refresh rates of the panel, the text of the display its exact
@@ -35679,6 +35841,9 @@
     "parameterTypes": [],
     "returnType": "java.lang.CharSequence",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -35691,6 +35856,9 @@
     "parameterTypes": [],
     "returnType": "java.lang.CharSequence",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -35703,6 +35871,9 @@
     "parameterTypes": [],
     "returnType": "int",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -35715,6 +35886,9 @@
     "parameterTypes": [],
     "returnType": "int",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -35727,6 +35901,9 @@
     "parameterTypes": [],
     "returnType": "int",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -35739,6 +35916,9 @@
     "parameterTypes": [],
     "returnType": "int",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -35751,6 +35931,9 @@
     "parameterTypes": [],
     "returnType": "int",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -35763,6 +35946,9 @@
     "parameterTypes": [],
     "returnType": "int",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -35775,6 +35961,9 @@
     "parameterTypes": [],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -35787,6 +35976,9 @@
     "parameterTypes": [],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -35799,6 +35991,9 @@
     "parameterTypes": [],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -35811,6 +36006,9 @@
     "parameterTypes": [],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -35823,6 +36021,9 @@
     "parameterTypes": [],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -35835,6 +36036,9 @@
     "parameterTypes": [],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -35847,6 +36051,9 @@
     "parameterTypes": [],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -35859,6 +36066,9 @@
     "parameterTypes": [],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -35871,6 +36081,9 @@
     "parameterTypes": [],
     "returnType": "java.lang.String",
     "minSdk": 29,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -35883,6 +36096,9 @@
     "parameterTypes": [],
     "returnType": "java.lang.String",
     "minSdk": 29,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -35895,6 +36111,9 @@
     "parameterTypes": [],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -35907,6 +36126,9 @@
     "parameterTypes": [],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -35919,6 +36141,9 @@
     "parameterTypes": [],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   {
@@ -35931,6 +36156,9 @@
     "parameterTypes": [],
     "returnType": "java.lang.String",
     "minSdk": 29,
+    "settings": [
+      "sim.operator"
+    ],
     "luaScript": "@test_network"
   },
   // The apps and shortcuts of another user or profile by a handle the app made itself, which tell the profile is there (user_profiles)

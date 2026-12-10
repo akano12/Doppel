@@ -38,6 +38,9 @@
     <string name="title_value_accuracy">粗略精度（米）</string>
     <string name="title_value_contacts">联系人</string>
     <string name="title_value_lock">屏幕锁定</string>
+    <string name="title_value_operator">移动运营商</string>
+    <string name="title_operator_default">默认（测试网络）</string>
+    <string name="title_operator_country">国家/地区</string>
     <string name="title_value_packages">可见应用</string>
     <string name="title_value_packages_hint">受限应用仍可看到的软件包，以逗号分隔，例如 com.example.module*</string>
     <string name="title_choose_apps">选择应用</string>

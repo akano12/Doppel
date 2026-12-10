@@ -76,6 +76,20 @@ local OPERATOR = {
         'operator-alpha-short-raw' },
 }
 
+-- The operator of the setting sim.operator (Fake values, Mobile operator), MCC,MNC,country,id,name (see Operators): a
+-- table of those, the carrier id a number, nil without one, or for a value which is not so
+function chosen(param)
+    local value = param:getSetting('sim.operator')
+    if value == nil then
+        return nil
+    end
+    local mcc, mnc, country, carrier, name = string.match(value, '^(%d%d%d),(%d%d%d?),(%l%l),(%-?%d+),(.+)$')
+    if mcc == nil or string.match(name, '^%s*$') ~= nil then
+        return nil
+    end
+    return { mcc = mcc, mnc = mnc, country = country, carrier = tonumber(carrier), name = name }
+end
+
 -- Whether a name of the network is a text of Android without service, No service or Emergency calls only, which names
 -- no carrier and stays, like on a device of the test network without service
 -- shortcut: a sticky broadcast of before a change of the language of the system has the text of the old language,
@@ -500,16 +514,20 @@ function after(hook, param)
         intent:replaceExtras(extras)
         return true, old, id
     elseif name == 'operator' and OPERATOR[action] ~= nil then
-        -- The codes 00101 and the names unknown, like getNetworkOperator and getNetworkOperatorName; empty and null
-        -- values stay, like the operator of the copy Android sends to apps without the location permission
+        -- The codes 00101 and the names unknown, like getNetworkOperator and getNetworkOperatorName, or those of the
+        -- operator chosen (setting sim.operator); empty and null values stay, like the operator of the copy Android
+        -- sends to apps without the location permission
         local extras = intent:getExtras()
         if extras == nil then
             return false
         end
+        local operator = chosen(param)
+        local numeric = (operator ~= nil and operator.mcc .. operator.mnc or '00101')
+        local alpha = (operator ~= nil and operator.name or 'unknown')
         local old, new = {}, {}
         for _, key in ipairs(OPERATOR[action]) do
             local value = extras:getString(key)
-            local fake = (string.find(key, 'numeric', 1, true) and '00101' or 'unknown')
+            local fake = (string.find(key, 'numeric', 1, true) and numeric or alpha)
             local plmn = (key == 'plmn' or key == 'android.telephony.extra.PLMN')
             if value ~= nil and value ~= '' and value ~= fake and not (plmn and noservice(value)) then
                 extras:putString(key, fake)

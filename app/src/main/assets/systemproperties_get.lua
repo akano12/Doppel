@@ -105,11 +105,42 @@ function deviceid(key)
             string.find(lower, '^meid') ~= nil or string.find(lower, '[%._]meid') ~= nil
 end
 
+-- The operator properties of the network and the SIM: of the test network, like the getters (see test_network), or of
+-- the mobile operator chosen in Fake values (setting sim.operator), by what they hold
 local OPERATOR = {
     ['gsm.operator.alpha'] = 'unknown', ['gsm.sim.operator.alpha'] = 'unknown',
     ['gsm.operator.numeric'] = '00101', ['gsm.sim.operator.numeric'] = '00101',
     ['gsm.operator.iso-country'] = '', ['gsm.sim.operator.iso-country'] = '',
 }
+
+-- The operator of the setting sim.operator (Fake values, Mobile operator), MCC,MNC,country,id,name (see Operators): a
+-- table of those, the carrier id a number, nil without one, or for a value which is not so
+function chosen(param)
+    local value = param:getSetting('sim.operator')
+    if value == nil then
+        return nil
+    end
+    local mcc, mnc, country, carrier, name = string.match(value, '^(%d%d%d),(%d%d%d?),(%l%l),(%-?%d+),(.+)$')
+    if mcc == nil or string.match(name, '^%s*$') ~= nil then
+        return nil
+    end
+    return { mcc = mcc, mnc = mnc, country = country, carrier = tonumber(carrier), name = name }
+end
+
+-- The fake of an operator property, for the operator chosen or the test network
+function operatorvalue(param, key)
+    local operator = chosen(param)
+    if operator == nil then
+        return OPERATOR[key]
+    end
+    local kind = string.match(key, '[^%.]+$')
+    if kind == 'alpha' then
+        return operator.name
+    elseif kind == 'numeric' then
+        return operator.mcc .. operator.mnc
+    end
+    return operator.country
+end
 
 -- The properties of USB debugging, which agree with adb_enabled 0 of Read.Debugging (see settingssecure_getstring):
 -- adbd stopped, adb left out of the USB functions; a build which is not debuggable, like a user build;
@@ -294,8 +325,8 @@ end
 
 -- The fake value of an operator property: of each SIM slot of a list, like ',310260' of a phone with its SIM in the
 -- second slot, which TelephonyManager splits by phone; empty items stay
-function operator(key, result)
-    local fake = OPERATOR[key]
+function operator(param, key, result)
+    local fake = operatorvalue(param, key)
     if result == nil or not string.find(result, ',', 1, true) then
         return fake
     end
@@ -384,7 +415,7 @@ function typed(hook, param, key, result, method)
     elseif name == 'serial' and SERIALS[key] ~= nil then
         fake = param:getSetting('value.serial') or 'unknown'
     elseif name == 'operator' then
-        fake = OPERATOR[key]
+        fake = operatorvalue(param, key)
     end
     -- Checked for the faked properties only, the variant device runs for all of ro.
     if fake == nil or (result == default and not isset(param, key)) then
@@ -508,7 +539,7 @@ function area(hook, param)
         elseif name == 'serial' and SERIALS[key] ~= nil then
             fake = param:getSetting('value.serial') or 'unknown'
         elseif name == 'operator' and OPERATOR[key] ~= nil then
-            fake = operator(key, properties[index + 1])
+            fake = operator(param, key, properties[index + 1])
         elseif name == 'device' then
             fake = fakedevice(key, properties[index + 1])
         elseif name == 'debugging' and DEBUGGING[key] ~= nil then
@@ -640,7 +671,7 @@ function after(hook, param)
         param:setResult(fake)
         return true, result, fake
     elseif name == 'operator' and OPERATOR[key] ~= nil then
-        local fake = operator(key, result)
+        local fake = operator(param, key, result)
         if fake == result then
             return false
         end

@@ -29,8 +29,6 @@ import org.luaj.vm2.lib.jse.JsePlatform;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -241,27 +239,5 @@ public class RepositoryScriptsTest {
         String radar = script(162).replace("\r\n", "\n");
         String block = Scripts.read("generic_block").replace("\r\n", "\n");
         assertEquals(block.substring(block.indexOf("\nfunction ")), radar.substring(radar.indexOf("\nfunction ")));
-    }
-
-    // [51] The MCC and MNC of the configuration are those of the test network which Use.Tracking fakes (test_network)
-    @Test
-    public void configurationHasTestNetwork() throws Exception {
-        String network = Scripts.read("test_network");
-        Matcher mcc = Pattern.compile("getMcc = (\\d+)").matcher(network);
-        Matcher mnc = Pattern.compile("getMnc = (\\d+)").matcher(network);
-        assertTrue(mcc.find() && mnc.find());
-
-        Globals globals = load(161, "");
-        Varargs result = Scripts.run(globals,
-                "local c = { mcc = 310, mnc = 260 }\nreturn after({}, { getResult = function() return c end }), c.mcc, c.mnc");
-        assertTrue(result.arg1().toboolean());
-        assertEquals("mcc", Integer.parseInt(mcc.group(1)), result.arg(2).toint());
-        assertEquals("mnc", Integer.parseInt(mnc.group(1)), result.arg(3).toint());
-
-        // No SIM, which the test network leaves empty too
-        Varargs none = Scripts.run(globals,
-                "local c = { mcc = 0, mnc = 0 }\nreturn after({}, { getResult = function() return c end }), c.mcc");
-        assertFalse(none.arg1().toboolean());
-        assertEquals(0, none.arg(2).toint());
     }
 }

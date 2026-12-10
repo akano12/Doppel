@@ -30,6 +30,9 @@ import android.util.Log;
 
 import androidx.annotation.VisibleForTesting;
 
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -315,7 +318,7 @@ class XDatabase {
             "Build.getFingerprintedPartitions",
             "Bundle.get/location",
             "CameraManager2.registerAvailabilityCallback", "CameraManager2.registerTorchCallback",
-            "Configuration.createFromParcel", "ContentProviderClient.query1/blockednumber",
+            "ContentProviderClient.query1/blockednumber",
             "ContentProviderClient.query1/calendars", "ContentProviderClient.query1/call_log",
             "ContentProviderClient.query1/contacts", "ContentProviderClient.query1/fb_attribution",
             "ContentProviderClient.query1/gsf_id", "ContentProviderClient.query1/mmssms",
@@ -373,6 +376,24 @@ class XDatabase {
             "Activity.dispatchActivityResult/projection", "CameraManager2.openCameraDeviceUserAsync/handler",
             "ServiceManagerProxy.listServices/biometrics"
     };
+
+    // Definitions of Downloads which are built-in definitions of the same id now: name and the last version of Downloads.
+    // An installed copy of such a version would replace the built-in definition (see XProvider.loadHooks), so it is
+    // removed on each start, and a backup does not restore it (see Backup.plan); its assignments, which are of the same
+    // id, stay. A copy of a higher version, which its user made, stays.
+    static final Object[][] ADOPTED = new Object[][]{
+            // The configuration has the codes of the operator of Mobile operator, see configuration_createfromparcel
+            {"Configuration.createFromParcel", 5}
+    };
+
+    // Whether a definition is an installed copy of Downloads of one which is built in now, see ADOPTED
+    static boolean isAdopted(JSONObject jhook) {
+        for (Object[] adopted : ADOPTED)
+            if (Util.COLLECTION_DEFAULT.equals(jhook.optString("collection")) &&
+                    adopted[0].equals(jhook.optString("name")) && jhook.optInt("version", 0) <= (int) adopted[1])
+                return true;
+        return false;
+    }
 
     // Settings of all users and apps which no script reads anymore, removed on each start, see upgrade
     static final String[] REMOVED_SETTINGS = new String[]{
@@ -504,6 +525,22 @@ class XDatabase {
                     long removed = db.delete("assignment", "hook = ?", from);
                     if (rows > 0 || removed > 0)
                         Log.i(TAG, "Renamed hook " + from[0] + " into " + cv.get("hook") + " rows=" + rows + " removed=" + removed);
+                }
+                for (Object[] adopted : ADOPTED) {
+                    String[] id = new String[]{XHook.builtinId((String) adopted[0])};
+                    String definition = null;
+                    try (Cursor cursor = db.query("hook", new String[]{"definition"}, "id = ?", id, null, null, null)) {
+                        if (cursor.moveToFirst())
+                            definition = cursor.getString(0);
+                    }
+                    // A definition which cannot be read stays, like loadHooks leaves it
+                    boolean copy = false;
+                    try {
+                        copy = (definition != null && isAdopted(new JSONObject(definition)));
+                    } catch (JSONException ignored) {
+                    }
+                    if (copy)
+                        Log.i(TAG, "Removed copy of built-in hook " + id[0] + " rows=" + db.delete("hook", "id = ?", id));
                 }
                 for (String name : REMOVED_SETTINGS) {
                     int rows = db.delete("setting", "name = ?", new String[]{name});

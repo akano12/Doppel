@@ -1,0 +1,1318 @@
+# The mobile operators of the fake value Mobile operator, see Operators.kt; one a line: MCC, MNC, country (ISO 3166,
+# lowercase), carrier id, country name (English, for countries Java has no name for) and name, separated by tabs.
+# The codes, countries and names: the MCC-MNC database of https://mcc-mnc.com (interactive digital media GmbH), with
+# its fixed lines (Fix Line) left out and Verizon, Movistar and Personal of Argentina, o2 of Germany and China
+# Telecom, which it does not have, added; of 150 common operators the name is the one their SIM and network give
+# (like Telekom.de, not Telekom/T-mobile).
+# The carrier ids: the carrier database of Android (carrier_list of AOSP, Apache License 2.0), the rule of the codes
+# alone, else the lowest id of the rules of the codes; -1 (unknown) for codes Android has no carrier for.
+289	88	ab	-1	Abkhazia	A-Mobile
+289	67	ab	-1	Abkhazia	Aquafon
+412	80	af	-1	Afghanistan	Afghan Telecom Corp. (AT)
+412	01	af	452	Afghanistan	Afghan Wireless/AWCC
+412	40	af	455	Afghanistan	Areeba
+412	30	af	454	Afghanistan	Etisalat
+412	50	af	2221	Afghanistan	Etisalat
+412	20	af	453	Afghanistan	Roshan
+276	03	al	1328	Albania	Eagle Mobile
+276	01	al	1328	Albania	ONE Mobil
+276	02	al	1329	Albania	Vodafone
+603	01	dz	1470	Algeria	Mobilis
+603	02	dz	1471	Algeria	Djezzy
+603	03	dz	1977	Algeria	Ooredoo
+544	11	as	1957	American Samoa	Blue Sky Communications
+213	03	ad	450	Andorra	Mobiland
+631	04	ao	2201	Angola	MoviCel
+631	02	ao	1334	Angola	Unitel
+365	840	ai	2295	Anguilla	Cable and Wireless
+365	010	ai	1327	Anguilla	Wireless Ventures Ltd
+344	030	ag	-1	Antigua and Barbuda	APUA PCS
+344	920	ag	1325	Antigua and Barbuda	C & W
+344	930	ag	1326	Antigua and Barbuda	Cing. Wirel./DigiCel
+722	310	ar	1338	Argentina Republic	Claro/ CTI/AMX
+722	320	ar	1339	Argentina Republic	Compa
+722	330	ar	1340	Argentina Republic	Compa
+722	07	ar	1337	Argentina Republic	Movistar
+722	007	ar	-1	Argentina Republic	Movistar/Telefonica
+722	070	ar	-1	Argentina Republic	Movistar/Telefonica
+722	020	ar	1336	Argentina Republic	Nextel
+722	34	ar	1341	Argentina Republic	Personal
+722	340	ar	1341	Argentina Republic	Telecom Personal S.A.
+722	341	ar	1341	Argentina Republic	Telecom Personal S.A.
+283	01	am	1937	Armenia	ArmenTel
+283	04	am	1938	Armenia	Karabakh Telecom
+283	10	am	1940	Armenia	Orange
+283	05	am	1939	Armenia	Vivacell
+363	02	aw	2163	Aruba	Digicel
+363	20	aw	-1	Aruba	Digicel
+363	01	aw	493	Aruba	Setar GSM
+505	12	au	1351	Australia	Hutchison
+505	06	au	1348	Australia	Hutchison 3G Australia Pty. Ltd.
+505	19	au	2549	Australia	Lycamobile Pty Ltd
+505	02	au	30	Australia	Optus
+505	90	au	30	Australia	Singtel Optus
+505	01	au	1345	Australia	Telstra
+505	11	au	-1	Australia	Telstra Corp. Ltd.
+505	71	au	1345	Australia	Telstra Corp. Ltd.
+505	72	au	1345	Australia	Telstra Corp. Ltd.
+505	03	au	15	Australia	Vodafone AU
+232	01	at	14	Austria	A1
+232	02	at	14	Austria	A1 MobilKom
+232	09	at	14	Austria	A1 MobilKom
+232	11	at	14	Austria	A1 MobilKom
+232	15	at	-1	Austria	Barablu
+232	10	at	1344	Austria	3 AT
+232	08	at	1343	Austria	Lycamobile Austria
+232	05	at	1344	Austria	Orange/One Connect
+232	06	at	-1	Austria	Orange/One Connect
+232	12	at	14	Austria	Orange/One Connect
+232	17	at	2600	Austria	Spusu
+232	03	at	2551	Austria	Magenta
+232	07	at	2551	Austria	T-Mobile/Telering
+400	01	az	1354	Azerbaijan	Azercell Telekom B.M.
+400	04	az	1356	Azerbaijan	Azerfon.
+400	03	az	1355	Azerbaijan	CATEL
+400	02	az	495	Azerbaijan	J.V. Bakcell GSM 2000
+400	06	az	-1	Azerbaijan	Naxtel
+364	39	bs	-1	Bahamas	Bahamas Telco. Comp.
+364	390	bs	1941	Bahamas	Bahamas Telco. Comp.
+426	01	bh	1372	Bahrain	Batelco
+426	02	bh	2014	Bahrain	MTC Vodafone
+426	04	bh	2015	Bahrain	VIVA
+470	02	bd	1363	Bangladesh	Aktel
+470	05	bd	-1	Bangladesh	Citycell
+470	01	bd	1362	Bangladesh	GrameenPhone
+470	03	bd	1364	Bangladesh	Orascom
+470	04	bd	-1	Bangladesh	TeleTalk
+470	07	bd	2004	Bangladesh	Warid Telecom
+342	600	bb	1360	Barbados	C & W BET Ltd.
+342	050	bb	-1	Barbados	Digicel
+342	750	bb	-1	Barbados	Digicel
+342	820	bb	1361	Barbados	Sunbeach
+257	03	by	-1	Belarus	BelCel JV
+257	04	by	1950	Belarus	BeST
+257	01	by	568	Belarus	Mobile Digital Communications
+257	02	by	569	Belarus	MTS
+206	20	be	1367	Belgium	BASE
+206	01	be	1365	Belgium	Proximus
+206	06	be	-1	Belgium	Lycamobile
+206	10	be	1366	Belgium	Orange B
+206	05	be	2150	Belgium	Telenet BidCo NV
+702	67	bz	570	Belize	DigiCell
+616	04	bj	1944	Benin	Bell Benin/BBCOM
+616	02	bj	1377	Benin	Etisalat/MOOV
+616	05	bj	1945	Benin	GloMobile
+616	01	bj	1376	Benin	Libercom
+616	03	bj	1378	Benin	MTN/Spacetel
+350	000	bm	-1	Bermuda	Bermuda Digital Communications Ltd (BDC)
+350	10	bm	-1	Bermuda	Cingular Wireless
+350	02	bm	-1	Bermuda	M3 Wireless Ltd
+350	01	bm	-1	Bermuda	Telecommunications (Bermuda & West Indies) Ltd (Digicel Bermuda)
+402	11	bt	564	Bhutan	B-Mobile
+402	77	bt	2165	Bhutan	TashiCell
+736	02	bo	1381	Bolivia	Entel Pcs
+736	01	bo	1380	Bolivia	Nuevatel
+736	03	bo	1382	Bolivia	TELECEL BOLIVIA
+218	90	ba	1359	Bosnia & Herzegov.	BH Mobile
+218	03	ba	1357	Bosnia & Herzegov.	Eronet Mobile
+218	05	ba	1358	Bosnia & Herzegov.	M-Tel
+652	04	bw	-1	Botswana	beMOBILE
+652	01	bw	566	Botswana	Mascom Wireless (Pty) Ltd.
+652	02	bw	567	Botswana	Orange
+724	26	br	-1	Brazil	AmericaNet
+724	12	br	536	Brazil	Americel Claro
+724	05	br	529	Brazil	Claro
+724	08	br	532	Brazil	Maxitel MG TIM
+724	00	br	1383	Brazil	Nextel (Telet)
+724	39	br	1383	Brazil	Nextel (Telet)
+724	16	br	540	Brazil	Oi (TNL PCS / Oi)
+724	24	br	1389	Brazil	Oi (TNL PCS / Oi)
+724	31	br	1389	Brazil	Oi (TNL PCS / Oi)
+724	54	br	1385	Brazil	PORTO SEGURO TELECOMUNICAÇÔES
+724	15	br	539	Brazil	Sercontel Cel
+724	19	br	543	Brazil	Telemig Cel
+724	02	br	1385	Brazil	TIM
+724	03	br	1385	Brazil	TIM
+724	04	br	1385	Brazil	TIM
+724	06	br	530	Brazil	Vivo
+724	10	br	530	Brazil	Vivo S.A./Telemig
+724	11	br	530	Brazil	Vivo S.A./Telemig
+724	23	br	530	Brazil	Vivo S.A./Telemig
+348	570	vg	1875	British Virgin Islands	Caribbean Cellular
+348	770	vg	2356	British Virgin Islands	Digicel
+348	170	vg	2289	British Virgin Islands	LIME
+528	02	bn	2350	Brunei Darussalam	b-mobile
+528	11	bn	1379	Brunei Darussalam	Datastream (DTSCom)
+528	01	bn	-1	Brunei Darussalam	Telekom Brunei Bhd (TelBru)
+284	01	bg	1370	Bulgaria	A1
+284	03	bg	1999	Bulgaria	Vivacom
+284	05	bg	1371	Bulgaria	Yettel
+613	03	bf	1369	Burkina Faso	TeleCel
+613	01	bf	1946	Burkina Faso	TeleMob-OnaTel
+613	02	bf	1368	Burkina Faso	ZAIN - CelTel
+642	02	bi	1374	Burundi	Africel / Safaris
+642	08	bi	2211	Burundi	HiTs Telecom
+642	03	bi	1375	Burundi	Onatel / Telecel
+642	07	bi	2355	Burundi	Smart Mobile / LACELL
+642	01	bi	1373	Burundi	Spacetel / Econet / Leo
+642	82	bi	2212	Burundi	Spacetel / Econet / Leo
+456	02	kh	869	Cambodia	Hello/Smart Mobile
+456	08	kh	2181	Cambodia	Metfone
+456	18	kh	871	Cambodia	MFone/Camshin
+456	01	kh	868	Cambodia	Mobitel/Cam GSM
+456	03	kh	870	Cambodia	QB/Cambodia Adv. Comms.
+456	11	kh	2236	Cambodia	SEATEL
+456	05	kh	869	Cambodia	Smart Mobile
+456	06	kh	869	Cambodia	Smart Mobile
+456	09	kh	-1	Cambodia	Sotelco Ltd (Beeline Cambodia)
+624	01	cm	1433	Cameroon	MTN
+624	04	cm	-1	Cameroon	Nextel
+624	02	cm	1434	Cameroon	Orange
+302	630	ca	576	Canada	Bell Aliant
+302	610	ca	576	Canada	Bell
+302	651	ca	-1	Canada	Bell Mobility
+302	670	ca	-1	Canada	CityWest Mobility
+302	380	ca	-1	Canada	DMTS Mobility
+302	640	ca	576	Canada	Latitude Wireless
+302	370	ca	578	Canada	Microcell Connexions Inc
+302	320	ca	2055	Canada	mobilicity
+302	655	ca	-1	Canada	MTS Mobility
+302	660	ca	578	Canada	MTS Mobility
+302	760	ca	2560	Canada	Public Mobile
+302	720	ca	1403	Canada	Rogers
+302	680	ca	580	Canada	Sask Tel Mobility
+302	780	ca	580	Canada	Sask Tel Mobility
+302	656	ca	577	Canada	Tbay Mobility
+302	220	ca	1404	Canada	TELUS
+302	653	ca	-1	Canada	Telus Mobility
+302	500	ca	2008	Canada	Videotron
+302	490	ca	1895	Canada	WIND
+625	01	cv	1445	Cape Verde	CV Movel
+625	02	cv	1446	Cape Verde	T+ Telecom
+346	050	ky	-1	Cayman Islands	Digicel Cayman Ltd
+346	006	ky	-1	Cayman Islands	Digicel Cayman Ltd.
+346	140	ky	1587	Cayman Islands	LIME / Cable & Wirel.
+623	01	cf	1408	Central African Rep.	Centrafr. Telecom+
+623	04	cf	2198	Central African Rep.	Nationlink
+623	03	cf	1410	Central African Rep.	Orange/Celca
+623	02	cf	1409	Central African Rep.	Telecel Centraf.
+622	04	td	2197	Chad	Salam/Sotel
+622	03	td	2227	Chad	Tigo/Milicom
+622	01	td	1093	Chad	Zain/Airtel/Celtel
+730	03	cl	1429	Chile	Claro
+730	10	cl	1427	Chile	Entel PCS
+730	01	cl	1427	Chile	Entel Telefonia Mov
+730	04	cl	1430	Chile	Nextel SA
+730	05	cl	1431	Chile	Nextel SA
+730	09	cl	1430	Chile	Nextel SA
+730	02	cl	1428	Chile	TELEFONICA
+730	07	cl	1428	Chile	TELEFONICA
+730	08	cl	2216	Chile	VTR Banda Ancha SA
+460	00	cn	1435	China	CHINA MOBILE
+460	02	cn	1435	China	China Mobile GSM
+460	07	cn	1435	China	China Mobile GSM
+460	04	cn	1435	China	China Space Mobile Satellite Telecommunications Co. Ltd (China Spacecom)
+460	03	cn	2237	China	China Telecom
+460	05	cn	-1	China	China Telecom
+460	01	cn	1436	China	CHN-UNICOM
+460	06	cn	1436	China	China Unicom
+460	11	cn	2237	China	CHN-CT
+732	130	co	626	Colombia	Avantel SAS
+732	102	co	1443	Colombia	Bellsouth Colombia S.A.
+732	103	co	624	Colombia	Colombia M
+732	101	co	1442	Colombia	Comcel S.A. Occel S.A./Celcaribe
+732	123	co	625	Colombia	Movistar
+732	111	co	624	Colombia	TIGO/Colombia Movil
+654	01	km	872	Comoros	HURI - SNPT
+654	02	km	-1	Comoros	TELCO SA
+630	90	cd	-1	Congo, Dem. Rep.	Africell
+630	86	cd	1407	Congo, Dem. Rep.	Orange RDC sarl
+630	05	cd	1406	Congo, Dem. Rep.	SuperCell
+630	89	cd	2036	Congo, Dem. Rep.	TIGO/Oasis
+630	01	cd	1405	Congo, Dem. Rep.	Vodacom
+630	88	cd	-1	Congo, Dem. Rep.	Yozma Timeturns sprl (YTT)
+630	02	cd	-1	Congo, Dem. Rep.	ZAIN CelTel
+629	01	cg	1411	Congo, Republic	Airtel Congo SA
+629	02	cg	-1	Congo, Republic	Equateur Telecom Congo SA (ETC)
+629	10	cg	1412	Congo, Republic	MTN/Libertis
+629	07	cg	-1	Congo, Republic	Warid
+548	01	ck	1426	Cook Islands	Telecom Cook Islands
+712	03	cr	1953	Costa Rica	Claro
+712	01	cr	627	Costa Rica	ICE
+712	02	cr	627	Costa Rica	ICE
+712	04	cr	2003	Costa Rica	Movistar
+219	01	hr	2365	Croatia	T-Mobile/Cronet
+219	02	hr	1529	Croatia	Tele2
+219	10	hr	1530	Croatia	VIPnet d.o.o.
+368	01	cu	1444	Cuba	C-COM
+362	95	cw	-1	Curacao	EOCG Wireless NV
+362	69	cw	1332	Curacao	Polycom N.V./ Curacao Telecom d.b.a. Digicel
+280	10	cy	1448	Cyprus	Areeba
+280	20	cy	2156	Cyprus	PrimeTel PLC
+280	01	cy	1447	Cyprus	Vodafone/CyTa
+230	02	cz	1449	Czech Rep.	O2
+230	01	cz	2394	Czech Rep.	T-Mobile / RadioMobil
+230	04	cz	1450	Czech Rep.	Ufone
+230	03	cz	2398	Czech Rep.	Vodafone
+230	99	cz	1452	Czech Rep.	Vodafone
+238	06	dk	1466	Denmark	3
+238	12	dk	2658	Denmark	Lycamobile Denmark Ltd
+238	07	dk	655	Denmark	Mundio Mobile
+238	01	dk	1463	Denmark	TDC
+238	10	dk	1463	Denmark	TDC Denmark
+238	02	dk	1464	Denmark	Telenor
+238	77	dk	657	Denmark	Telenor/Sonofon
+238	20	dk	656	Denmark	Telia
+238	30	dk	656	Denmark	Telia A/S Denmark
+638	01	dj	1462	Djibouti	Djibouti Telecom SA (Evatis)
+366	110	dm	2290	Dominica	C & W
+366	020	dm	-1	Dominica	DigiCel / Cingular Wireless
+370	02	do	1467	Dominican Republic	Claro
+370	01	do	658	Dominican Republic	Orange
+370	03	do	1468	Dominican Republic	TRIcom
+370	04	do	1469	Dominican Republic	Viva
+740	02	ec	1474	Ecuador	CNT Mobile
+740	00	ec	1472	Ecuador	MOVISTAR/OteCel
+740	01	ec	1473	Ecuador	Porta/Conecel
+740	03	ec	-1	Ecuador	Tuenti
+602	01	eg	675	Egypt	Orange EG
+602	03	eg	1968	Egypt	etisalat
+602	02	eg	2380	Egypt	Vodafone EG
+602	04	eg	-1	Egypt	WE/Telecom
+706	01	sv	1954	El Salvador	CLARO/CTE
+706	02	sv	1087	El Salvador	Digicel
+706	05	sv	-1	El Salvador	INTELFON SA de CV
+706	04	sv	2009	El Salvador	Telefonica
+706	03	sv	1998	El Salvador	Telemovil
+627	03	gq	2199	Equatorial Guinea	Muni
+627	01	gq	746	Equatorial Guinea	ORANGE/GETESA
+657	01	er	2247	Eritrea	Eritel
+248	01	ee	667	Estonia	EMT GSM
+248	02	ee	668	Estonia	Radiolinja Eesti
+248	03	ee	669	Estonia	Tele2 Eesti AS
+636	01	et	681	Ethiopia	ETH/MTN
+750	001	fk	-1	Falkland Islands (Malvinas)	Cable and Wireless South Atlantic Ltd (Falkland Islands (Malvinas))
+288	03	fo	-1	Faroe Islands	Edge Mobile Sp/F
+288	01	fo	1483	Faroe Islands	Faroese Telecom
+288	02	fo	1484	Faroe Islands	Kall GSM
+542	02	fj	2186	Fiji	DigiCell
+542	01	fj	1481	Fiji	Vodafone
+244	14	fi	1477	Finland	Alands
+244	03	fi	1904	Finland	DNA/Finnet
+244	12	fi	1904	Finland	DNA
+244	05	fi	1475	Finland	Elisa
+244	21	fi	1475	Finland	Elisa/Saunalahti
+244	91	fi	1480	Finland	Telia
+208	27	fr	2135	France	AFONE SA
+208	20	fr	1487	France	Bouygues Telecom
+208	21	fr	1487	France	Bouygues Telecom
+208	88	fr	1487	France	Bouygues Telecom
+208	14	fr	-1	France	FREE Mobile
+208	38	fr	2561	France	Lebara France Ltd
+208	17	fr	2151	France	Legos - Local Exchange Global Operation Services SA
+208	15	fr	1958	France	Free
+208	16	fr	-1	France	Lliad/FREE Mobile
+208	25	fr	-1	France	Lycamobile SARL
+208	31	fr	-1	France	Mundio Mobile (France) Ltd
+208	26	fr	2005	France	NRJ
+208	23	fr	1984	France	Omer Telecom Ltd
+208	89	fr	-1	France	Omer Telecom Ltd
+208	01	fr	32	France	Orange F
+208	02	fr	32	France	Orange
+208	91	fr	-1	France	Orange
+208	08	fr	-1	France	S.F.R.
+208	09	fr	27	France	S.F.R.
+208	10	fr	27	France	SFR
+208	11	fr	27	France	S.F.R.
+208	13	fr	27	France	S.F.R.
+208	30	fr	-1	France	Syma
+208	22	fr	2639	France	Transatel SA
+208	12	fr	2143	France	Truphone
+340	20	gf	745	French Guiana	Bouygues/DigiCel
+340	01	gf	742	French Guiana	Orange Caribe Mobiles
+340	02	gf	743	French Guiana	Outremer Telecom
+340	03	gf	744	French Guiana	TelCell GSM
+340	11	gf	-1	French Guiana	TelCell GSM
+547	15	pf	2550	French Polynesia	Pacific Mobile Telecom (PMT)
+547	20	pf	1648	French Polynesia	Tikiphone
+628	04	ga	2200	Gabon	Azur/Usan S.A.
+628	01	ga	1488	Gabon	Libertis S.A.
+628	02	ga	1489	Gabon	MOOV/Telecel
+628	03	ga	1490	Gabon	ZAIN/Celtel Gabon S.A.
+607	02	gm	737	Gambia	Africel
+607	03	gm	738	Gambia	Comium
+607	01	gm	736	Gambia	Gamcel
+607	04	gm	2191	Gambia	Q-Cell
+282	01	ge	1511	Georgia	Geocell Ltd.
+282	02	ge	1512	Georgia	Magti GSM Ltd.
+282	04	ge	1514	Georgia	MobiTel/Beeline
+282	05	ge	-1	Georgia	Silknet
+262	23	de	2536	Germany	1&1
+262	14	de	1459	Germany	Lebara
+262	43	de	-1	Germany	Lycamobile
+262	25	de	2689	Germany	Mtel
+262	07	de	1454	Germany	O2
+262	08	de	-1	Germany	O2
+262	11	de	1454	Germany	O2
+262	03	de	1453	Germany	o2 - de
+262	26	de	-1	Germany	Simsalasim
+262	12	de	1457	Germany	Sipgate
+262	33	de	-1	Germany	Sipgate
+262	22	de	-1	Germany	Sipgate Wireless GmbH
+262	21	de	2680	Germany	spusu Deutschland GmbH
+262	24	de	-1	Germany	Telcovillage  GmbH
+262	01	de	2395	Germany	Telekom.de
+262	06	de	2395	Germany	Telekom/T-mobile
+262	02	de	2397	Germany	Vodafone.de
+262	04	de	-1	Germany	Vodafone D2
+262	09	de	2147	Germany	Vodafone D2
+620	06	gh	2108	Ghana	Airtel/ZAIN
+620	04	gh	1518	Ghana	Expresso Ghana Ltd
+620	07	gh	2222	Ghana	GloMobile
+620	03	gh	2108	Ghana	Milicom/Tigo
+620	01	gh	1515	Ghana	MTN
+620	02	gh	2383	Ghana	Vodafone
+266	06	gi	-1	Gibraltar	CTS Mobile
+266	09	gi	734	Gibraltar	eazi telecom
+266	01	gi	733	Gibraltar	Gibtel GSM
+202	01	gr	747	Greece	Cosmote
+202	14	gr	-1	Greece	CyTy Mobile
+202	09	gr	749	Greece	Tim/Wind
+202	10	gr	1519	Greece	Nova
+202	05	gr	18	Greece	Vodafone GR
+290	01	gl	735	Greenland	Tele Greenland
+352	110	gd	2223	Grenada	Cable & Wireless
+352	030	gd	-1	Grenada	Digicel
+352	050	gd	-1	Grenada	Digicel Grenada Ltd
+340	08	gp	-1	Guadeloupe 	Dauphin Telecom SU (Guadeloupe Telecom) (Guadeloupe (French Department of))
+310	370	gu	1186	Guam	Docomo
+310	470	gu	1893	Guam	Docomo
+310	140	gu	1790	Guam	GTA Wireless
+310	033	gu	-1	Guam	Guam Teleph. Auth.
+310	032	gu	2157	Guam	IT&E OverSeas
+311	250	gu	1189	Guam	Wave Runner LLC
+704	01	gt	1520	Guatemala	SERCOM
+704	03	gt	1522	Guatemala	Telefonica
+704	02	gt	1521	Guatemala	TIGO/COMCEL
+611	04	gn	2225	Guinea	Areeba
+611	05	gn	741	Guinea	Celcom
+611	03	gn	2193	Guinea	Intercel
+611	01	gn	739	Guinea	Orange/Spacetel
+611	02	gn	740	Guinea	SotelGui
+632	01	gw	1523	Guinea-Bissau	GuineTel
+632	03	gw	1948	Guinea-Bissau	Orange
+632	02	gw	1524	Guinea-Bissau	SpaceTel
+738	02	gy	2217	Guyana	Cellink Plus
+738	01	gy	1525	Guyana	DigiCel
+372	01	ht	1531	Haiti	Comcel
+372	02	ht	1532	Haiti	Digicel
+372	03	ht	1533	Haiti	National Telecom SA (NatCom)
+708	040	hn	2248	Honduras	Digicel
+708	030	hn	-1	Honduras	HonduTel
+708	001	hn	773	Honduras	SERCOM/CLARO
+708	002	hn	1528	Honduras	Telefonica/CELTEL
+454	12	hk	767	Hongkong	China Mobile/Peoples
+454	13	hk	767	Hongkong	China Mobile/Peoples
+454	28	hk	772	Hongkong	China Mobile/Peoples
+454	09	hk	764	Hongkong	China Motion
+454	00	hk	1526	Hongkong	CSL Ltd.
+454	02	hk	759	Hongkong	CSL Ltd.
+454	18	hk	770	Hongkong	CSL Ltd.
+454	10	hk	765	Hongkong	CSL/New World PCS
+454	31	hk	772	Hongkong	CTExcel
+454	03	hk	760	Hongkong	H3G/Hutchinson
+454	04	hk	1960	Hongkong	H3G/Hutchinson
+454	05	hk	1960	Hongkong	H3G/Hutchinson
+454	14	hk	-1	Hongkong	H3G/Hutchinson
+454	16	hk	769	Hongkong	HKT/PCCW
+454	19	hk	1526	Hongkong	HKT/PCCW
+454	29	hk	772	Hongkong	HKT/PCCW
+454	08	hk	763	Hongkong	Trident Telecom Ventures Ltd.
+454	06	hk	761	Hongkong	Vodafone/SmarTone
+454	15	hk	761	Hongkong	Vodafone/SmarTone
+454	17	hk	761	Hongkong	Vodafone/SmarTone
+216	01	hu	1534	Hungary	Pannon/Telenor
+216	30	hu	2401	Hungary	T-mobile/Magyar
+216	70	hu	1535	Hungary	Vodafone
+274	09	is	-1	Iceland	Amitelo
+274	07	is	1569	Iceland	IceCell
+274	01	is	1565	Iceland	Landssiminn
+274	08	is	-1	Iceland	Landssiminn
+274	11	is	2155	Iceland	NOVA
+274	04	is	1568	Iceland	VIKING/IMC
+274	02	is	1566	Iceland	Vodafone/Tal hf
+274	03	is	1567	Iceland	Vodafone/Tal hf
+404	17	in	-1	India	Aircel
+404	25	in	1551	India	Aircel
+404	28	in	1551	India	Aircel
+404	29	in	1551	India	Aircel
+404	33	in	-1	India	Aircel
+404	42	in	1551	India	Aircel
+404	01	in	2378	India	Aircel Digilink India Ltd.
+404	15	in	2378	India	Aircel Digilink India Ltd.
+404	60	in	2378	India	Aircel Digilink India Ltd.
+404	86	in	2378	India	Barakhamba Sales & Services Ltd.
+404	13	in	2378	India	Barakhamba Sales & Services Ltd./Hutchison Essar Limited
+404	34	in	1549	India	Bharat Sanchar Nigam Ltd.
+404	38	in	1549	India	Bharat Sanchar Nigam Ltd.
+404	51	in	1549	India	Bharat Sanchar Nigam Ltd.
+404	53	in	1549	India	Bharat Sanchar Nigam Ltd.
+404	54	in	1549	India	Bharat Sanchar Nigam Ltd.
+404	55	in	1549	India	Bharat Sanchar Nigam Ltd.
+404	57	in	1549	India	Bharat Sanchar Nigam Ltd.
+404	58	in	1549	India	Bharat Sanchar Nigam Ltd.
+404	59	in	1549	India	Bharat Sanchar Nigam Ltd.
+404	62	in	1549	India	Bharat Sanchar Nigam Ltd.
+404	64	in	1549	India	Bharat Sanchar Nigam Ltd.
+404	66	in	1549	India	Bharat Sanchar Nigam Ltd.
+404	71	in	1549	India	Bharat Sanchar Nigam Ltd.
+404	72	in	1549	India	Bharat Sanchar Nigam Ltd.
+404	73	in	1549	India	Bharat Sanchar Nigam Ltd.
+404	74	in	1549	India	Bharat Sanchar Nigam Ltd.
+404	75	in	1549	India	Bharat Sanchar Nigam Ltd.
+404	76	in	1549	India	Bharat Sanchar Nigam Ltd.
+404	77	in	1549	India	Bharat Sanchar Nigam Ltd.
+404	80	in	1549	India	Bharat Sanchar Nigam Ltd.
+404	81	in	1549	India	Bharat Sanchar Nigam Ltd.
+404	045	in	-1	India	Bharti Airtel Limited
+404	10	in	1961	India	Bharti Airtel Limited
+404	79	in	1549	India	CellOne A&N
+404	82	in	802	India	Escorts Telecom Ltd.
+404	87	in	802	India	Escorts Telecom Ltd.
+404	88	in	2378	India	Escorts Telecom Ltd.
+404	89	in	802	India	Escorts Telecom Ltd.
+404	12	in	802	India	Escotel Mobile Communications Pvt Ltd.
+404	19	in	802	India	Escotel Mobile Communications Pvt Ltd.
+404	56	in	802	India	Escotel Mobile Communications Pvt Ltd.
+405	05	in	1543	India	Fascel Limited
+404	05	in	2378	India	Fascel Ltd.
+404	70	in	1961	India	Hexacom India Ltd.
+404	16	in	1961	India	Hexcom India
+404	04	in	802	India	Idea Cellular Ltd.
+404	07	in	802	India	Idea Cellular Ltd.
+404	22	in	802	India	Idea Cellular Ltd.
+404	24	in	802	India	Idea Cellular Ltd.
+404	78	in	802	India	IDEA Cellular Ltd.
+404	68	in	1556	India	Mahanagar Telephone Nigam Ltd.
+404	69	in	1556	India	Mahanagar Telephone Nigam Ltd.
+404	83	in	1559	India	Reliable Internet Services Ltd.
+404	09	in	1543	India	Reliance Telecom Private Ltd.
+404	18	in	1543	India	Reliance Telecom Private Ltd.
+404	36	in	1543	India	Reliance Telecom Private Ltd.
+404	50	in	1543	India	Reliance Telecom Private Ltd.
+404	52	in	1543	India	Reliance Telecom Private Ltd.
+404	67	in	1543	India	Reliance Telecom Private Ltd.
+404	85	in	1543	India	Reliance Telecom Private Ltd.
+405	87	in	-1	India	Reliance Telecom Private Ltd.
+404	41	in	1550	India	RPG Cellular
+404	14	in	802	India	Spice
+404	44	in	802	India	Spice
+404	11	in	2378	India	Sterling Cellular Ltd.
+405	034	in	1982	India	TATA / Karnataka
+404	30	in	2378	India	Usha Martin Telecom Ltd.
+404	999	in	-1	India	Various Networks
+404	43	in	2378	India	Vodafone/Essar/Hutch
+510	08	id	788	Indonesia	Axis/Natrindo
+510	99	id	-1	Indonesia	Esia (PT Bakrie Telecom) (CDMA)
+510	89	id	1966	Indonesia	H3G CP
+510	01	id	1537	Indonesia	INDOSAT
+510	21	id	789	Indonesia	Indosat/Satelindo/M3
+510	09	id	1978	Indonesia	PT Smartfren Telecom Tbk
+510	28	id	1978	Indonesia	PT Smartfren Telecom Tbk
+510	11	id	788	Indonesia	XL
+510	07	id	-1	Indonesia	Telkomsel
+510	10	id	787	Indonesia	Telkomsel
+432	19	ir	1564	Iran 	Mobile Telecommunications Company of Esfahan JV-PJS (MTCE)
+432	70	ir	2352	Iran 	MTCE (TCI) - Isfahan Celcom
+432	35	ir	1967	Iran 	MTN/IranCell
+432	20	ir	1987	Iran 	Rightel
+432	32	ir	-1	Iran 	Taliya
+432	11	ir	1562	Iran 	TCI / MCI
+432	14	ir	1563	Iran 	TKC/KFZO
+418	05	iq	1969	Iraq	Asiacell
+418	66	iq	-1	Iraq	Fastlink
+418	40	iq	1983	Iraq	Korek
+418	82	iq	-1	Iraq	Korek
+418	45	iq	2345	Iraq	Mobitel (Iraq-Kurdistan) and Moutiny
+418	20	iq	1971	Iraq	Zain IQ
+272	11	ie	792	Ireland	Liffey Telecom Ltd.
+272	13	ie	-1	Ireland	Lycamobile
+272	03	ie	793	Ireland	eir
+272	02	ie	792	Ireland	Three
+272	05	ie	1903	Ireland	3
+272	15	ie	2508	Ireland	Virgin Mobile
+272	01	ie	2387	Ireland	Vodafone IE
+425	14	il	2169	Israel	Alon Cellular Ltd
+425	02	il	797	Israel	Cellcom ltd.
+425	08	il	1990	Israel	Golan Telekom
+425	15	il	2170	Israel	Home Cellular Ltd
+425	07	il	1991	Israel	Hot Mobile/Mirs
+425	77	il	1991	Israel	Hot Mobile/Mirs
+425	01	il	796	Israel	Orange/Partner Co. Ltd.
+425	03	il	798	Israel	Pelephone
+425	12	il	-1	Israel	Pelephone
+425	16	il	2171	Israel	Rami Levy Hashikma Marketing Communications Ltd
+425	19	il	-1	Israel	Telzar/AZI
+222	99	it	1575	Italy	Hi3G
+222	50	it	2124	Italy	iliad
+222	35	it	-1	Italy	Lycamobile Srl
+222	07	it	2511	Italy	Noverca Italia Srl
+222	33	it	2303	Italy	PosteMobile SpA
+222	43	it	-1	Italy	Telecom Italia Mobile SpA
+222	01	it	33	Italy	TIM
+222	10	it	29	Italy	Vodafone IT
+222	88	it	1573	Italy	WINDTRE
+612	07	ci	1425	Ivory Coast	Aircomm SA
+612	02	ci	1420	Ivory Coast	Atlantik Tel./Moov
+612	04	ci	1422	Ivory Coast	Comium
+612	01	ci	-1	Ivory Coast	Cora de Comstar
+612	05	ci	1423	Ivory Coast	MTN
+612	03	ci	1421	Ivory Coast	Orange
+612	06	ci	1424	Ivory Coast	OriCell
+338	020	jm	1576	Jamaica	Cable & Wireless
+338	180	jm	2224	Jamaica	Cable & Wireless Jamaica Ltd.
+338	050	jm	1577	Jamaica	JM DIGICEL
+440	00	jp	1917	Japan	eMobile
+440	07	jp	-1	Japan	KDDI Corporation
+440	08	jp	-1	Japan	KDDI Corporation
+440	50	jp	1581	Japan	KDDI Corporation
+440	51	jp	1581	Japan	KDDI Corporation
+440	52	jp	1581	Japan	KDDI Corporation
+440	53	jp	-1	Japan	KDDI Corporation
+440	54	jp	1581	Japan	KDDI Corporation
+440	55	jp	-1	Japan	KDDI Corporation
+440	56	jp	-1	Japan	KDDI Corporation
+440	70	jp	-1	Japan	KDDI Corporation
+440	71	jp	-1	Japan	KDDI Corporation
+440	72	jp	-1	Japan	KDDI Corporation
+440	73	jp	-1	Japan	KDDI Corporation
+440	74	jp	-1	Japan	KDDI Corporation
+440	75	jp	-1	Japan	KDDI Corporation
+440	76	jp	-1	Japan	KDDI Corporation
+440	77	jp	-1	Japan	KDDI Corporation
+440	79	jp	-1	Japan	KDDI Corporation
+440	88	jp	-1	Japan	KDDI Corporation
+440	89	jp	-1	Japan	KDDI Corporation
+440	01	jp	-1	Japan	NTT Docomo
+440	02	jp	-1	Japan	NTT Docomo
+440	03	jp	2106	Japan	NTT Docomo
+440	09	jp	-1	Japan	NTT Docomo
+440	10	jp	2529	Japan	NTT DOCOMO
+440	11	jp	2429	Japan	Rakuten
+440	12	jp	-1	Japan	NTT Docomo
+440	13	jp	2407	Japan	NTT Docomo
+440	14	jp	-1	Japan	NTT Docomo
+440	15	jp	-1	Japan	NTT Docomo
+440	16	jp	-1	Japan	NTT Docomo
+440	17	jp	-1	Japan	NTT Docomo
+440	18	jp	-1	Japan	NTT Docomo
+440	19	jp	-1	Japan	NTT Docomo
+440	21	jp	-1	Japan	NTT Docomo
+440	22	jp	-1	Japan	NTT Docomo
+440	23	jp	-1	Japan	NTT Docomo
+440	24	jp	-1	Japan	NTT Docomo
+440	25	jp	-1	Japan	NTT Docomo
+440	26	jp	-1	Japan	NTT Docomo
+440	27	jp	-1	Japan	NTT Docomo
+440	28	jp	-1	Japan	NTT Docomo
+440	29	jp	-1	Japan	NTT Docomo
+440	30	jp	-1	Japan	NTT Docomo
+440	31	jp	-1	Japan	NTT Docomo
+440	32	jp	-1	Japan	NTT Docomo
+440	33	jp	-1	Japan	NTT Docomo
+440	34	jp	-1	Japan	NTT Docomo
+440	35	jp	-1	Japan	NTT Docomo
+440	36	jp	-1	Japan	NTT Docomo
+440	37	jp	-1	Japan	NTT Docomo
+440	38	jp	-1	Japan	NTT Docomo
+440	39	jp	-1	Japan	NTT Docomo
+440	49	jp	-1	Japan	NTT Docomo
+440	58	jp	-1	Japan	NTT Docomo
+440	60	jp	-1	Japan	NTT Docomo
+440	61	jp	-1	Japan	NTT Docomo
+440	62	jp	-1	Japan	NTT Docomo
+440	63	jp	-1	Japan	NTT Docomo
+440	64	jp	-1	Japan	NTT Docomo
+440	65	jp	-1	Japan	NTT Docomo
+440	66	jp	-1	Japan	NTT Docomo
+440	67	jp	-1	Japan	NTT Docomo
+440	68	jp	-1	Japan	NTT Docomo
+440	69	jp	-1	Japan	NTT Docomo
+440	87	jp	-1	Japan	NTT Docomo
+440	99	jp	-1	Japan	NTT DoCoMo Inc.
+440	04	jp	-1	Japan	SoftBank Mobile Corp
+440	06	jp	-1	Japan	SoftBank Mobile Corp
+440	20	jp	1894	Japan	SoftBank
+440	40	jp	-1	Japan	SoftBank Mobile Corp
+440	41	jp	-1	Japan	SoftBank Mobile Corp
+440	42	jp	-1	Japan	SoftBank Mobile Corp
+440	43	jp	-1	Japan	SoftBank Mobile Corp
+440	44	jp	-1	Japan	SoftBank Mobile Corp
+440	45	jp	-1	Japan	SoftBank Mobile Corp
+440	46	jp	-1	Japan	SoftBank Mobile Corp
+440	47	jp	-1	Japan	SoftBank Mobile Corp
+440	48	jp	-1	Japan	SoftBank Mobile Corp
+440	90	jp	-1	Japan	SoftBank Mobile Corp
+440	92	jp	-1	Japan	SoftBank Mobile Corp
+440	93	jp	-1	Japan	SoftBank Mobile Corp
+440	94	jp	-1	Japan	SoftBank Mobile Corp
+440	95	jp	-1	Japan	SoftBank Mobile Corp
+440	96	jp	-1	Japan	SoftBank Mobile Corp
+440	97	jp	-1	Japan	SoftBank Mobile Corp
+440	98	jp	-1	Japan	SoftBank Mobile Corp
+416	77	jo	849	Jordan	Orange JO
+416	03	jo	1580	Jordan	Umniah
+416	01	jo	1578	Jordan	Zain JO
+401	01	kz	1588	Kazakhstan	Beeline/KaR-Tel LLP
+401	07	kz	1986	Kazakhstan	Dalacom/Altel
+401	02	kz	1589	Kazakhstan	K-Cell
+401	77	kz	1986	Kazakhstan	MTS
+639	05	ke	2209	Kenya	Econet Wireless
+639	02	ke	865	Kenya	Safaricom
+639	07	ke	2210	Kenya	Telkom fka. Orange
+639	03	ke	866	Kenya	Airtel KE
+467	193	kp	-1	Korea N., Dem. People's Rep.	SUN NET
+450	02	kr	1890	Korea S, Republic of	KT Freetel Co. Ltd.
+450	04	kr	1890	Korea S, Republic of	KT Freetel Co. Ltd.
+450	08	kr	1890	Korea S, Republic of	KT
+450	06	kr	1892	Korea S, Republic of	LG U+
+450	03	kr	-1	Korea S, Republic of	SK Telecom
+450	05	kr	1891	Korea S, Republic of	SKTelecom
+221	06	xk	-1	Kosovo	Dardafon.Net LLC
+221	02	xk	-1	Kosovo	IPKO
+221	03	xk	-1	Kosovo	MTS DOO
+221	01	xk	-1	Kosovo	Vala
+419	03	kw	1586	Kuwait	Ooredoo
+419	09	kw	-1	Kuwait	Virgin Mobile
+419	04	kw	1992	Kuwait	stc
+419	02	kw	1585	Kuwait	Zain KW
+437	03	kg	2175	Kyrgyzstan	AkTel/Fonex LLC
+437	01	kg	867	Kyrgyzstan	Beeline/Bitel
+437	05	kg	2176	Kyrgyzstan	MEGACOM
+437	09	kg	2177	Kyrgyzstan	O!/NUR Telecom
+457	02	la	1591	Laos P.D.R.	ETL Mobile
+457	01	la	1590	Laos P.D.R.	Lao Tel
+457	08	la	1592	Laos P.D.R.	Tigo/Millicom
+457	03	la	2346	Laos P.D.R.	UNITEL/LAT
+247	05	lv	2037	Latvia	Bite Latvija
+247	01	lv	898	Latvia	Latvian Mobile Phone
+247	02	lv	899	Latvia	Tele2
+247	03	lv	900	Latvia	TRIATEL/Telekom Baltija
+415	37	lb	1594	Lebanon	Libancell
+415	01	lb	1920	Lebanon	Alfa
+415	03	lb	1921	Lebanon	touch
+651	02	ls	1603	Lesotho	Econet/Ezi-cel
+651	01	ls	2392	Lesotho	Vodacom Lesotho
+618	04	lr	1601	Liberia	Comium BVI
+618	02	lr	2195	Liberia	Libercell
+618	01	lr	2194	Liberia	Lonestar
+618	07	lr	2035	Liberia	Orange
+606	02	ly	2189	Libya	Al-Jeel
+606	01	ly	2006	Libya	Al-Madar
+606	00	ly	1973	Libya	Libyana Mobile Phone
+606	03	ly	2348	Libya	Libyana Mobile Phone
+295	02	li	1596	Liechtenstein	Salt
+295	01	li	1595	Liechtenstein	Swisscom FL AG
+295	05	li	1597	Liechtenstein	Telekom FL1
+246	02	lt	893	Lithuania	Bite
+246	01	lt	892	Lithuania	Omnitel
+246	03	lt	894	Lithuania	Tele2
+270	81	lu	-1	Luxembourg	E-Lux
+270	99	lu	897	Luxembourg	Orange
+270	01	lu	895	Luxembourg	POST
+270	77	lu	896	Luxembourg	Tango
+455	01	mo	1614	Macao, China	C.T.M. TELEMOVEL+
+455	04	mo	1614	Macao, China	C.T.M. TELEMOVEL+
+455	02	mo	-1	Macao, China	China Telecom
+455	07	mo	-1	Macao, China	China Telecom
+455	03	mo	1615	Macao, China	Hutchison Telephone (Macau) Company Ltd
+455	05	mo	-1	Macao, China	Hutchison Telephone (Macau) Company Ltd
+455	00	mo	1613	Macao, China	Smartone Mobile
+294	02	mk	1608	Macedonia	MTS/Cosmofone
+294	01	mk	2396	Macedonia	T-Mobile/Mobimak
+294	03	mk	1609	Macedonia	VIP Mobile
+646	01	mg	1605	Madagascar	MADACOM
+646	02	mg	1606	Madagascar	Orange/Soci
+646	03	mg	-1	Madagascar	Sacel
+646	04	mg	1607	Madagascar	Telma
+650	01	mw	1625	Malawi	TNM/Telekom Network Ltd.
+650	10	mw	1626	Malawi	Zain/Celtel ltd.
+502	13	my	1633	Malaysia	CelcomDigi
+502	19	my	1633	Malaysia	CelCom
+502	198	my	-1	Malaysia	CelCom
+502	10	my	1630	Malaysia	Digi Telecommunications
+502	16	my	1630	Malaysia	Digi Telecommunications
+502	12	my	1628	Malaysia	Maxis
+502	17	my	1631	Malaysia	Maxis
+502	153	my	2038	Malaysia	TM/Unify
+502	150	my	-1	Malaysia	TuneTalk
+502	18	my	1632	Malaysia	U Mobile
+502	195	my	-1	Malaysia	XOX Com Sdn Bhd
+502	152	my	2017	Malaysia	YES
+472	01	mv	1624	Maldives	Dhiraagu/C&W
+472	02	mv	2033	Maldives	Wataniya/WMOBILE
+610	03	ml	-1	Mali	ATEL SA
+610	01	ml	1610	Mali	Malitel
+610	02	ml	2034	Mali	Orange/IKATEL
+278	21	mt	1620	Malta	GO/Mobisle
+278	77	mt	2510	Malta	Melita
+278	01	mt	1619	Malta	Vodafone
+609	02	mr	1617	Mauritania	Chinguitel SA
+609	01	mr	1616	Mauritania	Mattel
+609	10	mr	1618	Mauritania	Mauritel
+617	10	mu	1623	Mauritius	Emtel Ltd
+617	02	mu	1622	Mauritius	Mahanagar Telephone
+617	01	mu	1621	Mauritius	Orange/Cellplus
+334	040	mx	1915	Mexico	IUSACell/UneFon
+334	050	mx	1915	Mexico	IUSACell/UneFon
+334	030	mx	1914	Mexico	Movistar/Pegaso
+334	010	mx	-1	Mexico	NEXTEL
+334	090	mx	1912	Mexico	NEXTEL
+334	070	mx	1915	Mexico	Operadora Unefon SA de CV
+334	080	mx	1915	Mexico	Operadora Unefon SA de CV
+334	020	mx	1913	Mexico	Telcel
+259	03	md	-1	Moldova	IDC/Unite
+259	05	md	2153	Moldova	IDC/Unite
+259	02	md	905	Moldova	Moldcell
+259	01	md	904	Moldova	Orange/Voxtel
+212	01	mc	-1	Monaco	Monaco Telecom
+212	10	mc	2559	Monaco	Monaco Telecom
+428	98	mn	2173	Mongolia	G-Mobile Corporation Ltd
+428	99	mn	1612	Mongolia	Mobicom
+428	91	mn	2172	Mongolia	Skytel Co. Ltd
+428	88	mn	2347	Mongolia	Unitel
+297	02	me	2363	Montenegro	Monet/T-mobile
+297	03	me	1604	Montenegro	Mtel
+297	01	me	2107	Montenegro	Promonte GSM
+354	860	ms	2292	Montserrat	Cable & Wireless
+604	04	ma	-1	Morocco	Al Houria Telecom
+604	99	ma	-1	Morocco	Al Houria Telecom
+604	01	ma	903	Morocco	Maroc Telecom
+604	06	ma	-1	Morocco	IAM/Itissallat
+604	02	ma	1985	Morocco	inwi
+604	05	ma	-1	Morocco	INWI/WANA
+604	00	ma	902	Morocco	Orange Morocco
+643	01	mz	1634	Mozambique	mCel
+643	03	mz	2213	Mozambique	Movitel
+643	04	mz	2381	Mozambique	Vodacom Sarl
+414	01	mm	1611	Myanmar	Myanmar Post & Teleco.
+414	09	mm	2552	Myanmar	Mytel
+414	05	mm	1996	Myanmar	Oreedoo
+414	06	mm	2007	Myanmar	Telenor
+649	03	na	942	Namibia	Leo / Orascom
+649	01	na	941	Namibia	MTC
+649	02	na	2214	Namibia	Switch/Nam. Telec.
+429	02	np	1923	Nepal	Ncell
+429	01	np	962	Nepal	NT Mobile / Namaste
+429	04	np	1924	Nepal	Smart Cell
+204	08	nl	1644	Netherlands	KPN
+204	10	nl	-1	Netherlands	KPN Telecom B.V.
+204	69	nl	2651	Netherlands	KPN Telecom B.V.
+204	12	nl	1644	Netherlands	KPN/Telfort
+204	09	nl	-1	Netherlands	Lycamobile
+204	16	nl	2386	Netherlands	Odido
+204	02	nl	-1	Netherlands	Tele2
+204	07	nl	-1	Netherlands	Teleena Holding BV
+204	04	nl	20	Netherlands	Vodafone NL
+362	51	an	1331	Netherlands Antilles	TELCELL GSM
+362	91	an	1333	Netherlands Antilles	UTS SETEL GSM
+362	951	an	-1	Netherlands Antilles	UTS Wireless Curacao
+546	01	nc	943	New Caledonia	OPT Mobilis
+530	05	nz	968	New Zealand	Spark NZ
+530	02	nz	965	New Zealand	Telecom New Zealand CDMA Mobile Network
+530	24	nz	969	New Zealand	2degrees
+530	01	nz	2364	New Zealand	One NZ
+710	30	ni	2010	Nicaragua	Movistar
+710	73	ni	1642	Nicaragua	SERCOM S.A.
+614	03	ne	1637	Niger	Etisalat/TeleCel
+614	04	ne	1943	Niger	Orange Niger SA
+614	01	ne	1636	Niger	Sahelcom
+614	02	ne	945	Niger	Zain/CelTel
+621	20	ng	1638	Nigeria	Airtel NG
+621	60	ng	1979	Nigeria	ETISALAT
+621	50	ng	2115	Nigeria	Glo
+621	40	ng	1640	Nigeria	M-Tel/Nigeria Telecom. Ltd.
+621	30	ng	1639	Nigeria	MTN NG
+621	99	ng	-1	Nigeria	Starcomms (Nigeria) CDMA
+621	25	ng	-1	Nigeria	Visafone (Nigeria) CDMA
+555	01	nu	-1	Niue	Niue Telecom
+242	09	no	2134	Norway	Com4 AS
+242	23	no	-1	Norway	Lycamobile Norway Ltd
+242	02	no	959	Norway	Telia
+242	05	no	1900	Norway	Network Norway AS
+242	04	no	961	Norway	Tele2
+242	01	no	958	Norway	Telenor
+242	017	no	-1	Norway	Ventelo AS
+242	07	no	-1	Norway	Ventelo AS
+422	03	om	971	Oman	Nawras
+422	02	om	970	Oman	Oman Mobile/GTO
+410	01	pk	1656	Pakistan	Jazz
+410	06	pk	1975	Pakistan	Telenor PK
+410	03	pk	1657	Pakistan	UFONE/PAKTel
+410	07	pk	1656	Pakistan	Warid Telecom
+410	04	pk	1980	Pakistan	Zong
+552	01	pw	1671	Palau (Republic of)	Palau National Communications Corp. (PNCC) (Palau (Republic of))
+552	02	pw	-1	Palau (Republic of)	PECI/PalauTel (Palau (Republic of))
+425	05	ps	-1	Palestinian Territory	Jawwal
+425	06	ps	-1	Palestinian Territory	Wataniya Mobile
+714	01	pa	973	Panama	Cable & Wireless S.A.
+714	03	pa	1925	Panama	Claro
+714	04	pa	1926	Panama	Digicel
+714	02	pa	974	Panama	Movistar
+714	020	pa	974	Panama	Movistar
+537	03	pg	1651	Papua New Guinea	Digicel
+537	01	pg	1649	Papua New Guinea	Telikom
+537	02	pg	1649	Papua New Guinea	Telikom
+744	02	py	1673	Paraguay	Claro/Hutchison
+744	01	py	1672	Paraguay	Hola/VOX
+744	05	py	1928	Paraguay	Personal
+744	04	py	1927	Paraguay	Tigo/Telecel
+716	10	pe	1647	Peru	Claro /Amer.Mov./TIM
+716	06	pe	1929	Peru	Movistar
+716	07	pe	-1	Peru	Nextel
+716	17	pe	1930	Peru	Nextel
+716	15	pe	2359	Peru	Viettel Mobile
+515	02	ph	1653	Philippines	Globe
+515	18	ph	2184	Philippines	RED Mobile/Cure
+515	03	ph	1654	Philippines	Smart
+515	05	ph	1655	Philippines	SUN/Digitel
+260	38	pl	-1	Poland	CallFreedom Sp. z o.o.
+260	12	pl	-1	Poland	Cyfrowy POLSAT S.A.
+260	09	pl	1665	Poland	Lycamobile
+260	03	pl	1659	Poland	Orange
+260	05	pl	1661	Poland	Orange/IDEA/Centertel
+260	35	pl	-1	Poland	PKP Polskie Linie Kolejowe S.A.
+260	06	pl	1662	Poland	Play
+260	01	pl	1658	Poland	Plus
+260	02	pl	2367	Poland	T-Mobile.pl
+260	15	pl	-1	Poland	Tele2
+260	45	pl	-1	Poland	Virgin Mobile
+268	04	pt	-1	Portugal	Lycamobile
+268	03	pt	1668	Portugal	NOS
+268	06	pt	1670	Portugal	MEO
+268	01	pt	22	Portugal	Vodafone P
+427	01	qa	1675	Qatar	Ooredoo
+427	02	qa	2393	Qatar	Vodafone Qatar
+647	00	re	1676	Reunion	Orange
+647	02	re	1677	Reunion	Outremer Telecom
+647	10	re	1008	Reunion	SFR
+226	03	ro	1010	Romania	Cosmote
+226	10	ro	1011	Romania	Orange
+226	05	ro	1959	Romania	RCS&RDS Digi Mobile
+226	01	ro	2391	Romania	Vodafone
+250	12	ru	1028	Russian Federation	Baykal Westcom
+250	99	ru	1681	Russian Federation	Beeline
+250	28	ru	1029	Russian Federation	Beeline/Extel
+250	10	ru	1021	Russian Federation	Don Telecom
+250	13	ru	1024	Russian Federation	Kuban GSM
+250	35	ru	-1	Russian Federation	LLC Ekaterinburg/Motiv
+250	02	ru	1016	Russian Federation	MegaFon
+250	01	ru	1678	Russian Federation	MTS
+250	03	ru	1028	Russian Federation	NCC/SKylink/Delta Telecom
+250	16	ru	1025	Russian Federation	NTC
+250	11	ru	1022	Russian Federation	Orensot
+250	92	ru	1679	Russian Federation	Printelefone
+250	50	ru	2446	Russian Federation	Sberbank-Telecom
+250	04	ru	1018	Russian Federation	Sibchallenge
+250	44	ru	1031	Russian Federation	StavTelesot
+250	20	ru	1028	Russian Federation	Tele2/ECC/Volgogr.
+250	93	ru	1680	Russian Federation	Telecom XXI
+250	17	ru	1028	Russian Federation	UralTel
+250	39	ru	1028	Russian Federation	UralTel
+250	05	ru	1028	Russian Federation	Yenisey Telecom
+250	07	ru	1020	Russian Federation	ZAO SMARTS
+250	15	ru	-1	Russian Federation	ZAO SMARTS
+635	14	rw	2203	Rwanda	Airtel Rwanda Ltd
+635	10	rw	1682	Rwanda	MTN/Rwandacell
+635	13	rw	2203	Rwanda	TIGO
+356	110	kn	2624	Saint Kitts and Nevis	Cable & Wireless
+356	50	kn	-1	Saint Kitts and Nevis	Digicel
+356	70	kn	-1	Saint Kitts and Nevis	UTS Cariglobe
+358	110	lc	2293	Saint Lucia	Cable & Wireless
+358	30	lc	-1	Saint Lucia	Cingular Wireless
+358	50	lc	-1	Saint Lucia	Digicel (St Lucia) Limited
+549	27	ws	1876	Samoa	Samoatel Mobile
+549	01	ws	1302	Samoa	Telecom Samoa Cellular Ltd.
+292	01	sm	1720	San Marino	Prima Telecom
+626	01	st	1086	Sao Tome & Principe	CSTmovel
+420	03	sa	1684	Saudi Arabia	Mobily
+420	06	sa	-1	Saudi Arabia	Lebara Mobile
+420	01	sa	1683	Saudi Arabia	STC
+420	05	sa	2052	Saudi Arabia	Virgin Mobile
+420	04	sa	1972	Saudi Arabia	Zain SA
+608	03	sn	2192	Senegal	Expresso/Sudatel
+608	01	sn	1721	Senegal	Orange/Sonatel
+608	02	sn	1722	Senegal	Sentel GSM
+220	03	rs	1013	Serbia 	MTS/Telekom Srbija
+220	01	rs	1012	Serbia 	telenor / Mobtel
+220	05	rs	1014	Serbia 	VIP Mobile
+633	10	sc	1687	Seychelles	Airtel
+633	01	sc	1685	Seychelles	C&W
+633	02	sc	1686	Seychelles	Smartcom
+619	03	sl	1718	Sierra Leone	Africel
+619	01	sl	1716	Sierra Leone	Celtel
+619	04	sl	1074	Sierra Leone	Comium
+619	05	sl	1075	Sierra Leone	Lintel
+619	02	sl	1717	Sierra Leone	Millicom
+619	25	sl	1076	Sierra Leone	Mobitel
+619	07	sl	-1	Sierra Leone	Qcell
+525	03	sg	1706	Singapore	M1
+525	10	sg	2595	Singapore	Simba
+525	01	sg	31	Singapore	Singtel
+525	02	sg	31	Singapore	Singtel
+525	07	sg	-1	Singapore	Singtel
+525	05	sg	1707	Singapore	StarHub
+525	06	sg	-1	Singapore	Starhub
+231	03	sk	2553	Slovakia	4Ka
+231	06	sk	1988	Slovakia	O2
+231	01	sk	1713	Slovakia	Orange
+231	02	sk	2385	Slovakia	T-Mobile
+231	04	sk	1714	Slovakia	T-Mobile
+293	40	si	1709	Slovenia	A1
+293	21	si	-1	Slovenia	Novatel
+293	10	si	-1	Slovenia	Slovenske zeleznice d.o.o.
+293	64	si	1711	Slovenia	T-2 d.o.o.
+293	41	si	1710	Slovenia	Telekom Slovenije
+293	70	si	1712	Slovenia	Telemach
+540	02	sb	2123	Solomon Islands	bemobile
+540	01	sb	2185	Solomon Islands	BREEZE
+637	30	so	1082	Somalia	Golis
+637	50	so	-1	Somalia	Hormuud
+637	19	so	-1	Somalia	HorTel
+637	10	so	2206	Somalia	Nationlink
+637	60	so	-1	Somalia	Nationlink
+637	04	so	2244	Somalia	Somafone
+637	00	so	-1	Somalia	Somlink (STG)
+637	20	so	-1	Somalia	Somnet
+637	71	so	2207	Somalia	Somtel
+637	82	so	2208	Somalia	Somtel
+637	01	so	2205	Somalia	Telesom
+655	02	za	1965	South Africa	8.ta
+655	07	za	1308	South Africa	Cell C
+655	10	za	1309	South Africa	MTN-SA
+655	01	za	24	South Africa	Vodacom
+655	19	za	2445	South Africa	Wireless Business Solutions (Pty) Ltd
+214	23	es	-1	Spain	Barablu Spain
+214	15	es	2681	Spain	BT Espana Compania de Servicios Globales de Telecomunicaciones SAU
+214	18	es	1976	Spain	Cableuropa SAU (ONO)
+214	08	es	1909	Spain	Euskaltel SA
+214	20	es	2415	Spain	fonYou Wireless SL
+214	32	es	-1	Spain	ION Mobile
+214	21	es	-1	Spain	Jazz Telecom SAU
+214	25	es	-1	Spain	Lycamobile SL
+214	05	es	34	Spain	Movistar
+214	07	es	34	Spain	Movistar
+214	03	es	2369	Spain	Orange
+214	09	es	-1	Spain	Orange
+214	17	es	2113	Spain	R Cable y Telecomunicaciones Galicia SA
+214	19	es	2125	Spain	Simyo/KPN SLU
+214	16	es	2112	Spain	Telecable de Asturias SA
+214	01	es	26	Spain	Vodafone ES
+214	04	es	679	Spain	Yoigo
+413	05	lk	1932	Sri Lanka	Bharti Airtel
+413	02	lk	1599	Sri Lanka	Dialog
+413	03	lk	1600	Sri Lanka	Etisalat/Tigo
+413	08	lk	1933	Sri Lanka	H3G Hutchison
+413	01	lk	1931	Sri Lanka	Mobitel Ltd.
+308	01	pm	1667	St. Pierre & Miquelon	Ameris
+360	110	vc	2294	St. Vincent & Gren.	C & W
+360	100	vc	-1	St. Vincent & Gren.	Cingular Wireless
+360	70	vc	-1	St. Vincent & Gren.	Digicel (St. Vincent and Grenadines) Limited
+634	02	sd	1689	Sudan	MTN
+634	07	sd	2202	Sudan	Sudani One
+634	05	sd	-1	Sudan	Vivacell
+634	01	sd	1688	Sudan	ZAIN/Mobitel
+634	06	sd	-1	Sudan	ZAIN/Mobitel
+746	03	sr	1084	Suriname	Digicel
+746	01	sr	-1	Suriname	Telesur
+746	02	sr	1083	Suriname	TELESUR 2
+746	04	sr	1085	Suriname	UNIQA
+653	02	sz	-1	Swaziland	Swazi Mobile
+653	10	sz	1091	Swaziland	Swazi MTN
+653	01	sz	-1	Swaziland	SwaziTelecom
+240	02	se	1691	Sweden	3
+240	12	se	1699	Sweden	Lycamobile Sweden Ltd
+240	07	se	1696	Sweden	Tele2
+240	06	se	2555	Sweden	Telenor (Vodafone)
+240	08	se	1695	Sweden	Telenor SE
+240	01	se	1690	Sweden	Telia
+228	07	ch	1417	Switzerland	in&phone
+228	54	ch	-1	Switzerland	Lycamobile AG
+228	65	ch	2630	Switzerland	Nexphone
+228	03	ch	1414	Switzerland	Salt
+228	01	ch	2366	Switzerland	Swisscom
+228	02	ch	1413	Switzerland	Sunrise
+228	08	ch	1418	Switzerland	Tele2 Switzerland
+228	53	ch	2507	Switzerland	upc cablecom GmbH
+417	02	sy	1089	Syrian Arab Republic	MTN/Spacetel
+417	01	sy	1088	Syrian Arab Republic	Syriatel Mobile Telecom SA
+466	05	tw	1882	Taiwan	Asia Pacific Telecom Co. Ltd (APT)
+466	11	tw	1884	Taiwan	Chunghwa Telecom LDM
+466	92	tw	1884	Taiwan	Chunghwa Telecom LDM
+466	01	tw	1881	Taiwan	Far EasTone
+466	02	tw	1881	Taiwan	Far EasTone
+466	03	tw	1881	Taiwan	Far EasTone
+466	06	tw	1883	Taiwan	Far EasTone
+466	07	tw	-1	Taiwan	Far EasTone
+466	88	tw	-1	Taiwan	KG Telecom /Far EasTone
+466	90	tw	-1	Taiwan	T-Star/VIBO
+466	93	tw	1887	Taiwan	Taiwan Cellular
+466	97	tw	1888	Taiwan	Taiwan Cellular
+466	99	tw	1889	Taiwan	Taiwan Cellular
+466	89	tw	1886	Taiwan	VIBO
+436	04	tj	1727	Tajikistan	Babilon-M
+436	05	tj	1728	Tajikistan	Bee Line
+436	02	tj	1725	Tajikistan	CJSC Indigo Tajikistan
+436	12	tj	2174	Tajikistan	Indigo Tajikistan
+436	03	tj	1726	Tajikistan	Megafon
+436	01	tj	1724	Tajikistan	Tcell/JC Somoncom
+640	08	tz	-1	Tanzania	Benson Informatics Ltd
+640	06	tz	1934	Tanzania	Dovetel (T) Ltd
+640	09	tz	-1	Tanzania	ExcellentCom (T) Ltd
+640	11	tz	-1	Tanzania	Smile Communications Tanzania Ltd
+640	07	tz	1935	Tanzania	Tanzania Telecommunications Company Ltd (TTCL)
+640	02	tz	1742	Tanzania	TIGO/MIC
+640	04	tz	2362	Tanzania	Vodacom Ltd
+640	05	tz	1745	Tanzania	ZAIN/Celtel
+640	03	tz	1743	Tanzania	Zantel/Zanzibar Telecom
+520	15	th	1723	Thailand	ACT Mobile
+520	03	th	1098	Thailand	AIS
+520	01	th	1097	Thailand	AIS/Advanced Info Service
+520	00	th	1096	Thailand	Hutch/CAT CDMA
+520	05	th	1897	Thailand	dtac
+520	18	th	1896	Thailand	Total Access (DTAC)
+520	04	th	1997	Thailand	TRUE-H
+520	99	th	1898	Thailand	True Move/Orange
+514	02	tl	2183	Timor-Leste	Timor Telecom
+615	03	tg	1947	Togo	Telecel/MOOV
+615	01	tg	1095	Togo	Togocom Yas
+539	43	to	1734	Tonga	Shoreline Communication
+539	01	to	1733	Tonga	Tonga Communications Corporation
+374	12	tt	1739	Trinidad and Tobago	Bmobile/TSTT
+374	120	tt	-1	Trinidad and Tobago	Bmobile/TSTT
+374	130	tt	1740	Trinidad and Tobago	Digicel
+605	01	tn	1936	Tunisia	Orange TN
+605	03	tn	1732	Tunisia	Ooredoo
+605	02	tn	1731	Tunisia	Tunisie Telecom
+605	06	tn	-1	Tunisia	Tunisie Telecom
+286	03	tr	1737	Turkey	Turk Telekom
+286	04	tr	1737	Turkey	AVEA/Aria
+286	01	tr	1735	Turkey	Turkcell
+286	02	tr	1736	Turkey	Vodafone
+438	01	tm	1729	Turkmenistan	Barash Communication
+438	02	tm	1730	Turkmenistan	TM-Cell
+641	01	ug	1753	Uganda	Celtel
+641	66	ug	-1	Uganda	i-Tel Ltd
+641	30	ug	-1	Uganda	K2 Telecom Ltd
+641	10	ug	1754	Uganda	MTN Ltd.
+641	14	ug	1756	Uganda	Orange
+641	33	ug	-1	Uganda	Smile Communications Uganda Ltd
+641	18	ug	-1	Uganda	Suretelecom Uganda Ltd
+641	11	ug	1755	Uganda	Uganda Telecom Ltd.
+641	22	ug	1753	Uganda	Warid Telecom
+255	06	ua	1750	Ukraine	lifecell
+255	05	ua	1749	Ukraine	Golden Telecom
+255	39	ua	-1	Ukraine	Golden Telecom GSM
+255	04	ua	1748	Ukraine	Intertelecom Ltd (IT)
+255	03	ua	1747	Ukraine	Kyivstar
+255	99	ua	-1	Ukraine	Phoenix
+255	21	ua	1752	Ukraine	Telesystems Of Ukraine CJSC (TSU)
+255	07	ua	1751	Ukraine	TriMob LLC
+255	02	ua	12	Ukraine	Ukrainian Systems Ukraine
+255	01	ua	1746	Ukraine	Vodafone UA
+424	03	ae	1970	United Arab Emirates	du
+424	02	ae	451	United Arab Emirates	Etisalat
+234	03	gb	1493	United Kingdom	Airtel/Vodafone
+234	07	gb	1497	United Kingdom	Cable &Wireless
+234	36	gb	-1	United Kingdom	Cable and Wireless Isle of Man
+234	18	gb	1498	United Kingdom	Cloud9
+235	02	gb	-1	United Kingdom	Everyth. Ev.wh.
+234	55	gb	720	United Kingdom	Guernsey Telecoms GSM
+234	20	gb	1505	United Kingdom	3
+234	94	gb	1505	United Kingdom	Hutchison 3G
+234	75	gb	1508	United Kingdom	Inquam Telecom (Holdings) Ltd.
+234	50	gb	1506	United Kingdom	Jersey Telecom GSM
+234	26	gb	2152	United Kingdom	Lycamobile
+234	58	gb	1507	United Kingdom	Manx Telecom Pronto GSM
+234	01	gb	1491	United Kingdom	Mapesbury C. Ltd
+234	10	gb	1492	United Kingdom	O2 - UK
+234	02	gb	-1	United Kingdom	O2 UK Ltd.
+234	11	gb	-1	United Kingdom	O2 UK Ltd.
+234	33	gb	718	United Kingdom	Orange
+234	34	gb	-1	United Kingdom	Orange
+234	19	gb	1504	United Kingdom	PMN/Teleware
+234	12	gb	1500	United Kingdom	Railtrack Plc
+234	57	gb	2139	United Kingdom	Sky UK Limited
+234	30	gb	718	United Kingdom	EE
+234	31	gb	718	United Kingdom	T-Mobile UK
+234	32	gb	718	United Kingdom	T-Mobile UK
+234	25	gb	2143	United Kingdom	Truphone
+234	15	gb	28	United Kingdom	Vodafone UK
+234	89	gb	-1	United Kingdom	Vodafone
+234	78	gb	1510	United Kingdom	Wave Telecom Ltd
+310	050	us	1785	United States	ACS Wireless Inc.
+310	880	us	1825	United States	Advantage Cellular Systems Inc.
+310	850	us	1822	United States	Aeris Communications Inc.
+310	640	us	1	United States	Airadigm Communications Inc.
+310	510	us	1197	United States	Airtel Wireless LLC
+312	090	us	-1	United States	Allied Wireless Communications Corporation
+311	130	us	-1	United States	Alltel Corp.
+310	710	us	1810	United States	Arctic Slope Telephone Association Cooperative Inc.
+310	070	us	-1	United States	AT&T Wireless Inc.
+310	150	us	1779	United States	AT&T Wireless Inc.
+310	170	us	1187	United States	AT&T Wireless Inc.
+310	380	us	1187	United States	AT&T Wireless Inc.
+310	410	us	1187	United States	AT&T
+310	560	us	1187	United States	AT&T Wireless Inc.
+310	680	us	-1	United States	AT&T Wireless Inc.
+310	980	us	-1	United States	AT&T Wireless Services Inc.
+311	440	us	1849	United States	Bluegrass Wireless LLC
+310	900	us	1827	United States	Cable & Communications Corp.
+311	590	us	2288	United States	California RSA No. 3 Limited Partnership
+311	500	us	1854	United States	Cambridge Telephone Company Inc.
+310	830	us	1820	United States	Caprock Cellular Ltd. Partnership
+310	012	us	1839	United States	Cellco Partnership
+310	590	us	1839	United States	Cellco Partnership
+310	890	us	1839	United States	Cellco Partnership
+310	360	us	1185	United States	Cellular Network Partnership LLC
+311	190	us	1833	United States	Cellular Properties Inc.
+310	030	us	1187	United States	Centennial Communications Corp.
+310	480	us	1195	United States	Choice Phone LLC
+311	120	us	1195	United States	Choice Phone LLC
+310	630	us	-1	United States	Choice Wireless LC
+310	420	us	1190	United States	Cincinnati Bell Wireless LLC
+310	620	us	1804	United States	Coleman County Telecommunications Inc. (Trans Texas
+311	040	us	1240	United States	Commnet of Arizona LLC
+310	60	us	-1	United States	Consolidated Telcom
+310	26	us	1	United States	Cook Telecom Inc.
+310	930	us	1830	United States	Copper Valley Wireless Inc.
+311	240	us	1837	United States	Cordova Wireless Communications Inc.
+310	080	us	1168	United States	Corr Wireless Communications LLC
+310	700	us	1809	United States	Cross Valliant Cellular Partnership
+312	030	us	-1	United States	Cross Wireless Telephone Co.
+311	520	us	1856	United States	Crossroads Wireless Inc.
+312	040	us	2162	United States	Custer Telephone Cooperative Inc.
+310	440	us	1192	United States	Dobson Cellular Systems
+310	750	us	1813	United States	East Kentucky Network LLC
+310	090	us	2628	United States	Edge Wireless LLC
+310	610	us	1803	United States	Elkhart Telephone Co. Inc. dba Epic Touch Co.
+311	210	us	1835	United States	Emery Telcom - Wireless Inc.
+311	311	us	-1	United States	Farmers
+311	460	us	1851	United States	Fisher Wireless Services Inc.
+310	430	us	1191	United States	GCI Communication Corp.
+311	370	us	1843	United States	GCI Communication Corp.
+310	920	us	1829	United States	Get Mobile Inc.
+310	970	us	1235	United States	Globalstar USA LLC
+311	340	us	1263	United States	Illinois Valley Cellular RSA 2 Partnership
+311	030	us	1239	United States	Indigo Wireless Inc.
+311	410	us	1846	United States	Iowa RSA No. 2 Limited Partnership
+310	770	us	1815	United States	Iowa Wireless Services LLC
+310	650	us	1806	United States	Jasper
+310	870	us	1824	United States	Kaplan Telephone Company Inc.
+310	690	us	1808	United States	Keystone Wireless LLC
+311	310	us	1842	United States	Lamar County Cellular
+310	016	us	-1	United States	Leap Wireless International Inc.
+311	090	us	1245	United States	Long Lines Wireless LLC
+310	040	us	1784	United States	Matanuska Tel. Assn. Inc.
+310	780	us	1816	United States	Message Express Company dba Airlink PCS
+311	660	us	2650	United States	MetroPCS Communications Inc.
+311	330	us	1262	United States	Michigan Wireless LLC
+311	000	us	1236	United States	Mid-Tex Cellular Ltd
+310	400	us	1189	United States	Minnesota Southern Wireless Company dba Hickory Tech
+311	010	us	1237	United States	Missouri RSA No 5 Partnership
+310	350	us	1184	United States	Mohave Cellular LP
+310	570	us	1800	United States	MTPCS LLC
+310	290	us	1795	United States	NEP Cellcorp Inc.
+310	34	us	-1	United States	Nevada Wireless LLC
+311	380	us	1844	United States	New Dimension Wireless Ltd.
+310	600	us	1802	United States	New-Cell Inc.
+311	100	us	2255	United States	Nex-Tech Wireless LLC
+311	300	us	1841	United States	Nexus Communications Inc.
+310	130	us	1789	United States	North Carolina RSA 3 Cellular Tel. Co.
+311	610	us	2158	United States	North Dakota Network Company
+310	450	us	1193	United States	Northeast Colorado Cellular Inc.
+311	710	us	-1	United States	Northeast Wireless Networks LLC
+310	670	us	1807	United States	Northstar
+311	420	us	1847	United States	Northwest Missouri Cellular Limited Partnership
+310	540	us	1199	United States	Oklahoma Western Telephone Co.
+310	760	us	1814	United States	Panhandle Telephone Cooperative Inc.
+310	580	us	2011	United States	PCS ONE
+311	170	us	1831	United States	PetroCom
+311	670	us	2160	United States	Pine Belt Cellular, Inc.
+311	080	us	1244	United States	Pine Cellular Phones Inc.
+310	790	us	1817	United States	Pinpoint Wireless Inc.
+310	100	us	1170	United States	Plateau Telecommunications Inc.
+310	940	us	-1	United States	Poka Lambro Telecommunications Ltd.
+311	730	us	-1	United States	Proximity Mobility LLC
+310	500	us	1196	United States	Public Service Cellular Inc.
+311	430	us	1848	United States	RSA 1 Limited Partnership
+311	350	us	1264	United States	Sagebrush Cellular Inc.
+311	910	us	2258	United States	SI Wireless LLC
+310	46	us	-1	United States	SIMMETRY
+311	260	us	1838	United States	SLO Cellular Inc (DBA - Cellular One of San Luis Obispo) and Entertainment Ltd.
+310	320	us	1796	United States	Smith Bagley Inc.
+316	011	us	1861	United States	Southern Communications Services Inc.
+310	160	us	1	United States	T-Mobile
+310	200	us	1	United States	T-Mobile
+310	210	us	1	United States	T-Mobile
+310	220	us	1	United States	T-Mobile
+310	230	us	1	United States	T-Mobile
+310	240	us	1	United States	T-Mobile
+310	250	us	1	United States	T-Mobile
+310	260	us	1	United States	T-Mobile
+310	270	us	1	United States	T-Mobile
+310	660	us	1	United States	T-Mobile
+310	300	us	1	United States	T-Mobile USA
+310	310	us	1	United States	T-Mobile USA
+310	330	us	1797	United States	T-Mobile USA
+310	800	us	1	United States	T-Mobile USA
+311	740	us	2256	United States	TelAlaska Cellular Inc.
+310	740	us	-1	United States	Telemetrix Inc.
+310	860	us	1823	United States	Texas RSA 15B2 Limited Partnership
+311	050	us	1241	United States	Thumb Cellular Limited Partnership
+310	460	us	1194	United States	TMP Corporation
+310	490	us	1	United States	Triton PCS
+310	960	us	1234	United States	Uintah Basin Electronics Telecommunications Inc.
+310	020	us	1781	United States	Union Telephone Co.
+310	730	us	1812	United States	United States Cellular Corp.
+311	650	us	2159	United States	United Wireless Communications Inc.
+310	38	us	-1	United States	USA 3650 AT&T
+310	520	us	1198	United States	VeriSign
+311	480	us	1839	United States	Verizon
+310	530	us	1	United States	West Virginia Wireless
+310	340	us	1183	United States	Westlink Communications, LLC
+311	150	us	1248	United States	Wilkes Cellular Inc.
+311	070	us	1243	United States	Wisconsin RSA #7 Limited Partnership
+310	390	us	1188	United States	Yorkville Telephone Cooperative
+748	01	uy	1862	Uruguay	Ancel/Antel
+748	10	uy	1864	Uruguay	Claro/AM Wireless
+748	07	uy	1863	Uruguay	MOVISTAR
+434	04	uz	1867	Uzbekistan	Bee Line/Unitel
+434	01	uz	1865	Uzbekistan	Buztel
+434	07	uz	1869	Uzbekistan	MTS/Uzdunrobita
+434	05	uz	1868	Uzbekistan	Ucell/Coscom
+541	01	vu	1301	Vanuatu	SMILE
+734	03	ve	1872	Venezuela	Digicel
+734	02	ve	1871	Venezuela	DigiTel C.A.
+734	01	ve	1870	Venezuela	Infonet
+734	06	ve	1874	Venezuela	Movilnet C.A.
+734	04	ve	1873	Venezuela	Movistar/TelCel
+452	07	vn	2178	Vietnam	GTEL Mobile JSC
+452	01	vn	1299	Vietnam	MobiFone
+452	03	vn	-1	Vietnam	S-Fone/Telecom
+452	05	vn	1994	Vietnam	VietnaMobile
+452	04	vn	1899	Vietnam	Viettel
+452	06	vn	-1	Vietnam	Viettel Mobile
+452	08	vn	2179	Vietnam	Viettel Mobile
+452	02	vn	1300	Vietnam	Vinaphone
+376	50	vi	-1	Virgin Islands, U.S.	Digicel
+421	04	ye	2168	Yemen	HITS/Y Unitel
+421	02	ye	1878	Yemen	MTN/Spacetel
+421	01	ye	1877	Yemen	Sabaphone
+421	03	ye	2349	Yemen	Yemen Mob. CDMA
+645	03	zm	1321	Zambia	Cell Z/MTS
+645	02	zm	1320	Zambia	MTN/Telecel
+645	01	zm	1319	Zambia	Zain/Celtel
+648	04	zw	1880	Zimbabwe	Econet
+648	01	zw	1322	Zimbabwe	Net One
+648	03	zw	1879	Zimbabwe	Telecel

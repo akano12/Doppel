@@ -23,8 +23,15 @@
 -- network too, and so do the cells, of which the operator of the network is the faked one; the service states and
 -- subscriptions the app gets have the fakes in their fields too (see created).
 -- Without a SIM or service the values are empty, which stay, a fake value would tell they are faked.
+-- With a mobile operator chosen in Fake values (setting sim.operator) the SIM and the network are of that operator
+-- instead, as at home, not roaming: its codes, its country, its name for all the names and its carrier id in the
+-- carrier database of Android; so are the operator properties (see systemproperties_get).
+-- shortcut: the MCC and MNC of the configuration of the resources (Configuration.mcc and mnc), which Android sets from
+-- the SIM, stay real; upgrade by faking them with the configuration of Read.Locale (see locale) when apps are seen
+-- comparing them.
 
-local FAKES = {
+-- The values of the test network
+local TEST = {
     getMcc = 1,
     getMnc = 1,
     getMccString = '001',
@@ -49,6 +56,67 @@ local FAKES = {
     getCarrierIdFromSimMccMnc = 1911,
     getSimCarrierIdName = 'Test Network, Used by GSM test equipment',
 }
+
+-- The fakes of the process, and the value of the setting they were made for, see fakesof
+local FAKES = TEST
+local SOURCE = nil
+
+-- The operator of the setting sim.operator (Fake values, Mobile operator), MCC,MNC,country,id,name (see Operators): a
+-- table of those, the carrier id a number, nil without one, or for a value which is not so
+function chosen(param)
+    local value = param:getSetting('sim.operator')
+    if value == nil then
+        return nil
+    end
+    local mcc, mnc, country, carrier, name = string.match(value, '^(%d%d%d),(%d%d%d?),(%l%l),(%-?%d+),(.+)$')
+    if mcc == nil or string.match(name, '^%s*$') ~= nil then
+        return nil
+    end
+    return { mcc = mcc, mnc = mnc, country = country, carrier = tonumber(carrier), name = name }
+end
+
+-- The fakes for the operator chosen, else those of the test network; made once for each value of the setting, which
+-- stays the same while the app runs
+function fakesof(param)
+    local value = param:getSetting('sim.operator')
+    if value == SOURCE then
+        return FAKES
+    end
+    local fakes = TEST
+    local operator = chosen(param)
+    if operator ~= nil then
+        local numeric = operator.mcc .. operator.mnc
+        local id = operator.carrier
+        local name = operator.name
+        fakes = {
+            getMcc = tonumber(operator.mcc),
+            getMnc = tonumber(operator.mnc),
+            getMccString = operator.mcc,
+            getMncString = operator.mnc,
+            getNetworkOperator = numeric,
+            getSimOperator = numeric,
+            getOperatorNumeric = numeric,
+            getMobileNetworkOperator = numeric,
+            getRegisteredPlmn = numeric,
+            getCountryIso = operator.country,
+            getNetworkCountryIso = operator.country,
+            getSimCountryIso = operator.country,
+            getNetworkOperatorName = name,
+            getSimOperatorName = name,
+            getOperatorAlphaLong = name,
+            getOperatorAlphaShort = name,
+            getCarrierName = name,
+            getDisplayName = name,
+            getCarrierId = id,
+            getSimCarrierId = id,
+            getSimSpecificCarrierId = id,
+            getCarrierIdFromSimMccMnc = id,
+            getSimCarrierIdName = name,
+        }
+    end
+    FAKES, SOURCE = fakes, value
+    return fakes
+end
 
 -- Whether a code of 0 is empty: getMcc and getMnc of a subscription give 0 without its codes. No MCC is 0,
 -- but an MNC can be (00), which is empty when the MCC is; the MCC is read without its hook, which would fake it
@@ -75,6 +143,7 @@ function faked(method, value)
 end
 
 function after(hook, param)
+    fakesof(param)
     local method = hook:getMethodName()
     if method == 'CREATOR:createFromParcel' then
         return created(hook, param)

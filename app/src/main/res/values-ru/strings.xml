@@ -38,6 +38,9 @@
     <string name="title_value_accuracy">Грубая точность (метры)</string>
     <string name="title_value_contacts">Контакты</string>
     <string name="title_value_lock">Блокировка экрана</string>
+    <string name="title_value_operator">Мобильный оператор</string>
+    <string name="title_operator_default">По умолчанию (тестовая сеть)</string>
+    <string name="title_operator_country">Страна</string>
     <string name="title_value_packages">Видимые приложения</string>
     <string name="title_value_packages_hint">Пакеты, которые ограниченные приложения всё ещё видят, через запятую, например com.example.module*</string>
     <string name="title_choose_apps">Выбрать приложения</string>

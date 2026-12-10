@@ -56,6 +56,9 @@
     <string name="title_value_accuracy">Coarse accuracy (meters)</string>
     <string name="title_value_contacts">Contacts</string>
     <string name="title_value_lock">Screen lock</string>
+    <string name="title_value_operator">Mobile operator</string>
+    <string name="title_operator_default">Default (test network)</string>
+    <string name="title_operator_country">Country</string>
     <string name="title_value_packages">Visible apps</string>
     <string name="title_value_packages_hint">Packages restricted apps still see, comma separated, like com.example.module*</string>
     <string name="title_choose_apps">Choose apps</string>

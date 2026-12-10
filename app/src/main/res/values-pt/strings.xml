@@ -38,6 +38,9 @@
     <string name="title_value_accuracy">Precisão aproximada (metros)</string>
     <string name="title_value_contacts">Contatos</string>
     <string name="title_value_lock">Bloqueio de tela</string>
+    <string name="title_value_operator">Operadora móvel</string>
+    <string name="title_operator_default">Padrão (rede de teste)</string>
+    <string name="title_operator_country">País</string>
     <string name="title_value_packages">Apps visíveis</string>
     <string name="title_value_packages_hint">Pacotes que os apps restritos ainda veem, separados por vírgulas, como com.example.module*</string>
     <string name="title_choose_apps">Escolher apps</string>

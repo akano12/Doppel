@@ -38,6 +38,9 @@
     <string name="title_value_accuracy">الدقة التقريبية (بالأمتار)</string>
     <string name="title_value_contacts">جهات الاتصال</string>
     <string name="title_value_lock">قفل الشاشة</string>
+    <string name="title_value_operator">مشغّل الهاتف المحمول</string>
+    <string name="title_operator_default">افتراضي (شبكة اختبار)</string>
+    <string name="title_operator_country">البلد</string>
     <string name="title_value_packages">التطبيقات المرئية</string>
     <string name="title_value_packages_hint">حزم تظل التطبيقات المقيدة تراها، مفصولة بفواصل، مثل com.example.module*</string>
     <string name="title_choose_apps">اختيار التطبيقات</string>
