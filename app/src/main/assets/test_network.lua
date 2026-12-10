@@ -24,11 +24,13 @@
 -- subscriptions the app gets have the fakes in their fields too (see created).
 -- Without a SIM or service the values are empty, which stay, a fake value would tell they are faked.
 -- With a mobile operator chosen in Fake values (setting sim.operator) the SIM and the network are of that operator
--- instead, as at home, not roaming: its codes, its country, its name for all the names and its carrier id in the
--- carrier database of Android; so are the operator properties (see systemproperties_get).
--- shortcut: the MCC and MNC of the configuration of the resources (Configuration.mcc and mnc), which Android sets from
--- the SIM, stay real; upgrade by faking them with the configuration of Read.Locale (see locale) when apps are seen
--- comparing them.
+-- instead, as at home, not roaming: its codes, its country, its name for the names of the SIM and the network, and the
+-- carrier ids and name Android resolves for such a SIM (see Operators), also -1 and none for a carrier Android does not
+-- know; so are the operator properties (see systemproperties_get) and the MCC and MNC of the configurations (see
+-- configuration_createfromparcel).
+-- The carrier ids and names are -1 and none without a SIM but also with a SIM of a carrier Android does not know, so
+-- with a SIM they are faked whatever they are (see present), else an unknown real carrier would stay next to a fake
+-- known one, or the other way round.
 
 -- The values of the test network
 local TEST = {
@@ -55,24 +57,35 @@ local TEST = {
     getSimSpecificCarrierId = 1911,
     getCarrierIdFromSimMccMnc = 1911,
     getSimCarrierIdName = 'Test Network, Used by GSM test equipment',
+    getSimSpecificCarrierIdName = 'Test Network, Used by GSM test equipment',
 }
+
+-- The fake of a carrier name of an unknown carrier, which is null
+local NONE = {}
+
+-- The getters of the carrier ids and names, see present
+local CARRIER = { getCarrierId = true, getSimCarrierId = true, getSimSpecificCarrierId = true,
+                  getCarrierIdFromSimMccMnc = true, getSimCarrierIdName = true, getSimSpecificCarrierIdName = true }
 
 -- The fakes of the process, and the value of the setting they were made for, see fakesof
 local FAKES = TEST
 local SOURCE = nil
 
--- The operator of the setting sim.operator (Fake values, Mobile operator), MCC,MNC,country,id,name (see Operators): a
--- table of those, the carrier id a number, nil without one, or for a value which is not so
+-- The operator of the setting sim.operator (Fake values, Mobile operator), its MCC, MNC, country, carrier id, carrier
+-- id of the codes alone, carrier name and name separated by tabs (see Operators): a table of those, the ids numbers and
+-- the carrier name nil for an unknown carrier (-1), nil without one, or for a value which is not so
 function chosen(param)
     local value = param:getSetting('sim.operator')
     if value == nil then
         return nil
     end
-    local mcc, mnc, country, carrier, name = string.match(value, '^(%d%d%d),(%d%d%d?),(%l%l),(%-?%d+),(.+)$')
-    if mcc == nil or string.match(name, '^%s*$') ~= nil then
+    local mcc, mnc, country, carrier, codes, carriername, name = string.match(value,
+        '^(%d%d%d)\t(%d%d%d?)\t(%l%l)\t(%-?%d+)\t(%-?%d+)\t([^\t]*)\t([^\t]+)$')
+    if mcc == nil or string.match(name, '^%s*$') ~= nil or (carrier == '-1') ~= (carriername == '') then
         return nil
     end
-    return { mcc = mcc, mnc = mnc, country = country, carrier = tonumber(carrier), name = name }
+    return { mcc = mcc, mnc = mnc, country = country, carrier = tonumber(carrier), codes = tonumber(codes),
+             carriername = (carriername ~= '' and carriername or nil), name = name }
 end
 
 -- The fakes for the operator chosen, else those of the test network; made once for each value of the setting, which
@@ -88,6 +101,7 @@ function fakesof(param)
         local numeric = operator.mcc .. operator.mnc
         local id = operator.carrier
         local name = operator.name
+        local carriername = operator.carriername or NONE
         fakes = {
             getMcc = tonumber(operator.mcc),
             getMnc = tonumber(operator.mnc),
@@ -110,8 +124,9 @@ function fakesof(param)
             getCarrierId = id,
             getSimCarrierId = id,
             getSimSpecificCarrierId = id,
-            getCarrierIdFromSimMccMnc = id,
-            getSimCarrierIdName = name,
+            getCarrierIdFromSimMccMnc = operator.codes,
+            getSimCarrierIdName = carriername,
+            getSimSpecificCarrierIdName = carriername,
         }
     end
     FAKES, SOURCE = fakes, value
@@ -133,13 +148,36 @@ function nocode(method, param, this)
 end
 
 -- The fake of the value of a getter, nil when the value stays: an empty value, an unknown carrier (-1) and an unknown
--- code of a cell (Integer.MAX_VALUE) stay, and so does the fake itself
-function faked(method, value)
+-- code of a cell (Integer.MAX_VALUE) stay, and so does the fake itself; with a SIM (present) the carrier ids and names
+-- get the fake whatever they are, NONE for a name which is null
+function faked(method, value, present)
     local fake = FAKES[method]
-    if value == nil or value == '' or value == -1 or value == 2147483647 or value == fake then
+    if present and CARRIER[method] then
+        if value == fake or (value == nil and fake == NONE) then
+            return nil
+        end
+        return fake
+    end
+    if value == nil or value == '' or value == -1 or value == 2147483647 or value == fake or fake == NONE then
         return nil
     end
     return fake
+end
+
+-- Whether the SIM of a getter of the carrier, of a TelephonyManager or a subscription (this, of the class), is there:
+-- when it gives its codes, read without their hook, like it gives none without one; the carrier of a subscription is
+-- of Android 10 and later, which have the codes as text
+function present(method, param, this, class)
+    if not CARRIER[method] then
+        return false
+    end
+    local codes = param:unhooked(function()
+        if class == 'android.telephony.SubscriptionInfo' then
+            return this:getMccString()
+        end
+        return this:getSimOperator()
+    end)
+    return codes ~= nil and codes ~= ''
 end
 
 function after(hook, param)
@@ -159,9 +197,13 @@ function after(hook, param)
     if method == 'getMnc' and hook:getClassName() == 'android.telephony.emergency.EmergencyNumber' then
         method = 'getMncString'
     end
-    local fake = faked(method, result)
+    local fake = faked(method, result, present(method, param, param:getThis(), hook:getClassName()))
     if fake == nil then
         return false
+    end
+    if fake == NONE then
+        param:setResult(nil)
+        return true, tostring(result), 'null'
     end
     param:setResult(fake)
     return true, tostring(result), tostring(fake)
@@ -355,7 +397,7 @@ function remade(param, object, class, fields)
                     return nil
                 end
                 if not (value == 0 and nocode(method, param, object)) then
-                    field.fake = faked(method, value)
+                    field.fake = faked(method, value, present(method, param, object, class))
                 end
             elseif field[3] ~= nil then
                 field.fake = field[3](field.value)

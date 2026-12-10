@@ -469,7 +469,7 @@ Attribution
 * [libxposed service](https://github.com/libxposed/service). See [license](https://github.com/libxposed/service/blob/master/LICENSE) (Apache License 2.0).
 * [IBM Plex](https://github.com/IBM/plex) fonts, also in the images of this page. Copyright © 2017 IBM Corp. with Reserved Font Name "Plex". See [license](LICENSE-FONTS.txt) (SIL Open Font License 1.1).
 * [Material Symbols](https://github.com/google/material-design-icons) icons, also in the images of this page. Copyright Google LLC. See [license](https://www.apache.org/licenses/LICENSE-2.0) (Apache License 2.0).
-* The mobile operators of *Mobile operator*: the [MCC-MNC database](https://mcc-mnc.com/) of interactive digital media GmbH, and the carrier ids of the [carrier database](https://android.googlesource.com/platform/packages/providers/TelephonyProvider/+/main/assets/) of Android. Copyright (C) The Android Open Source Project. See [license](https://www.apache.org/licenses/LICENSE-2.0) (Apache License 2.0).
+* The mobile operators of *Mobile operator*: the [MCC-MNC database](https://mcc-mnc.com/) of interactive digital media GmbH, and the carrier ids and names of the [carrier database](https://android.googlesource.com/platform/packages/providers/TelephonyProvider/+/main/assets/) of Android. Copyright (C) The Android Open Source Project. See [license](https://www.apache.org/licenses/LICENSE-2.0) (Apache License 2.0).
 
 </details>
 

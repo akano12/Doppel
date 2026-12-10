@@ -26,15 +26,20 @@ import java.util.Locale
 
 // The mobile operators the fake value Mobile operator offers (res/raw/operators.tsv, which says where they are from):
 // their mobile country and network codes (MCC and MNC, the MNC with its leading zeros), the country (ISO 3166,
-// lowercase like Android gives it), the carrier id of the carrier database of Android (TelephonyManager.getSimCarrierId,
-// -1 for none) and the name the SIM and the network give. The setting holds all of it, MCC,MNC,country,id,name, so the
-// scripts need no list of their own (see test_network, systemproperties_get, operator_tostring and
-// intent_createfromparcel). The screen chooses a country and then one of its operators.
+// lowercase like Android gives it), the carrier id and name Android resolves for its SIM (TelephonyManager.getSimCarrierId
+// and getSimCarrierIdName, -1 and none for an unknown carrier), the carrier id of its codes alone
+// (getCarrierIdFromSimMccMnc) and the name the SIM and the network give. The setting holds all of it, separated by tabs,
+// which no name has (MCC, MNC, country, id, id of the codes, carrier name, name), so the scripts need no list of their
+// own (see test_network, systemproperties_get, operator_tostring, intent_createfromparcel and
+// configuration_createfromparcel). The screen chooses a country and then one of its operators.
 internal object Operators {
     const val SETTING = "sim.operator"
 
-    class Operator(val mcc: String, val mnc: String, val country: String, val carrierId: Int, val name: String) {
-        val value: String get() = "$mcc,$mnc,$country,$carrierId,$name"
+    class Operator(
+        val mcc: String, val mnc: String, val country: String, val carrierId: Int, val codesCarrierId: Int,
+        val carrierName: String, val name: String
+    ) {
+        val value: String get() = listOf(mcc, mnc, country, carrierId, codesCarrierId, carrierName, name).joinToString("\t")
 
         // Like "Telekom.de (262 01)"
         val label: String get() = "$name ($mcc $mnc)"
@@ -65,10 +70,10 @@ internal object Operators {
         input.bufferedReader(Charsets.UTF_8).forEachLine { line ->
             if (line.startsWith("#")) return@forEachLine
             val parts = line.split('\t')
-            if (parts.size != 6) return@forEachLine
-            val operator = parse("${parts[0]},${parts[1]},${parts[2]},${parts[3]},${parts[5]}") ?: return@forEachLine
+            if (parts.size != 8) return@forEachLine
+            val operator = parse((parts.subList(0, 6) + parts[7]).joinToString("\t")) ?: return@forEachLine
             operators.add(operator)
-            names.putIfAbsent(operator.country, parts[4])
+            names.putIfAbsent(operator.country, parts[6])
         }
         return Table(operators, names)
     }
@@ -110,14 +115,17 @@ internal object Operators {
         "${countryName(context, operator.country, locale)} · ${operator.label}"
 
     // An operator of a setting value, also one which is not in the list, like of a backup of a newer version; null for
-    // a value which is not MCC,MNC,country,id,name
+    // a value which is not so, like of an unknown carrier with a carrier name, which no SIM has
     fun parse(value: String?): Operator? {
-        val parts = value?.split(',', limit = 5) ?: return null
-        if (parts.size != 5) return null
-        val (mcc, mnc, country, id, name) = parts
-        if (!mcc.matches(Regex("\\d{3}")) || !mnc.matches(Regex("\\d{2,3}")) ||
-            !country.matches(Regex("[a-z]{2}")) || !id.matches(Regex("-?\\d{1,9}")) || name.isBlank()
+        val parts = value?.split('\t') ?: return null
+        if (parts.size != 7) return null
+        val (mcc, mnc, country, id, codesId) = parts
+        val carrierName = parts[5]
+        val name = parts[6]
+        val number = Regex("-?\\d{1,9}")
+        if (!mcc.matches(Regex("\\d{3}")) || !mnc.matches(Regex("\\d{2,3}")) || !country.matches(Regex("[a-z]{2}")) ||
+            !id.matches(number) || !codesId.matches(number) || (id == "-1") != carrierName.isEmpty() || name.isBlank()
         ) return null
-        return Operator(mcc, mnc, country, id.toInt(), name)
+        return Operator(mcc, mnc, country, id.toInt(), codesId.toInt(), carrierName, name)
     }
 }

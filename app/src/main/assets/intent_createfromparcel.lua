@@ -76,18 +76,21 @@ local OPERATOR = {
         'operator-alpha-short-raw' },
 }
 
--- The operator of the setting sim.operator (Fake values, Mobile operator), MCC,MNC,country,id,name (see Operators): a
--- table of those, the carrier id a number, nil without one, or for a value which is not so
+-- The operator of the setting sim.operator (Fake values, Mobile operator), its MCC, MNC, country, carrier id, carrier
+-- id of the codes alone, carrier name and name separated by tabs (see Operators): a table of those, the ids numbers and
+-- the carrier name nil for an unknown carrier (-1), nil without one, or for a value which is not so
 function chosen(param)
     local value = param:getSetting('sim.operator')
     if value == nil then
         return nil
     end
-    local mcc, mnc, country, carrier, name = string.match(value, '^(%d%d%d),(%d%d%d?),(%l%l),(%-?%d+),(.+)$')
-    if mcc == nil or string.match(name, '^%s*$') ~= nil then
+    local mcc, mnc, country, carrier, codes, carriername, name = string.match(value,
+        '^(%d%d%d)\t(%d%d%d?)\t(%l%l)\t(%-?%d+)\t(%-?%d+)\t([^\t]*)\t([^\t]+)$')
+    if mcc == nil or string.match(name, '^%s*$') ~= nil or (carrier == '-1') ~= (carriername == '') then
         return nil
     end
-    return { mcc = mcc, mnc = mnc, country = country, carrier = tonumber(carrier), name = name }
+    return { mcc = mcc, mnc = mnc, country = country, carrier = tonumber(carrier), codes = tonumber(codes),
+             carriername = (carriername ~= '' and carriername or nil), name = name }
 end
 
 -- Whether a name of the network is a text of Android without service, No service or Emergency calls only, which names

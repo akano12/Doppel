@@ -39,10 +39,12 @@ import static org.junit.Assert.assertTrue;
 // The mobile operator chosen in Fake values (setting sim.operator), which the getters, the system properties, the texts
 // and the broadcasts of the operator get instead of the test network
 public class OperatorChoiceTest {
-    private static final String TELEKOM = "262,01,de,2395,Telekom.de";
+    // As Android resolves a SIM of Telekom.de: carrier 3 (Telekom) by its name, 2395 by its codes alone
+    private static final String TELEKOM = "262\t01\tde\t3\t2395\tTelekom\tTelekom.de";
 
     private static final String STUBS = String.join("\n",
             "SETTING = nil",
+            "SIM = '310260'",
             "function hookof(method, class, name)",
             "  return { getMethodName = function(self) return method end,",
             "    getClassName = function(self) return class or 'android.telephony.TelephonyManager' end,",
@@ -53,6 +55,8 @@ public class OperatorChoiceTest {
             "    getResult = function(self) return self.result end,",
             "    setResult = function(self, value) self.result = value end,",
             "    getSetting = function(self, name) assert(name == 'sim.operator', name) return SETTING end,",
+            "    getThis = function(self) return { getSimOperator = function() return SIM end,",
+            "      getMccString = function() return string.sub(SIM, 1, 3) end } end,",
             "    unhooked = function(self, fn) return fn() end }",
             "end",
             "function fake(method, result, class, name)",
@@ -71,6 +75,11 @@ public class OperatorChoiceTest {
         return Scripts.run(globals, "return tostring(fake('" + method + "', " + result + "))").arg1().tojstring();
     }
 
+    private static String fake(Globals globals, String method, String result, String className) {
+        return Scripts.run(globals, "return tostring(fake('" + method + "', " + result + ", '" + className + "'))")
+                .arg1().tojstring();
+    }
+
     @Test
     public void gettersAreOfTheOperator() throws Exception {
         Globals globals = load("test_network", TELEKOM);
@@ -82,28 +91,48 @@ public class OperatorChoiceTest {
         assertEquals("1", fake(globals, "getMnc", "260"));
         for (String method : new String[]{"getSimCountryIso", "getNetworkCountryIso"})
             assertEquals(method, "de", fake(globals, method, "'us'"));
-        for (String method : new String[]{"getSimOperatorName", "getNetworkOperatorName", "getSimCarrierIdName"})
+        for (String method : new String[]{"getSimOperatorName", "getNetworkOperatorName"})
             assertEquals(method, "Telekom.de", fake(globals, method, "'T-Mobile'"));
-        // The carrier id of the carrier database of Android
-        assertEquals("2395", fake(globals, "getSimCarrierId", "1"));
+        // The carrier ids and name Android resolves, also for a real carrier which Android does not know
+        for (String id : new String[]{"1", "-1"}) {
+            assertEquals("3", fake(globals, "getSimCarrierId", id));
+            assertEquals("3", fake(globals, "getSimSpecificCarrierId", id));
+            assertEquals("2395", fake(globals, "getCarrierIdFromSimMccMnc", id));
+        }
+        for (String name : new String[]{"'T-Mobile - US'", "nil"}) {
+            assertEquals("Telekom", fake(globals, "getSimCarrierIdName", name));
+            assertEquals("Telekom", fake(globals, "getSimSpecificCarrierIdName", name));
+        }
         // Without a SIM the values stay empty
+        Scripts.run(globals, "SIM = ''");
         assertEquals("", fake(globals, "getSimOperator", "''"));
         assertEquals("-1", fake(globals, "getSimCarrierId", "-1"));
+        assertEquals("nil", fake(globals, "getSimCarrierIdName", "nil"));
     }
 
-    // An operator of which Android has no carrier gets the unknown carrier
+    // An operator of which Android has no carrier gets the unknown carrier, without a name, like Android gives it
     @Test
     public void unknownCarrier() throws Exception {
-        Globals globals = load("test_network", "999,99,xx,-1,Nobody");
+        Globals globals = load("test_network", "262\t43\tde\t-1\t-1\t\tLycamobile");
         assertEquals("-1", fake(globals, "getSimCarrierId", "1"));
-        assertEquals("99999", fake(globals, "getSimOperator", "'310260'"));
+        assertEquals("-1", fake(globals, "getCarrierIdFromSimMccMnc", "1"));
+        assertEquals("nil", fake(globals, "getSimCarrierIdName", "'T-Mobile - US'"));
+        assertEquals("nil", fake(globals, "getSimSpecificCarrierIdName", "'T-Mobile - US'"));
+        assertEquals("26243", fake(globals, "getSimOperator", "'310260'"));
+        assertEquals("Lycamobile", fake(globals, "getSimOperatorName", "'T-Mobile'"));
+        // The subscription has the unknown carrier too
+        assertEquals("-1", fake(globals, "getCarrierId", "1", "android.telephony.SubscriptionInfo"));
     }
 
     // Without an operator, or with a value which is not one, the test network stays
     @Test
     public void testNetworkWithoutAChoice() throws Exception {
-        for (String setting : new String[]{null, "", "26201", "262,01,de,Telekom.de", "262,1,de,2395,Telekom.de",
-                "262,01,DE,2395,Telekom.de", "262,01,de,x,Telekom.de", "262,01,de,2395, "}) {
+        // Also the values of the first version, separated by commas, and an unknown carrier with a name or the other
+        // way round, which no SIM has
+        for (String setting : new String[]{null, "", "26201", "262,01,de,2395,Telekom.de", "262\t01\tde\t3\tTelekom.de",
+                "262\t1\tde\t3\t2395\tTelekom\tTelekom.de", "262\t01\tDE\t3\t2395\tTelekom\tTelekom.de",
+                "262\t01\tde\tx\t2395\tTelekom\tTelekom.de", "262\t01\tde\t3\t2395\tTelekom\t ",
+                "262\t01\tde\t-1\t2395\tTelekom\tTelekom.de", "262\t01\tde\t3\t2395\t\tTelekom.de"}) {
             Globals globals = load("test_network", setting);
             assertEquals(String.valueOf(setting), "00101", fake(globals, "getSimOperator", "'310260'"));
             assertEquals(String.valueOf(setting), "unknown", fake(globals, "getSimOperatorName", "'T-Mobile'"));
@@ -135,7 +164,7 @@ public class OperatorChoiceTest {
         String subscription = Scripts.run(globals, "return fake('toString', '{id=1 carrierId=1839 displayName=T-Mobile " +
                 "carrierName=T-Mobile nameSource=0 countryIso=us isEmbedded=false}', 'android.telephony.SubscriptionInfo', " +
                 "'SubscriptionInfo.toString')").arg1().tojstring();
-        assertTrue(subscription, subscription.contains("carrierId=2395 displayName=Telekom.de carrierName=Telekom.de"));
+        assertTrue(subscription, subscription.contains("carrierId=3 displayName=Telekom.de carrierName=Telekom.de"));
         assertTrue(subscription, subscription.contains("countryIso=de "));
         String plmn = Scripts.run(globals, "return fake('toString', '{id=1 mcc=310 mnc=260 countryIso=us ehplmns=[] " +
                 "hplmns=[] subscriptionType=0}', 'android.telephony.SubscriptionInfo', 'SubscriptionInfo.toString/plmn')")
@@ -162,19 +191,82 @@ public class OperatorChoiceTest {
         assertEquals(262, telekom.arg(2).toint());
         assertEquals(1, telekom.arg(3).toint());
 
-        Varargs zero = Scripts.run(load("configuration_createfromparcel", "460,00,cn,1435,CHINA MOBILE"), run);
+        Varargs zero = Scripts.run(load("configuration_createfromparcel",
+                "460\t00\tcn\t1435\t1435\tChina Mobile\tCHINA MOBILE"), run);
         assertEquals(460, zero.arg(2).toint());
         assertEquals(0xffff, zero.arg(3).toint());
 
         // Codes which are the fake already, and no SIM, stay
         Varargs same = Scripts.run(load("configuration_createfromparcel", TELEKOM),
-                "local c = { mcc = 262, mnc = 1 }\nreturn after(nil, paramof(c))");
+                "local c = { mcc = 262, mnc = 1 }\nreturn after(hookof('CREATOR:createFromParcel', 'android.content.res.Configuration'), paramof(c))");
         assertFalse(same.arg1().toboolean());
         Varargs none = Scripts.run(load("configuration_createfromparcel", TELEKOM),
-                "local c = { mcc = 0, mnc = 0 }\nreturn after(nil, paramof(c)), c.mcc, c.mnc");
+                "local c = { mcc = 0, mnc = 0 }\nreturn after(hookof('CREATOR:createFromParcel', 'android.content.res.Configuration'), paramof(c)), c.mcc, c.mnc");
         assertFalse(none.arg1().toboolean());
         assertEquals(0, none.arg(2).toint());
         assertEquals(0, none.arg(3).toint());
+    }
+
+    // The configuration the resources get, like the one of the launch, which is made before the hooks are there: a copy
+    // with the codes of the operator, the caller keeps its own; not of a parcel, and without a SIM it stays
+    @Test
+    public void resourcesGetTheCodesOfTheOperator() throws Exception {
+        String run = "local real = luajava\n" +
+                "luajava = { newInstance = function(class, from)\n" +
+                "  assert(class == 'android.content.res.Configuration')\n" +
+                "  return { mcc = from.mcc, mnc = from.mnc } end }\n" +
+                "local function update(method, c)\n" +
+                "  local param = paramof(nil)\n" +
+                "  param.args = { [0] = c }\n" +
+                "  param.getArgument = function(self, i) return self.args[i] end\n" +
+                "  param.setArgument = function(self, i, v) self.args[i] = v end\n" +
+                "  local changed, old, new = before(hookof(method, 'android.content.res.ResourcesImpl'), param)\n" +
+                "  return changed, param.args[0].mcc, param.args[0].mnc, c.mcc, c.mnc, param.args[0] ~= c\n" +
+                "end\n" +
+                "local a = { update('updateConfiguration', { mcc = 310, mnc = 260 }) }\n" +
+                "local b = { update('updateConfigurationImpl', { mcc = 310, mnc = 260 }) }\n" +
+                "local c = { update('updateConfiguration', { mcc = 0, mnc = 0 }) }\n" +
+                "local d = before(hookof('CREATOR:createFromParcel', 'android.content.res.Configuration'), paramof(nil))\n" +
+                "luajava = real\n" +
+                "return a[1], a[2], a[3], a[4], a[5], a[6], b[1], b[2], c[1], d";
+        Varargs result = Scripts.run(load("configuration_createfromparcel", TELEKOM), run);
+        assertTrue(result.arg(1).toboolean());
+        assertEquals(262, result.arg(2).toint());
+        assertEquals(1, result.arg(3).toint());
+        assertEquals(310, result.arg(4).toint());
+        assertEquals(260, result.arg(5).toint());
+        assertTrue(result.arg(6).toboolean());
+        assertTrue(result.arg(7).toboolean());
+        assertEquals(262, result.arg(8).toint());
+        assertFalse(result.arg(9).toboolean());
+        assertFalse(result.arg(10).toboolean());
+    }
+
+    // Once when the hooks are installed, the resources of the system and of the app, made before with the configuration of
+    // the launch, get the codes, as a copy; the field stays
+    @Test
+    public void resourcesMadeBeforeGetTheCodes() throws Exception {
+        String run = "local real = luajava\n" +
+                "local function resourcesof(mcc, mnc)\n" +
+                "  return { config = { mcc = mcc, mnc = mnc }, getConfiguration = function(self) return self.config end,\n" +
+                "    updateConfiguration = function(self, copy, metrics) assert(copy ~= self.config) self.config = copy end }\n" +
+                "end\n" +
+                "local system, app = resourcesof(310, 260), resourcesof(262, 1)\n" +
+                "luajava = { newInstance = function(class, from) return { mcc = from.mcc, mnc = from.mnc } end,\n" +
+                "  bindClass = function(name) assert(name == 'android.content.res.Resources')\n" +
+                "    return { getSystem = function(self) return system end } end }\n" +
+                "local param = paramof(system)\n" +
+                "param.getApplicationContext = function(self) return { getResources = function(self) return app end } end\n" +
+                "local changed = after(hookof('#mSystem', 'android.content.res.Resources'), param)\n" +
+                "luajava = real\n" +
+                "return changed, system.config.mcc, system.config.mnc, app.config.mcc, app.config.mnc, param.result == system";
+        Varargs result = Scripts.run(load("configuration_createfromparcel", TELEKOM), run);
+        assertFalse(result.arg(1).toboolean());
+        assertEquals(262, result.arg(2).toint());
+        assertEquals(1, result.arg(3).toint());
+        assertEquals(262, result.arg(4).toint());
+        assertEquals(1, result.arg(5).toint());
+        assertTrue(result.arg(6).toboolean());
     }
 
     // An installed copy of Downloads of the definition of the configuration, which is built in now, is no definition of
@@ -221,6 +313,8 @@ public class OperatorChoiceTest {
             assertFalse(value, table.getNames().get(operator.getCountry()).trim().isEmpty());
             // No fixed lines, which have no SIM
             assertFalse(value, operator.getName().startsWith("Fix Line"));
+            // A carrier name for a known carrier only, like Android gives it
+            assertEquals(value, operator.getCarrierId() == -1, operator.getCarrierName().isEmpty());
         }
         // The scripts take them, of a sample, as loading the script for each takes long
         for (int i = 0; i < table.getOperators().size(); i += 37) {
@@ -229,6 +323,10 @@ public class OperatorChoiceTest {
             Globals globals = load("test_network", value);
             assertEquals(value, operator.getMcc() + operator.getMnc(), fake(globals, "getSimOperator", "'00000'"));
             assertEquals(value, String.valueOf(operator.getCarrierId()), fake(globals, "getSimCarrierId", "1"));
+            assertEquals(value, String.valueOf(operator.getCodesCarrierId()),
+                    fake(globals, "getCarrierIdFromSimMccMnc", "1"));
+            assertEquals(value, operator.getCarrierId() == -1 ? "nil" : operator.getCarrierName(),
+                    fake(globals, "getSimCarrierIdName", "'T-Mobile - US'"));
         }
     }
 }

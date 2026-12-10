@@ -49,6 +49,9 @@ public class FakeValuesAgreeTest {
             // The cursors of the stand-ins are no CursorWrapper
             "    isInstance = function(self, object, name) return false end,",
             "    getArgument = function(self, index) return args[index + 1] end,",
+            // A TelephonyManager with a SIM, see test_network.present
+            "    getThis = function(self) return { getSimOperator = function(self) return '310260' end } end,",
+            "    unhooked = function(self, fn) return fn() end,",
             "    getSetting = function(self, name) return settings[name] end }",
             "end",
             "function fakeof(name, method, result, args, settings, class)",

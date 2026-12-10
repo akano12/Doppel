@@ -31649,6 +31649,70 @@
   {
     "collection": "Privacy",
     "group": "Use.Tracking",
+    "name": "Resources.mSystem/operator",
+    "author": "akano12",
+    "className": "android.content.res.Resources",
+    "methodName": "#mSystem",
+    "parameterTypes": [],
+    "returnType": "android.content.res.Resources",
+    "minSdk": 28,
+    "optional": true,
+    "usage": false,
+    "settings": [
+      "sim.operator"
+    ],
+    "excludePackages": "android",
+    "luaScript": "@configuration_createfromparcel"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "ResourcesImpl.updateConfiguration/operator",
+    "author": "akano12",
+    "className": "android.content.res.ResourcesImpl",
+    "methodName": "updateConfiguration",
+    "parameterTypes": [
+      "android.content.res.Configuration",
+      "android.util.DisplayMetrics",
+      "android.content.res.CompatibilityInfo"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "maxSdk": 34,
+    "optional": true,
+    "usage": false,
+    "settings": [
+      "sim.operator"
+    ],
+    "excludePackages": "android",
+    "luaScript": "@configuration_createfromparcel"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "ResourcesImpl.updateConfigurationImpl/operator",
+    "author": "akano12",
+    "className": "android.content.res.ResourcesImpl",
+    "methodName": "updateConfigurationImpl",
+    "parameterTypes": [
+      "android.content.res.Configuration",
+      "android.util.DisplayMetrics",
+      "android.content.res.CompatibilityInfo",
+      "boolean"
+    ],
+    "returnType": "void",
+    "minSdk": 34,
+    "optional": true,
+    "usage": false,
+    "settings": [
+      "sim.operator"
+    ],
+    "excludePackages": "android",
+    "luaScript": "@configuration_createfromparcel"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
     "name": "TelephonyManager.getSimSpecificCarrierIdName",
     "author": "akano12",
     "className": "android.telephony.TelephonyManager",
@@ -31656,7 +31720,10 @@
     "parameterTypes": [],
     "returnType": "java.lang.CharSequence",
     "minSdk": 29,
-    "luaScript": "@generic_null_value"
+    "settings": [
+      "sim.operator"
+    ],
+    "luaScript": "@test_network"
   },
   {
     "collection": "Privacy",

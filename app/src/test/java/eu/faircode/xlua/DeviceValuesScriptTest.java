@@ -58,12 +58,15 @@ public class DeviceValuesScriptTest {
             "  param.getApplicationContext = function(self)",
             "    return { getApplicationInfo = function(self) return { targetSdkVersion = target } end } end",
             "  param.unhooked = function(self, fn) return fn() end",
+            // A TelephonyManager with a SIM, see test_network.present
+            "  param.getThis = function(self) return { getSimOperator = function(self) return SIMCODES end } end",
             // The values hooks share in the process, see XParam.putValue
             "  param.putValue = function(self, name, value, scope) VALUES[name] = value end",
             "  param.getValue = function(self, name, scope) return VALUES[name] end",
             "  return param",
             "end",
             "VALUES = {}",
+            "SIMCODES = '310260'",
             // The system properties which are set, for SystemProperties.get(key) of isset, and the fields of Build
             "PROPERTIES = {}",
             "BUILD = { TYPE = 'userdebug' }",
@@ -1418,11 +1421,19 @@ public class DeviceValuesScriptTest {
         assertEquals("01", emergency.arg(2).tojstring());
         assertFalse(emergency.arg(3).toboolean());
 
+        // A SIM of a carrier Android does not know gets the carrier of the test network too
+        assertEquals(1911, operator(globals, "getSimCarrierId", "-1").arg(2).toint());
+        assertEquals("Test Network, Used by GSM test equipment",
+                operator(globals, "getSimSpecificCarrierIdName", "nil").arg(2).tojstring());
+
         // Without a SIM or service
+        Scripts.run(globals, "SIMCODES = ''");
         assertFalse(operator(globals, "getSimOperator", "''").arg1().toboolean());
         assertFalse(operator(globals, "getSimOperatorName", "''").arg1().toboolean());
         assertFalse(operator(globals, "getSimCarrierId", "-1").arg1().toboolean());
+        assertFalse(operator(globals, "getSimCarrierIdName", "nil").arg1().toboolean());
         assertFalse(operator(globals, "getOperatorNumeric", "nil").arg1().toboolean());
+        Scripts.run(globals, "SIMCODES = '310260'");
 
         // The codes of a subscription are 0 without codes; an MNC of 0 (00) of a subscription with an MCC is a code
         assertFalse(operator(globals, "getMcc", "0").arg1().toboolean());
@@ -1661,7 +1672,7 @@ public class DeviceValuesScriptTest {
             assertEquals(lua, c[2], result.arg(3).tojstring() + " " + result.arg(4).tojstring() + " " +
                     result.arg(5).tojstring() + " " + result.arg(6).tojstring() + " " + result.arg(7).tojstring());
         }
-        for (String stays : new String[]{"'', '', '', '', ''", "'unknown', 'unknown', '001', '01', ''"}) {
+        for (String stays : new String[]{"'', '', '', '', ''", "'unknown', 'unknown', '001', '01', '', 1911"}) {
             Varargs result = Scripts.run(globals, String.format(fields, "34", stays));
             assertFalse(stays, result.arg(1).toboolean());
             assertFalse(stays, result.arg(2).toboolean());
@@ -1698,7 +1709,8 @@ public class DeviceValuesScriptTest {
                 {"33", "1, { '310260' }, { '310260', '310026' }", "", "unknown 1911 0 0"},
                 {"34", "1, { '310260' }, { '310260', '310026' }", "", "unknown 1911 0 0"},
                 {"36", "1, { '310260' }, { '310260', '310026' }", "", "unknown 1911 0 0"},
-                {"34", "-1, false, {}", "", "unknown -1 none 0"},
+                // A SIM of a carrier Android does not know gets the one of the test network, like for its codes
+                {"34", "-1, false, {}", "", "unknown 1911 none 0"},
                 {"33", "1911, { '00101' }, false", "", "unknown 1911 0 none"},
                 {"34", "1, { '310260' }", "function info:getCarrierId() return 2 end", "unknown 1 1 none"},
                 {"31", "1, { '310260' }", "function info:getCarrierId() return 2 end", "unknown 1 1 none"}};
