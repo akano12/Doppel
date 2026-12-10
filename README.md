@@ -220,7 +220,8 @@ The details are in [hooks.json](app/src/main/assets/hooks.json).
 <details>
 <summary><b>Your device and apps</b> · 8 groups</summary>
 
-* **Get applications**: hide other apps, their components, widgets, accounts, install sessions, package changes,
+* **Get applications**: hide other apps, except those in *Visible apps* (*Fake values*, chosen from a list or as
+  package names, a trailing `*` matching a prefix), their components, widgets, accounts, install sessions, package changes,
   keyboards and accessibility services, also in the permission files of the system and the folders of system apps and
   overlays; the current keyboard of a hidden app becomes the one Android would choose without it and its spell checker
   the first one of the system, and when no keyboard is left the system keyboards are enabled, like Android enables them

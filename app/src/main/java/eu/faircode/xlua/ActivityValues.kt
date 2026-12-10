@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -51,9 +52,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -116,14 +119,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import com.google.android.material.snackbar.Snackbar
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import java.security.SecureRandom
 import java.util.Locale
 import java.util.TimeZone
 import java.util.TreeSet
 import java.util.function.Consumer
 import kotlin.math.abs
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 // Fake values read by the hook scripts (param:getSetting), for all apps or for a single app;
 // each value tells which group reads it and whether that group is restricted
@@ -339,6 +342,8 @@ class ActivityValues : ActivityBase() {
     private var errorKey by mutableStateOf<String?>(null)
     private var errorText by mutableStateOf<String?>(null)
     private var focusKey by mutableStateOf<String?>(null) // A value switched on, whose field takes the keyboard
+    // The apps of the picker of the visible apps while it is open, by label, see AppsPicker
+    private var pickerApps by mutableStateOf<List<XApp>?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -1215,6 +1220,19 @@ class ActivityValues : ActivityBase() {
                             onPick = { setDraft(field, it) },
                             onText = { setDraft(field, it) }
                         )
+                        field.key == XParam.VISIBLE_PACKAGES -> {
+                            TextValue(field, drafts[field.key].orEmpty(), error, fieldHint(field))
+                            TextButton(onClick = { openPicker() }) {
+                                Icon(painterResource(R.drawable.ic_apps), null, Modifier.size(18.dp))
+                                Spacer(Modifier.size(4.dp))
+                                Text(stringResource(R.string.title_choose_apps))
+                            }
+                            pickerApps?.let { apps ->
+                                AppsPicker(apps, drafts[field.key].orEmpty(),
+                                    onDismiss = { pickerApps = null },
+                                    onPick = { setDraft(field, it); pickerApps = null })
+                            }
+                        }
                         else -> TextValue(field, drafts[field.key].orEmpty(), error, fieldHint(field))
                     }
 
@@ -1260,6 +1278,88 @@ class ActivityValues : ActivityBase() {
                 }
             }
         }
+    }
+
+    // The installed apps for the picker of the visible apps, by label, without the app itself, which sees itself
+    private fun openPicker() {
+        val context = applicationContext
+        val own = packageName
+        Ui.submit(Ui.Task {
+            val apps = Data.getApps(context)
+                .filter { it.packageName != own && !it.isSystemServer() }
+                .distinctBy { it.packageName }
+                .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label ?: it.packageName })
+            runOnUiThread { pickerApps = apps }
+        }) { ex -> runOnUiThread { errorText = ex.toString() } }
+    }
+
+    // A choice of apps for the visible apps: the packages chosen replace the names of the field, and the entries with
+    // a wildcard and the packages which are not installed stay, since the list cannot show them
+    @Composable
+    private fun AppsPicker(apps: List<XApp>, text: String, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+        val entries = remember(text) { text.split(',').map { it.trim() }.filter { it.isNotEmpty() } }
+        val installed = remember(apps) { apps.mapTo(HashSet()) { it.packageName } }
+        var chosen by remember(text) { mutableStateOf(entries.filter { it in installed }.toSet()) }
+        var query by remember { mutableStateOf("") }
+        val shown = apps.filter {
+            query.isBlank() || (it.label ?: "").contains(query, true) || it.packageName.contains(query, true) ||
+                    it.uid.toString() == query.trim()
+        }
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(stringResource(R.string.title_value_packages)) },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        Modifier.fillMaxWidth(),
+                        placeholder = { Text(stringResource(R.string.title_search_apps)) },
+                        leadingIcon = { Icon(painterResource(R.drawable.ic_search), null) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp)
+                    )
+                    LazyColumn(Modifier.padding(top = 8.dp).heightIn(max = 420.dp)) {
+                        items(shown, key = { it.packageName }) { app ->
+                            val checked = app.packageName in chosen
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                                    .toggleable(value = checked, role = Role.Checkbox) {
+                                        chosen = if (it) chosen + app.packageName else chosen - app.packageName
+                                    },
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                AppIcon(app.packageName, app.icon, 32.dp)
+                                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                                    Text(app.label ?: app.packageName, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(
+                                        app.packageName,
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            fontFamily = Mono,
+                                            textDirection = TextDirection.Ltr
+                                        ),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Checkbox(checked = checked, onCheckedChange = null)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val kept = entries.filter { it !in installed }
+                    val picked = apps.map { it.packageName }.filter { it in chosen }
+                    onPick((kept + picked).distinct().joinToString(","))
+                }) { Text(stringResource(android.R.string.ok)) }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
+            }
+        )
     }
 
     // The choice of how an identifier gets its value: fixed, like all apps (for an app) or new each boot

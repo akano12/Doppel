@@ -40,6 +40,7 @@
     <string name="title_value_lock">Блокировка экрана</string>
     <string name="title_value_packages">Видимые приложения</string>
     <string name="title_value_packages_hint">Пакеты, которые ограниченные приложения всё ещё видят, через запятую, например com.example.module*</string>
+    <string name="title_choose_apps">Выбрать приложения</string>
     <string name="title_global">Все приложения: %1$s</string>
     <string-array name="location_types">
         <item>По умолчанию (0, 0)</item>

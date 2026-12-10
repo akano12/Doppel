@@ -58,6 +58,7 @@
     <string name="title_value_lock">Screen lock</string>
     <string name="title_value_packages">Visible apps</string>
     <string name="title_value_packages_hint">Packages restricted apps still see, comma separated, like com.example.module*</string>
+    <string name="title_choose_apps">Choose apps</string>
     <string name="title_global">All apps: %1$s</string>
     <string-array name="location_types">
         <item>Default (0, 0)</item>

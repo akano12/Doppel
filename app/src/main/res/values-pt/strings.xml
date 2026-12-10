@@ -40,6 +40,7 @@
     <string name="title_value_lock">Bloqueio de tela</string>
     <string name="title_value_packages">Apps visíveis</string>
     <string name="title_value_packages_hint">Pacotes que os apps restritos ainda veem, separados por vírgulas, como com.example.module*</string>
+    <string name="title_choose_apps">Escolher apps</string>
     <string name="title_global">Todos os apps: %1$s</string>
     <string-array name="location_types">
         <item>Padrão (0, 0)</item>

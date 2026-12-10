@@ -40,6 +40,7 @@
     <string name="title_value_lock">Displaysperre</string>
     <string name="title_value_packages">Sichtbare Apps</string>
     <string name="title_value_packages_hint">Pakete, die eingeschränkte Apps weiter sehen, durch Kommas getrennt, wie com.example.module*</string>
+    <string name="title_choose_apps">Apps auswählen</string>
     <string name="title_global">Alle Apps: %1$s</string>
     <string-array name="location_types">
         <item>Standard (0, 0)</item>
