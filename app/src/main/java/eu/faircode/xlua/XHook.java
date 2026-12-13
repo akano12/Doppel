@@ -214,6 +214,16 @@ public class XHook {
     }
 
     // Hooks of system services hook the implementation, which can be a subclass
+    // Like resolveClassName, with the class names resolved before, by the name they resolve from (null: not resolved)
+    void resolveClassName(Context context, Map<String, String> resolved) {
+        if (resolved.containsKey(this.className))
+            this.resolvedClassName = resolved.get(this.className);
+        else {
+            resolveClassName(context);
+            resolved.put(this.className, this.resolvedClassName);
+        }
+    }
+
     public void resolveClassName(Context context) {
         try {
             Object service;

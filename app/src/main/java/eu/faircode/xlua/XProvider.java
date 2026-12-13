@@ -685,8 +685,10 @@ class XProvider {
         } finally {
             Binder.restoreCallingIdentity(ident);
         }
+        // Thousands of definitions name a few hundred classes, each looked up once
+        final Map<String, String> resolved = new HashMap<>();
         for (XHook builtin : XHook.readHooks(ai.publicSourceDir)) {
-            builtin.resolveClassName(context);
+            builtin.resolveClassName(context, resolved);
             builtins.put(builtin.getId(), builtin);
             hooks.put(builtin.getId(), builtin);
         }
@@ -700,7 +702,7 @@ class XProvider {
                     try {
                         XHook hook = XHook.fromJSON(cursor.getString(1));
                         hook.validate();
-                        hook.resolveClassName(context);
+                        hook.resolveClassName(context, resolved);
                         hooks.put(hook.getId(), hook);
                     } catch (Throwable ex) {
                         Log.e(TAG, "Invalid definition id=" + cursor.getString(0) + ": " + ex);
