@@ -244,6 +244,23 @@ class XCore {
                         log(ex);
                     }
 
+                    // The bytecode of the built-in scripts, in the background, see XProvider.compileBuiltins
+                    try {
+                        schedule(() -> {
+                            int priority = Process.getThreadPriority(Process.myTid());
+                            Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND);
+                            try {
+                                XProvider.compileBuiltins();
+                            } catch (Throwable ex) {
+                                log(ex);
+                            } finally {
+                                Process.setThreadPriority(priority);
+                            }
+                        }, 0);
+                    } catch (Throwable ex) {
+                        log(ex);
+                    }
+
                     // Listen for removed users and profiles; the broadcast has no data, so a filter of its own
                     try {
                         registerReceiver(context, new IntentFilter(ReceiverPackage.ACTION_USER_REMOVED));

@@ -1211,6 +1211,22 @@ class XProvider {
         return compiled.computeIfAbsent(text, t -> Optional.ofNullable(XCore.Script.compiled(t))).orElse(null);
     }
 
+    // Compiles the built-in scripts once the service has loaded them, on a thread of system server, so the first start of
+    // an app after a boot does not wait for the scripts of all its hooks; a call meanwhile compiles what it needs itself
+    static void compileBuiltins() {
+        Map<String, XHook> all = hooks;
+        if (all == null)
+            return;
+        long start = SystemClock.elapsedRealtime();
+        int count = 0;
+        for (XHook hook : all.values())
+            if (hook.isBuiltin() && hook.getLuaScript() != null && !compiled.containsKey(hook.getLuaScript())) {
+                compiled(hook.getLuaScript());
+                count++;
+            }
+        Log.i(TAG, "Compiled scripts=" + count + " ms=" + (SystemClock.elapsedRealtime() - start));
+    }
+
     private static Cursor getAssignedHooks(Context context, String[] selection, boolean permitted) throws Throwable {
         int uid = ownUid(context, "getAssignedHooks2", selection, permitted);
         final String packageName = selection[0];
