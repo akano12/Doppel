@@ -49,6 +49,7 @@ import androidx.annotation.NonNull;
 import androidx.core.content.pm.PackageInfoCompat;
 
 import org.luaj.vm2.Globals;
+import org.luaj.vm2.LoadState;
 import org.luaj.vm2.LuaClosure;
 import org.luaj.vm2.LuaError;
 import org.luaj.vm2.LuaString;
@@ -57,6 +58,7 @@ import org.luaj.vm2.LuaThread;
 import org.luaj.vm2.LuaValue;
 import org.luaj.vm2.Prototype;
 import org.luaj.vm2.Varargs;
+import org.luaj.vm2.compiler.DumpState;
 import org.luaj.vm2.compiler.LuaC;
 import org.luaj.vm2.lib.DebugLib;
 import org.luaj.vm2.lib.OneArgFunction;
@@ -65,12 +67,14 @@ import org.luaj.vm2.lib.jse.CoerceJavaToLua;
 import org.luaj.vm2.lib.jse.JsePlatform;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.lang.reflect.Executable;
 import java.lang.reflect.Field;
 import java.lang.reflect.Member;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.util.ArrayList;
@@ -135,9 +139,9 @@ class XCore {
     // By System.nanoTime, when the last error of a hook function was reported, see reportError
     private final Map<String, Long> errored = new ConcurrentHashMap<>();
     // The methods hooked with a script shared by the groups, each with the scripts, see installMethod; by the method
-    // itself, so a class of the same name of another class loader is another method, and with the text the hooks keep
-    // anyway (the hooks of one script share it, see Data.getAssignedHooks), so the set keeps no copy of a script
-    private final Map<Member, Set<String>> sharedHooks = new ConcurrentHashMap<>();
+    // itself, so a class of the same name of another class loader is another method, and with the text or bytecode the
+    // hooks keep anyway (the hooks of one script share it, see Data.getAssignedHooks), so the set keeps no copy of a script
+    private final Map<Member, Set<Object>> sharedHooks = new ConcurrentHashMap<>();
     // The callers deoptimized in this process, by their class loader and name: the hooks of one method in each group
     // name the same ones, which would else each list the methods of their classes again, see deoptimize
     private static final Set<String> deoptimized = ConcurrentHashMap.newKeySet();
@@ -912,7 +916,8 @@ class XCore {
                     continue;
 
                 // Errors of the install are reported below, those of a script while it runs by reportError
-                install(context, hook, scripts.computeIfAbsent(hook.getLuaScript(), Script::new), assigned.settings, classes);
+                Script script = (hook.script != null ? hook.script : scripts.computeIfAbsent(hook.getLuaScript(), Script::new));
+                install(context, hook, script, assigned.settings, classes);
             } catch (Throwable ex) {
                 if (hook.isOptional() &&
                         (ex instanceof NoSuchFieldException ||
@@ -999,12 +1004,15 @@ class XCore {
         return settings;
     }
 
-    // The text of a script and what is made of it when it is needed: compiled once for all hooks with the same text, by
-    // the thread which needs it first, and an error of that, which is kept
+    // The text or the bytecode of a script and what is made of it when it is needed: compiled or loaded once for all hooks
+    // with the same script, by the thread which needs it first, and an error of that, which is kept
     static final class Script {
         private static final Pattern DEFINES = Pattern.compile("function\\s+(filter|shared)\\b|\\b(filter|shared)\\s*=[^=]");
+        private static final String NAME = "script";
 
         private final String text;
+        // The bytecode the service compiled a built-in script to, with what it found in the text, see compiled
+        final byte[] code;
         private Prototype prototype = null;
         private Exception failure = null;
         private Boolean hooks = null;
@@ -1014,6 +1022,38 @@ class XCore {
 
         Script(String text) {
             this.text = text;
+            this.code = null;
+        }
+
+        Script(byte[] code, boolean defines, boolean hooks) {
+            this.text = null;
+            this.code = code;
+            this.defines = defines;
+            this.hooks = hooks;
+        }
+
+        // The bytecode of a script, made by the service once for all apps, which load it many times faster than they
+        // compile the text, in the interpreter where the engine runs; null when the text does not compile, so the app
+        // compiles it and reports the error like before
+        static Script compiled(String text) {
+            try {
+                Prototype prototype = LuaC.instance.compile(new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)), NAME);
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                DumpState.dump(prototype, out, false);
+                return new Script(out.toByteArray(), DEFINES.matcher(text).find(), names(prototype, LuaValue.valueOf("hook")));
+            } catch (Throwable ex) {
+                return null;
+            }
+        }
+
+        // What the service sends with the bytecode, see XProvider.getAssignedHooks
+        synchronized int flags() {
+            return (definesFilterOrShared() ? XProvider.SCRIPT_DEFINES : 0) | (hooks ? XProvider.SCRIPT_HOOKS : 0);
+        }
+
+        // What tells two scripts apart, see sharedHooks
+        Object key() {
+            return (text == null ? ByteBuffer.wrap(code) : text);
         }
 
         // Whether the text can define the function filter or shared, which the installation runs: as a function of that name
@@ -1027,7 +1067,9 @@ class XCore {
         synchronized Prototype get() throws Exception {
             if (prototype == null && failure == null)
                 try {
-                    prototype = LuaC.instance.compile(new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)), "script");
+                    prototype = (code == null
+                            ? LuaC.instance.compile(new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)), NAME)
+                            : LoadState.undump(new ByteArrayInputStream(code), NAME));
                 } catch (Exception ex) {
                     failure = ex;
                 }
@@ -1124,10 +1166,11 @@ class XCore {
     private void installMethod(final Context context, final XHook hook, final Script script,
                                final Map<String, String> settings, final Member member) throws Throwable {
         // The installation runs the functions filter and shared of a script, which most scripts do not have: the scripts
-        // of the app which have not are compiled, and run for their functions, by the first call of the hook on a thread,
-        // so only the work of the scripts of the hooks which the app never calls is deferred, which are most; each distinct
-        // hooked method still costs the framework about 1 ms at the start (1.0-1.3 s for 1045 methods on an API 30
-        // emulator with all groups); the scripts of users are run here, so their errors are reported at the installation
+        // of the app which have not are compiled or loaded, and run for their functions, by the first call of the hook on a
+        // thread, so only the work of the scripts of the hooks which the app never calls is deferred, which are most; each
+        // distinct hooked method still costs the framework about 0.2-0.35 ms at the start (751 methods: 260 ms on an API 30
+        // emulator with LSPosed, 787: 155-187 ms on API 31 with Vector); the scripts of users are run here, so their errors
+        // are reported at the installation
         final Globals installed;
         final Filter filter;
         // The functions filter and shared of a built-in script only read the hook, so one runtime of the script answers for
@@ -1153,8 +1196,8 @@ class XCore {
             LuaValue shared = installed.get("shared");
             once = (!shared.isnil() && shared.call(CoerceJavaToLua.coerce(hook)).toboolean());
             if (once) {
-                Set<String> scripts = sharedHooks.get(member);
-                if (scripts != null && scripts.contains(hook.getLuaScript()))
+                Set<Object> scripts = sharedHooks.get(member);
+                if (scripts != null && scripts.contains(script.key()))
                     return;
             }
             filter = getFilter(installed, hook, member, context.getPackageName());
@@ -1231,7 +1274,7 @@ class XCore {
             leaveService();
         }
         if (once)
-            sharedHooks.computeIfAbsent(member, m -> ConcurrentHashMap.newKeySet()).add(hook.getLuaScript());
+            sharedHooks.computeIfAbsent(member, m -> ConcurrentHashMap.newKeySet()).add(script.key());
         // The same for the framework deoptimizing the callers
         enterService();
         try {

@@ -57,6 +57,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
@@ -1198,6 +1199,18 @@ class XProvider {
             throw new Throwable("Error inserting assignment");
     }
 
+    // The flags of the bytecode of a script, see XCore.Script
+    static final int SCRIPT_DEFINES = 1;
+    static final int SCRIPT_HOOKS = 2;
+
+    // The built-in scripts compiled once while the service runs, by their text, which is of the module it started with;
+    // empty when one does not compile
+    private static final Map<String, Optional<XCore.Script>> compiled = new ConcurrentHashMap<>();
+
+    private static XCore.Script compiled(String text) {
+        return compiled.computeIfAbsent(text, t -> Optional.ofNullable(XCore.Script.compiled(t))).orElse(null);
+    }
+
     private static Cursor getAssignedHooks(Context context, String[] selection, boolean permitted) throws Throwable {
         int uid = ownUid(context, "getAssignedHooks2", selection, permitted);
         final String packageName = selection[0];
@@ -1205,8 +1218,10 @@ class XProvider {
         final List<String> collection = getCollection(Util.getUserId(uid));
         final Map<String, XHook> all = hooks;
         // Many hooks share a script, like the dozens of hooks of settings, so each script is sent once only,
-        // with the first hook which has it; each row tells the number of its script, see Data.getAssignedHooks
-        final MatrixCursor result = new MatrixCursor(new String[]{"blob", "lua", "script"});
+        // with the first hook which has it; each row tells the number of its script, see Data.getAssignedHooks.
+        // A built-in script goes as bytecode with its flags, the script of a user, which is not compiled in system
+        // server, and one which does not compile, as text.
+        final MatrixCursor result = new MatrixCursor(new String[]{"blob", "lua", "script", "code", "flags"});
         final Map<String, Integer> scripts = new HashMap<>();
         db.lookup(d -> {
             try (Cursor cursor = d.query("assignment", new String[]{"hook"},
@@ -1225,7 +1240,11 @@ class XProvider {
                             script = scripts.size();
                             scripts.put(hook.getLuaScript(), script);
                         }
-                        result.addRow(new Object[]{hook.marshall(false), first ? hook.getLuaScript() : null, script});
+                        XCore.Script code = (first && hook.isBuiltin() ? compiled(hook.getLuaScript()) : null);
+                        result.addRow(new Object[]{hook.marshall(false),
+                                first && code == null ? hook.getLuaScript() : null, script,
+                                code == null ? null : code.code,
+                                code == null ? 0 : code.flags()});
                     }
                 }
             }

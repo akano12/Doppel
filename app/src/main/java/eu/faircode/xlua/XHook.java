@@ -194,10 +194,14 @@ public class XHook {
         return this.luaScript;
     }
 
-    // A script sent once for the hooks which share it, see Data.getAssignedHooks
+    // A script sent once for the hooks which share it, see Data.getAssignedHooks; null in an app for a built-in script,
+    // which comes as bytecode
     void setLuaScript(String script) {
         this.luaScript = script;
     }
+
+    // The script of the hook in an app, shared by the hooks which have it, see Data.getAssignedHooks; not parceled
+    XCore.Script script = null;
 
     // Names of the settings (fake values) the script reads, empty when none
     public String[] getSettings() {

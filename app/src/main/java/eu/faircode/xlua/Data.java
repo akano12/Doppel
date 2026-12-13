@@ -192,18 +192,29 @@ final class Data {
                 : new String[]{"true", "true", scripts}, XHook.CREATOR);
     }
 
-    // Hooks assigned to an app, with their scripts, which come once each, with the first hook which has it; each row
-    // tells the number of its script, see XProvider.getAssignedHooks
+    // Hooks assigned to an app, with their scripts, which come once each, with the first hook which has it, as text or
+    // as the bytecode of a built-in script with its flags; each row tells the number of its script, see
+    // XProvider.getAssignedHooks
     static List<XHook> getAssignedHooks(Context context, String packageName, int uid) {
         requireSameVersion(context);
         List<XHook> result = new ArrayList<>();
-        List<String> scripts = new ArrayList<>();
+        List<String> texts = new ArrayList<>();
+        List<XCore.Script> scripts = new ArrayList<>();
         try (Cursor cursor = query(context, "getAssignedHooks2", new String[]{packageName, Integer.toString(uid)})) {
             while (cursor.moveToNext()) {
                 XHook hook = unmarshall(cursor.getBlob(0), XHook.CREATOR);
-                if (!cursor.isNull(1))
-                    scripts.add(cursor.getString(1));
-                hook.setLuaScript(scripts.get(cursor.getInt(2)));
+                if (!cursor.isNull(3)) {
+                    int flags = cursor.getInt(4);
+                    texts.add(null);
+                    scripts.add(new XCore.Script(cursor.getBlob(3),
+                            (flags & XProvider.SCRIPT_DEFINES) != 0, (flags & XProvider.SCRIPT_HOOKS) != 0));
+                } else if (!cursor.isNull(1)) {
+                    texts.add(cursor.getString(1));
+                    scripts.add(new XCore.Script(cursor.getString(1)));
+                }
+                int script = cursor.getInt(2);
+                hook.setLuaScript(texts.get(script));
+                hook.script = scripts.get(script);
                 result.add(hook);
             }
         }
