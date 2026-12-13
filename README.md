@@ -446,7 +446,9 @@ How the code fits together (package `eu.faircode.xlua`, kept from XPrivacyLua):
 * In each app in the scope, `XCore` asks the service (`Data`) for the hooks assigned to the app and installs them
   before the app's own code runs. A hook is a definition of [hooks.json](app/src/main/assets/hooks.json) with a Lua
   script of *app/src/main/assets*, run by the LuaJ copy in *org.luaj* with `XHook` and `XParam`, see
-  [DEFINE.md](docs/DEFINE.md). The definitions of Downloads (*repo*) are packaged as *assets/repo*.
+  [DEFINE.md](docs/DEFINE.md). The service compiles the built-in scripts once per boot, in the background, and sends
+  apps their bytecode, which loads much faster than the text compiles; scripts of users go as text. The definitions of
+  Downloads (*repo*) are packaged as *assets/repo*.
 * The screens (`Activity*`, `Fragment*`) are drawn with Kotlin and Jetpack Compose, in the palette, fonts and text styles of `DoppelTheme`, which also holds what they share (the icon of an app, the search field, the spinner of a screen which is loading and the text of one with nothing to show), and use the service through `Data` too; the hook engine, the service and the database stay in Java.
 * The unit tests run the scripts with Lua stand-ins for Android objects (`Scripts`) and check every definition
   against the SDK (`HookDefinitionsTest`); a new or changed hook needs a test there.
