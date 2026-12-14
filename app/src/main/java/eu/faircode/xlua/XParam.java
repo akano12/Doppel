@@ -319,10 +319,11 @@ public class XParam {
                 visible = packageName.equals(webView);
             }
         } catch (PackageManager.NameNotFoundException ignored) {
-            // The hooked call found the package, the lookup did not, like a system app which the package visibility of
-            // Android hides from the app, which then stays hidden like a missing one, also for starting its screens;
-            // not kept, the package can be installed while the app runs
-            return false;
+            // Missing, or a system app which the package visibility of Android hides from the app, which then stays
+            // hidden like a missing one, also for starting its screens; kept like a hidden package, so a probe of a
+            // missing name takes no more lookups than one of a hidden package, which an app could time. A package
+            // installed later is hidden anyway, unless the app shares its user id or it becomes the WebView
+            visible = false;
         } finally {
             XCore.leaveService();
         }
