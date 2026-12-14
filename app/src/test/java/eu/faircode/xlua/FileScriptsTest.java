@@ -1533,6 +1533,7 @@ public class FileScriptsTest {
             "  param.getApplicationContext = function(self) return { getPackageManager = function(self) return {",
             "    getPackageInfo = function(self, name, flags)",
             "      assert(flags == 0x2000)",
+            "      LOOKED = (LOOKED or 0) + 1",
             "      if not INSTALLED[name] then error('NameNotFoundException: ' .. name) end",
             "      return { packageName = name } end } end } end",
             "  return param",
@@ -1569,6 +1570,25 @@ public class FileScriptsTest {
                         "return restricted, table.concat(names, ',')");
         assertTrue(listed.arg(1).toboolean());
         assertEquals("test.app,com.notinstalled,.nomedia", listed.arg(2).tojstring());
+
+        // The folder of an app which is not installed is kept like that of a hidden app, so it is looked up once and
+        // both take as long
+        Varargs kept = Scripts.run(globals,
+                "local apps = hookof('Get.Applications')\n" +
+                        "LOOKED = 0\n" +
+                        // The folder does not exist, like on the device
+                        "local new = luajava.newInstance\n" +
+                        "luajava.newInstance = function(name, path, ...)\n" +
+                        "  if name == 'java.io.File' and path == '/data/data/com.gone' then\n" +
+                        "    return { exists = function() return false end, canRead = function() return false end,\n" +
+                        "      getCanonicalPath = function() return path end } end\n" +
+                        "  return new(name, path, ...) end\n" +
+                        "local first = hidden(apps, '/data/data/com.gone', appsparam('/data/data/com.gone'))\n" +
+                        "local again = hidden(apps, '/data/data/com.gone', appsparam('/data/data/com.gone'))\n" +
+                        "return first, again, LOOKED");
+        assertFalse(kept.arg(1).toboolean());
+        assertFalse(kept.arg(2).toboolean());
+        assertEquals(1, kept.arg(3).toint());
 
         // The filter passes the folders on these versions
         Object filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Get.Applications'))").arg1().checktable().unpack());

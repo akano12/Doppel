@@ -313,14 +313,29 @@ public class PackageScriptsTest {
         Varargs other = Scripts.run(globals, "return call('noteOp', { [0] = 43, [1] = 10123, [2] = 'com.example.bank' }, 0)");
         assertTrue(other.arg(2).isnil());
         assertEquals(0, other.arg(4).toint());
-        // The package of a note is not looked up under another name, the framework notes for the apps calling the app
+        // The package of a note is not looked up under another name when the framework of the app notes for an app
+        // calling it, like a provider checks its caller: the calling uid is of that app
         Varargs caller = Scripts.run(globals,
-                "local param = paramof({ [0] = 'android:read_contacts', [1] = 10123, [2] = 'com.example.bank' }, {})\n" +
+                "callingUid = 10123\n" +
+                        "local param = paramof({ [0] = 'android:read_contacts', [1] = 'com.example.bank', [2] = 10123 }, {})\n" +
                         "local restricted = before(hookof('AppOpsManager.noteProxyOp', 'noteProxyOp'), param)\n" +
                         "after(hookof('AppOpsManager.noteProxyOp', 'noteProxyOp'), param)\n" +
-                        "return restricted, param.args[2]");
+                        "callingUid = 10001\n" +
+                        "return restricted, param.args[1]");
         assertFalse(caller.arg(1).toboolean());
         assertEquals("com.example.bank", caller.arg(2).tojstring());
+        // A proxy note the app makes by itself for a hidden package is made under a name which is not installed, like
+        // for a missing one, also of usage access (the message gets the name back like in exceptionHasNameOfApp)
+        for (String op : new String[]{"'android:camera'", "43"}) {
+            Varargs probe = Scripts.run(globals,
+                    "local param = paramof({ [0] = " + op + ", [1] = 'com.example.bank' }, {})\n" +
+                            "local restricted = before(hookof('AppOpsManager.noteProxyOpNoThrow', 'noteProxyOpNoThrow'), param)\n" +
+                            "local sent = param.args[1]\n" +
+                            "after(hookof('AppOpsManager.noteProxyOpNoThrow', 'noteProxyOpNoThrow'), param)\n" +
+                            "return restricted, sent");
+            assertTrue(op, probe.arg(1).toboolean());
+            assertTrue(op, probe.arg(2).tojstring().startsWith("com.example.bank.x"));
+        }
 
         // From Android 11 another app is not idle without usage access; the app itself and Android 10 stay
         Varargs idle = Scripts.run(globals, "return call('isAppInactive', { [0] = 'com.example.bank' }, true)");
@@ -888,8 +903,9 @@ public class PackageScriptsTest {
                 "    assert(intent.target == 'android/com.android.internal.app.ResolverActivity')\n" +
                 "    return { activityInfo = { packageName = 'android', name = 'com.android.internal.app.ResolverActivity'," +
                 " processName = 'system:ui' } } end }\n" +
+                // A link of the web unless another scheme is given
                 "local function intentof(package, scheme) return { getComponent = function(self) return nil end,\n" +
-                "  getPackage = function(self) return package end, getScheme = function(self) return scheme end } end\n" +
+                "  getPackage = function(self) return package end, getScheme = function(self) return scheme or 'https' end } end\n" +
                 "local function resolve(intent, result, names, flags)\n" +
                 "  candidates = {}\n" +
                 "  for _, name in ipairs(names) do candidates[#candidates + 1] = infoof(name, name ~= 'com.whatsapp') end\n" +
@@ -956,6 +972,13 @@ public class PackageScriptsTest {
         assertTrue(flags.arg(1).toboolean());
         assertEquals("com.android.chrome", flags.arg(2).tojstring());
         assertEquals(2, flags.arg(3).toint());
+        // An intent which is no link of the web, which Android filters by nothing another app has: asked once
+        Varargs other = Scripts.run(globals, setup +
+                "local restricted, result = resolve(intentof(nil, 'tg'), 'com.whatsapp', { 'com.whatsapp' })\n" +
+                "return restricted, result, queries");
+        assertTrue(other.arg(1).toboolean());
+        assertTrue(other.arg(2).isnil());
+        assertEquals(1, other.arg(3).toint());
         // The chooser for a hidden and a visible app is that app, like without the hidden one, with one query
         Varargs chooser = Scripts.run(globals, setup +
                 "local restricted, result = resolve(intentof(nil), 'android'," +
@@ -1085,11 +1108,13 @@ public class PackageScriptsTest {
         String run = "local function activity(uid) return { activityInfo = { packageName = 'app' .. uid," +
                 " applicationInfo = { uid = uid, system = (uid == 10010) } } } end\n" +
                 "local asked\n" +
-                "local param = paramof({ [0] = 'link', [1] = %s }, { app10010 = true })\n" +
+                "local link = { getScheme = function() return 'https' end, getPackage = function() return nil end,\n" +
+                "  getComponent = function() return nil end }\n" +
+                "local param = paramof({ [0] = link, [1] = %s }, { app10010 = true })\n" +
                 "param.result = listof({ activity(10060) })\n" +
                 "function param:unhooked(fn) return fn() end\n" +
                 "function param:getThis() return { queryIntentActivities = function(self, intent, flags)\n" +
-                "  assert(intent == 'link')\n" +
+                "  assert(intent == link)\n" +
                 "  asked = (type(flags) == 'number' and flags or flags:getValue())\n" +
                 "  if asked == 65536 then return listof({ activity(10060) }) end\n" +
                 "  return listof({ activity(10010), activity(10060) }) end } end\n" +
@@ -1105,6 +1130,19 @@ public class PackageScriptsTest {
             assertEquals(call[1], 1, result.arg(2).toint());
             assertEquals(call[1], 10010, result.arg(3).toint());
             assertEquals(call[1], 196608, result.arg(4).toint());
+        }
+
+        // Nor for an intent which is no link of the web, or names a package: Android filters it by nothing another app
+        // has, so asking again would find only the hidden apps and take longer than for an app which is not installed
+        for (String intent : new String[]{"{ getScheme = function() return 'tg' end }",
+                "{ getScheme = function() return 'https' end, getPackage = function() return 'app10060' end }"}) {
+            Varargs other = Scripts.run(globals,
+                    "local param = paramof({ [0] = " + intent + ", [1] = 0 }, {})\n" +
+                            "param.result = listof({ { activityInfo = { applicationInfo = { uid = 10060 } } } })\n" +
+                            "function param:getThis() error('asked again') end\n" +
+                            "return after(hookof('PackageManager.queryIntentActivities'), param), param.result:size()");
+            assertTrue(intent, other.arg(1).toboolean());
+            assertEquals(intent, 0, other.arg(2).toint());
         }
 
         // Nothing to find for other lists
@@ -1210,6 +1248,8 @@ public class PackageScriptsTest {
                 "for _, method in ipairs({ 'getComponent', 'getPackage', 'getScheme', 'resolveTypeIfNeeded' }) do\n" +
                 "  app[method] = function() assert(not unhooked, method .. ' of the app without the hooks') return nil end\n" +
                 "end\n" +
+                // A link of the web, which queryIntentActivities looks up again (asked of the app's intent with the hooks)
+                "app.getScheme = function() assert(not unhooked, 'getScheme of the app without the hooks') return 'https' end\n" +
                 "local plain = { getScheme = function() return nil end, resolveTypeIfNeeded = function() return nil end }\n" +
                 "local function infoof(name) return { priority = 0, preferredOrder = 0, isDefault = true,\n" +
                 "  activityInfo = { packageName = name, applicationInfo = { uid = 10060 } },\n" +
@@ -1301,7 +1341,7 @@ public class PackageScriptsTest {
                         "return restricted, param.result == nil, hooked, plain, asked");
         assertTrue(result.arg(1).toboolean());
         assertTrue("nothing resolves", result.arg(2).toboolean());
-        assertEquals("both queries with the hooks", 2, result.arg(3).toint());
+        assertEquals("one query with the hooks, a uri of content: is no link", 1, result.arg(3).toint());
         assertEquals("no query without the hooks", 0, result.arg(4).toint());
         assertFalse("getScheme of the app", result.arg(5).toboolean());
     }
@@ -2023,20 +2063,30 @@ public class PackageScriptsTest {
         assertTrue(searches.arg(3).toboolean());
         assertEquals(1, searches.arg(4).toint());
 
-        // The activities of a hidden package are what Android gives for a package which is not installed
-        Varargs launcher = Scripts.run(globals,
-                "local list = listof({ { getApplicationInfo = function(self) return { uid = 10060 } end },\n" +
-                        "  { getApplicationInfo = function(self) return { uid = 10010, system = true } end } })\n" +
-                        "local missing = listof({})\n" +
-                        "local param = paramof({ [1] = 'user' }, {})\n" +
-                        "param.result = list\n" +
-                        "param.getThis = function() return { getActivityList = function(self, name, user)\n" +
-                        "  asked = name .. ' ' .. user return missing end } end\n" +
-                        "param.unhooked = function(self, fn) return fn() end\n" +
-                        "return after(hookof('LauncherApps.getActivityList'), param), param.result == missing, asked");
-        assertTrue(launcher.arg(1).toboolean());
-        assertTrue(launcher.arg(2).toboolean());
-        assertEquals("android.nonexistent.package user", launcher.arg(3).tojstring());
+        // A list of activities left empty is Collections.EMPTY_LIST from Android 12, like Android answers for none, and
+        // before that the list itself; a hidden package is asked under another name by package_probe
+        for (int sdk : new int[]{30, 31}) {
+            Varargs launcher = Scripts.run(globals,
+                    "local EMPTY = {}\n" +
+                            "local bind = luajava.bindClass\n" +
+                            "luajava.bindClass = function(name)\n" +
+                            "  if name == 'java.util.Collections' then return { EMPTY_LIST = EMPTY } end\n" +
+                            "  if name == 'android.os.Build$VERSION' then return { SDK_INT = " + sdk + " } end\n" +
+                            "  return bind(name) end\n" +
+                            "local results = {}\n" +
+                            "for _, hook in ipairs({ 'LauncherApps.getActivityList', 'LauncherApps.getShortcutConfigActivityList' }) do\n" +
+                            "  local list = listof({ { getApplicationInfo = function(self) return { uid = 10060 } end },\n" +
+                            "    { getApplicationInfo = function(self) return { uid = 10010, system = true } end } })\n" +
+                            "  local param = paramof({ [1] = 'user' }, {})\n" +
+                            "  param.result = list\n" +
+                            "  assert(after(hookof(hook), param))\n" +
+                            "  results[#results + 1] = (param.result == EMPTY and 'empty' or param.result == list and list:size())\n" +
+                            "end\n" +
+                            "return results[1], results[2]");
+            String expected = (sdk >= 31 ? "empty" : "0");
+            assertEquals(String.valueOf(sdk), expected, launcher.arg(1).tojstring());
+            assertEquals(String.valueOf(sdk), expected, launcher.arg(2).tojstring());
+        }
 
         // The tasks of the device keep those of visible apps, by their first or top activity
         Varargs tasks = Scripts.run(globals,

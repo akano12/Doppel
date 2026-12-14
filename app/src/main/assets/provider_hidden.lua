@@ -16,20 +16,28 @@
 -- Copyright 2026 akano12
 
 -- Apps talk to each other through content providers, like Instagram asking WhatsApp for the account signed in.
--- The providers of the apps which Get.Applications hides (see package_probe) are not found, like Android answers
--- when the app of a provider is not installed: no cursor, no type, an unknown url or authority for changes and
--- calls, no file, no client, no change observer or notification. System providers and the providers of the app
--- itself stay, like the apps.
--- An app which was given a uri of such a provider by its sender, like a photo shared with it, keeps it:
--- the grant of the sender (FLAG_GRANT_READ_URI_PERMISSION) tells the app is meant to read it.
+-- The providers of the apps which Get.Applications hides (see package_probe) are not found: the call asks Android for
+-- the authority under a name which is not installed, so Android itself answers like when the app of a provider is not
+-- installed, with its own exception, stack trace and timing, and after gives an exception the name the app asked for.
+-- An authority without a provider is asked under such a name too, so it takes as long as a hidden one; the same name
+-- for each, so a provider installed later is hidden too, like a package (see XParam.isPackageVisible).
+-- System providers and the providers of the app itself stay, like the apps. An app which was given a uri of such a
+-- provider by its sender, like a photo shared with it, keeps it: the grant of the sender
+-- (FLAG_GRANT_READ_URI_PERMISSION) tells the app is meant to read it.
+-- shortcut: ActivityThread logs "Failed to find provider info for" the authority asked for in the app's own log, so
+-- with the name which is not installed; the app reads its log only natively, since a restricted app runs no program
+-- (see commands_blocked), upgrade when apps are seen reading it
 
 local FLAG_GRANT_READ_URI_PERMISSION = 1
 local FLAG_GRANT_WRITE_URI_PERMISSION = 2
 local PERMISSION_GRANTED = 0
 
--- The provider of the module (the applicationId of the app, which a test keeps the same), which is not exported
-local MODULE_PACKAGE = 'sk.akano12.doppel'
-local MODULE_AUTHORITY = MODULE_PACKAGE .. '.XposedService'
+-- MATCH_DISABLED_COMPONENTS, MATCH_DIRECT_BOOT_UNAWARE and MATCH_DIRECT_BOOT_AWARE: ContentService finds disabled
+-- providers too, like the change observers of a disabled provider of a hidden app
+local MATCH_PROVIDERS = 0x200 + 0x40000 + 0x80000
+
+-- The substitutes of the calls in progress on this thread, for after, which comes in reverse order
+local calls = {}
 
 -- The authority of a content uri or of an authority, without the user in front, like 0@com.example.provider
 -- (see contentresolver_query); nil for uris of other schemes, which the resolver serves itself
@@ -47,26 +55,35 @@ function authorityof(target)
     return (string.gsub(authority, '^.*@', ''))
 end
 
--- The package of the provider of an authority, found with the flags of PackageManager.resolveContentProvider like
--- Android looks for it, nil when Android finds none, then it answers itself; found packages are kept per process,
--- the lookup is hooked itself (see package_resolve)
-function packageof(param, authority, flags)
+-- The package of the provider of an authority, '' when Android finds none, found with flags which find disabled
+-- providers too; kept per process, the lookup is hooked itself (see package_resolve)
+function packageof(param, authority)
     local context = param:getApplicationContext()
-    local key = 'provider.' .. flags .. '.' .. authority
+    local key = 'provider.' .. authority
     local packageName = param:getValue(key, context)
     if packageName == nil then
         packageName = param:unhooked(function()
-            local info = context:getPackageManager():resolveContentProvider(authority, flags)
-            if info == nil then
-                return nil
-            end
-            return info.packageName
+            local info = context:getPackageManager():resolveContentProvider(authority, MATCH_PROVIDERS)
+            return info ~= nil and info.packageName or ''
         end)
-        if packageName ~= nil then
-            param:putValue(key, packageName, context)
-        end
+        param:putValue(key, packageName, context)
     end
     return packageName
+end
+
+-- The suffix of the names which are not installed, the same function as in package_probe, see there
+function suffixof(param)
+    local suffix = param:getSetting('package_probe.suffix')
+    if suffix ~= nil then
+        return suffix
+    end
+    local context = param:getApplicationContext()
+    suffix = param:getValue('package_probe.suffix', context)
+    if suffix == nil then
+        suffix = '.x' .. math.random(100000000, 999999999)
+        param:putValue('package_probe.suffix', suffix, context)
+    end
+    return suffix
 end
 
 -- Whether the sender of a uri granted the app access to it. An authority alone has no grant, but DocumentsContract
@@ -97,139 +114,107 @@ function granted(param, method, target, authority)
             context:checkUriPermission(target, pid, uid, FLAG_GRANT_WRITE_URI_PERMISSION) == PERMISSION_GRANTED
 end
 
--- The user of the authority of a uri like Android reads it (ContentProvider.getUserIdFromAuthority): the number in
--- front of the last @, like 10@com.example.provider, the user of the app without one, USER_NULL when it is no number
-function userof(authority, own)
-    local prefix = (authority ~= nil and string.match(authority, '^(.*)@') or nil)
-    if prefix == nil then
-        return own
+-- A uri or authority of a provider asked under the name which is not installed, nil when it stays: of a visible or
+-- no provider, a granted uri, another scheme, one asked under that name already (by a hook further out, like of
+-- query calling acquireUnstableProvider). The user in front of the authority stays. The second value is the package
+-- of a hidden provider.
+function substitute(param, method, target, suffix, substitutes)
+    if target == nil then
+        return nil
     end
-    local ok, user = pcall(function()
-        return luajava.bindClass('java.lang.Integer'):parseInt(prefix)
-    end)
-    return (ok and user or -10000)
-end
-
--- Whether USER_CURRENT (-2) is the user of the app, which ContentService takes for the current user and refuses
--- otherwise before it looks for a provider. From Android 12 UserManager tells it for the app's own user without a
--- permission.
--- shortcut: before Android 12 the current user is not known without a permission, so only user 0 counts as current,
--- which Android refuses while another user is in the foreground, and a secondary user in the foreground finds the
--- hidden provider, upgrade when apps of other users observe hidden providers on Android 11 and before
-function foreground(param, own)
-    if luajava.bindClass('android.os.Build$VERSION').SDK_INT < 31 then
-        return own == 0
+    local authority = authorityof(target)
+    if authority == nil or string.sub(authority, -string.len(suffix)) == suffix then
+        return nil
     end
-    local context = param:getApplicationContext()
-    return param:unhooked(function()
-        return context:getSystemService('user'):isUserForeground()
-    end)
-end
-
--- Change observers and notifications: for apps targeting Android 8 and later ContentService checks the provider of
--- each uri, disabled ones too, and throws without one, but goes on for a provider the app may use, like an exported
--- one. Android lets older targets go on without a provider too.
--- shortcut: for older targets Android ignores observers and notifications of a non-exported or permission-protected
--- hidden provider because its app is there, without the app they go on, upgrade when apps targeting below Android 8
--- observe such providers
--- shortcut: Android names the first uri of several it refuses, which can be one of a visible provider the app may not
--- use before one of a hidden app, upgrade when apps notify such uris together
--- shortcut: only the granted uris of a hidden provider stay, Android lets its other uris through too, upgrade when
--- apps observe more of a provider which shared a uri with them
-function unobserved(hook, param, method)
-    if param:getApplicationContext():getApplicationInfo().targetSdkVersion < 26 then
-        return false
+    local packageName = packageof(param, authority)
+    if packageName ~= '' and param:isPackageVisible(packageName) then
+        return nil
     end
-    local target = param:getArgument(0)
-    if target == nil or (method == 'registerContentObserver' and param:getArgument(2) == nil) then
-        return false -- Android throws for the missing uri or observer first
+    -- Also for an authority without a provider, which has no grant, so it takes as long as a hidden one
+    if granted(param, method, target, authority) then
+        return nil
     end
-    -- The hidden overloads for a user get it as last argument and give ContentService the uri as it is, the others
-    -- take the user from in front of the authority, whatever the scheme. ContentResolver notifies a collection of
-    -- uris by user, in ascending order of the users and in the order of the collection for each, with one call of
-    -- ContentService for each user, which notifies the observers of its uris before the next call.
-    -- shortcut: the users which pass and sort before the user of a hidden uri are not notified, Android notifies them
-    -- before it throws, upgrade when apps notify uris of USER_CURRENT (-2@) or other users together with others
-    local own = math.floor(luajava.bindClass('android.os.Process'):myUid() / 100000) -- UserHandle.getUserId
-    local user = (hook:getParameterTypes()['length'] == 4 and param:getArgument(3) or nil)
-    local array = (param:isInstance(target, 'java.util.Collection') and target:toArray() or { target, length = 1 })
-    local uris = {}
-    for index = 1, array['length'] do
-        local uri = array[index]
-        uris[index] = { uri = uri, user = user or userof(uri ~= nil and uri:getAuthority() or nil, own), index = index }
+    local name = authority .. suffix
+    table.insert(substitutes, { name, authority })
+    if type(target) == 'string' then
+        return string.sub(target, 1, -string.len(authority) - 1) .. name, packageName
     end
-    table.sort(uris, function(a, b)
-        return a.user < b.user or (a.user == b.user and a.index < b.index)
-    end)
-    for _, entry in ipairs(uris) do
-        -- Android answers itself for a missing uri or one without a provider, so before the uris after it, and first
-        -- for a user which is not the app's: another user needs permissions to it, an invalid one throws; no provider
-        -- has an authority with a user, which the hidden overloads pass on. ContentService checks the authority of a
-        -- uri of any scheme; an opaque uri has none.
-        -- shortcut: USER_ALL (-1) is refused like to apps without INTERACT_ACROSS_USERS_FULL, upgrade when system apps
-        -- observe hidden providers
-        local uri = entry.uri
-        local authority = (uri ~= nil and uri:getAuthority() ~= nil) and authorityof(uri:getAuthority()) or nil
-        if authority == nil then
-            return false
-        end
-        if (user ~= nil and string.find(uri:getAuthority(), '@', 1, true)) or
-                (entry.user ~= own and (entry.user ~= -2 or not foreground(param, own))) then
-            return false
-        end
-        -- MATCH_DISABLED_COMPONENTS, MATCH_DIRECT_BOOT_UNAWARE and MATCH_DIRECT_BOOT_AWARE, like ContentService
-        local packageName = packageof(param, authority, 0x200 + 0x40000 + 0x80000)
-        if packageName == nil then
-            return false
-        end
-        if not param:isPackageVisible(packageName) and not granted(param, method, uri, authority) then
-            local message = 'Failed to find provider ' .. authority .. ' for user ' .. own ..
-                    '; expected to find a valid ContentProvider for this authority'
-            param:setResult(luajava.newInstance('java.lang.SecurityException', message))
-            return true, packageName
-        end
-    end
-    return false
+    local full = target:getEncodedAuthority()
+    return target:buildUpon():encodedAuthority(string.sub(full, 1, -string.len(authority) - 1) .. name):build(),
+            packageName
 end
 
 function before(hook, param)
-    local method = hook:getMethodName()
-    if method == 'registerContentObserver' or method == 'notifyChange' then
-        return unobserved(hook, param, method)
-    end
+    local substitutes = {}
+    local suffix = suffixof(param)
     local target = param:getArgument(0)
-    if target == nil then
-        return false
-    end
-    local authority = authorityof(target)
-    if authority == nil then
-        return false
-    end
-    -- The activity manager looks up the provider of a type as the system, before it checks who asks, so the call
-    -- would start the process of Doppel even for an app which cannot see it, which is answered here, found or not
-    if method == 'getType' and authority == MODULE_AUTHORITY then
-        param:setResult(nil)
-        return true, MODULE_PACKAGE
-    end
-    local packageName = packageof(param, authority, 0)
-    if packageName == nil or param:isPackageVisible(packageName) or granted(param, method, target, authority) then
-        return false
-    end
-
-    -- The answers of ContentResolver without a provider, of which update says URI and the others URL
-    if method == 'insert' or method == 'bulkInsert' or method == 'delete' or method == 'update' then
-        local what = (method == 'update' and 'Unknown URI ' or 'Unknown URL ')
-        param:setResult(luajava.newInstance('java.lang.IllegalArgumentException', what .. target:toString()))
-    elseif method == 'call' then
-        local what = (type(target) == 'string' and 'authority ' or 'URI ') .. tostring(target)
-        param:setResult(luajava.newInstance('java.lang.IllegalArgumentException', 'Unknown ' .. what))
-    elseif string.sub(method, 1, 4) == 'open' then
-        param:setResult(luajava.newInstance('java.io.FileNotFoundException', 'No content provider: ' .. target:toString()))
-    elseif method == 'refresh' then
-        param:setResult(false)
+    local value, packageName
+    if target ~= nil and type(target) ~= 'string' and param:isInstance(target, 'java.util.Collection') then
+        -- ContentResolver.notifyChange of several uris: a copy, because the collection is of the app
+        local uris = target:toArray()
+        for index = 1, uris['length'] do
+            local uri, found = substitute(param, hook:getMethodName(), uris[index], suffix, substitutes)
+            if uri ~= nil then
+                if value == nil then
+                    value = luajava.newInstance('java.util.ArrayList', target)
+                end
+                value:set(index - 1, uri)
+                packageName = packageName or (found ~= '' and found or nil)
+            end
+        end
     else
-        -- query, getType, getStreamTypes, canonicalize, uncanonicalize and the content provider clients
-        param:setResult(nil)
+        value, packageName = substitute(param, hook:getMethodName(), target, suffix, substitutes)
+    end
+    if value == nil then
+        table.insert(calls, false)
+        return false
+    end
+    param:setArgument(0, value)
+    table.insert(calls, substitutes)
+    if packageName == nil or packageName == '' then
+        return false
     end
     return true, packageName
+end
+
+-- All occurrences of a text, without patterns: the characters which are magic in patterns are escaped
+function replace(text, old, new)
+    return (string.gsub(text, (string.gsub(old, '%W', '%%%0')), (string.gsub(new, '%%', '%%%%'))))
+end
+
+-- Android answered for a provider which is not installed: an exception names the authority the app asked for. The
+-- same class, stack trace and cause; an exception without a constructor with a message gets the message itself, which
+-- only Java can set (see XParam), like in package_probe.
+function after(hook, param)
+    local substitutes = table.remove(calls)
+    local ex = param:getException()
+    if not substitutes or ex == nil or ex:getMessage() == nil then
+        return false
+    end
+    local message = ex:getMessage()
+    for _, names in ipairs(substitutes) do
+        message = replace(message, names[1], names[2])
+    end
+    if message == ex:getMessage() then
+        return false
+    end
+    local ok, fake = pcall(function()
+        local made = luajava.new(ex:getClass(), message)
+        if made:getMessage() ~= message then
+            error('No constructor with a message')
+        end
+        made:setStackTrace(ex:getStackTrace())
+        if ex:getCause() ~= nil then
+            made:initCause(ex:getCause())
+        end
+        return made
+    end)
+    if ok then
+        param:setResult(fake)
+    else
+        pcall(function()
+            param:setMessage(ex, message)
+        end)
+    end
+    return false
 end

@@ -38,6 +38,7 @@ public class HiddenAppsScriptTest {
             "providers = { ['com.example.app.provider'] = 'com.example.app', ['settings'] = 'com.android.settings',",
             "  ['com.other.hidden.provider'] = 'com.other.hidden' }",
             "grants = {}",
+            "screens = {}", // The apps with a screen for an action
             "disabled = {}", // Authorities of disabled providers, which only MATCH_DISABLED_COMPONENTS finds
             "persisted = {}", // The uris of ContentResolver.getPersistedUriPermissions
             "lookups = 0",
@@ -53,6 +54,9 @@ public class HiddenAppsScriptTest {
             "values = {}", // Kept per process, like XParam.putValue with the context as scope
             "function uriof(scheme, authority, path)",
             "  return { getScheme = function(self) return scheme end, getAuthority = function(self) return authority end,",
+            "    getEncodedAuthority = function(self) return authority end,",
+            "    buildUpon = function(self) return { encodedAuthority = function(b, value) b.value = value return b end,",
+            "      build = function(b) return uriof(scheme, b.value, path) end } end,",
             "    toString = function(self) return scheme .. '://' .. (authority or '') .. (path or '') end }",
             "end",
             "function hookof(method, count)",
@@ -70,7 +74,14 @@ public class HiddenAppsScriptTest {
             "        lookups = lookups + 1",
             "        local pkg = providers[authority]",
             "        if disabled[authority] and math.floor(flags / 0x200) % 2 == 0 then pkg = nil end",
-            "        return pkg and { packageName = pkg } or nil end }",
+            "        return pkg and { packageName = pkg } or nil end,",
+            // The apps with a screen for the action of an intent, asked with MATCH_DEFAULT_ONLY and MATCH_ALL
+            "        queryIntentActivities = function(self, intent, flags)",
+            "          assert(flags == 0x30000)",
+            "          local items = {}",
+            "          for _, name in ipairs(screens[intent:getAction()] or {}) do",
+            "            items[#items + 1] = { activityInfo = { packageName = name } } end",
+            "          return { size = function() return #items end, get = function(_, i) return items[i + 1] end } end }",
             "    end,",
             "    getContentResolver = function(self)",
             "      return { getPersistedUriPermissions = function(self)",
@@ -94,7 +105,9 @@ public class HiddenAppsScriptTest {
             "    isPackageVisible = function(self, name) return visible[name] ~= false end,",
             "    unhooked = function(self, fn) return fn() end,",
             "    putValue = function(self, name, value, scope) values[name] = value end,",
-            "    getValue = function(self, name, scope) return values[name] end }",
+            "    getValue = function(self, name, scope) return values[name] end,",
+            "    getSetting = function(self, name) return name == 'package_probe.suffix' and '.x123' or nil end,",
+            "    plainIntent = function(self, intent) return intent end }",
             "end",
             "function componentof(pkg, cls)",
             "  return { getPackageName = function(self) return pkg end, getClassName = function(self) return cls end,",
@@ -103,6 +116,13 @@ public class HiddenAppsScriptTest {
             "local newInstance = luajava.newInstance",
             "luajava.newInstance = function(name, ...)",
             "  if name == 'android.content.ComponentName' then return componentof(...) end",
+            "  if name == 'java.util.ArrayList' then", // A copy of a collection of uris
+            "    local items = {}",
+            "    local array = (...):toArray()",
+            "    for index = 1, array.length do items[index] = array[index] end",
+            "    return { items = items, set = function(self, index, value) self.items[index + 1] = value end,",
+            "      toArray = function(self) return arrayof(table.unpack(self.items, 1, array.length)) end }",
+            "  end",
             "  return newInstance(name, ...)",
             "end",
             Scripts.ARRAYOF,
@@ -140,112 +160,128 @@ public class HiddenAppsScriptTest {
             "    toString = function(self) return 'Intent { pkg=' .. tostring(self.pkg) .. ' }' end }",
             "end");
 
+    // A call with a uri or authority as first argument: restricted, the reported package, and the authority Android
+    // gets, or nil when the argument stays
     private static Varargs provider(Globals globals, String method, String target) {
-        return Scripts.run(globals, "local param = paramof({ [0] = " + target + " })\n" +
+        return Scripts.run(globals, "local target = " + target + "\n" +
+                "local param = paramof({ [0] = target })\n" +
                 "local restricted, pkg = before(hookof('" + method + "'), param)\n" +
-                "return restricted, param.set, param.result, pkg");
-    }
-
-    private static String className(Varargs result, int index) {
-        return result.arg(index).isnil() ? "nil" : result.arg(index).checkuserdata().getClass().getName();
+                "after(hookof('" + method + "'), param)\n" +
+                "local sent = param.args[0]\n" +
+                "return restricted, pkg, sent ~= target and (type(sent) == 'string' and sent or sent:getAuthority()) or nil, param.set");
     }
 
     @Test
-    public void providersOfHiddenAppsAreNotFound() throws Exception {
+    public void providersOfHiddenAppsAreAskedUnderAMissingName() throws Exception {
+        for (String copy : new String[]{"suffixof", "replace"})
+            assertEquals(copy, Scripts.function("package_probe", copy), Scripts.function("provider_hidden", copy));
         Globals globals = Scripts.load("provider_hidden", STUBS);
         String hidden = "uriof('content', 'com.other.hidden.provider', '/profile')";
-
-        // Each method answers like Android without a provider
-        Varargs result = provider(globals, "query", hidden);
-        assertTrue(result.arg(1).toboolean());
-        assertTrue(result.arg(2).toboolean());
-        assertTrue(result.arg(3).isnil());
-        assertEquals("com.other.hidden", result.arg(4).tojstring());
-        for (String method : new String[]{"getType", "getStreamTypes", "canonicalize", "acquireContentProviderClient"})
-            assertTrue(method, provider(globals, method, hidden).arg(3).isnil());
-        // Also the message, which tells a missing provider apart: update says URI, the others URL
-        for (String method : new String[]{"insert", "bulkInsert", "delete", "update"}) {
-            Varargs answer = provider(globals, method, hidden);
-            assertEquals(method, "java.lang.IllegalArgumentException", className(answer, 3));
-            assertTrue(method, ((Throwable) answer.arg(3).touserdata()).getMessage()
-                    .startsWith(method.equals("update") ? "Unknown URI " : "Unknown URL "));
+        // Each method asks Android under the name which is not installed, which answers itself; nothing is made up
+        for (String method : new String[]{"query", "insert", "bulkInsert", "delete", "update", "call", "getType",
+                "getStreamTypes", "canonicalize", "uncanonicalize", "refresh", "openAssetFileDescriptor",
+                "openTypedAssetFileDescriptor", "acquireContentProviderClient", "acquireUnstableContentProviderClient",
+                "acquireProvider", "acquireUnstableProvider", "registerContentObserver", "notifyChange"}) {
+            Varargs result = provider(globals, method, hidden);
+            assertTrue(method, result.arg(1).toboolean());
+            assertEquals(method, "com.other.hidden", result.arg(2).tojstring());
+            assertEquals(method, "com.other.hidden.provider.x123", result.arg(3).tojstring());
+            assertFalse(method, result.arg(4).toboolean());
         }
-        assertEquals("java.lang.IllegalArgumentException", className(provider(globals, "call", hidden), 3));
-        assertEquals("java.lang.IllegalArgumentException", className(provider(globals, "call", "'com.other.hidden.provider'"), 3));
-        for (String method : new String[]{"openAssetFileDescriptor", "openTypedAssetFileDescriptor", "openTypedAssetFile"})
-            assertEquals(method, "java.io.FileNotFoundException", className(provider(globals, method, hidden), 3));
-        assertFalse(provider(globals, "refresh", hidden).arg(3).toboolean());
-        // An authority alone, like of a content provider client, with the user in front
-        assertTrue(provider(globals, "acquireContentProviderClient", "'0@com.other.hidden.provider'").arg(3).isnil());
-        // The hidden ContentResolver.acquireProvider and acquireUnstableProvider, by uri and by authority: no provider
-        for (String method : new String[]{"acquireProvider", "acquireUnstableProvider"})
-            for (String target : new String[]{hidden, "'com.other.hidden.provider'"}) {
-                Varargs acquired = provider(globals, method, target);
-                assertTrue(method, acquired.arg(1).toboolean());
-                assertTrue(method, acquired.arg(3).isnil());
-            }
+        // An authority alone, like of call and of a client, also with the user in front, which stays
+        assertEquals("com.other.hidden.provider.x123", provider(globals, "call", "'com.other.hidden.provider'").arg(3).tojstring());
+        assertEquals("0@com.other.hidden.provider.x123",
+                provider(globals, "acquireContentProviderClient", "'0@com.other.hidden.provider'").arg(3).tojstring());
+        assertEquals("10@com.other.hidden.provider.x123",
+                provider(globals, "query", "uriof('content', '10@com.other.hidden.provider', '/x')").arg(3).tojstring());
+        // A provider which is not there is asked under such a name too, so it takes as long, but is not reported
+        Varargs unknown = provider(globals, "query", "uriof('content', 'com.unknown.provider', '/x')");
+        assertFalse(unknown.arg(1).toboolean());
+        assertEquals("com.unknown.provider.x123", unknown.arg(3).tojstring());
+        // Asked under that name already by a hook further out, like query calling acquireUnstableProvider
+        assertTrue(provider(globals, "acquireUnstableProvider",
+                "uriof('content', 'com.other.hidden.provider.x123', '/x')").arg(3).isnil());
 
-        // The package of a provider is looked up once
+        // The package of a provider is looked up once per process, also when there is none
+        provider(globals, "query", "uriof('content', 'com.unknown.provider', '/x')");
         int lookups = Scripts.run(globals, "return lookups").arg1().toint();
         provider(globals, "query", hidden);
+        provider(globals, "query", "uriof('content', 'com.unknown.provider', '/y')");
         assertEquals(lookups, Scripts.run(globals, "return lookups").arg1().toint());
     }
 
     @Test
-    public void visibleGrantedAndUnknownProvidersStay() throws Exception {
+    public void visibleGrantedAndOtherUrisStay() throws Exception {
         Globals globals = Scripts.load("provider_hidden", STUBS);
         for (String target : new String[]{
                 "uriof('content', 'com.example.app.provider', '/own')", // The app itself
                 "uriof('content', 'settings', '/secure')", // A system app
-                "uriof('content', 'com.unknown.provider', '/x')", // No provider, Android answers itself
                 "uriof('file', nil, '/sdcard/x')", // Not a provider
                 "uriof('android.resource', 'com.other.hidden', '/raw/x')", // Served by the resolver itself
+                "uriof('mailto', nil, 'x')", // Opaque, without an authority
                 "'settings'", "nil"}) {
             Varargs result = provider(globals, "query", target);
             assertFalse(target, result.arg(1).toboolean());
-            assertFalse(target, result.arg(2).toboolean());
+            assertTrue(target, result.arg(3).isnil());
         }
 
         // A uri the sender granted to the app, like a shared photo, also by the authority with the user in front
         Scripts.run(globals, "grants['content://com.other.hidden.provider/photo/1'] = true\n" +
                 "grants['content://0@com.other.hidden.provider/photo/1'] = true");
-        assertFalse(provider(globals, "openAssetFileDescriptor",
-                "uriof('content', 'com.other.hidden.provider', '/photo/1')").arg(1).toboolean());
-        assertFalse(provider(globals, "query",
-                "uriof('content', '0@com.other.hidden.provider', '/photo/1')").arg(1).toboolean());
+        assertTrue(provider(globals, "openAssetFileDescriptor",
+                "uriof('content', 'com.other.hidden.provider', '/photo/1')").arg(3).isnil());
         assertTrue(provider(globals, "query",
-                "uriof('content', 'com.other.hidden.provider', '/photo/2')").arg(1).toboolean());
+                "uriof('content', '0@com.other.hidden.provider', '/photo/1')").arg(3).isnil());
+        assertFalse(provider(globals, "query",
+                "uriof('content', 'com.other.hidden.provider', '/photo/2')").arg(3).isnil());
     }
 
-    // ContentResolver.getType of the provider of the module is answered without the call, which would start the process of
-    // Doppel as the system for an app which cannot see it, whether the package manager finds the provider or not; the
-    // other methods and other providers stay
+    // ContentResolver.notifyChange of several uris gets a copy, with only the hidden ones under the missing name
     @Test
-    public void typeOfTheModuleProviderIsAnsweredWithoutTheCall() throws Exception {
-        // The script has the package of the module as a constant
-        assertTrue(Scripts.read("provider_hidden").contains("MODULE_PACKAGE = '" + BuildConfig.APPLICATION_ID + "'"));
+    public void notificationsOfSeveralUris() throws Exception {
         Globals globals = Scripts.load("provider_hidden", STUBS);
-        String module = "uriof('content', '" + BuildConfig.APPLICATION_ID + ".XposedService', '/x')";
-        for (String target : new String[]{module, module.replace("'content', '", "'content', '0@")}) {
-            Varargs result = provider(globals, "getType", target);
-            assertTrue(target, result.arg(1).toboolean());
-            assertTrue(target, result.arg(2).toboolean());
-            assertTrue(target, result.arg(3).isnil());
-            assertEquals(BuildConfig.APPLICATION_ID, result.arg(4).tojstring());
-        }
-        assertEquals(0, Scripts.run(globals, "return lookups").arg1().toint());
-        // Found by the package manager and visible: still answered
-        Scripts.run(globals, "providers['" + BuildConfig.APPLICATION_ID + ".XposedService'] = '" + BuildConfig.APPLICATION_ID + "'");
-        assertTrue(provider(globals, "getType", module).arg(2).toboolean());
-        // The other methods are for the system, which refuses them before it starts a process; other authorities stay
-        assertFalse(provider(globals, "query", module).arg(2).toboolean());
-        assertFalse(provider(globals, "getType", "uriof('content', 'com.example.app.provider', '/own')").arg(2).toboolean());
-        assertFalse(provider(globals, "getType", "uriof('content', 'other.XposedService', '/x')").arg(2).toboolean());
+        Varargs result = Scripts.run(globals,
+                "local uris = listof(uriof('content', 'settings', '/secure'), uriof('content', 'com.other.hidden.provider', '/x'))\n" +
+                        "local param = paramof({ [0] = uris })\n" +
+                        "local restricted, pkg = before(hookof('notifyChange', 3), param)\n" +
+                        "local sent = param.args[0]:toArray()\n" +
+                        "return restricted, pkg, sent ~= uris and uris:toArray()[2]:getAuthority(), sent[1]:getAuthority(), sent[2]:getAuthority()");
+        assertTrue(result.arg(1).toboolean());
+        assertEquals("com.other.hidden", result.arg(2).tojstring());
+        assertEquals("com.other.hidden.provider", result.arg(3).tojstring());
+        assertEquals("settings", result.arg(4).tojstring());
+        assertEquals("com.other.hidden.provider.x123", result.arg(5).tojstring());
     }
 
-    private static Varargs document(Globals globals, String authority, String extras) {
-        return Scripts.run(globals, "local param = paramof({ [0] = " + authority + ", [3] = " + extras + " })\n" +
-                "return before(hookof('call'), param)");
+    // An exception of Android names the authority the app asked for, with the class, stack trace and cause of Android
+    @Test
+    public void exceptionsNameTheAuthorityAskedFor() throws Exception {
+        Globals globals = Scripts.load("provider_hidden", STUBS);
+        IllegalArgumentException android = new IllegalArgumentException("Unknown authority com.other.hidden.provider.x123");
+        globals.set("android", CoerceJavaToLua.coerce(android));
+        Varargs result = Scripts.run(globals,
+                "local param = paramof({ [0] = 'com.other.hidden.provider' })\n" +
+                        "before(hookof('call'), param)\n" +
+                        "param.exception = android\n" +
+                        "after(hookof('call'), param)\n" +
+                        "return param.result");
+        Throwable made = (Throwable) result.arg1().touserdata();
+        assertEquals(IllegalArgumentException.class, made.getClass());
+        assertEquals("Unknown authority com.other.hidden.provider", made.getMessage());
+        assertArrayEquals(android.getStackTrace(), made.getStackTrace());
+        // Calls which stayed leave their exceptions alone, also nested in one which was asked under another name
+        Varargs nested = Scripts.run(globals,
+                "local outer = paramof({ [0] = 'com.other.hidden.provider' })\n" +
+                        "before(hookof('call'), outer)\n" +
+                        "local inner = paramof({ [0] = 'settings' })\n" +
+                        "before(hookof('acquireProvider'), inner)\n" +
+                        "inner.exception = android\n" +
+                        "after(hookof('acquireProvider'), inner)\n" +
+                        "outer.exception = android\n" +
+                        "after(hookof('call'), outer)\n" +
+                        "return inner.set, outer.result:getMessage()");
+        assertFalse(nested.arg(1).toboolean());
+        assertEquals("Unknown authority com.other.hidden.provider", nested.arg(2).tojstring());
     }
 
     // DocumentsContract goes by the authority of a document the user picked: from Android 10 with call and the uri
@@ -260,117 +296,30 @@ public class HiddenAppsScriptTest {
                 "end");
         String authority = "'com.other.hidden.provider'";
         String picked = "extrasof(uriof('content', 'com.other.hidden.provider', '/document/1'))";
-        assertFalse(document(globals, authority, picked).arg(1).toboolean());
-        assertFalse(document(globals, "'0@com.other.hidden.provider'", picked).arg(1).toboolean());
+        assertTrue(document(globals, authority, picked).arg1().isnil());
+        assertTrue(document(globals, "'0@com.other.hidden.provider'", picked).arg1().isnil());
 
         // Not granted, of another provider, no uri: the provider of the hidden app is not found
         for (String extras : new String[]{"extrasof(uriof('content', 'com.other.hidden.provider', '/document/2'))",
                 "extrasof(uriof('content', 'com.example.app.provider', '/own'))", "extrasof('text')", "extrasof(nil)", "nil"})
-            assertTrue(extras, document(globals, authority, extras).arg(1).toboolean());
+            assertFalse(extras, document(globals, authority, extras).arg1().isnil());
 
         // Only the client DocumentsContract asks for, with a grant which was kept
-        assertTrue(provider(globals, "acquireUnstableContentProviderClient", authority).arg(1).toboolean());
+        assertFalse(provider(globals, "acquireUnstableContentProviderClient", authority).arg(3).isnil());
         Scripts.run(globals, "persisted[1] = uriof('content', 'com.example.app.provider', '/own')");
-        assertTrue(provider(globals, "acquireUnstableContentProviderClient", authority).arg(1).toboolean());
+        assertFalse(provider(globals, "acquireUnstableContentProviderClient", authority).arg(3).isnil());
         Scripts.run(globals, "persisted[2] = uriof('content', 'com.other.hidden.provider', '/tree/1')");
-        assertFalse(provider(globals, "acquireUnstableContentProviderClient", authority).arg(1).toboolean());
-        assertTrue(provider(globals, "acquireContentProviderClient", authority).arg(1).toboolean());
+        assertTrue(provider(globals, "acquireUnstableContentProviderClient", authority).arg(3).isnil());
+        assertFalse(provider(globals, "acquireContentProviderClient", authority).arg(3).isnil());
     }
 
-    // A change observer or notification: restricted, what the app gets thrown and the reported package
-    private static Varargs observe(Globals globals, String method, int count, String args) {
-        return Scripts.run(globals, "local param = paramof(" + args + ")\n" +
-                "local restricted, pkg = before(hookof('" + method + "', " + count + "), param)\n" +
-                "return restricted, param.result, pkg");
-    }
-
-    // ContentService throws without a provider for apps targeting Android 8 and later, like for a hidden app, but goes
-    // on for an exported provider of an app which is there
-    @Test
-    public void observersAndNotificationsOfHiddenProvidersFail() throws Exception {
-        Globals globals = Scripts.load("provider_hidden", STUBS);
-        String hidden = "uriof('content', 'com.other.hidden.provider', '/profile')";
-        String message = "Failed to find provider com.other.hidden.provider for user 0; " +
-                "expected to find a valid ContentProvider for this authority";
-        String[][] calls = {{"registerContentObserver", "3", "{ [0] = " + hidden + ", [2] = {} }"},
-                {"registerContentObserver", "3", "{ [0] = uriof('content', '0@com.other.hidden.provider', '/x'), [2] = {} }"},
-                {"registerContentObserver", "4", "{ [0] = " + hidden + ", [2] = {}, [3] = 0 }"},
-                {"notifyChange", "2", "{ [0] = " + hidden + " }"}, {"notifyChange", "3", "{ [0] = " + hidden + ", [2] = 1 }"},
-                // Users which Android reads as the user of the app: written otherwise, and the current user
-                {"notifyChange", "2", "{ [0] = uriof('content', '00@com.other.hidden.provider', '/x') }"},
-                {"notifyChange", "3", "{ [0] = uriof('content', '+0@com.other.hidden.provider', '/x'), [2] = 1 }"},
-                {"registerContentObserver", "3", "{ [0] = uriof('content', '-2@com.other.hidden.provider', '/x'), [2] = {} }"},
-                {"registerContentObserver", "4", "{ [0] = " + hidden + ", [2] = {}, [3] = -2 }"},
-                // The first hidden uri of several, after one which stays, and before another user, which Android
-                // notifies after the users below it
-                {"notifyChange", "3", "{ [0] = listof(uriof('content', 'settings', '/secure'), " + hidden + ") }"},
-                {"notifyChange", "3", "{ [0] = listof(uriof('content', '10@settings', '/secure'), " + hidden + ") }"},
-                {"notifyChange", "3", "{ [0] = listof(uriof('content', '10@settings', '/secure'), " +
-                        "uriof('content', '-2@com.other.hidden.provider', '/x')) }"},
-                // The hidden notifyChange for a user, and the authority of a uri of another scheme
-                {"notifyChange", "4", "{ [0] = " + hidden + ", [3] = 0 }"},
-                {"registerContentObserver", "3", "{ [0] = uriof('x', 'com.other.hidden.provider', '/p'), [2] = {} }"},
-                {"notifyChange", "2", "{ [0] = uriof('x', 'com.other.hidden.provider', '/p') }"},
-                {"notifyChange", "3", "{ [0] = listof(uriof('x', 'settings', '/a'), " + hidden + ") }"}};
-        for (String[] call : calls) {
-            Varargs result = observe(globals, call[0], Integer.parseInt(call[1]), call[2]);
-            assertTrue(call[2], result.arg(1).toboolean());
-            assertEquals(call[2], "java.lang.SecurityException", className(result, 2));
-            assertEquals(call[2], message, ((Throwable) result.arg(2).touserdata()).getMessage());
-            assertEquals("com.other.hidden", result.arg(3).tojstring());
-        }
-
-        // Android answers itself: without an observer, for another user, all users or one which is no number, for an
-        // authority with the user which the hidden overload passes on, without a provider or for one before, also of a
-        // user below the app's, for a missing uri, and of a visible or granted uri
-        Scripts.run(globals, "grants['content://com.other.hidden.provider/photo/1'] = true");
-        for (String[] call : new String[][]{{"registerContentObserver", "3", "{ [0] = " + hidden + " }"},
-                {"registerContentObserver", "3", "{ [0] = uriof('content', '10@com.other.hidden.provider', '/x'), [2] = {} }"},
-                {"registerContentObserver", "3", "{ [0] = uriof('content', 'abc@com.other.hidden.provider', '/x'), [2] = {} }"},
-                {"registerContentObserver", "4", "{ [0] = " + hidden + ", [2] = {}, [3] = 10 }"},
-                {"registerContentObserver", "4", "{ [0] = " + hidden + ", [2] = {}, [3] = -1 }"},
-                {"notifyChange", "2", "{ [0] = uriof('content', '-1@com.other.hidden.provider', '/x') }"},
-                {"notifyChange", "3", "{ [0] = listof(" + hidden + ", uriof('content', 'abc@settings', '/secure')) }"},
-                {"registerContentObserver", "4", "{ [0] = uriof('content', '0@com.other.hidden.provider', '/x'), [2] = {}, [3] = 0 }"},
-                {"notifyChange", "3", "{ [0] = listof(uriof('content', 'com.unknown.provider', '/x'), " + hidden + ") }"},
-                {"notifyChange", "3", "{ [0] = listof(nil, " + hidden + ") }"},
-                {"notifyChange", "2", "{ [0] = uriof('content', 'com.example.app.provider', '/own') }"},
-                {"notifyChange", "2", "{ [0] = uriof('content', 'com.other.hidden.provider', '/photo/1') }"},
-                {"notifyChange", "2", "{ }"},
-                // An opaque uri has no authority, Android answers itself for it
-                {"registerContentObserver", "3", "{ [0] = uriof('mailto', nil, 'x'), [2] = {} }"},
-                {"notifyChange", "3", "{ [0] = listof(uriof('mailto', nil, 'x'), " + hidden + ") }"}})
-            assertFalse(call[2], observe(globals, call[0], Integer.parseInt(call[1]), call[2]).arg(1).toboolean());
-
-        // From Android 12 USER_CURRENT is the user of the app only while it is the current user, otherwise Android
-        // refuses the user before it looks for a provider; before Android 12 only user 0 counts as current
-        String[] current = {"{ [0] = uriof('content', '-2@com.other.hidden.provider', '/x'), [2] = {} }",
-                "{ [0] = " + hidden + ", [2] = {}, [3] = -2 }"};
-        Scripts.run(globals, "sdk = 31 inForeground = false");
-        for (String args : current)
-            assertFalse(args, observe(globals, "registerContentObserver", args.contains("[3]") ? 4 : 3, args).arg(1).toboolean());
-        Scripts.run(globals, "inForeground = true");
-        for (String args : current)
-            assertTrue(args, observe(globals, "registerContentObserver", args.contains("[3]") ? 4 : 3, args).arg(1).toboolean());
-        Scripts.run(globals, "sdk = 30 uid = 1010123"); // User 10
-        for (String args : current)
-            assertFalse(args, observe(globals, "registerContentObserver", args.contains("[3]") ? 4 : 3, args).arg(1).toboolean());
-        assertTrue(observe(globals, "registerContentObserver", 3, calls[0][2]).arg(1).toboolean());
-        Scripts.run(globals, "sdk = nil uid = nil");
-
-        // Older targets go on without a provider too
-        Scripts.run(globals, "target = 25");
-        assertFalse(observe(globals, "registerContentObserver", 3, calls[0][2]).arg(1).toboolean());
-        assertFalse(observe(globals, "notifyChange", 2, calls[3][2]).arg(1).toboolean());
-
-        // ContentService finds disabled providers too, a query does not
-        globals = Scripts.load("provider_hidden", STUBS);
-        Scripts.run(globals, "disabled['com.other.hidden.provider'] = true");
-        assertFalse(provider(globals, "query", hidden).arg1().toboolean());
-        Varargs result = observe(globals, "registerContentObserver", 3, calls[0][2]);
-        assertTrue(result.arg(1).toboolean());
-        assertEquals(message, ((Throwable) result.arg(2).touserdata()).getMessage());
-        assertFalse(provider(globals, "query", hidden).arg1().toboolean());
+    // The authority Android gets for ContentResolver.call(authority, method, arg, extras), nil when it stays
+    private static Varargs document(Globals globals, String authority, String extras) {
+        return Scripts.run(globals, "local target = " + authority + "\n" +
+                "local param = paramof({ [0] = target, [3] = " + extras + " })\n" +
+                "before(hookof('call'), param)\n" +
+                "after(hookof('call'), param)\n" +
+                "return param.args[0] ~= target and param.args[0] or nil");
     }
 
     private static Varargs component(Globals globals, String method, String args) {
@@ -392,6 +341,37 @@ public class HiddenAppsScriptTest {
                 "return restricted, param.set, pkg, sent ~= intent and intent:getPackage() == package and " +
                 "intent:getComponent() == component, sent:getPackage(), name and name:getPackageName() or nil, " +
                 "name and name:getClassName() or nil, sent:getSelector() == nil");
+    }
+
+    // A screen which names no app and which only hidden apps have fails like without them: Android gets a copy naming
+    // the hidden app under a name which cannot exist, and its exception does not show that name; with a visible app
+    // or none it stays, and services are not screens
+    @Test
+    public void implicitScreensOfOnlyHiddenAppsFail() throws Exception {
+        Globals globals = Scripts.load("component_hidden", STUBS);
+        Scripts.run(globals, "screens['probe.HIDDEN'] = { 'com.other.hidden' }\n" +
+                "screens['probe.BOTH'] = { 'com.other.hidden', 'com.example.app' }");
+        String start = "local intent = intentof(nil, nil)\n" +
+                "intent.action = '%s'\n" +
+                "local param = paramof({ [4] = intent })\n" +
+                "local restricted, pkg = before(hookof('execStartActivity'), param)\n" +
+                "local sent = param.args[4]\n" +
+                "param.exception = luajava.newInstance('java.lang.IllegalStateException',\n" +
+                "  'No Activity found to handle Intent { act=%s flg=0x10000000 pkg=com.other.hidden:hidden }')\n" +
+                "after(hookof('execStartActivity'), param)\n" +
+                "return restricted, pkg, sent ~= intent and sent:getPackage(), intent:getPackage(), param.result and param.result:getMessage()";
+        Varargs hidden = Scripts.run(globals, String.format(start, "probe.HIDDEN", "probe.HIDDEN"));
+        assertTrue(hidden.arg(1).toboolean());
+        assertEquals("com.other.hidden", hidden.arg(2).tojstring());
+        assertEquals("com.other.hidden:hidden", hidden.arg(3).tojstring());
+        assertTrue(hidden.arg(4).isnil());
+        assertEquals("No Activity found to handle Intent { act=probe.HIDDEN flg=0x10000000 }", hidden.arg(5).tojstring());
+        for (String action : new String[]{"probe.BOTH", "probe.NONE"})
+            assertFalse(action, Scripts.run(globals, String.format(start, action, action)).arg(1).toboolean());
+        Varargs service = Scripts.run(globals, "local intent = intentof(nil, nil)\n" +
+                "intent.action = 'probe.HIDDEN'\n" +
+                "return before(hookof('startService'), paramof({ [0] = intent }))");
+        assertFalse(service.arg1().toboolean());
     }
 
     // Android fails a binding itself, with the connection registered, so unbindService does not throw

@@ -801,10 +801,13 @@ function hidden(hook, path, param, group, nofollow)
         found = folder ~= nil and hidden(hook, folder, param, group)
     end
     -- Of Get.Applications the paths in the folders of apps are found by the name of the folder (see matched), whatever
-    -- links they lead through
-    if group == 'Read.VPN' or string.find(path, '/fd/', 1, true) or (ownlinked(plain, param) and
-            not (group == 'Get.Applications' and not string.find(plain, '/../', 1, true) and appfolder(plain))) or
-            (not found and not present(path, param)) or (found and group == 'Read.Network') then
+    -- links they lead through; a missing one is kept too, so a folder of an app which is not installed takes as long as
+    -- one of a hidden app, which is kept
+    -- shortcut: so the folder of an app installed while the app runs stays until the cache is full; clear the cache
+    -- on PACKAGE_ADDED if apps probe like that
+    local folder = (group == 'Get.Applications' and not string.find(plain, '/../', 1, true) and appfolder(plain) ~= nil)
+    if group == 'Read.VPN' or string.find(path, '/fd/', 1, true) or (ownlinked(plain, param) and not folder) or
+            (not found and not folder and not present(path, param)) or (found and group == 'Read.Network') then
         return found
     end
     if cached >= 1000 then

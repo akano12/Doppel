@@ -30,10 +30,12 @@
 -- keep the answer of Android. From Android 11 the idle state of another app needs usage access too, so another app is
 -- not idle, and from Android 9 the standby bucket of a package of another uid does, which throws the SecurityException
 -- of UsageStatsService. Processes of the system keep all of these, like the usage statistics.
--- shortcut: a proxy note or start of usage access for another package is still made and answers like with access (the
--- mode of that package, and a note), where Android without access answers MODE_DEFAULT, from Android 14 MODE_ERRORED
--- for a package it does not find; and an app which holds PACKAGE_USAGE_STATS as a permission (privileged, or granted
--- by adb) has usage access by MODE_DEFAULT, which checkSelfPermission tells; upgrade when apps are seen doing either.
+-- A proxy note the app makes by itself for a hidden package is noted under a name which is not installed (see before).
+-- shortcut: a proxy start, and a proxy note of usage access for another visible package, are still made and answer
+-- like with access (the mode of that package, and a note), where Android without access answers MODE_DEFAULT, from
+-- Android 14 MODE_ERRORED for a package it does not find; and an app which holds PACKAGE_USAGE_STATS as a permission
+-- (privileged, or granted by adb) has usage access by MODE_DEFAULT, which checkSelfPermission tells; upgrade when apps
+-- are seen doing either.
 
 -- The arguments with a package, else it is the first argument
 local arguments = {
@@ -280,8 +282,22 @@ function before(hook, param)
         return false
     end
 
-    -- A note or start of usage access of the app itself which Android would allow is not made
+    -- A proxy note the app makes by itself, not for an app calling it, like a provider of the app checks the app
+    -- calling it (the calling uid is then of that app), names a package the app chose: a hidden one is noted under a
+    -- name which is not installed, like a missing one, which Android 15 refuses (SecurityException, MODE_ERRORED)
     local op = ops[hook:getMethodName()]
+    local method = hook:getMethodName()
+    if op ~= nil and (method == 'noteProxyOp' or method == 'noteProxyOpNoThrow') and
+            luajava.bindClass('android.os.Binder'):getCallingUid() == param:getUid() then
+        local value = substitute(param, param:getArgument(op.package), suffixof(param), substitutes)
+        if value ~= nil then
+            param:setArgument(op.package, value)
+            table.insert(calls, substitutes)
+            return true, substitutes[1][2]
+        end
+    end
+
+    -- A note or start of usage access of the app itself which Android would allow is not made
     if op ~= nil and op.records then
         table.insert(calls, false)
         if ownusage(param, op) and granted(param, op) then

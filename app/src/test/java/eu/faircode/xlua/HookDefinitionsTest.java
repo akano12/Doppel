@@ -937,9 +937,11 @@ public class HookDefinitionsTest {
         check("Context.bindServiceAsUser.flags/hidden", "android.app.ContextImpl bindServiceAsUser(" + i +
                 "android.content.ServiceConnection,android.content.Context$BindServiceFlags,android.os.UserHandle) @component_hidden 34-");
         check("Context.sendBroadcast.options/hidden", "android.app.ContextImpl sendBroadcast(" + i +
-                "java.lang.String,android.os.Bundle) @component_hidden 34-");
+                "java.lang.String,android.os.Bundle) @component_hidden 29-");
         check("Context.sendBroadcastWithMultiplePermissions/hidden", "android.app.ContextImpl sendBroadcastWithMultiplePermissions(" + i +
                 "java.lang.String[]) @component_hidden 30-");
+        check("Context.sendBroadcastMultiplePermissions/hidden", "android.app.ContextImpl sendBroadcastMultiplePermissions(" + i +
+                "java.lang.String[]) @component_hidden 29- optional");
         check("Context.sendBroadcastAsUser/hidden", "android.app.ContextImpl sendBroadcastAsUser(" + i +
                 "android.os.UserHandle) @component_hidden 28-");
         check("Context.sendBroadcastAsUser.permission/hidden", "android.app.ContextImpl sendBroadcastAsUser(" + i +
@@ -2789,6 +2791,67 @@ public class HookDefinitionsTest {
         check("IntentSender.FinishedDispatcher.performReceive", "android.content.IntentSender$FinishedDispatcher " + f);
         check("PackageManager.getTargetSdkVersion", "android.content.pm.PackageManager getTargetSdkVersion(" + s +
                 ") @package_probe 31-");
+        // Which Android answers for a hidden app other than for a missing one (probe of the hooks audit, API 33)
+        check("PackageManager.isAutoRevokeWhitelisted", "android.content.pm.PackageManager isAutoRevokeWhitelisted(" + s +
+                ") @package_probe 30-");
+        check("PackageManager.setAutoRevokeWhitelisted", "android.content.pm.PackageManager setAutoRevokeWhitelisted(" + s +
+                ",boolean) @package_probe 30-");
+        check("LauncherApps.getMainActivityLaunchIntent", "android.content.pm.LauncherApps getMainActivityLaunchIntent(" +
+                "android.content.ComponentName,android.os.Bundle,android.os.UserHandle) @package_probe 31- optional");
+        check("PermissionManager.isAutoRevokeExempted", "android.permission.PermissionManager isAutoRevokeExempted(" + s +
+                ") @package_probe 31- optional");
+        check("PermissionManager.setAutoRevokeExempted", "android.permission.PermissionManager setAutoRevokeExempted(" + s +
+                ",boolean) @package_probe 31- optional");
+        check("LocaleManager.getApplicationLocales", "android.app.LocaleManager getApplicationLocales(" + s +
+                ") @package_probe 33-");
+        // API 31 (Vector)
+        check("PackageManager.setSyntheticAppDetailsActivityEnabled", "android.content.pm.PackageManager " +
+                "setSyntheticAppDetailsActivityEnabled(" + s + ",boolean) @package_probe 29- optional");
+        String c = "android.content.ComponentName";
+        check("NotificationManager.isNotificationListenerAccessGranted", "android.app.NotificationManager " +
+                "isNotificationListenerAccessGranted(" + c + ") @package_probe 28-");
+        check("NotificationManager.isNotificationAssistantAccessGranted", "android.app.NotificationManager " +
+                "isNotificationAssistantAccessGranted(" + c + ") @package_probe 29- optional");
+        // API 29 (Vector)
+        String d = "android.app.admin.DevicePolicyManager ";
+        check("DevicePolicyManager.clearDeviceOwnerApp", d + "clearDeviceOwnerApp(" + s + ") @package_probe 28-");
+        for (String owner : new String[]{"setDeviceOwner", "setProfileOwner"}) {
+            check("DevicePolicyManager." + owner + "/name.user", d + owner + "(" + c + "," + s + ",int) @package_probe 29- optional");
+            check("DevicePolicyManager." + owner + "/user", d + owner + "(" + c + ",int) @package_probe 29- optional");
+        }
+        check("ActivityManager.getPackageScreenCompatMode", "android.app.ActivityManager getPackageScreenCompatMode(" + s +
+                ") @package_probe 29- optional");
+        // API 35
+        for (String method : new String[]{"isAccessibilityTargetAllowed", "sendRestrictedDialogIntent"})
+            check("AccessibilityManager." + method, "android.view.accessibility.AccessibilityManager " + method + "(" + s +
+                    ",int,int) @package_probe 34- optional");
+        check("PackageManager.isPackageQuarantined", "android.content.pm.PackageManager isPackageQuarantined(" + s +
+                ") @package_probe 34- optional");
+        check("DevicePolicyManager.isPackageAllowedToAccessCalendar", d + "isPackageAllowedToAccessCalendar(" + s +
+                ") @package_probe 29- optional");
+        check("NotificationManager.cancelAsPackage", "android.app.NotificationManager cancelAsPackage(" + s + "," + s +
+                ",int) @package_probe 29-");
+        check("AppWidgetManager.removeWidgetPreview", "android.appwidget.AppWidgetManager removeWidgetPreview(" + c +
+                ",int) @package_probe 35-");
+        check("PackageManager.getArchivedAppIcon", "android.content.pm.PackageManager getArchivedAppIcon(" + s +
+                ") @package_probe 35- optional");
+        String ops = "android.app.AppOpsManager ";
+        check("AppOpsManager.noteProxyOp/op", ops + "noteProxyOp(int," + s + ") @package_probe 29- optional");
+        check("AppOpsManager.noteProxyOp/op.attribution", ops + "noteProxyOp(int," + s + ",int," + s + "," + s +
+                ") @package_probe 30- optional");
+        check("AppOpsManager.noteProxyOpNoThrow/op.uid", ops + "noteProxyOpNoThrow(int," + s + ",int) @package_probe 29- optional");
+        // The calls which reach Android, which apps can call by reflection
+        check("WallpaperManager.getWallpaperInfo/which", "android.app.WallpaperManager getWallpaperInfo(int) @wallpaper_info 29-");
+        check("WallpaperManager.getWallpaperInfoForUser", "android.app.WallpaperManager getWallpaperInfoForUser(int) " +
+                "@wallpaper_info 33- optional");
+        check("WallpaperManager.getWallpaperInfo/which.user", "android.app.WallpaperManager getWallpaperInfo(int,int) " +
+                "@wallpaper_info 33- optional");
+        for (String method : new String[]{"getActivityList", "getShortcutConfigActivityList"}) {
+            check("LauncherApps." + method, "android.content.pm.LauncherApps " + method + "(" + s +
+                    ",android.os.UserHandle) @generic_filter_by_uid 28-");
+            check("LauncherApps." + method + "/package", "android.content.pm.LauncherApps " + method + "(" + s +
+                    ",android.os.UserHandle) @package_probe 28-");
+        }
         check("Context.sendOrderedBroadcast.options/hidden", "android.app.ContextImpl sendOrderedBroadcast(" +
                 "android.content.Intent," + s + ",android.os.Bundle) @component_hidden 34-");
         check("Context.sendOrderedBroadcast.code/hidden", "android.app.ContextImpl sendOrderedBroadcast(" +

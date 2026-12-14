@@ -22,7 +22,11 @@
 -- checks it makes first, like of protected and sticky broadcasts, file descriptors and file uris, and then answers
 -- like for an app which is not installed: binding a service fails, starting one finds none, stopping one stops none,
 -- starting a screen throws ActivityNotFoundException, with the name the app asked for, and a broadcast reaches no
--- receiver. Intents which name no package or component are resolved by Android, so they stay.
+-- receiver. A screen which names no app and which only hidden apps have fails too, like without them (see onlyhidden);
+-- other intents which name no package or component are resolved by Android, so they stay.
+-- shortcut: a screen which visible apps have too can still start a hidden one, the default for it or by the chooser,
+-- and an ordered broadcast which names no app still reaches the receivers of hidden apps, which can set its result;
+-- the app cannot see which app got a screen, upgrade when apps are seen probing receivers this way
 
 -- The packages renamed by the calls in progress on this thread, for after, which comes in reverse order, with the
 -- intents of the screens and their copies
@@ -74,6 +78,38 @@ function renamed(intent, packageName)
     return copy
 end
 
+-- The first hidden app with a screen for an intent which names no app, nil when a visible app has one too or none
+-- has one: Android would start it, or the chooser with it, so the screen fails like without the hidden apps. Asked
+-- without the hooks, of a copy of Android's own class so no code of the app runs (see XParam.plainIntent), with
+-- MATCH_DEFAULT_ONLY like Android resolves screens and MATCH_ALL, without which a link of the web finds only the
+-- default browser, which can be hidden while another is not; nil when the copy cannot be made, then Android resolves
+-- it.
+function onlyhidden(param, intent)
+    local plain = param:plainIntent(intent)
+    if plain == nil then
+        return nil
+    end
+    local list = param:unhooked(function()
+        return param:getApplicationContext():getPackageManager():queryIntentActivities(plain, 0x30000)
+    end)
+    local first = nil
+    for index = 0, list:size() - 1 do
+        local name = list:get(index).activityInfo.packageName
+        if param:isPackageVisible(name) then
+            return nil
+        end
+        first = first or name
+    end
+    return first
+end
+
+-- A copy of an intent which names no app, naming the hidden app under a name which cannot exist instead, see onlyhidden
+function aimed(intent, packageName)
+    local copy = intent:clone()
+    copy:setPackage(packageName .. ':hidden')
+    return copy
+end
+
 -- What Android changes in the intent of a screen while it starts it, which the app sees afterwards: the ClipData of
 -- a share or a photo, with its grant flags and the uri of the photo, when the intent has no ClipData
 -- (Intent.migrateExtraStreamToClipData), and the referrer of the activity (Instrumentation.execStartActivity).
@@ -105,7 +141,9 @@ function before(hook, param)
         local copies = nil
         for index = 1, (intents ~= nil and intents['length'] or 0) do
             local isHidden, packageName = hidden(param, intents[index], true)
-            if isHidden then
+            local implicit = (not isHidden and intents[index] ~= nil and packageName == nil) and
+                    onlyhidden(param, intents[index]) or nil
+            if isHidden or implicit then
                 if copies == nil then
                     local arrayClass = luajava.bindClass('java.lang.reflect.Array')
                     copies = arrayClass:newInstance(luajava.bindClass('android.content.Intent'), intents['length'])
@@ -113,15 +151,21 @@ function before(hook, param)
                         copies[copy] = intents[copy]
                     end
                 end
-                copies[index] = renamed(intents[index], packageName)
+                if implicit then
+                    copies[index] = aimed(intents[index], implicit)
+                    names.implicit = names.implicit or {}
+                    table.insert(names.implicit, implicit)
+                else
+                    copies[index] = renamed(intents[index], packageName)
+                    table.insert(names, packageName)
+                end
                 table.insert(names.screens, { intents[index], copies[index] })
-                table.insert(names, packageName)
             end
         end
         if copies ~= nil then
             param:setArgument(4, copies)
         end
-        return #names > 0, names[1]
+        return #names > 0 or names.implicit ~= nil, names[1] or (names.implicit and names.implicit[1])
     end
 
     -- The intent is the first argument of the methods of Context, the second of ActivityManager.AppTask.startActivity,
@@ -139,7 +183,17 @@ function before(hook, param)
             param:getApplicationContext():getApplicationInfo().targetSdkVersion < 21
     local isHidden, packageName = hidden(param, intent, selector)
     if not isHidden then
-        return false
+        -- A screen which names no app and which only hidden apps have, see onlyhidden
+        local implicit = (string.find(method, 'Activit') and intent ~= nil and packageName == nil) and
+                onlyhidden(param, intent) or nil
+        if implicit == nil then
+            return false
+        end
+        local copy = aimed(intent, implicit)
+        param:setArgument(index, copy)
+        table.insert(names.screens, { intent, copy })
+        names.implicit = { implicit }
+        return true, implicit
     end
     table.insert(names, packageName)
 
@@ -201,11 +255,15 @@ function after(hook, param)
         pcall(giveback, screen[1], screen[2])
     end
     local ex = param:getException()
-    if #names == 0 or ex == nil or ex:getMessage() == nil then
+    if (#names == 0 and names.implicit == nil) or ex == nil or ex:getMessage() == nil then
         return false
     end
 
+    -- An intent which named no app does not show the name it got (Intent.toShortString)
     local message = ex:getMessage()
+    for _, name in ipairs(names.implicit or {}) do
+        message = replace(message, ' pkg=' .. name .. ':hidden', '')
+    end
     for _, name in ipairs(names) do
         message = replace(message, 'cmp=' .. name .. ':hidden/' .. name .. '.', 'cmp=' .. name .. '/.')
         message = replace(message, name .. ':hidden', name)

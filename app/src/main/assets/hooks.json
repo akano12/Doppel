@@ -2700,7 +2700,8 @@
     "excludePackages": "android",
     "luaScript": "@component_hidden"
   },
-  // Each of these calls Android itself, not the overloads above
+  // Each of these calls Android itself, not the overloads above; the one with options is a system API, which apps
+  // may call before Android 14 too
   {
     "collection": "Privacy",
     "group": "Get.Applications",
@@ -2714,7 +2715,7 @@
       "android.os.Bundle"
     ],
     "returnType": "void",
-    "minSdk": 34,
+    "minSdk": 29,
     "excludePackages": "android",
     "luaScript": "@component_hidden"
   },
@@ -2731,6 +2732,24 @@
     ],
     "returnType": "void",
     "minSdk": 30,
+    "excludePackages": "android",
+    "luaScript": "@component_hidden"
+  },
+  // The hidden one the public one above calls, which apps targeting Android 8.1 or older can call themselves
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "Context.sendBroadcastMultiplePermissions/hidden",
+    "author": "akano12",
+    "className": "android.app.ContextImpl",
+    "methodName": "sendBroadcastMultiplePermissions",
+    "parameterTypes": [
+      "android.content.Intent",
+      "java.lang.String[]"
+    ],
+    "returnType": "void",
+    "minSdk": 29,
+    "optional": true,
     "excludePackages": "android",
     "luaScript": "@component_hidden"
   },
@@ -3575,6 +3594,101 @@
     "excludePackages": "android",
     "luaScript": "@package_probe"
   },
+  // The hidden ones by the code of the operation, which the ones above call and apps can call too
+  // shortcut: the one with an AttributionSource, which all of them call from Android 12, is not hooked; hook it when
+  // apps are seen building one for another package
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "AppOpsManager.noteProxyOp/op",
+    "author": "akano12",
+    "className": "android.app.AppOpsManager",
+    "methodName": "noteProxyOp",
+    "parameterTypes": [
+      "int",
+      "java.lang.String"
+    ],
+    "returnType": "int",
+    "minSdk": 29,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "AppOpsManager.noteProxyOp/op.attribution",
+    "author": "akano12",
+    "className": "android.app.AppOpsManager",
+    "methodName": "noteProxyOp",
+    "parameterTypes": [
+      "int",
+      "java.lang.String",
+      "int",
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "int",
+    "minSdk": 30,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "AppOpsManager.noteProxyOpNoThrow/op",
+    "author": "akano12",
+    "className": "android.app.AppOpsManager",
+    "methodName": "noteProxyOpNoThrow",
+    "parameterTypes": [
+      "int",
+      "java.lang.String"
+    ],
+    "returnType": "int",
+    "minSdk": 29,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "AppOpsManager.noteProxyOpNoThrow/op.uid",
+    "author": "akano12",
+    "className": "android.app.AppOpsManager",
+    "methodName": "noteProxyOpNoThrow",
+    "parameterTypes": [
+      "int",
+      "java.lang.String",
+      "int"
+    ],
+    "returnType": "int",
+    "minSdk": 29,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "AppOpsManager.noteProxyOpNoThrow/op.attribution",
+    "author": "akano12",
+    "className": "android.app.AppOpsManager",
+    "methodName": "noteProxyOpNoThrow",
+    "parameterTypes": [
+      "int",
+      "java.lang.String",
+      "int",
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "int",
+    "minSdk": 30,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
   {
     "collection": "Privacy",
     "group": "Get.Applications",
@@ -3696,6 +3810,88 @@
     ],
     "returnType": "boolean",
     "minSdk": 29,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
+  // Android answers false for a missing package and throws a SecurityException for one of another installer
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "PackageManager.isAutoRevokeWhitelisted",
+    "author": "akano12",
+    "className": "android.content.pm.PackageManager",
+    "methodName": "isAutoRevokeWhitelisted",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "boolean",
+    "minSdk": 30,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "PackageManager.setAutoRevokeWhitelisted",
+    "author": "akano12",
+    "className": "android.content.pm.PackageManager",
+    "methodName": "setAutoRevokeWhitelisted",
+    "parameterTypes": [
+      "java.lang.String",
+      "boolean"
+    ],
+    "returnType": "boolean",
+    "minSdk": 30,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
+  // The same calls of PermissionManager, hidden, which the ones of PackageManager make from Android 12
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "PermissionManager.isAutoRevokeExempted",
+    "author": "akano12",
+    "className": "android.permission.PermissionManager",
+    "methodName": "isAutoRevokeExempted",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "boolean",
+    "minSdk": 31,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "PermissionManager.setAutoRevokeExempted",
+    "author": "akano12",
+    "className": "android.permission.PermissionManager",
+    "methodName": "setAutoRevokeExempted",
+    "parameterTypes": [
+      "java.lang.String",
+      "boolean"
+    ],
+    "returnType": "boolean",
+    "minSdk": 31,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
+  // Android throws "Unknown package" for a missing package before it checks the permission to read the locales
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "LocaleManager.getApplicationLocales",
+    "author": "akano12",
+    "className": "android.app.LocaleManager",
+    "methodName": "getApplicationLocales",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "android.os.LocaleList",
+    "minSdk": 33,
     "excludePackages": "android",
     "luaScript": "@package_probe"
   },
@@ -4178,6 +4374,25 @@
     ],
     "returnType": "boolean",
     "minSdk": 29,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
+  // Android 12 answers the change of a missing package with IllegalArgumentException, of an installed one with
+  // SecurityException
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "PackageManager.setSyntheticAppDetailsActivityEnabled",
+    "author": "akano12",
+    "className": "android.content.pm.PackageManager",
+    "methodName": "setSyntheticAppDetailsActivityEnabled",
+    "parameterTypes": [
+      "java.lang.String",
+      "boolean"
+    ],
+    "returnType": "void",
+    "minSdk": 29,
+    "optional": true,
     "excludePackages": "android",
     "luaScript": "@package_probe"
   },
@@ -4821,6 +5036,40 @@
     "excludePackages": "android",
     "luaScript": "@generic_filter_by_uid"
   },
+  // A hidden package is asked under a name which is not installed, like a missing one, so Android itself answers and
+  // both take as long; the lists above leave out the activities of other apps
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "LauncherApps.getActivityList/package",
+    "author": "akano12",
+    "className": "android.content.pm.LauncherApps",
+    "methodName": "getActivityList",
+    "parameterTypes": [
+      "java.lang.String",
+      "android.os.UserHandle"
+    ],
+    "returnType": "java.util.List",
+    "minSdk": 28,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "LauncherApps.getShortcutConfigActivityList/package",
+    "author": "akano12",
+    "className": "android.content.pm.LauncherApps",
+    "methodName": "getShortcutConfigActivityList",
+    "parameterTypes": [
+      "java.lang.String",
+      "android.os.UserHandle"
+    ],
+    "returnType": "java.util.List",
+    "minSdk": 28,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
   {
     "collection": "Privacy",
     "group": "Get.Applications",
@@ -4836,6 +5085,25 @@
     ],
     "returnType": "void",
     "minSdk": 28,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
+  // Hidden: the intent of the main screen of an app, for a launcher, which Android refuses for a missing one
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "LauncherApps.getMainActivityLaunchIntent",
+    "author": "akano12",
+    "className": "android.content.pm.LauncherApps",
+    "methodName": "getMainActivityLaunchIntent",
+    "parameterTypes": [
+      "android.content.ComponentName",
+      "android.os.Bundle",
+      "android.os.UserHandle"
+    ],
+    "returnType": "android.app.PendingIntent",
+    "minSdk": 31,
+    "optional": true,
     "excludePackages": "android",
     "luaScript": "@package_probe"
   },
@@ -5717,6 +5985,264 @@
     "excludePackages": "android",
     "luaScript": "@package_probe"
   },
+  // Android 12 answers a component of a missing package with "Unknown package", of an installed one of another app
+  // with "Calling uid ... gave package ... which is owned by uid ..."
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "NotificationManager.isNotificationListenerAccessGranted",
+    "author": "akano12",
+    "className": "android.app.NotificationManager",
+    "methodName": "isNotificationListenerAccessGranted",
+    "parameterTypes": [
+      "android.content.ComponentName"
+    ],
+    "returnType": "boolean",
+    "minSdk": 28,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "NotificationManager.isNotificationAssistantAccessGranted",
+    "author": "akano12",
+    "className": "android.app.NotificationManager",
+    "methodName": "isNotificationAssistantAccessGranted",
+    "parameterTypes": [
+      "android.content.ComponentName"
+    ],
+    "returnType": "boolean",
+    "minSdk": 29,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
+  // Android 10 answers the device and profile owner of a missing package with "Invalid component", of an installed
+  // one with the missing permission; the hidden ones are the ones which call Android: with the name until 14, without
+  // from 15. clearDeviceOwnerApp: "Invalid packageName" against NameNotFoundException, and faster on 12 and 13.
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "DevicePolicyManager.clearDeviceOwnerApp",
+    "author": "akano12",
+    "className": "android.app.admin.DevicePolicyManager",
+    "methodName": "clearDeviceOwnerApp",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "DevicePolicyManager.setDeviceOwner/name.user",
+    "author": "akano12",
+    "className": "android.app.admin.DevicePolicyManager",
+    "methodName": "setDeviceOwner",
+    "parameterTypes": [
+      "android.content.ComponentName",
+      "java.lang.String",
+      "int"
+    ],
+    "returnType": "boolean",
+    "minSdk": 29,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "DevicePolicyManager.setDeviceOwner/user",
+    "author": "akano12",
+    "className": "android.app.admin.DevicePolicyManager",
+    "methodName": "setDeviceOwner",
+    "parameterTypes": [
+      "android.content.ComponentName",
+      "int"
+    ],
+    "returnType": "boolean",
+    "minSdk": 29,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "DevicePolicyManager.setProfileOwner/name.user",
+    "author": "akano12",
+    "className": "android.app.admin.DevicePolicyManager",
+    "methodName": "setProfileOwner",
+    "parameterTypes": [
+      "android.content.ComponentName",
+      "java.lang.String",
+      "int"
+    ],
+    "returnType": "boolean",
+    "minSdk": 29,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "DevicePolicyManager.setProfileOwner/user",
+    "author": "akano12",
+    "className": "android.app.admin.DevicePolicyManager",
+    "methodName": "setProfileOwner",
+    "parameterTypes": [
+      "android.content.ComponentName",
+      "int"
+    ],
+    "returnType": "boolean",
+    "minSdk": 29,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
+  // Hidden, which apps may call: the compatibility mode of a missing package is unknown (-3), of an installed one 0
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "ActivityManager.getPackageScreenCompatMode",
+    "author": "akano12",
+    "className": "android.app.ActivityManager",
+    "methodName": "getPackageScreenCompatMode",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "int",
+    "minSdk": 29,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
+  // Android 15 answers these for a hidden app other than for a missing one: true or false, a result or
+  // SecurityException; the hidden ones are optional
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "AccessibilityManager.isAccessibilityTargetAllowed",
+    "author": "akano12",
+    "className": "android.view.accessibility.AccessibilityManager",
+    "methodName": "isAccessibilityTargetAllowed",
+    "parameterTypes": [
+      "java.lang.String",
+      "int",
+      "int"
+    ],
+    "returnType": "boolean",
+    "minSdk": 34,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "AccessibilityManager.sendRestrictedDialogIntent",
+    "author": "akano12",
+    "className": "android.view.accessibility.AccessibilityManager",
+    "methodName": "sendRestrictedDialogIntent",
+    "parameterTypes": [
+      "java.lang.String",
+      "int",
+      "int"
+    ],
+    "returnType": "boolean",
+    "minSdk": 34,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "PackageManager.isPackageQuarantined",
+    "author": "akano12",
+    "className": "android.content.pm.PackageManager",
+    "methodName": "isPackageQuarantined",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "boolean",
+    "minSdk": 34,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "DevicePolicyManager.isPackageAllowedToAccessCalendar",
+    "author": "akano12",
+    "className": "android.app.admin.DevicePolicyManager",
+    "methodName": "isPackageAllowedToAccessCalendar",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "boolean",
+    "minSdk": 29,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "NotificationManager.cancelAsPackage",
+    "author": "akano12",
+    "className": "android.app.NotificationManager",
+    "methodName": "cancelAsPackage",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "int"
+    ],
+    "returnType": "void",
+    "minSdk": 29,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
+  // Which answer like for a missing package but faster (Android 15: 66 against 204 µs, 22 against 94 µs)
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "AppWidgetManager.removeWidgetPreview",
+    "author": "akano12",
+    "className": "android.appwidget.AppWidgetManager",
+    "methodName": "removeWidgetPreview",
+    "parameterTypes": [
+      "android.content.ComponentName",
+      "int"
+    ],
+    "returnType": "void",
+    "minSdk": 35,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "PackageManager.getArchivedAppIcon",
+    "author": "akano12",
+    "className": "android.content.pm.PackageManager",
+    "methodName": "getArchivedAppIcon",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "android.graphics.drawable.Drawable",
+    "minSdk": 35,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
   {
     "collection": "Privacy",
     "group": "Get.Applications",
@@ -5953,7 +6479,8 @@
     "excludePackages": "android",
     "luaScript": "@network_stats_filter"
   },
-  // The live wallpaper tells which app provides it
+  // The live wallpaper tells which app provides it; getWallpaperInfo(int) is of a user until Android 13, of the
+  // wallpaper (which) from 14
   {
     "collection": "Privacy",
     "group": "Get.Applications",
@@ -5978,7 +6505,42 @@
       "int"
     ],
     "returnType": "android.app.WallpaperInfo",
-    "minSdk": 34,
+    "minSdk": 29,
+    "excludePackages": "android",
+    "luaScript": "@wallpaper_info"
+  },
+  // The ones which ask the wallpaper service, which apps can call by reflection: getWallpaperInfo(int) above until
+  // Android 12, getWallpaperInfoForUser on 13 and getWallpaperInfo(which, user) from 14
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "WallpaperManager.getWallpaperInfoForUser",
+    "author": "akano12",
+    "className": "android.app.WallpaperManager",
+    "methodName": "getWallpaperInfoForUser",
+    "parameterTypes": [
+      "int"
+    ],
+    "returnType": "android.app.WallpaperInfo",
+    "minSdk": 33,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@wallpaper_info"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "WallpaperManager.getWallpaperInfo/which.user",
+    "author": "akano12",
+    "className": "android.app.WallpaperManager",
+    "methodName": "getWallpaperInfo",
+    "parameterTypes": [
+      "int",
+      "int"
+    ],
+    "returnType": "android.app.WallpaperInfo",
+    "minSdk": 33,
+    "optional": true,
     "excludePackages": "android",
     "luaScript": "@wallpaper_info"
   },

@@ -89,6 +89,11 @@ end
 function visibleof(param, pm, intent, flags, browsers, hooked)
     local visible = {}
     for pass, asked in ipairs({ flags, matchall(flags) }) do
+        -- Android filters only links of the web by other apps (hasWebURI of the package manager), so all apps
+        -- differ from the default ones only for those; the intent of the app (hooked) has a uri of content:
+        if pass == 2 and not browsers and (hooked or not weblink(intent)) then
+            break
+        end
         local function query()
             return pm:queryIntentActivities(intent, asked)
         end
@@ -327,22 +332,13 @@ function after(hook, param)
         end
     end
 
-    -- The activities of a package which only a hidden app has: what Android answers for a package which is not
-    -- installed, like Collections.EMPTY_LIST of Android 14, asked without the hooks under a name no app has
+    -- Android 12 and later answer Collections.EMPTY_LIST for a package without such activities, before that a new list
+    -- (LauncherApps.convertToActivityList); a hidden package is asked under a name which is not installed (see
+    -- package_probe), so this is for visible packages, whose activities are of other apps
     if filtered and list:isEmpty() and (name == 'LauncherApps.getActivityList' or
-            name == 'LauncherApps.getShortcutConfigActivityList') then
-        local launcher, user = param:getThis(), param:getArgument(1)
-        local ok, missing = pcall(function()
-            return param:unhooked(function()
-                if name == 'LauncherApps.getActivityList' then
-                    return launcher:getActivityList('android.nonexistent.package', user)
-                end
-                return launcher:getShortcutConfigActivityList('android.nonexistent.package', user)
-            end)
-        end)
-        if ok and missing ~= nil and missing:isEmpty() then
-            param:setResult(missing)
-        end
+            name == 'LauncherApps.getShortcutConfigActivityList') and
+            luajava.bindClass('android.os.Build$VERSION').SDK_INT >= 31 then
+        param:setResult(luajava.bindClass('java.util.Collections').EMPTY_LIST)
     end
 
     -- Android answers null when there are no device admins (DevicePolicyManagerService.getActiveAdmins) and no
@@ -357,7 +353,12 @@ function after(hook, param)
     -- link to too: the browsers, of which on Android 12 and later the one which gets the role of a hidden default
     -- browser (the same steps as best of package_resolve, with its shortcuts)
     -- shortcut: queryIntentActivitiesAsUser asks for the own user, which is the user of nearly every call
-    if filtered and name == 'PackageManager.queryIntentActivities' and list:isEmpty() then
+    -- Only for a link of the web without a package: Android filters other intents by nothing another app has
+    -- (hasWebURI of the package manager), so the query again would find only the hidden apps, and only take longer
+    -- than the query of an app which is not installed
+    if filtered and name == 'PackageManager.queryIntentActivities' and list:isEmpty() and
+            weblink(param:getArgument(0)) and param:getArgument(0):getPackage() == nil and
+            param:getArgument(0):getComponent() == nil then
         -- A copy of Android's own class, so no code of the app runs without the hooks; none when the type of its uri
         -- stays unknown (see XParam.plainIntent), which leaves the list empty
         local pm, intent, flags = param:getThis(), param:plainIntent(param:getArgument(0)), param:getArgument(1)
@@ -365,7 +366,7 @@ function after(hook, param)
             return filtered
         end
         local visible, hidden = visibleof(param, pm, intent, flags)
-        if #visible == 0 and weblink(intent) then
+        if #visible == 0 then
             visible, hidden = visibleof(param, pm, unclaimed(intent), flags, true)
         end
         if hidden and visible[2] ~= nil and luajava.bindClass('android.os.Build$VERSION').SDK_INT >= 31 then

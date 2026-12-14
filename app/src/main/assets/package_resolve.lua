@@ -81,6 +81,19 @@ function after(hook, param)
 
     local result = param:getResult()
     if result == nil then
+        -- A screen which no app has takes as long as one which only hidden apps have, of which best asks for the
+        -- visible apps once (see visibleof), so the time does not tell a hidden app is there
+        -- shortcut: Android still parcels the screen of the hidden app, in both calls, which takes up to half again
+        -- (Android 13: 513 vs 350 µs); upgrade when apps are seen timing resolveActivity
+        if (method == 'resolveActivity' or method == 'resolveActivityAsUser') and not param:isSystem() and
+                implicit(param:getArgument(0)) then
+            pcall(function()
+                local intent = param:plainIntent(param:getArgument(0))
+                if intent ~= nil then
+                    visibleof(param, param:getThis(), intent, param:getArgument(1))
+                end
+            end)
+        end
         return false
     end
 
@@ -427,6 +440,11 @@ end
 function visibleof(param, pm, intent, flags, browsers, hooked)
     local visible = {}
     for pass, asked in ipairs({ flags, matchall(flags) }) do
+        -- Android filters only links of the web by other apps (hasWebURI of the package manager), so all apps
+        -- differ from the default ones only for those; the intent of the app (hooked) has a uri of content:
+        if pass == 2 and not browsers and (hooked or not weblink(intent)) then
+            break
+        end
         local function query()
             return pm:queryIntentActivities(intent, asked)
         end
