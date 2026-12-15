@@ -2879,6 +2879,32 @@ public class DeviceValuesScriptTest {
                 "'getLongProperty'), paramof(-1234, { [0] = 2 }))").arg(2).tolong());
     }
 
+    // The charge counter agrees with the battery broadcast: the charge of a 1000 mAh battery at the level apps see, from
+    // the capacity read without the hooks, by every getter; not supported when the capacity cannot be read
+    @Test
+    public void chargeCounterAgreesWithTheBroadcast() throws Exception {
+        Globals globals = load("battery");
+        Scripts.run(globals, BATTERY_LEVELS);
+        Scripts.run(globals, "function counter(hook, method, level)\n" +
+                "  local param = paramof(10000, { [0] = 1 })\n" +
+                "  param.getApplicationContext = function(self) return { getApplicationInfo = function(self)\n" +
+                "    return { targetSdkVersion = 34 } end, getSystemService = function(self, class)\n" +
+                "    return { getLongProperty = function(self, id)\n" +
+                "    assert(id == 4, 'id') assert(param.inside, 'hooked') return level end } end } end\n" +
+                "  param.unhooked = function(self, fn) param.inside = true local value = fn() param.inside = false return value end\n" +
+                "  return run(hookof(hook, method), param)\n" +
+                "end");
+        for (String method : new String[]{"getIntProperty", "getLongProperty"}) {
+            Varargs result = Scripts.run(globals, "return counter('BatteryManager." + method + "', '" + method + "', 73)");
+            assertTrue(method, result.arg1().toboolean());
+            assertEquals(method, 700000, result.arg(2).toint());
+            assertEquals(method, 150000, Scripts.run(globals, "return counter('BatteryManager." + method + "', '" +
+                    method + "', 3)").arg(2).toint());
+        }
+        assertEquals(Long.MIN_VALUE, Scripts.run(globals, "return counter('BatteryManager.getLongProperty', " +
+                "'getLongProperty', " + Long.MIN_VALUE + ")").arg(2).tolong());
+    }
+
     // The design capacity of PowerProfile is the one of the default profile of Android, also with a default the caller
     // gives when the item is there, even with its value; a profile without it and other values of the power profile stay
     @Test

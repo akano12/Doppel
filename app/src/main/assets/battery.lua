@@ -18,8 +18,9 @@
 -- Exact battery measurements change slowly and together identify a device across apps;
 -- the manufacturing date, the first use and the health identify the battery itself.
 -- The capacity is given in steps of 10 percent, but at least 15, where devices warn of a low battery,
--- so a nearly empty battery does not show as 0 percent; other properties as not supported,
--- like BatteryManager does on devices without them. The status stays, apps act on charging.
+-- so a nearly empty battery does not show as 0 percent; the charge counter the one of the battery broadcast (a
+-- 1000 mAh battery at that level); other properties as not supported, like BatteryManager does on devices without
+-- them. The status stays, apps act on charging.
 -- The time until the battery is full stays unknown (-1) where Android has none, on battery and right after plugging in;
 -- else it is the one of a typical charger, a minute per percent, from the faked level, instead of the real one,
 -- which tells the charger and the wear of the battery.
@@ -267,14 +268,24 @@ function after(hook, param)
         return false
     end
 
-    -- getIntProperty, getLongProperty and getLong give the same capacity; others as not supported, like for properties
-    -- a device does not have
+    -- getIntProperty, getLongProperty and getLong give the same capacity, and the charge (uAh) the battery broadcast
+    -- has (intent_createfromparcel), of a 1000 mAh battery at the fake level, read without the hooks; others as not
+    -- supported, like for properties a device does not have
     local fake
+    local level = -1
+    if id == 1 then -- BATTERY_PROPERTY_CHARGE_COUNTER
+        level = param:unhooked(function()
+            return param:getApplicationContext():getSystemService(luajava.bindClass('android.os.BatteryManager'))
+                        :getLongProperty(4) -- BATTERY_PROPERTY_CAPACITY
+        end)
+    end
     if id == 4 then -- BATTERY_PROPERTY_CAPACITY, percent
         if result < 0 then
             return false
         end
         fake = batterylevel(param, result, 100)
+    elseif level >= 0 then
+        fake = batterylevel(param, level, 100) * 10000
     elseif method == 'getIntProperty' then
         -- For apps made for Android 8.1 or earlier, BatteryManager casts Long.MIN_VALUE to int, which is 0
         if param:getApplicationContext():getApplicationInfo().targetSdkVersion < 28 then
