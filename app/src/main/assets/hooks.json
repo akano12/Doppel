@@ -18055,8 +18055,9 @@
     "minSdk": 28,
     "luaScript": "@telephonymanager_listen"
   },
-  // Up to Android 11 Android sends the cell location again to every listener when an app asks for it, which needs no
-  // permission, also when it stays the same; a listener gets the empty one again then (nocells)
+  // Android sends the cell location again to every listener when an app asks for it, also when it stays the same
+  // (from Android 12 only for apps which target Android 11 or older and have a location permission,
+  // PhoneInterfaceManager.updateServiceLocationWithPackageName); a listener gets the empty one again then (nocells)
   {
     "collection": "Privacy",
     "group": "Read.Network",
@@ -18068,10 +18069,10 @@
     ],
     "returnType": "void",
     "minSdk": 28,
-    "maxSdk": 30,
     "luaScript": "@telephonymanager_listen"
   },
-  // The same request by the system API of TelephonyManager, which apps can call by reflection
+  // The same request by the system API of TelephonyManager, which apps can call by reflection; from Android 12 it
+  // only logs
   {
     "collection": "Privacy",
     "group": "Read.Network",
@@ -18389,7 +18390,6 @@
     "parameterTypes": [],
     "returnType": "java.util.List",
     "minSdk": 28,
-    "maxSdk": 29,
     "optional": true,
     "luaScript": "@network_address"
   },
@@ -18403,7 +18403,6 @@
     "parameterTypes": [],
     "returnType": "java.util.List",
     "minSdk": 28,
-    "maxSdk": 29,
     "optional": true,
     "luaScript": "@network_address"
   },
@@ -18417,7 +18416,6 @@
     "parameterTypes": [],
     "returnType": "java.util.List",
     "minSdk": 28,
-    "maxSdk": 29,
     "optional": true,
     "luaScript": "@network_address"
   },
@@ -18431,7 +18429,6 @@
     "parameterTypes": [],
     "returnType": "java.util.List",
     "minSdk": 28,
-    "maxSdk": 29,
     "optional": true,
     "luaScript": "@network_address"
   },
@@ -19028,7 +19025,8 @@
     "luaScript": "@generic_empty"
   },
   // Apps get the proxies of LE Audio and of coordinated sets with BluetoothProfile.LE_AUDIO
-  // and CSIP_SET_COORDINATOR, public since Android 13
+  // and CSIP_SET_COORDINATOR, public since Android 13; Android 12 gives the one of LE Audio for its
+  // number, 22, and has its two getters of devices public (BluetoothAdapter.getProfileProxy)
   {
     "collection": "Privacy",
     "group": "Read.Network",
@@ -19038,7 +19036,7 @@
     "methodName": "getConnectedDevices",
     "parameterTypes": [],
     "returnType": "java.util.List",
-    "minSdk": 33,
+    "minSdk": 31,
     "luaScript": "@generic_empty"
   },
   {
@@ -19052,7 +19050,7 @@
       "int[]"
     ],
     "returnType": "java.util.List",
-    "minSdk": 33,
+    "minSdk": 31,
     "luaScript": "@generic_empty"
   },
   {
@@ -43549,7 +43547,6 @@
     "parameterTypes": [],
     "returnType": "java.util.List",
     "minSdk": 28,
-    "maxSdk": 29,
     "optional": true,
     "luaScript": "@vpn_addresses"
   },
@@ -43563,7 +43560,6 @@
     "parameterTypes": [],
     "returnType": "java.util.List",
     "minSdk": 28,
-    "maxSdk": 29,
     "optional": true,
     "luaScript": "@vpn_addresses"
   },
@@ -43577,7 +43573,6 @@
     "parameterTypes": [],
     "returnType": "java.util.List",
     "minSdk": 28,
-    "maxSdk": 29,
     "optional": true,
     "luaScript": "@vpn_addresses"
   },
@@ -43591,7 +43586,6 @@
     "parameterTypes": [],
     "returnType": "java.util.List",
     "minSdk": 28,
-    "maxSdk": 29,
     "optional": true,
     "luaScript": "@vpn_addresses"
   },

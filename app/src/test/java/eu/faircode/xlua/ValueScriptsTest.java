@@ -930,9 +930,9 @@ public class ValueScriptsTest {
         }
     }
 
-    // Up to Android 11 Android sends the cell location again when an app asks for it (CellLocation.requestLocationUpdate),
-    // also when it stays the same, once to each listener: after a request the next location of each listener runs, made
-    // empty, the one after it does not, a delivery which runs twice runs twice, and a request older than 10 s lets none
+    // Android sends the cell location again when an app asks for it (CellLocation.requestLocationUpdate; from Android 12
+    // an app which targets Android 11 or older), also when it stays the same, once to each listener: after a request the
+    // next location of each listener runs, made empty, the one after it does not, a delivery which runs twice runs twice, and a request older than 10 s lets none
     // through; also by the system API TelephonyManager.updateServiceLocation; the hook of the request reads no argument,
     // of which the methods have none
     @Test

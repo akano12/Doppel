@@ -38,8 +38,8 @@ local EVENTS = {
 }
 
 function before(h, param)
-    -- Up to Android 11 Android sends the cell location again when an app asks for it, also when it stays the same, to
-    -- every listener: the time of the request lets the next location of each listener through (see nocells). First,
+    -- Android sends the cell location again when an app asks for it (from Android 12 an app which targets Android 11 or
+    -- older, with a location permission), also when it stays the same, to every listener: the time of the request lets the next location of each listener through (see nocells). First,
     -- since the methods have no arguments
     local name = h:getName()
     if name == 'CellLocation.requestLocationUpdate' or name == 'TelephonyManager.updateServiceLocation' then
@@ -131,9 +131,9 @@ function nocells(when, param)
             -- Android sends a location only when it changes, and the callback gets the empty one always, so only one
             -- after each registration: more would tell when the device changes cells. Known by identity, since a
             -- delivery can run this twice, by the hooks of both forms of registerTelephonyCallback (Android 13) or
-            -- through a method which calls the one of its super class. Up to Android 11 Android sends it again when an
-            -- app asks for it, once to each callback, which a request of the app lets through for 10 s
-            -- (requestLocationUpdate, see telephonymanager_listen)
+            -- through a method which calls the one of its super class. Android sends it again when an app asks for it
+            -- (from Android 12 an old one, see telephonymanager_listen), once to each callback, which a request of the
+            -- app lets through for 10 s (requestLocationUpdate, see telephonymanager_listen)
             local callback = param:getThis()
             local delivery = luajava.bindClass('java.lang.System'):identityHashCode(value)
             local first = param:getValue('nocells', callback)

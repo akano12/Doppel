@@ -1823,6 +1823,15 @@ public class HookDefinitionsTest {
         check("BluetoothAdapter.startDiscovery", a + "startDiscovery() @generic_block 28-");
     }
 
+    // Android 12 gives apps the proxy of LE Audio for its number and has its getters of devices public
+    @Test
+    public void leAudioDevicesFromAndroid12() throws Exception {
+        String le = "android.bluetooth.BluetoothLeAudio ";
+        check("BluetoothLeAudio.getConnectedDevices", le + "getConnectedDevices() @generic_empty 31-");
+        check("BluetoothLeAudio.getDevicesMatchingConnectionStates", le +
+                "getDevicesMatchingConnectionStates(int[]) @generic_empty 31-");
+    }
+
     // Routes to data of groups which other hooks of the groups leave open, found by an audit
     @Test
     public void routesOfAudit() throws Exception {
@@ -2658,13 +2667,13 @@ public class HookDefinitionsTest {
             assertEquals(name, "Read.Network", hook(name).getString("group"));
     }
 
-    // Up to Android 11 an app can make Android send the cell location again, which its listeners get then, empty
-    // (telephonymanager_listen), also by the system API of TelephonyManager; from Android 12 Android sends only a
-    // location which changed
+    // An app can make Android send the cell location again, which its listeners get then, empty
+    // (telephonymanager_listen); from Android 12 only an app which targets Android 11 or older and has a location
+    // permission (PhoneInterfaceManager of Android 12 and 15), and the system API of TelephonyManager only logs
     @Test
-    public void cellLocationRequestUpToAndroid11() throws Exception {
+    public void cellLocationRequest() throws Exception {
         check("CellLocation.requestLocationUpdate",
-                "android.telephony.CellLocation requestLocationUpdate() @telephonymanager_listen 28-30");
+                "android.telephony.CellLocation requestLocationUpdate() @telephonymanager_listen 28-");
         check("TelephonyManager.updateServiceLocation",
                 "android.telephony.TelephonyManager updateServiceLocation() @telephonymanager_listen 28-30 optional");
         for (String name : new String[]{"CellLocation.requestLocationUpdate", "TelephonyManager.updateServiceLocation"})
@@ -4005,16 +4014,17 @@ public class HookDefinitionsTest {
                 "isUserAddedCertificate(java.security.cert.X509Certificate) @device_details 28-");
     }
 
-    // The hidden getters of LinkProperties, with the links on top of it; before Android 11 also of its own values
+    // The hidden getters of LinkProperties, with the links on top of it, which read its fields on every version (the
+    // probe got the real addresses by getAddresses and getAllLinkAddresses on Android 15)
     @Test
     public void addressesByHiddenGetters() throws Exception {
         check("NetworkInfo.getReason", "android.net.NetworkInfo getReason() @vpn 28-");
         check("NetworkInfo.toString/vpn", "android.net.NetworkInfo toString() @vpn 28-");
-        for (String[] getter : new String[][]{{"getAllAddresses", ""}, {"getAddresses", "29"}, {"getAllLinkAddresses", "29"},
-                {"getAllRoutes", "29"}, {"getAllInterfaceNames", "29"}}) {
-            String name = "LinkProperties." + getter[0];
-            check(name, "android.net.LinkProperties " + getter[0] + "() @network_address 28-" + getter[1] + " optional");
-            check(name + "/vpn", "android.net.LinkProperties " + getter[0] + "() @vpn_addresses 28-" + getter[1] + " optional");
+        for (String getter : new String[]{"getAllAddresses", "getAddresses", "getAllLinkAddresses", "getAllRoutes",
+                "getAllInterfaceNames"}) {
+            String name = "LinkProperties." + getter;
+            check(name, "android.net.LinkProperties " + getter + "() @network_address 28- optional");
+            check(name + "/vpn", "android.net.LinkProperties " + getter + "() @vpn_addresses 28- optional");
         }
     }
 
