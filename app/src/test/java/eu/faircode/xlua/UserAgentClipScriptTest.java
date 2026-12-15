@@ -265,7 +265,7 @@ public class UserAgentClipScriptTest {
     }
 
     // The binder below the manager, which apps can call themselves, answers alike: the description is read with the
-    // arguments of the call (package; and user; from Android 14 also attribution tag and device), a foreign clip is no
+    // arguments of the call (package; and user; from Android 13 also attribution tag, from 14 device), a foreign clip is no
     // clip, and the clip the app set by the binder is its own
     @Test
     public void binderClipIsLikeTheManagers() throws Exception {
@@ -275,14 +275,14 @@ public class UserAgentClipScriptTest {
                 "now = function() return clock end",
                 "function binderparam(count, stamp, result, argument)",
                 "  local args = { [0] = argument or 'app', 0, 0, 0 }",
-                "  if count == 4 then args[1] = 'tag' end",
+                "  if count >= 3 then args[1] = 'tag' end",
                 "  local binder = { getPrimaryClipDescription = function(self, a, b, c, d)",
                 "    assert(unhooked, 'hooked call') seen = { a, b, c, d } return stamp and descriptionof(stamp) end }",
                 "  local param = paramof(result, nil, binder)",
                 "  param.getArgument = function(self, index) return args[index] end",
                 "  return param",
                 "end"));
-        for (int count : new int[]{1, 2, 4}) {
+        for (int count : new int[]{1, 2, 3, 4}) {
             String hook = "', PROXY, " + count + ")";
             Varargs result = Scripts.run(globals, "seen = nil local param = binderparam(" + count + ", 1700000000000)\n" +
                     "return before(hookof('getPrimaryClip" + hook + ", param), param.result == nil, #seen, seen[1], seen[2]");
@@ -290,7 +290,7 @@ public class UserAgentClipScriptTest {
             assertTrue(result.arg(2).toboolean());
             assertEquals(count, result.arg(3).toint());
             assertEquals("app", result.arg(4).tojstring());
-            if (count == 4)
+            if (count >= 3)
                 assertEquals("tag", result.arg(5).tojstring());
             result = Scripts.run(globals, "local param = binderparam(" + count + ", 1700000000000, true)\n" +
                     "return after(hookof('hasClipboardText" + hook + ", param), param.result");

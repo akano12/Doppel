@@ -76,6 +76,8 @@ function described_own(hook, param)
             return this:getPrimaryClipDescription(param:getArgument(0))
         elseif count == 2 then
             return this:getPrimaryClipDescription(param:getArgument(0), param:getArgument(1))
+        elseif count == 3 then
+            return this:getPrimaryClipDescription(param:getArgument(0), param:getArgument(1), param:getArgument(2))
         end
         return this:getPrimaryClipDescription(param:getArgument(0), param:getArgument(1), param:getArgument(2),
             param:getArgument(3))

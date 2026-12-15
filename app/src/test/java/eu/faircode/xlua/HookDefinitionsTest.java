@@ -2775,7 +2775,8 @@ public class HookDefinitionsTest {
                 "@clipboard_getprimaryclip 28-");
         // And by the binder of the clipboard service below it, which apps can call themselves, per version
         String proxy = "android.content.IClipboard$Stub$Proxy ", s = "java.lang.String";
-        String[][] eras = {{"/28", s, "28-28"}, {"/29", s + ",int", "29-33"}, {"", s + "," + s + ",int,int", "34-"}};
+        String[][] eras = {{"/28", s, "28-28"}, {"/29", s + ",int", "29-32"}, {"/33", s + "," + s + ",int", "33-33"},
+                {"", s + "," + s + ",int,int", "34-"}};
         for (String[] era : eras) {
             for (String method : new String[]{"getPrimaryClip", "getPrimaryClipDescription", "hasPrimaryClip", "hasClipboardText"})
                 check("IClipboard." + method + era[0], proxy + method + "(" + era[1] + ") @clipboard_getprimaryclip " +
@@ -2785,6 +2786,15 @@ public class HookDefinitionsTest {
             check("IClipboard.addPrimaryClipChangedListener" + era[0], proxy + "addPrimaryClipChangedListener(" +
                     "android.content.IOnPrimaryClipChangedListener," + era[1] + ") @generic_block " + era[2] + " optional");
         }
+    }
+
+    // The ids of the displays, which tell of casting and mirroring, by the form of getDisplayIds each version has:
+    // Android 13 added the argument for disabled displays
+    @Test
+    public void displayIdsPerVersion() throws Exception {
+        String proxy = "android.hardware.display.IDisplayManager$Stub$Proxy getDisplayIds(";
+        check("IDisplayManager.getDisplayIds", proxy + ") @screen_displays 28-32 optional");
+        check("IDisplayManager.getDisplayIds/disabled", proxy + "boolean) @screen_displays 33- optional");
     }
 
     // Other ways to apps hidden by Get.Applications: from the version which has the method, ordered and sticky
