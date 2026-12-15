@@ -1407,6 +1407,8 @@ public class DeviceValuesScriptTest {
         assertEquals("Test Network, Used by GSM test equipment",
                 operator(globals, "getSimCarrierIdName", "'T-Mobile'").arg(2).tojstring());
         assertEquals("", operator(globals, "getNetworkCountryIso", "'de'").arg(2).tojstring());
+        // The hidden getter of a phone (slot) like the public one (probe of the hooks audit, API 28 and 29)
+        assertEquals("", operator(globals, "getNetworkCountryIsoForPhone", "'us'").arg(2).tojstring());
         // The operator of the network of a cell; unknown codes of a cell (Integer.MAX_VALUE) stay
         assertEquals("00101", operator(globals, "getMobileNetworkOperator", "'310260'").arg(2).tojstring());
         assertFalse(operator(globals, "getMcc", "2147483647").arg1().toboolean());

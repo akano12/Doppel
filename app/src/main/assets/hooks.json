@@ -31987,7 +31987,29 @@
       "int"
     ],
     "returnType": "java.lang.String",
-    "minSdk": 30,
+    // Hidden on Android 9 and 10 (but callable by all apps), public from 11; there it asks the telephony service itself
+    "minSdk": 28,
+    "settings": [
+      "sim.operator"
+    ],
+    "luaScript": "@test_network"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "TelephonyManager.getNetworkCountryIsoForPhone",
+    "author": "akano12",
+    "className": "android.telephony.TelephonyManager",
+    "methodName": "getNetworkCountryIsoForPhone",
+    "parameterTypes": [
+      "int"
+    ],
+    "returnType": "java.lang.String",
+    // Hidden, callable by all apps on Android 9 and 10, where it asks the telephony service; from Android 11 it reads
+    // the country of the network from the telephony properties, which systemproperties_get fakes
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
     "settings": [
       "sim.operator"
     ],
@@ -35788,6 +35810,7 @@
     ],
     "returnType": "boolean",
     "minSdk": 28,
+    "maxSdk": 32,
     "optional": true,
     "excludePackages": "android",
     "settings": [
@@ -35828,6 +35851,7 @@
     ],
     "returnType": "boolean",
     "minSdk": 28,
+    "maxSdk": 32,
     "optional": true,
     "excludePackages": "android",
     "luaScript": "@device_details"
@@ -36107,6 +36131,7 @@
     ],
     "returnType": "boolean",
     "minSdk": 31,
+    "maxSdk": 32,
     "optional": true,
     "excludePackages": "android",
     "luaScript": "@device_details"
@@ -36124,6 +36149,44 @@
     ],
     "returnType": "java.util.List",
     "minSdk": 28,
+    "maxSdk": 32,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@device_details"
+  },
+  // Android 13 and later add the attribution tag of the caller (opPackageName, attributionTag)
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "IFingerprintService.hasEnrolledFingerprintsDeprecated/op/lock",
+    "author": "akano12",
+    "className": "android.hardware.fingerprint.IFingerprintService$Stub$Proxy",
+    "methodName": "hasEnrolledFingerprintsDeprecated",
+    "parameterTypes": [
+      "int",
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "boolean",
+    "minSdk": 33,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@device_details"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "IFingerprintService.getEnrolledFingerprints/op/lock",
+    "author": "akano12",
+    "className": "android.hardware.fingerprint.IFingerprintService$Stub$Proxy",
+    "methodName": "getEnrolledFingerprints",
+    "parameterTypes": [
+      "int",
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "java.util.List",
+    "minSdk": 33,
     "optional": true,
     "excludePackages": "android",
     "luaScript": "@device_details"
@@ -36243,6 +36306,7 @@
     "parameterTypes": [],
     "returnType": "long",
     "minSdk": 28,
+    "maxSdk": 29,
     "optional": true,
     "excludePackages": "android",
     "luaScript": "@device_details"
@@ -36257,6 +36321,7 @@
     "parameterTypes": [],
     "returnType": "long",
     "minSdk": 29,
+    "maxSdk": 29,
     "optional": true,
     "excludePackages": "android",
     "luaScript": "@device_details"

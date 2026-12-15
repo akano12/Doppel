@@ -2021,6 +2021,54 @@ public class FingerprintScriptsTest {
         assertTrue(result.arg(6).isnil());
     }
 
+    // An empty list of authenticators: the service answers no authentication before it checks them without a secure
+    // lock, and throws with one (BiometricService, android15-release; probe of the hooks audit, API 35 with a PIN)
+    @Test
+    public void lastAuthenticationOfNoAuthenticatorsIsNoneWithoutALock() throws Exception {
+        Varargs result = Scripts.run(load("device_details"),
+                "local function ask(class, exception, settings)\n" +
+                        "  local p = paramof(nil, { [0] = 0, [1] = 0 })\n" +
+                        "  p.settings = settings\n" +
+                        "  p.getException = function(self) return exception end\n" +
+                        "  p.isInstance = function(self, object, name)\n" +
+                        "    return object == 'IllegalArgumentException' and name == 'java.lang.IllegalArgumentException' end\n" +
+                        "  local restricted = after(hookof('getLastAuthenticationTime', 'long', class), p)\n" +
+                        "  return restricted, p.result\n" +
+                        "end\n" +
+                        "local service = 'android.hardware.biometrics.IAuthService$Stub$Proxy'\n" +
+                        "local a, b = ask(service, 'IllegalArgumentException')\n" +
+                        "local c = ask('android.hardware.biometrics.BiometricManager', 'IllegalArgumentException')\n" +
+                        "local d = ask(service, 'SecurityException')\n" +
+                        "local e = ask(service, 'IllegalArgumentException', { ['lock.type'] = 'secure' })\n" +
+                        "return a, b, c, d, e");
+        assertTrue(result.arg(1).toboolean());
+        assertEquals(-1, result.arg(2).tolong());
+        // The manager checks the authenticators in the app, also without a lock
+        assertFalse(result.arg(3).toboolean());
+        // Other errors, like of a missing permission, and a faked secure lock keep the exception
+        assertFalse(result.arg(4).toboolean());
+        assertFalse(result.arg(5).toboolean());
+    }
+
+    // No thermal thresholds: the empty ArrayMap of Android (probe of the hooks audit, API 35)
+    @Test
+    public void thermalThresholdsAreAnEmptyArrayMap() throws Exception {
+        Varargs result = Scripts.run(load("device_details"),
+                "local values = luajava.newInstance('java.util.HashMap')\n" +
+                        "local none = paramof(values, {})\n" +
+                        "local reported = after(hookof('getThermalHeadroomThresholds'), none)\n" +
+                        "values:put(0.5, 40)\n" +
+                        "local some = paramof(values, {})\n" +
+                        "local restricted, old, new = after(hookof('getThermalHeadroomThresholds'), some)\n" +
+                        "return reported, none.set, restricted, old, new, some.result");
+        assertFalse(result.arg1().toboolean());
+        assertFalse(result.arg(2).toboolean());
+        assertTrue(result.arg(3).toboolean());
+        assertEquals("1", result.arg(4).tojstring());
+        assertEquals("0", result.arg(5).tojstring());
+        assertTrue(result.arg(6).checkuserdata(java.util.Map.class) instanceof android.util.ArrayMap);
+    }
+
     // A system certificate the user disabled is there, like on a device where it is enabled: the store asks for those
     // itself, which its other methods use too, and the accepted issuers of the trust manager have it, unless the app
     // trusts no system certificate
@@ -2593,9 +2641,9 @@ public class FingerprintScriptsTest {
         assertTrue(result.arg1().toboolean());
         assertArrayEquals(new boolean[2], (boolean[]) result.arg(2).touserdata());
 
-        // No thresholds of the heat and no aliases of certificates the user installed; nothing to report without them
-        for (String[] c : new String[][]{{"getThermalHeadroomThresholds", "java.util.HashMap", "put(0.5, 40)"},
-                {"userAliases", "java.util.HashSet", "add('user:def.0')"}}) {
+        // No aliases of certificates the user installed; nothing to report without them (thresholds of the heat: see
+        // thermalThresholdsAreAnEmptyArrayMap)
+        for (String[] c : new String[][]{{"userAliases", "java.util.HashSet", "add('user:def.0')"}}) {
             result = Scripts.run(globals, "local values = luajava.newInstance('" + c[1] + "')\n" +
                     "local none = paramof(values)\n" +
                     "local reported = after(hookof('" + c[0] + "'), none)\n" +

@@ -539,8 +539,19 @@ function channels(mask)
 end
 
 function after(hook, param)
-    if param:getException() ~= nil then
-        return false
+    local exception = param:getException()
+    if exception ~= nil then
+        -- The service answers no authentication without a secure user id before it checks the authenticators, which
+        -- callers of the service itself can leave empty (BiometricService, android15-release; BiometricManager checks
+        -- them in the app): an empty list throws with a lock only
+        if hook:getMethodName() ~= 'getLastAuthenticationTime' or
+                hook:getClassName() == 'android.hardware.biometrics.BiometricManager' or
+                param:getSetting('lock.type') == SECURE_LOCK or
+                not param:isInstance(exception, 'java.lang.IllegalArgumentException') then
+            return false
+        end
+        param:setResult(BIOMETRIC_NO_AUTHENTICATION)
+        return true, tostring(exception), tostring(BIOMETRIC_NO_AUTHENTICATION)
     end
     local method = hook:getMethodName()
     local result = param:getResult()
@@ -580,7 +591,8 @@ function after(hook, param)
         if result == nil or result:isEmpty() then
             return false
         end
-        fake = luajava.newInstance('java.util.HashMap')
+        -- Like Android without thresholds: an empty ArrayMap
+        fake = luajava.newInstance('android.util.ArrayMap')
         param:setResult(fake)
         return true, tostring(result:size()), '0'
     elseif method == 'getProperty' then

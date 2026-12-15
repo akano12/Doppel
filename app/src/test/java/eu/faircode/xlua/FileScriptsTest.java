@@ -262,11 +262,13 @@ public class FileScriptsTest {
                         "  return tostring(after(hookof('openat'), param)) .. ':' .. tostring(param.set)\n" +
                         "end\n" +
                         "return run('meminfo', 60), run('meminfo', 61), run('stat', 60), run('meminfo', 62), READS, POLICY,\n" +
-                        "  filter(hookof('openat')) == nil");
+                        "  filter(hookof('openat')) == nil, run(nil, 60)");
         assertEquals("true:true", result.arg(1).tojstring());
         assertEquals("false:false", result.arg(2).tojstring());
         assertEquals("false:false", result.arg(3).tojstring());
         assertEquals("false:false", result.arg(4).tojstring());
+        // No name, where Android throws itself: no script error (probe of the hooks audit, API 35)
+        assertEquals("false:false", result.arg(8).tojstring());
         assertEquals(3, result.arg(5).toint());
         assertEquals("app", result.arg(6).tojstring());
         assertTrue(result.arg(7).toboolean());
@@ -1279,6 +1281,7 @@ public class FileScriptsTest {
                         "present['/sys/block/mmcblk0/device/cid'] = true\n" +
                         "present['/sys/devices/system/chip-id/unique_id'] = true\n" +
                         "readable['/sys/devices/system/chip-id/unique_id'] = true\n" +
+                        "present['/proc/bus/input/devices'] = true\n" +
                         "local file = luajava.newInstance\n" +
                         "luajava.newInstance = function(name, path)\n" +
                         "  if name == 'java.io.File' then return { exists = function() return present[path] end,\n" +
@@ -1295,7 +1298,8 @@ public class FileScriptsTest {
                         "  hidden(hookof('Use.Tracking'), '/fstab.qcom', param()),\n" +
                         "  hidden(hookof('Use.Tracking'), '/fstab.ranchu', param()),\n" +
                         "  hidden(hookof('Read.Identifiers'), '/sys/block/mmcblk0/device/cid', param()),\n" +
-                        "  hidden(hookof('Read.Identifiers'), '/sys/devices/system/chip-id/unique_id', param())");
+                        "  hidden(hookof('Read.Identifiers'), '/sys/devices/system/chip-id/unique_id', param()),\n" +
+                        "  hidden(hookof('Use.Tracking'), '/proc/bus/input/devices', param())");
         assertFalse(result.arg(1).toboolean());
         assertFalse(result.arg(2).toboolean());
         assertFalse(result.arg(3).toboolean());
@@ -1308,6 +1312,8 @@ public class FileScriptsTest {
         // An id SELinux lets the app find but not read stays (EACCES), with the files of its folder; a readable one goes
         assertFalse(result.arg(8).toboolean());
         assertTrue(result.arg(9).toboolean());
+        // The input devices, which apps find but cannot read: EACCES stays (probe of the hooks audit, API 28 to 35)
+        assertFalse(result.arg(10).toboolean());
     }
 
     // The files of /proc/net are denied the way SELinux can deny reading them, not missing: opening them and access

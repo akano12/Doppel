@@ -179,6 +179,10 @@ end
 -- folder and name led to it, read without the hooks and without telling StrictMode of a disk read, which openat of
 -- java.nio does not report (like openedat of resources); nil for other files
 function openedat(param)
+    -- Android throws itself for no name
+    if param:getArgument(1) == nil then
+        return nil
+    end
     local name = luajava.newInstance('java.lang.String', param:getArgument(1))
     if not (string.find(name, 'cpuinfo', 1, true) or string.find(name, 'uevent', 1, true) or
             string.find(name, 'modalias', 1, true)) then

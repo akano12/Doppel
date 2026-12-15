@@ -731,11 +731,12 @@ end
 -- Read.Network only denies reading its files (see denied): of /proc/net apps can tell they exist, but not read them.
 -- The property files of the partitions and of init and fstab are there on every device, so the ones apps cannot read, like
 -- /system/build.prop of Android 14 (EACCES), stay as they are: hiding them would turn EACCES into ENOENT; the same for
--- the manifests and SELinux contexts of vintf and the drivers of the GPU (EVERYWHERE, the files of every device). So do
--- the ids of Read.Identifiers which SELinux lets apps find but not read: the id stays unknown, and the driver
+-- the manifests and SELinux contexts of vintf and the drivers of the GPU (EVERYWHERE, the files of every device), and
+-- the input devices of the kernel, which apps can find but not read (EACCES, hooks audit API 28 to 35).
+-- So do the ids of Read.Identifiers which SELinux lets apps find but not read: the id stays unknown, and the driver
 -- makes the file with the others of its folder, like cid with csd and date of an SD card.
 local EVERYWHERE = { 'build%.prop$', '/default%.prop$', 'prop%.default$', '/fstab%.[^/]*$', '/manifest%.xml$', '/vintf/',
-                     '/selinux/', '/egl/' }
+                     '/selinux/', '/egl/', '^/proc/bus/input/devices$' }
 
 function reachable(group, path, param)
     local ok, exists = pcall(function()
@@ -1205,6 +1206,10 @@ end
 -- like for the files of the app, which libraries remove this way. The folder of the descriptor is the one its links
 -- lead to already, so a name in it of a call which acts on a link itself (follows false) is compared by its text.
 function atpath(hook, param, index, follows)
+    -- Android throws itself for no name
+    if param:getArgument(index) == nil then
+        return nil
+    end
     local path = luajava.newInstance('java.lang.String', param:getArgument(index))
     local single = (string.sub(path, 1, 1) ~= '/' and not string.find(path, '/', 1, true))
     if string.sub(path, 1, 1) ~= '/' then

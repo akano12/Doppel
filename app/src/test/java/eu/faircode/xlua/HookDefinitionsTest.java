@@ -3910,17 +3910,17 @@ public class HookDefinitionsTest {
                 fm + "getEnrolledFingerprints(int) @device_details 28- optional");
         check("BiometricManager.getAuthenticatorIds/lock", bm + "getAuthenticatorIds() @device_details 30- optional");
         check("BiometricManager.getAuthenticatorIds/user/lock", bm + "getAuthenticatorIds(int) @device_details 31- optional");
-        check("FingerprintManager.getAuthenticatorId/lock", fm + "getAuthenticatorId() @device_details 28- optional");
+        check("FingerprintManager.getAuthenticatorId/lock", fm + "getAuthenticatorId() @device_details 28-29 optional");
         check("FaceManager.getAuthenticatorId/lock",
-                "android.hardware.face.FaceManager getAuthenticatorId() @device_details 29- optional");
+                "android.hardware.face.FaceManager getAuthenticatorId() @device_details 29-29 optional");
         check("BiometricManager.getLastAuthenticationTime/lock", bm + "getLastAuthenticationTime(int) @device_details 35-");
         // The hidden services behind them, which apps reach by the fields of the managers or by name
         String trust = "android.app.trust.ITrustManager$Stub$Proxy ", auth = "android.hardware.biometrics.IAuthService$Stub$Proxy ",
                 fs = "android.hardware.fingerprint.IFingerprintService$Stub$Proxy ", dpm = "android.app.admin.IDevicePolicyManager$Stub$Proxy ";
         String[][] services = {
-                {"ITrustManager.isDeviceSecure/lock", trust + "isDeviceSecure(int) @device_details 28- optional"},
+                {"ITrustManager.isDeviceSecure/lock", trust + "isDeviceSecure(int) @device_details 28-32 optional"},
                 {"ITrustManager.isDeviceSecure/device/lock", trust + "isDeviceSecure(int,int) @device_details 33- optional"},
-                {"ITrustManager.isDeviceLocked/lock", trust + "isDeviceLocked(int) @device_details 28- optional"},
+                {"ITrustManager.isDeviceLocked/lock", trust + "isDeviceLocked(int) @device_details 28-32 optional"},
                 {"ITrustManager.isDeviceLocked/device/lock", trust + "isDeviceLocked(int,int) @device_details 33- optional"},
                 {"IWindowManager.isKeyguardSecure/lock", "android.view.IWindowManager$Stub$Proxy isKeyguardSecure(int) @device_details 28- optional"},
                 {"IDevicePolicyManager.getPasswordComplexity/lock", dpm + "getPasswordComplexity() @device_details 29-29 optional"},
@@ -3935,12 +3935,22 @@ public class HookDefinitionsTest {
                 {"IAuthService.getPromptMessage/lock", auth + "getPromptMessage(int,java.lang.String,int) @device_details 31- optional"},
                 {"IFingerprintService.hasEnrolledFingerprints/lock", fs + "hasEnrolledFingerprints(int,java.lang.String) @device_details 28-30 optional"},
                 {"IFingerprintService.hasEnrolledFingerprintsDeprecated/lock",
-                        fs + "hasEnrolledFingerprintsDeprecated(int,java.lang.String) @device_details 31- optional"},
-                {"IFingerprintService.getEnrolledFingerprints/lock", fs + "getEnrolledFingerprints(int,java.lang.String) @device_details 28- optional"}};
+                        fs + "hasEnrolledFingerprintsDeprecated(int,java.lang.String) @device_details 31-32 optional"},
+                {"IFingerprintService.getEnrolledFingerprints/lock", fs + "getEnrolledFingerprints(int,java.lang.String) @device_details 28-32 optional"},
+                {"IFingerprintService.hasEnrolledFingerprintsDeprecated/op/lock",
+                        fs + "hasEnrolledFingerprintsDeprecated(int,java.lang.String,java.lang.String) @device_details 33- optional"},
+                {"IFingerprintService.getEnrolledFingerprints/op/lock",
+                        fs + "getEnrolledFingerprints(int,java.lang.String,java.lang.String) @device_details 33- optional"}};
         for (String[] service : services) {
             check(service[0], service[1]);
             assertEquals(service[0], "Use.Tracking", hook(service[0]).getString("group"));
         }
+        // The country of the network by the hidden getters which ask the telephony service on Android 9 and 10 (probe of
+        // the hooks audit, API 28 and 29); from Android 11 they read the telephony properties (systemproperties_get)
+        String tm = "android.telephony.TelephonyManager ";
+        check("TelephonyManager.getNetworkCountryIso.30", tm + "getNetworkCountryIso(int) @test_network 28-");
+        check("TelephonyManager.getNetworkCountryIsoForPhone",
+                tm + "getNetworkCountryIsoForPhone(int) @test_network 28-29 optional");
         // A secure lock by the setting lock.type: the checks of the lock and of the policy of an admin, and the time to
         // lock which the admin sets (oreo-mr1 to main, android12-release for the requirement of the device)
         String admin = "android.app.admin.DevicePolicyManager ";

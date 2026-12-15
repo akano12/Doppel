@@ -144,6 +144,10 @@ end
 -- /proc/self/fd, which is the path of the file, whatever folder and name led to it; read without the hooks and without
 -- telling StrictMode of a disk read, which openat of java.nio does not report
 function openedat(param)
+    -- Android throws itself for no name
+    if param:getArgument(1) == nil then
+        return false
+    end
     local name = luajava.newInstance('java.lang.String', param:getArgument(1))
     if not string.find(name, 'meminfo', 1, true) then
         return false

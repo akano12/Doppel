@@ -182,7 +182,8 @@ end
 
 function after(hook, param)
     fakesof(param)
-    local method = hook:getMethodName()
+    -- The hidden getters of a phone (slot), like getNetworkCountryIsoForPhone, give the same value as the public ones
+    local method = (string.gsub(hook:getMethodName(), 'ForPhone$', ''))
     if method == 'CREATOR:createFromParcel' then
         return created(hook, param)
     end

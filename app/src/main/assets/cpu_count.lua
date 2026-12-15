@@ -72,6 +72,10 @@ end
 -- The text of the path the app opened: the path of open, or the name in the folder of its descriptor of openat
 function opened(param, at)
     if at then
+        -- No name, where Android throws itself, matches no file
+        if param:getArgument(1) == nil then
+            return ''
+        end
         return luajava.newInstance('java.lang.String', param:getArgument(1))
     end
     return tostring(param:getArgument(0))
