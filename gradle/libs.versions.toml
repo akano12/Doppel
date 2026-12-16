@@ -11,7 +11,7 @@ core = "1.20.0"
 # The tabs are fragments of their own, see FragmentBase
 fragment = "1.9.2"
 splashscreen = "1.2.0"
-json = "20260814"
+json = "20261213"
 junit = "4.13.2"
 libxposed = "102.0.0"
 material = "1.14.0"
