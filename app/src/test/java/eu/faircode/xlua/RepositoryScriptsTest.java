@@ -78,7 +78,8 @@ public class RepositoryScriptsTest {
         String[][] cases = {
                 {"169", "com.localytics.androidx.Localytics", "com.localytics.androidx.Localytics"},
                 {"171", "com.localytics.androidx.Localytics$Builder", "com.localytics.androidx.Localytics"},
-                {"81", "com.localytics.android.Localytics", "com.localytics.android.Localytics"}};
+                {"81", "com.localytics.android.Localytics", "com.localytics.android.Localytics"},
+                {"186", "com.localytics.android.Localytics", "com.localytics.android.Localytics"}};
         for (String[] c : cases) {
             Globals globals = load(Integer.parseInt(c[0]));
             Varargs result = Scripts.run(globals,
