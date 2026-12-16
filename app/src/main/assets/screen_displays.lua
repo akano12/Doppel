@@ -48,6 +48,10 @@ function shown(param, id)
         if info.type == nil or info.type == TYPE_INTERNAL or info.ownerUid == nil or info.ownerUid == uid then
             return true
         end
+        if global.isUidPresentOnDisplay == nil then
+            -- Android 9 refuses it to apps (hidden API): the displays of the activities of the process instead
+            return activityOn(id)
+        end
         return global:isUidPresentOnDisplay(uid, id)
     end)
     if result == nil then
@@ -56,6 +60,27 @@ function shown(param, id)
     end
     param:putValue(key, result, nil)
     return result
+end
+
+-- Whether an activity of the process is on the display, or true when the activities cannot be read
+function activityOn(id)
+    local thread = luajava.bindClass('android.app.ActivityThread'):currentActivityThread()
+    local records = thread and thread.mActivities
+    if records == nil then
+        return true
+    end
+    local iterator = records:values():iterator()
+    while iterator:hasNext() do
+        local activity = iterator:next().activity
+        if activity == nil then
+            return true
+        end
+        local manager = activity:getWindowManager()
+        if manager ~= nil and manager:getDefaultDisplay():getDisplayId() == id then
+            return true
+        end
+    end
+    return false
 end
 
 -- The ids of an int[] which the app is told of, a new array, or nil when all are

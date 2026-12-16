@@ -37,19 +37,36 @@ public class ScreenDisplaysScriptTest {
             "DISPLAYS = { [0] = { type = 1, ownerUid = 0 }, [1] = { type = 1, ownerUid = 0 }, [2] = { type = 2, ownerUid = 0 },",
             "  [3] = { type = 5, ownerUid = 10001 }, [4] = { type = 5, ownerUid = 10002 }, [5] = { type = 5, ownerUid = 10003 } }",
             "PRESENT = { [4] = true }",
-            "local global = {",
+            "global = {",
             "  getDisplayInfo = function(self, id) return DISPLAYS[id] end,",
             "  isUidPresentOnDisplay = function(self, uid, id) return uid == 10001 and PRESENT[id] == true end }",
             "luajava = {",
             "  bindClass = function(name)",
             "    if name == 'android.hardware.display.DisplayManagerGlobal' then",
             "      return { getInstance = function(self) return global end }",
+            // The activities of the process, by the display each is on (ActivityThread.mActivities, an ArrayMap)
+            "    elseif name == 'android.app.ActivityThread' then",
+            "      return { currentActivityThread = function(self) return THREAD end }",
             "    elseif name == 'java.lang.reflect.Array' then",
             "      return { newInstance = function(self, type, length) return { length = length } end }",
             "    end",
             "    assert(name == 'java.lang.Integer', name)",
             "    return { TYPE = 'int' }",
             "  end }",
+            "function activities(...)",
+            "  local list = {}",
+            "  for _, id in ipairs({...}) do",
+            "    local display = { getDisplayId = function(self) return id end }",
+            "    local manager = { getDefaultDisplay = function(self) return display end }",
+            "    list[#list + 1] = { activity = { getWindowManager = function(self) return manager end } }",
+            "  end",
+            "  local values = { iterator = function(self)",
+            "    local index = 0",
+            "    return { hasNext = function(self) return index < #list end,",
+            "      next = function(self) index = index + 1 return list[index] end } end }",
+            "  return { mActivities = { values = function(self) return values end } }",
+            "end",
+            "THREAD = activities()",
             "VALUES = {}",
             "function paramof(args, result)",
             "  return { args = args, result = result, set = false,",
@@ -91,6 +108,23 @@ public class ScreenDisplaysScriptTest {
         Varargs result = Scripts.run(globals, "local param = paramof({}, arrayof(0, 1))\n" +
                 "return after(hookof('getDisplayIds'), param), param.set");
         assertFalse(result.arg1().toboolean());
+        assertFalse(result.arg(2).toboolean());
+    }
+
+    // Android 9 refuses isUidPresentOnDisplay to apps: a display of another app stays when an activity of the
+    // process is on it, and so does every display when the activities cannot be read
+    @Test
+    public void android9UsesTheDisplaysOfTheActivities() {
+        Varargs result = Scripts.run(globals, "global.isUidPresentOnDisplay = nil\n" +
+                "THREAD = activities(0, 5)\n" +
+                "local param = paramof({}, arrayof(0, 2, 4, 5))\n" +
+                "after(hookof('getDisplayIds'), param)\n" +
+                "local shown = ids(param.result)\n" +
+                "VALUES = {}\n" +
+                "THREAD = { mActivities = nil }\n" +
+                "local unread = paramof({}, arrayof(0, 4, 5))\n" +
+                "return shown, after(hookof('getDisplayIds'), unread)");
+        assertEquals("0,5", result.arg1().tojstring());
         assertFalse(result.arg(2).toboolean());
     }
 
