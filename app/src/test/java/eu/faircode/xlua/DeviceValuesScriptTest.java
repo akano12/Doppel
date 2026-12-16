@@ -1259,7 +1259,7 @@ public class DeviceValuesScriptTest {
                 "paramof('26201', { [0] = 'gsm.operator.foo' }))").arg1().toboolean());
     }
 
-    // The variants with names run for their properties only, the properties of the device by their prefix
+    // The variants with names run for their properties only, those of the device not for all of ro.
     @Test
     public void filtersOfVariants() throws Exception {
         Globals globals = load("systemproperties_get");
@@ -1274,7 +1274,8 @@ public class DeviceValuesScriptTest {
                 "return keys('SystemProperties.get.default/serial')['ril.serialnumber'],\n" +
                 "  operator['gsm.sim.operator.iso-country'], #filter(hookof('SystemProperties.get/operator', 'get')),\n" +
                 "  keys('SystemProperties.get/timezone')['persist.sys.timezone'],\n" +
-                "  keys('SystemProperties.get/device')['ro.*'],\n" +
+                "  keys('SystemProperties.get/device')['ro.*'] == nil and keys('SystemProperties.get/device')['ro.hardware.*'] and\n" +
+                "    keys('SystemProperties.get/device')['ro.build.date.utc'] and keys('SystemProperties.get/device')['*.soc.*'],\n" +
                 "  keys('SystemProperties.getInt/device')['gsm.version.baseband']");
         assertTrue(result.arg(1).toboolean());
         assertTrue(result.arg(2).toboolean());

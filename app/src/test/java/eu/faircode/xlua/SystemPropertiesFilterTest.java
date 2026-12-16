@@ -73,8 +73,12 @@ public class SystemPropertiesFilterTest {
         // Else a changed format of the table would check nothing
         assertTrue("Keys=" + keys, keys > 50);
         // Properties the framework reads often do not run the script
-        for (String key : new String[]{"debug.hwui.renderer", "persist.sys.locale", "log.tag.Foo"})
+        for (String key : new String[]{"debug.hwui.renderer", "persist.sys.locale", "log.tag.Foo", "ro.build.version.sdk",
+                "ro.zygote", "ro.sf.lcd_density", "ro.product.cpu.abi"})
             assertFalse(key, (Boolean) matches.invoke(filter, new Object[]{key}, false));
+        // The modules of the hardware, which name the board
+        for (String key : new String[]{"ro.hardware.gralloc", "ro.boot.hardware.vulkan", "ro.hardware.egl"})
+            assertTrue(key, (Boolean) matches.invoke(filter, new Object[]{key}, false));
     }
 
     // USB debugging, the heap of apps and the memory size of the bootloader: the script runs for the properties of the

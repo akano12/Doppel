@@ -478,10 +478,22 @@ function filter(hook)
     elseif name == 'timezone' then
         return { 'persist.sys.timezone' }
     elseif name == 'device' then
-        local keys = { 'ro.*', 'gsm.version.baseband' }
+        -- The properties fakedevice fakes: its names, the modules of the hardware, and for a name with a * its text after
+        -- the last *, which every property of the name has, so the script does not run for the other ro. properties
+        -- apps read, like ro.build.version.sdk and ro.product.cpu.abi
+        local keys = { 'ro.hardware.*', 'ro.boot.hardware.*', 'gsm.version.baseband' }
         for key, _ in pairs(NAMES) do
-            if string.sub(key, 1, 3) ~= 'ro.' and key ~= 'gsm.version.baseband' then
-                table.insert(keys, key)
+            table.insert(keys, key)
+        end
+        for _, rule in ipairs(DEVICE) do
+            for _, key in ipairs(rule[2]) do
+                if string.find(key, '*', 1, true) then
+                    local last = nil
+                    for part in string.gmatch(key, '[^*]+') do
+                        last = part
+                    end
+                    table.insert(keys, '*' .. last .. '*')
+                end
             end
         end
         return keys
