@@ -118,7 +118,7 @@ import kotlin.enums.enumEntries
 private const val TAG = "XLua.Apps"
 private const val PREF_FILTER = "apps_filter"
 private const val PREF_SORT = "apps_sort"
-// Collapsed sections, comma separated; at first only all apps
+// Collapsed sections, comma separated; at first none, else a first start, with all apps the only section, shows no app
 private const val PREF_COLLAPSED = "apps_collapsed"
 
 class FragmentApps : FragmentBase() {
@@ -490,7 +490,7 @@ internal class AppsState(private val prefs: SharedPreferences) {
     var sort by mutableStateOf(prefs.getEnum(PREF_SORT, AdapterApp.Sort.NAME))
         private set
     val collapsed = mutableStateListOf<AdapterApp.Section>().apply {
-        val saved = prefs.getString(PREF_COLLAPSED, AdapterApp.Section.ALL.name) ?: AdapterApp.Section.ALL.name
+        val saved = prefs.getString(PREF_COLLAPSED, null) ?: ""
         saved.split(',').forEach { name -> AdapterApp.Section.entries.firstOrNull { it.name == name }?.let(::add) }
     }
     var query by mutableStateOf("")

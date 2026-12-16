@@ -23,7 +23,8 @@ import android.content.SharedPreferences
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-// The rows the filter and the search of the Apps tab show, which the bulk action changes, see AppsState.shownRows
+// The rows the filter and the search of the Apps tab show, which the bulk action changes, see AppsState.shownRows;
+// and the sections collapsed at first
 class AppsFilterTest {
     private fun row(name: String, uid: Int, system: Boolean, restricted: Int, unscoped: Boolean = false) =
         AdapterApp.Row().apply {
@@ -80,6 +81,12 @@ class AppsFilterTest {
         assertEquals(listOf("Chat"), shown(AdapterApp.Filter.ALL, "10101"))
         assertEquals(listOf("Maps"), shown(AdapterApp.Filter.ALL, "com.example.maps"))
         assertEquals(emptyList<String>(), shown(AdapterApp.Filter.ALL, "!chat"))
+    }
+
+    // A first start shows its apps: all apps is the only section then
+    @Test fun noSectionCollapsedAtFirst() {
+        assertEquals(emptyList<AdapterApp.Section>(), AppsState(Prefs(emptyMap())).collapsed.toList())
+        assertEquals(listOf(AdapterApp.Section.ALL), AppsState(Prefs(mapOf("apps_collapsed" to "ALL"))).collapsed.toList())
     }
 
     // Read only: AppsState reads the filter, the sort and the collapsed sections
