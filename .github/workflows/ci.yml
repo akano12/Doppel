@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 # Only the checks that need no device run here. The instrumented tests (app/src/androidTest) are run by hand on an
 # emulator: those of assignments and of a restore need Doppel active with LSPosed or Vector, else they are skipped.
 jobs:
