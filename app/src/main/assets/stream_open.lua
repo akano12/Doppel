@@ -20,9 +20,9 @@
 -- fake files like /proc/cpuinfo, boot_id and /proc/meminfo and hide others, did not see it. The stream opens here by
 -- Libcore.os.open, which runs those hooks, and answers like open0: the path without slashes at its end, read-only, not
 -- a folder (EISDIR), and on failure the FileNotFoundException of open0, the path of the app with the reason
--- (io_util.c throwFileNotFoundException), without a cause.
--- shortcut: the exception is made here, with the frames of the script in its stack trace (see hardware_files), make it
--- by a real call if apps compare traces.
+-- (io_util.c throwFileNotFoundException), without a cause, and the frames of open0: the native open0 on top of the
+-- frames of FileInputStream and the app below it, without those of the hook framework between them, which
+-- XParam.withoutHookFrames does not know by their obfuscated names (seen on Android 9 with LSPosed).
 -- The field fd of FileInputStream, found once. Lua sees a Class as its static members, so the methods of Class get the
 -- class as the object; the fields are listed, which Android does not report as a use of a hidden API (see features)
 local found = {}
@@ -72,11 +72,38 @@ function before(hook, param)
         errno = constants.EISDIR
     end
     if errno ~= nil then
-        param:setResult(luajava.newInstance('java.io.FileNotFoundException',
-                path .. ' (' .. luajava.bindClass('android.system.Os'):strerror(errno) .. ')'))
+        local ex = luajava.newInstance('java.io.FileNotFoundException',
+                path .. ' (' .. luajava.bindClass('android.system.Os'):strerror(errno) .. ')')
+        pcall(open0frames, ex)
+        param:setResult(ex)
         return false
     end
     fd['setInt$'](fd, opened['getInt$'](opened))
     param:setResult(nil)
     return false
+end
+
+-- Gives an exception made here the frames of the exception of open0: the native open0, then the frames from the
+-- first of FileInputStream, which called it, down; unchanged when there is none of FileInputStream
+function open0frames(ex)
+    local frames = ex:getStackTrace()
+    local first = nil
+    for index = 1, frames['length'] do
+        if frames[index]:getClassName() == 'java.io.FileInputStream' then
+            first = index
+            break
+        end
+    end
+    if first == nil then
+        return
+    end
+    local elementClass = luajava.bindClass('java.lang.StackTraceElement')
+    local kept = luajava.bindClass('java.lang.reflect.Array'):newInstance(elementClass, frames['length'] - first + 2)
+    -- -2 is the line number of a native method; its file is the one of its class, like ART gives it
+    kept[1] = luajava.newInstance('java.lang.StackTraceElement', 'java.io.FileInputStream', 'open0',
+            frames[first]:getFileName(), -2)
+    for index = first, frames['length'] do
+        kept[index - first + 2] = frames[index]
+    end
+    ex:setStackTrace(kept)
 end

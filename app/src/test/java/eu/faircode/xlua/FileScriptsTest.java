@@ -4465,4 +4465,33 @@ public class FileScriptsTest {
             assertTrue(file.delete());
         }
     }
+
+    // The exception made for open0 has its frames: the native open0 on top of FileInputStream and the app, without the
+    // frames of the hook framework above them, which have obfuscated names; without a frame of FileInputStream it stays
+    @Test
+    public void streamExceptionsHaveTheFramesOfOpen0() throws Exception {
+        Globals globals = Scripts.load("stream_open", "");
+        java.io.FileNotFoundException ex = new java.io.FileNotFoundException("/missing (No such file or directory)");
+        ex.setStackTrace(new StackTraceElement[]{
+                new StackTraceElement("m", "proceed", "r8-map-id-1", 1),
+                new StackTraceElement("m", "proceed", "r8-map-id-1", 2),
+                new StackTraceElement("java.io.FileInputStream", "open", "FileInputStream.java", 195),
+                new StackTraceElement("java.io.FileInputStream", "<init>", "FileInputStream.java", 138),
+                new StackTraceElement("app.Main", "run", "Main.java", 7)});
+        globals.set("EX", CoerceJavaToLua.coerce(ex));
+        Scripts.run(globals, "open0frames(EX)");
+        StackTraceElement[] frames = ex.getStackTrace();
+        assertEquals(4, frames.length);
+        assertEquals("java.io.FileInputStream.open0(Native Method)", frames[0].toString());
+        assertEquals("FileInputStream.java", frames[0].getFileName());
+        assertEquals("java.io.FileInputStream.open(FileInputStream.java:195)", frames[1].toString());
+        assertEquals("app.Main.run(Main.java:7)", frames[3].toString());
+
+        java.io.FileNotFoundException other = new java.io.FileNotFoundException("x");
+        StackTraceElement[] none = {new StackTraceElement("app.Main", "run", "Main.java", 7)};
+        other.setStackTrace(none);
+        globals.set("EX", CoerceJavaToLua.coerce(other));
+        Scripts.run(globals, "open0frames(EX)");
+        assertEquals(1, other.getStackTrace().length);
+    }
 }
