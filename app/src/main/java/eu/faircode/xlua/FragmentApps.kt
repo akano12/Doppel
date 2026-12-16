@@ -312,8 +312,8 @@ class FragmentApps : FragmentBase() {
         run(TAG) { post { load() } }
         val text = resources.getQuantityString(R.plurals.msg_groups_restricted, groups.size,
             app.getLabel(), restricted.size, groups.size)
-        showUndo(activity, text, app, after, before, available)
-        if (after.isNotEmpty()) run(TAG) { offerScope(activity, listOf(app)) }
+        val undo = { showUndo(activity, text, app, after, before, available) }
+        if (after.isNotEmpty()) run(TAG) { offerScope(activity, listOf(app), undo) } else undo()
     }
 
     private fun restrictAll(app: XApp) {
@@ -327,8 +327,7 @@ class FragmentApps : FragmentBase() {
         run(TAG) {
             try {
                 change(context, app, available, before, after)
-                showUndo(activity, text, app, after, before, available)
-                offerScope(activity, listOf(app))
+                offerScope(activity, listOf(app)) { showUndo(activity, text, app, after, before, available) }
             } finally { post { load() } }
         }
     }
@@ -403,30 +402,42 @@ class FragmentApps : FragmentBase() {
                         done.add(Bulked(app, available, was, now))
                     }
                 }
-                Ui.message(activity, activity.resources.getQuantityString(
-                    if (assign) R.plurals.msg_bulk_added else R.plurals.msg_bulk_removed, done.size, title, done.size),
-                    activity.getString(R.string.title_undo)) {
-                    done.forEach { assigned(it.app, it.available, it.before) }
-                    run(TAG) {
-                        try { done.forEach { change(context, it.app, it.available, it.after, it.before) } }
-                        finally { post { load() } }
+                val undo = {
+                    Ui.message(activity, activity.resources.getQuantityString(
+                        if (assign) R.plurals.msg_bulk_added else R.plurals.msg_bulk_removed, done.size, title, done.size),
+                        activity.getString(R.string.title_undo)) {
+                        done.forEach { assigned(it.app, it.available, it.before) }
+                        run(TAG) {
+                            try { done.forEach { change(context, it.app, it.available, it.after, it.before) } }
+                            finally { post { load() } }
+                        }
                     }
                 }
-                if (assign) offerScope(activity, done.map { it.app })
+                if (assign) offerScope(activity, done.map { it.app }, undo) else undo()
             } finally { post { load() } }
         }
     }
 
-    private fun offerScope(activity: Activity, apps: List<XApp>) {
+    // The message with Undo follows the question, which would cover it until it times out; adding to the scope shows
+    // what to do next in its place
+    private fun offerScope(activity: Activity, apps: List<XApp>, undo: () -> Unit) {
         val scope = Scope.getScope()
         val missing = apps.filter { Scope.isMissing(it, scope) }
-        if (missing.isEmpty()) return
+        if (missing.isEmpty()) {
+            undo()
+            return
+        }
         activity.runOnUiThread {
             // Not for a tab without its view, whose dialog would not be closed with it, see FragmentBase.track
-            if (activity.isFinishing || activity.isDestroyed || view == null) return@runOnUiThread
+            if (activity.isFinishing || activity.isDestroyed || view == null) {
+                undo()
+                return@runOnUiThread
+            }
+            var adding = false
             val dialog = MaterialAlertDialogBuilder(activity)
                 .setMessage(activity.resources.getQuantityString(R.plurals.msg_scope_offer, missing.size, missing.first().getLabel(), missing.size))
                 .setPositiveButton(R.string.title_add_to_scope) { _, _ ->
+                    adding = true
                     Ui.message(activity, activity.getString(R.string.msg_scope_requested))
                     run(TAG) {
                         // The framework answers when it likes, also when the tab is gone: not through the fragment
@@ -441,7 +452,7 @@ class FragmentApps : FragmentBase() {
                 }
                 .setNegativeButton(R.string.title_not_now, null)
                 .show()
-            track(dialog)
+            track(dialog) { if (!adding) undo() }
         }
     }
 
