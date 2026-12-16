@@ -303,6 +303,9 @@ class XDatabase {
             {"AdId.constructor", "GetAdIdResult.createFromParcel"},
             {"AppSetId.getId", "GetAppSetIdResult.createFromParcel"},
             {"AppSetId.constructor", "GetAppSetIdResult.createFromParcel"},
+            // The charge time and battery saver are faked at the binder proxies, which BatteryManager and PowerManager call
+            {"BatteryManager.computeChargeTimeRemaining", "IBatteryStats.computeChargeTimeRemaining"},
+            {"PowerManager.isPowerSaveMode", "IPowerManager.isPowerSaveMode"},
     };
 
     // Built-in hook names removed by this and former versions, without a definition which took over; their assignments
@@ -374,7 +377,18 @@ class XDatabase {
             "LinkProperties.compareAllInterfaceNames", "TelephonyManager.requestNetworkScan.27",
             "SubscriptionManager.getActiveSubscriptionInfoList.27", "ISub.getActiveSubscriptionInfoList.27",
             "Activity.dispatchActivityResult/projection", "CameraManager2.openCameraDeviceUserAsync/handler",
-            "ServiceManagerProxy.listServices/biometrics"
+            "ServiceManagerProxy.listServices/biometrics",
+            // The network specifier is the subscription id of the TelephonyManager, never null like the hook gave
+            "TelephonyManager.getNetworkSpecifier",
+            // Fake boot time of 2.2: hooks of SystemClock.elapsedRealtime do not reach compiled app code from Android 12,
+            // so apps got a mix of fake and real times
+            "AlarmManager.set", "AlarmManager.set/listener", "AlarmManager.setAndAllowWhileIdle", "AlarmManager.setExact",
+            "AlarmManager.setExact/listener", "AlarmManager.setExactAndAllowWhileIdle",
+            "AlarmManager.setInexactRepeating", "AlarmManager.setRepeating", "AlarmManager.setWindow",
+            "AlarmManager.setWindow/executor", "AlarmManager.setWindow/listener", "BlockGuardOs.open/boot_time",
+            "Location.getElapsedRealtimeMillis", "Location.getElapsedRealtimeNanos", "Location.setElapsedRealtimeNanos",
+            "Process.getStartElapsedRealtime", "Process.getStartRequestedElapsedRealtime", "SystemClock.elapsedRealtime",
+            "SystemClock.elapsedRealtimeNanos", "UnixNativeDispatcher.open/boot_time"
     };
 
     // Definitions of Downloads which are built-in definitions of the same id now: name and the last version of Downloads.

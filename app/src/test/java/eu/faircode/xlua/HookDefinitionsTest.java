@@ -824,6 +824,22 @@ public class HookDefinitionsTest {
             assertFalse("Removed hook exists " + removed, names.contains(removed));
     }
 
+    // A built-in hook of a release is still one, or renamed or removed, else its assignments stay as dead rows and an app
+    // which restricted only it loses the restriction of its group, see XDatabase.upgrade
+    @Test
+    public void releasedHooksAreMigrated() throws Exception {
+        Set<String> names = new HashSet<>();
+        for (JSONObject hook : hooks)
+            names.add(hook.getString("name"));
+        Set<String> removed = new HashSet<>(Arrays.asList(XDatabase.REMOVED));
+        String prefix = XHook.builtinId("");
+        for (String line : Files.readAllLines(new File("src/test/resources/released-hooks.txt").toPath()))
+            if (!line.isEmpty() && !line.startsWith("#")) {
+                String name = Backup.renamed(prefix + line).substring(prefix.length());
+                assertTrue("Released hook not migrated " + line, names.contains(name) || removed.contains(name));
+            }
+    }
+
     // Moved hooks are built-in definitions in the group they moved to, once each, see XProvider.assignMovedBuiltins
     @Test
     public void movedHooksAreInTheirGroup() throws Exception {
