@@ -31705,6 +31705,27 @@
     "usage": false,
     "luaScript": "@display_panel"
   },
+  // Android 17 (maybe 16) adds the SDK version of the resources (Build.VERSION.RESOURCES_SDK_INT_FULL)
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "ResourcesImpl.updateConfigurationImpl.sdk",
+    "author": "akano12",
+    "className": "android.content.res.ResourcesImpl",
+    "methodName": "updateConfigurationImpl",
+    "parameterTypes": [
+      "android.content.res.Configuration",
+      "android.util.DisplayMetrics",
+      "android.content.res.CompatibilityInfo",
+      "boolean",
+      "int"
+    ],
+    "returnType": "void",
+    "minSdk": 36,
+    "optional": true,
+    "usage": false,
+    "luaScript": "@display_panel"
+  },
   {
     "collection": "Privacy",
     "group": "Use.Tracking",
@@ -32462,6 +32483,31 @@
     ],
     "returnType": "void",
     "minSdk": 34,
+    "optional": true,
+    "usage": false,
+    "settings": [
+      "sim.operator"
+    ],
+    "excludePackages": "android",
+    "luaScript": "@configuration_createfromparcel"
+  },
+  // Android 17 (maybe 16) adds the SDK version of the resources (Build.VERSION.RESOURCES_SDK_INT_FULL)
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "ResourcesImpl.updateConfigurationImpl.sdk/operator",
+    "author": "akano12",
+    "className": "android.content.res.ResourcesImpl",
+    "methodName": "updateConfigurationImpl",
+    "parameterTypes": [
+      "android.content.res.Configuration",
+      "android.util.DisplayMetrics",
+      "android.content.res.CompatibilityInfo",
+      "boolean",
+      "int"
+    ],
+    "returnType": "void",
+    "minSdk": 36,
     "optional": true,
     "usage": false,
     "settings": [
@@ -41650,6 +41696,28 @@
     "usage": false,
     "luaScript": "@input_devices"
   },
+  // Android 17 (maybe 16) adds the SDK version of the resources (Build.VERSION.RESOURCES_SDK_INT_FULL)
+  {
+    "collection": "Privacy",
+    "group": "Read.Features",
+    "name": "ResourcesImpl.updateConfigurationImpl.sdk/input_devices",
+    "author": "akano12",
+    "className": "android.content.res.ResourcesImpl",
+    "methodName": "updateConfigurationImpl",
+    "parameterTypes": [
+      "android.content.res.Configuration",
+      "android.util.DisplayMetrics",
+      "android.content.res.CompatibilityInfo",
+      "boolean",
+      "int"
+    ],
+    "returnType": "void",
+    "minSdk": 36,
+    "optional": true,
+    "excludePackages": "android",
+    "usage": false,
+    "luaScript": "@input_devices"
+  },
   {
     "collection": "Privacy",
     "group": "Read.Features",
@@ -42607,6 +42675,31 @@
     ],
     "returnType": "void",
     "minSdk": 34,
+    "optional": true,
+    "usage": false,
+    "settings": [
+      "value.locale"
+    ],
+    "excludePackages": "android",
+    "luaScript": "@locale"
+  },
+  // Android 17 (maybe 16) adds the SDK version of the resources (Build.VERSION.RESOURCES_SDK_INT_FULL)
+  {
+    "collection": "Privacy",
+    "group": "Read.Locale",
+    "name": "ResourcesImpl.updateConfigurationImpl.sdk/locale",
+    "author": "akano12",
+    "className": "android.content.res.ResourcesImpl",
+    "methodName": "updateConfigurationImpl",
+    "parameterTypes": [
+      "android.content.res.Configuration",
+      "android.util.DisplayMetrics",
+      "android.content.res.CompatibilityInfo",
+      "boolean",
+      "int"
+    ],
+    "returnType": "void",
+    "minSdk": 36,
     "optional": true,
     "usage": false,
     "settings": [

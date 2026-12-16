@@ -1539,10 +1539,14 @@ public class HookDefinitionsTest {
         check("ResourcesImpl.updateConfiguration/input_devices", r + "updateConfiguration(" + c + ") @input_devices 28-34 optional");
         check("ResourcesImpl.updateConfigurationImpl/input_devices", r + "updateConfigurationImpl(" + c +
                 ",boolean) @input_devices 34- optional");
+        // Android 17 adds the SDK version of the resources
+        check("ResourcesImpl.updateConfigurationImpl.sdk/input_devices", r + "updateConfigurationImpl(" + c +
+                ",boolean,int) @input_devices 36- optional");
         check("Resources.mSystem/input_devices", "android.content.res.Resources #mSystem() @input_devices 28- optional");
         check("ActivityManager.getDeviceConfigurationInfo", "android.app.ActivityManager getDeviceConfigurationInfo() @input_devices 28-");
         for (String name : new String[]{"Configuration.readFromParcel", "ResourcesImpl.updateConfiguration/input_devices",
-                "ResourcesImpl.updateConfigurationImpl/input_devices", "Resources.mSystem/input_devices",
+                "ResourcesImpl.updateConfigurationImpl/input_devices", "ResourcesImpl.updateConfigurationImpl.sdk/input_devices",
+                "Resources.mSystem/input_devices",
                 "ActivityManager.getDeviceConfigurationInfo"}) {
             assertEquals(name, "Read.Features", hook(name).getString("group"));
             assertEquals(name, "android", hook(name).getString("excludePackages"));
@@ -3868,6 +3872,8 @@ public class HookDefinitionsTest {
                 config + ") @locale 28-34 optional");
         check("ResourcesImpl.updateConfigurationImpl/locale", "android.content.res.ResourcesImpl updateConfigurationImpl(" +
                 config + ",boolean) @locale 34- optional");
+        check("ResourcesImpl.updateConfigurationImpl.sdk/locale", "android.content.res.ResourcesImpl updateConfigurationImpl(" +
+                config + ",boolean,int) @locale 36- optional");
         // And of the changes the app is told of, with the signature of each version (AOSP oreo-mr1 to android11-release,
         // android12-release to android13-release, android14-release to main)
         String callbacks = "(android.content.ComponentCallbacks2,android.content.res.Configuration) @locale ";
@@ -3889,7 +3895,8 @@ public class HookDefinitionsTest {
         check("Activity.dumpInner/locale", "android.app.Activity dumpInner(java.lang.String,java.io.FileDescriptor," +
                 "java.io.PrintWriter,java.lang.String[]) @locale 28- optional");
         for (String name : new String[]{"Settings.Secure.getStringForUser/locale", "ResourcesImpl.updateConfiguration/locale",
-                "ResourcesImpl.updateConfigurationImpl/locale", "ActivityThread.performConfigurationChanged/locale",
+                "ResourcesImpl.updateConfigurationImpl/locale", "ResourcesImpl.updateConfigurationImpl.sdk/locale",
+                "ActivityThread.performConfigurationChanged/locale",
                 "ConfigurationController.performConfigurationChanged/locale",
                 "ActivityThread.performActivityConfigurationChanged/locale",
                 "ActivityThread.performActivityConfigurationChanged.display/locale",
@@ -3903,6 +3910,13 @@ public class HookDefinitionsTest {
         check("ResourcesImpl.updateConfigurationImpl", "android.content.res.ResourcesImpl updateConfigurationImpl(" +
                 "android.content.res.Configuration,android.util.DisplayMetrics,android.content.res.CompatibilityInfo,boolean) " +
                 "@display_panel 34- optional");
+        check("ResourcesImpl.updateConfigurationImpl.sdk", "android.content.res.ResourcesImpl updateConfigurationImpl(" +
+                "android.content.res.Configuration,android.util.DisplayMetrics,android.content.res.CompatibilityInfo,boolean,int) " +
+                "@display_panel 36- optional");
+        check("ResourcesImpl.updateConfigurationImpl.sdk/operator", "android.content.res.ResourcesImpl updateConfigurationImpl(" +
+                "android.content.res.Configuration,android.util.DisplayMetrics,android.content.res.CompatibilityInfo,boolean,int) " +
+                "@configuration_createfromparcel 36- optional");
+        assertEquals("[\"sim.operator\"]", hook("ResourcesImpl.updateConfigurationImpl.sdk/operator").getJSONArray("settings").toString());
         check("MediaCodec.getMetrics", "android.media.MediaCodec getMetrics() @media_codecs 28- optional");
         check("MediaPlayer.getMetrics", "android.media.MediaPlayer getMetrics() @media_codecs 28- optional");
         check("MediaCodec.getSupportedVendorParameters", "android.media.MediaCodec getSupportedVendorParameters() " +
