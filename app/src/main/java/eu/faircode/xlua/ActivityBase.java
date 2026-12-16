@@ -48,7 +48,7 @@ import java.lang.ref.WeakReference;
 import java.util.function.Supplier;
 
 // Screens are drawn edge-to-edge and share a background thread for service calls, see Ui.submit
-public class ActivityBase extends AppCompatActivity {
+public abstract class ActivityBase extends AppCompatActivity {
     private static final String TAG = "XLua.Base";
 
     // The screen before it was recreated for other colors, see recreateSmoothly
