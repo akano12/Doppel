@@ -144,6 +144,8 @@ public class NotificationScriptTest {
             "  function parcel:dataSize() return self.size end",
             "  function parcel:setDataPosition(position) self.position = position end",
             "  function parcel:setDataSize(size)",
+            // Android 9 before android-9.0.0_r50 crashes the app after a parcel with binders was emptied
+            "    assert(size > 0 or self.size == 0, 'emptied a parcel')",
             "    for i = size + 1, self.size do self.items[i] = nil end",
             "    self.size, self.position = size, math.min(self.position, size)",
             "  end",

@@ -65,6 +65,9 @@ function fakeof(param, real)
     -- has it after the version, the token and the time (see Notification.writeToParcelImpl), so the fake is read back
     -- from its parcel with the time of the real one.
     -- shortcut: should the parcel fail, the fake keeps the time of the read; upgrade should Android have a getter of it.
+    -- The fake goes into a new parcel: emptying the one of the real notification, which holds binders, with setDataSize(0)
+    -- frees its list of binders but keeps using it on Android 9 before android-9.0.0_r50 (Parcel::continueWrite), and
+    -- the app crashes at its next binder call (decWeak called too many times).
     local ok, copy = pcall(function()
         local parcel = luajava.bindClass('android.os.Parcel'):obtain()
         real:writeToParcel(parcel, 0)
@@ -73,7 +76,8 @@ function fakeof(param, real)
         parcel:readStrongBinder()
         parcel:readLong()
         local creation = parcel:readLong()
-        parcel:setDataSize(0)
+        parcel:recycle()
+        parcel = luajava.bindClass('android.os.Parcel'):obtain()
         fake:writeToParcel(parcel, 0)
         parcel:setDataPosition(0)
         parcel:readInt()
@@ -358,6 +362,9 @@ function sbnparcel(param, sbn)
     end)
     if ok then
         local fake = fakeof(param, real)
+        -- shortcut: on Android 9 before android-9.0.0_r50, cutting off every binder of the parcel frees its list of
+        -- binders but keeps using it (see fakeof), which crashes the app; an app parcelling a StatusBarNotification with
+        -- the real notification in its field is rare, upgrade should one crash on it
         parcel:setDataSize(start + from)
         parcel:setDataPosition(start + from)
         fake:writeToParcel(parcel, param:getArgument(1))
