@@ -95,7 +95,7 @@ internal object Operators {
     // The name of the country in the language of the app; one Java has no name for, like ab of Abkhazia, has the one of
     // the file
     private fun countryName(table: Table, code: String, locale: Locale): String {
-        val name = Locale("", code.uppercase(Locale.ROOT)).getDisplayCountry(locale)
+        val name = Locale.Builder().setRegion(code).build().getDisplayCountry(locale)
         if (name.isNotEmpty() && !name.equals(code, ignoreCase = true)) return name
         return table.names[code] ?: code.uppercase(Locale.ROOT)
     }
