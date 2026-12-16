@@ -652,13 +652,38 @@ function privappfile(path, param)
     return false
 end
 
+-- Whether a file is there, for the kept answers of hidden: by File.isFile and isDirectory, whose native stat answers
+-- without an exception, both always, so a file and a missing path cost the same; File.exists, Os.access and
+-- Libcore.rawOs throw inside for a missing file, which made a kept missing path cost more than a kept hidden file
+-- (hooks audit, Android 9 and 10). Like present where the calls fail.
+function there(path, param)
+    local ok, found = pcall(function()
+        return param:unhooked(function()
+            local file = luajava.newInstance('java.io.File', path)
+            local isfile, isfolder = file:isFile(), file:isDirectory()
+            return isfile or isfolder
+        end)
+    end)
+    if ok then
+        return found
+    end
+    return present(path, param)
+end
+
 -- Whether paths are hidden for a group, per thread, since a script runs once per thread (see docs/DEFINE.md): files
 -- of /sys are read often, like the frequencies of the processors, and resolving their paths takes a system call.
--- A file which exists stays what it is while the app runs, but one which does not can come, like the cid of an SD card
--- the user inserts, so only the answers for files which exist are kept, and not those of paths which can lead through
--- a link of the app, which can lead elsewhere the next time (see ownlinked); the cache starts over when it is full.
+-- The answers for paths which exist and for paths which do not are kept alike: a hidden file which answered from the
+-- cache while a missing one asked again would tell by its time that it exists (hooks audit, Android 10 with all groups:
+-- /system/xbin/su 29 us, a missing name next to it 2.2 ms). A file can come or go while the app runs, like the cid of
+-- an SD card the user inserts, whose path a pattern may name only by the link that comes with it, or an app installed,
+-- so the answer for a hidden file and for a missing path, and for a path whose folder counted, keeps whether the file
+-- was there, and each call looks again (present), a hidden file and a missing one alike: one that came is hidden at
+-- once (there). The answer for a file which exists and is not hidden is kept as it is. Not kept are the paths which can lead through a link of the
+-- app, which can lead elsewhere the next time (see ownlinked); the cache starts over when it is full.
 local HIDDEN = {}
 local cached = 0
+-- Whether the answer being made depends on whether a file is there, also a folder of it, see hidden
+local rechecked = false
 
 -- Whether a path can lead through a link the app made, which it can point elsewhere at any time: apps can only make
 -- links in their own folders, which have the name of the app in their paths (the shared storage takes none); so can
@@ -784,9 +809,12 @@ function hidden(hook, path, param, group, nofollow)
     end
     local key = group .. (nofollow and '|-' or '|') .. path
     local known = HIDDEN[key]
-    if known ~= nil then
-        return known
+    if known ~= nil and (not known.recheck or there(path, param) == known.exists) then
+        rechecked = rechecked or known.recheck
+        return known.found
     end
+    local outer = rechecked
+    rechecked = false
     local named = matched(group, path, param, nofollow)
     local found = named and reachable(group, path, param)
     -- Nothing is under a hidden file either, like .../privapp-permissions-com.example.xml/x or its /., for which the
@@ -801,22 +829,27 @@ function hidden(hook, path, param, group, nofollow)
         local folder = string.match(path, '^(.+)/[^/]*$')
         found = folder ~= nil and hidden(hook, folder, param, group)
     end
+    local inner = rechecked
+    rechecked = outer
     -- Of Get.Applications the paths in the folders of apps are found by the name of the folder (see matched), whatever
-    -- links they lead through; a missing one is kept too, so a folder of an app which is not installed takes as long as
-    -- one of a hidden app, which is kept
-    -- shortcut: so the folder of an app installed while the app runs stays until the cache is full; clear the cache
-    -- on PACKAGE_ADDED if apps probe like that
+    -- links they lead through, also those of the app itself, which makes no links in the folders of other apps
     local folder = (group == 'Get.Applications' and not string.find(plain, '/../', 1, true) and appfolder(plain) ~= nil)
     if group == 'Read.VPN' or string.find(path, '/fd/', 1, true) or (ownlinked(plain, param) and not folder) or
-            (not found and not folder and not present(path, param)) or (found and group == 'Read.Network') then
+            (found and group == 'Read.Network') then
+        rechecked = outer or inner or found
         return found
     end
+    local exists = there(path, param)
+    local depends = found or inner or not exists
+    rechecked = outer or depends
     if cached >= 1000 then
         HIDDEN = {}
         cached = 0
     end
-    HIDDEN[key] = found
-    cached = cached + 1
+    if HIDDEN[key] == nil then
+        cached = cached + 1
+    end
+    HIDDEN[key] = { found = found, recheck = depends, exists = exists }
     return found
 end
 
@@ -1808,8 +1841,12 @@ function before(hook, param)
             param:setResult(nil)
         elseif method == 'checkAccess' then
             -- File.exists, canRead, canWrite and canExecute; they call Libcore.os.access, but the hook of
-            -- BlockGuardOs.access does not run for them (Android 14)
-            param:setResult(false)
+            -- BlockGuardOs.access does not run for them (Android 14). The real call with an empty path, like of Os
+            -- above, answers false like for a missing file, the same way and in the same time: from Android 10 its
+            -- access throws inside for a missing file, which the hooks of access take their frames out of, so an answer
+            -- made here took a tenth of the time of a missing file (hooks audit, Android 10 with all groups: hidden
+            -- /system/xbin/su 27 us, a missing name next to it 434 us)
+            param:setArgument(0, luajava.newInstance('java.io.File', ''))
         elseif method == 'getLastModifiedTime' then
             -- File.lastModified, 0 like of a file which does not exist
             param:setResult(0)

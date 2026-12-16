@@ -1227,7 +1227,7 @@ public class FileScriptsTest {
             "  newInstance = function(name, ...)",
             "    local args = { ... }",
             "    if name == 'java.io.File' then",
-            "      return { getParent = function(self) return string.match(args[1], '^(.*)/[^/]*$') end }",
+            "      return { path = args[1], getParent = function(self) return string.match(args[1], '^(.*)/[^/]*$') end }",
             "    end",
             "    return { class = name, args = args }",
             "  end,",
@@ -1446,9 +1446,10 @@ public class FileScriptsTest {
                         "local accept = stream.argument.value.accept\n" +
                         "return table.concat(results, '|'), accept('/proc/net/dev_snmp6/tun0'), accept('/proc/net/dev_snmp6/lo')");
         String[] expected = {
-                // Missing like a name no lookup finds: the real call with an empty path, false, UnixException ENOENT
-                "R-A nil", "RE- false", "RE- 0", "R-A nil", "RE- sun.nio.fs.UnixException 2", "R-A nil", "R-A nil",
-                "RE- false", "RE- false", "RE- nil",
+                // Missing like a name no lookup finds: the real call with an empty path, also of File.exists, 0,
+                // UnixException ENOENT
+                "R-A nil", "R-A nil", "RE- 0", "R-A nil", "RE- sun.nio.fs.UnixException 2", "R-A nil", "R-A nil",
+                "R-A nil", "R-A nil", "RE- nil",
                 // The folder of the names lists for real, without tun0
                 "--- nil", "RE- lo wlan0",
                 // wlan0 is there and denied
@@ -3108,11 +3109,12 @@ public class FileScriptsTest {
                         "for _, value in ipairs(filter(hookof('Use.Tracking'))) do tracking[value] = true end\n" +
                         "for _, value in ipairs(filter(hookof('Read.Debugging'))) do debugging[value] = true end\n" +
                         "return table.concat((function() local t = {} for i, v in ipairs(results) do t[i] = v and 'T' or 'F' end return t end)()),\n" +
-                        "  exists.early, exists.result, filter(hookof('Read.VPN'))[1], tracking['*proc/scsi/*'], tracking['*sys/*'],\n" +
-                        "  debugging['/system/xbin/*'], debugging['*magisk*']");
+                        "  exists.early, exists.argument.value.path, filter(hookof('Read.VPN'))[1], tracking['*proc/scsi/*'],\n" +
+                        "  tracking['*sys/*'], debugging['/system/xbin/*'], debugging['*magisk*']");
         assertEquals("TTTF" + "TTTTTTTTTFFFFT" + "TTTFFFF" + "TTTTTTTTFFFFF", result.arg(1).tojstring());
-        assertTrue(result.arg(2).toboolean());
-        assertFalse(result.arg(3).toboolean());
+        // File.exists of the interface by the real call with an empty path, like for a missing file
+        assertFalse(result.arg(2).toboolean());
+        assertEquals("", result.arg(3).tojstring());
         assertEquals("*net/*", result.arg(4).tojstring());
         for (int i = 5; i <= 8; i++)
             assertTrue(String.valueOf(i), result.arg(i).toboolean());
@@ -3713,8 +3715,9 @@ public class FileScriptsTest {
         assertFalse(result.arg(14).toboolean());
     }
 
-    // File.exists, canRead and lastModified see a file which does not exist too; the files are hidden by other
-    // paths to /sys as well, and a path is resolved once per group
+    // File.exists, canRead and lastModified see a file which does not exist too, File.exists by the real call with
+    // an empty path, like Os.access; the files are hidden by other paths to /sys as well, and a path is resolved once
+    // per group
     @Test
     public void hardwareAccess() throws Exception {
         Globals globals = Scripts.load("hardware_files", HARDWARE_STUBS);
@@ -3737,9 +3740,11 @@ public class FileScriptsTest {
                         "return access.early, access.result, modified.early, modified.result, other.early, resolved,\n" +
                         "  hidden(hookof(ids), '/proc/self/root/sys/devices/system/chip-id/unique_id'),\n" +
                         "  hidden(hookof(ids), 'sys/devices/system/chip-id/unique_id'),\n" +
-                        "  hidden(hookof(ids), '/data/../sys/class/sec/sdinfo/data'), os.early, os.argument.value");
-        assertTrue(result.arg(1).toboolean());
+                        "  hidden(hookof(ids), '/data/../sys/class/sec/sdinfo/data'), os.early, os.argument.value,\n" +
+                        "  '[' .. access.argument.value.path .. ']'");
+        assertFalse(result.arg(1).toboolean());
         assertFalse(result.arg(2).toboolean());
+        assertEquals("[]", result.arg(12).tojstring());
         assertTrue(result.arg(3).toboolean());
         assertEquals(0, result.arg(4).toint());
         assertFalse(result.arg(5).toboolean());
@@ -3954,8 +3959,9 @@ public class FileScriptsTest {
         assertTrue(result.arg(8).toboolean());
     }
 
-    // The cid of an SD card the user inserts while the app runs is hidden then, though its path was asked for before
-    // the card was there, when it led nowhere; the answer for a file which exists is kept
+    // The cid of an SD card the user inserts while the app runs is hidden at once, though its path was asked for before
+    // the card was there, when it led nowhere: the kept answer of a path a pattern names is made again when the file came
+    // or went. The answers of other paths are kept without looking again.
     @Test
     public void hardwareFileWhichComesLater() throws Exception {
         Globals globals = Scripts.load("hardware_files", HARDWARE_STUBS);
@@ -3976,17 +3982,22 @@ public class FileScriptsTest {
                         "end\n" +
                         "local cid, cpu = '/sys/block/mmcblk1/device/cid', '/sys/devices/system/cpu/present'\n" +
                         "local before = hidden(ids, cid, param)\n" +
+                        "local again = hidden(ids, cid, param)\n" +
+                        "local asked = counts[cid]\n" +
                         "LINKS[cid] = '/sys/devices/platform/11120000.dwmmc0/mmc_host/mmc1/mmc1:aaaa/cid'\n" +
                         "present[cid] = true\n" +
-                        "return before, hidden(ids, cid, param), hidden(ids, cpu, param), hidden(ids, cpu, param),\n" +
-                        "  counts[cid], counts[cpu]");
+                        "return before, again, hidden(ids, cid, param), hidden(ids, cid, param), hidden(ids, cpu, param),\n" +
+                        "  hidden(ids, cpu, param), asked, counts[cid], counts[cpu]");
         assertFalse(result.arg(1).toboolean());
-        assertTrue(result.arg(2).toboolean());
-        assertFalse(result.arg(3).toboolean());
-        assertFalse(result.arg(4).toboolean());
-        // The cid was asked for again, since its first answer was not kept, the cpu file once
-        assertEquals(2, result.arg(5).toint());
-        assertEquals(1, result.arg(6).toint());
+        assertFalse(result.arg(2).toboolean());
+        assertTrue(result.arg(3).toboolean());
+        assertTrue(result.arg(4).toboolean());
+        assertFalse(result.arg(5).toboolean());
+        assertFalse(result.arg(6).toboolean());
+        // The missing cid was kept, and made again once when the card came; the cpu file once
+        assertEquals(1, result.arg(7).toint());
+        assertEquals(2, result.arg(8).toint());
+        assertEquals(1, result.arg(9).toint());
     }
 
     // A SecureDirectoryStream opens the files of its folder and reads their attributes by the descriptor of the folder
