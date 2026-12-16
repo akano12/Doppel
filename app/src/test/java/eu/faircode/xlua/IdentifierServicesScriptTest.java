@@ -512,9 +512,9 @@ public class IdentifierServicesScriptTest {
         return globals;
     }
 
-    // Lists of services leave out the identifier services, by their class or because they offer the action, also for a
-    // user; their siblings, the services of the rows of whole packages and of other apps stay, and a list left as it was
-    // reports nothing
+    // Lists of services leave out the identifier services, by their class or because they offer the action, and the
+    // services of the rows of whole packages, also for a user; their siblings and the services of other apps stay, and a
+    // list left as it was reports nothing
     @Test
     public void serviceListsLeaveOutIdentifierServices() throws Exception {
         for (String method : new String[]{"queryIntentServices", "queryIntentServicesAsUser"}) {
@@ -526,7 +526,7 @@ public class IdentifierServicesScriptTest {
                     resolved("com.example.app", "com.example.app.Service"),
                     resolved("com.android.vending", REFERRER),
                     resolved("com.android.vending", "com.google.android.finsky.billing.iab.InAppBillingService")));
-            List<ResolveInfo> kept = new ArrayList<>(Arrays.asList(list.get(1), list.get(3), list.get(4), list.get(5), list.get(7)));
+            List<ResolveInfo> kept = new ArrayList<>(Arrays.asList(list.get(1), list.get(3), list.get(5), list.get(7)));
             Globals globals = globals("list", list);
             Varargs result = Scripts.run(globals, HONOR + "return after(lookup('" + method + "', list))");
             assertTrue(method, result.arg(1).toboolean());
@@ -656,6 +656,11 @@ public class IdentifierServicesScriptTest {
         assertFalse(before.arg(5).toboolean());
         assertFalse(before.arg(6).toboolean());
         assertEquals("com.hihonor.id.AccountService", before.arg(7).tojstring());
+        Varargs whole = Scripts.run(globals(), "local hook, param = lookup('getServiceInfo', nil, componentof(" +
+                "'com.samsung.android.deviceidservice', 'com.samsung.android.deviceidservice.DeviceIdService'), 0)\n" +
+                "return before(hook, param), param.args[1]:getClassName()");
+        assertTrue(whole.arg(1).toboolean());
+        assertEquals("com.samsung.android.deviceidservice.DeviceIdService.x123456789", whole.arg(2).tojstring());
 
         Missing thrown = new Missing("ComponentInfo{com.hihonor.id/" + substitute + "}");
         Globals globals = globals("thrown", thrown);
@@ -686,8 +691,9 @@ public class IdentifierServicesScriptTest {
         assertFalse(other.arg(2).toboolean());
     }
 
-    // A package leaves out the identifier services and the provider from its arrays of services and providers, null
-    // when none is left, like Android answers for a package without one, also in the list of installed packages
+    // A package leaves out the identifier services, also all services of a row of a whole package, and the provider from
+    // its arrays of services and providers, null when none is left, like Android answers for a package without one, also
+    // in the list of installed packages
     @Test
     public void packagesLeaveOutIdentifierServicesAndProvider() throws Exception {
         ServiceInfo account = service("com.hihonor.id", "com.hihonor.id.AccountService");
@@ -701,8 +707,6 @@ public class IdentifierServicesScriptTest {
         nubia.providers = new ProviderInfo[]{provider("cn.nubia.identity")};
         PackageInfo samsung = new PackageInfo();
         samsung.packageName = "com.samsung.android.deviceidservice";
-        ServiceInfo[] samsungServices = {service(samsung.packageName, "com.samsung.android.deviceidservice.DeviceIdService")};
-        samsung.services = samsungServices;
         PackageInfo none = new PackageInfo();
         none.packageName = "com.hihonor.id";
 
@@ -710,6 +714,7 @@ public class IdentifierServicesScriptTest {
             honor.services = new ServiceInfo[]{service("com.hihonor.id", "com.hihonor.id.OaIdService"), account};
             honor.providers = new ProviderInfo[]{provider("com.example.first;cn.nubia.identity"), contacts};
             nubia.providers = new ProviderInfo[]{provider("cn.nubia.identity")};
+            samsung.services = new ServiceInfo[]{service(samsung.packageName, "com.samsung.android.deviceidservice.DeviceIdService")};
             Globals globals = globals("honor", honor, "nubia", nubia, "samsung", samsung, "none", none);
             Varargs result = Scripts.run(globals, HONOR + "local first, old = after(lookup('" + method + "', honor))\n" +
                     "return first, old, after(lookup('" + method + "', honor)), after(lookup('" + method + "', nubia))," +
@@ -721,8 +726,8 @@ public class IdentifierServicesScriptTest {
             assertFalse(result.arg(3).toboolean());
             assertTrue(result.arg(4).toboolean());
             assertNull(nubia.providers);
-            assertFalse(result.arg(5).toboolean());
-            assertSame(samsungServices, samsung.services);
+            assertTrue(result.arg(5).toboolean());
+            assertNull(samsung.services);
             assertFalse(result.arg(6).toboolean());
             assertNull(none.services);
         }
@@ -730,14 +735,14 @@ public class IdentifierServicesScriptTest {
         for (String method : new String[]{"getInstalledPackages", "getInstalledPackagesAsUser"}) {
             honor.services = new ServiceInfo[]{service("com.hihonor.id", "com.hihonor.id.OaIdService")};
             honor.providers = null;
-            ServiceInfo[] kept = samsung.services;
+            samsung.services = new ServiceInfo[]{service(samsung.packageName, "com.samsung.android.deviceidservice.DeviceIdService")};
             List<PackageInfo> list = new ArrayList<>(Arrays.asList(samsung, honor, none));
             Globals globals = globals("list", list);
             Varargs result = Scripts.run(globals, HONOR + "return after(lookup('" + method + "', list))");
             assertTrue(method, result.arg(1).toboolean());
             assertEquals("com.hihonor.id", result.arg(2).tojstring());
             assertNull(honor.services);
-            assertSame(kept, samsung.services);
+            assertNull(samsung.services);
             assertEquals(3, list.size());
             assertFalse(Scripts.run(globals, "return after(lookup('" + method + "', list))").arg1().toboolean());
         }

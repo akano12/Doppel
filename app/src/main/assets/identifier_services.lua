@@ -31,9 +31,11 @@
 -- shortcut: the install referrers of other stores (Samsung, Huawei, Xiaomi) are reached, upgrade when an SDK asks one
 
 -- The services, by package; with an action or a class when the package has other services too, like the push
--- service of ColorOS, which only the identifier service is denied, and which PackageManager does not find (see after)
--- shortcut: PackageManager still finds the packages of the rows without an action and their services, which binding
--- fails for, upgrade when the user decides to hide such packages as a whole
+-- service of ColorOS, which only the identifier service is denied, and which PackageManager does not find (see after);
+-- the services of a row without an action are all identifier services, which PackageManager does not find either, like
+-- services the user disabled, so a service which is listed but cannot be bound never shows
+-- shortcut: PackageManager still finds the packages of the rows without an action, like with the services disabled,
+-- upgrade when the user decides to hide such packages as a whole
 local SERVICES = {
     { package = 'com.samsung.android.deviceidservice' }, -- Samsung
     { package = 'com.zui.deviceidservice' }, -- Lenovo (ZUI)
@@ -178,13 +180,15 @@ function asks(intent, action)
     return data ~= nil and data:getScheme() == 'chimera-action' and data:getSchemeSpecificPart() == action
 end
 
--- Whether a class of a package is the identifier service of a row of SERVICES with an action: the class of the row
--- or a class offering the action (see offers); of a shared row, whose class serves other APIs too, only in a lookup
--- of the action by the intent
+-- Whether a class of a package is the identifier service of a row of SERVICES: any class of a row without an action,
+-- else the class of the row or a class offering the action (see offers); of a shared row, whose class serves other
+-- APIs too, only in a lookup of the action by the intent
 function identifier(param, packageName, className, intent)
     for _, service in ipairs(SERVICES) do
-        if service.action ~= nil and packageName == service.package then
-            if service.shared then
+        if packageName == service.package then
+            if service.action == nil then
+                return true
+            elseif service.shared then
                 if intent ~= nil and asks(intent, service.action) then
                     return true
                 end
@@ -213,7 +217,7 @@ function strip(param, info)
     local changed = false
     local listed = false
     for _, service in ipairs(SERVICES) do
-        listed = listed or (service.action ~= nil and not service.shared and service.package == info.packageName)
+        listed = listed or (not service.shared and service.package == info.packageName)
     end
     for _, field in ipairs({ 'services', 'providers' }) do
         local items = info[field]
