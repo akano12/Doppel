@@ -4107,9 +4107,9 @@ public class HookDefinitionsTest {
         String s = "java.lang.String";
         String prompt = "android.hardware.biometrics.BiometricPrompt";
         check("BiometricPrompt.authenticate", prompt + " authenticate(android.os.CancellationSignal," +
-                "java.util.concurrent.Executor," + prompt + "$AuthenticationCallback) @biometric_prompt 30-");
+                "java.util.concurrent.Executor," + prompt + "$AuthenticationCallback) @biometric_prompt 28-");
         check("BiometricPrompt.authenticate/crypto", prompt + " authenticate(" + prompt + "$CryptoObject," +
-                "android.os.CancellationSignal,java.util.concurrent.Executor," + prompt + "$AuthenticationCallback) @biometric_prompt 30-");
+                "android.os.CancellationSignal,java.util.concurrent.Executor," + prompt + "$AuthenticationCallback) @biometric_prompt 28-");
         // Keystore asks for the enrolled biometrics, the managers are built from the binders of ServiceManager, and
         // Settings keeps whether fingerprint and face unlock are on
         String biometric = "android.hardware.biometrics.BiometricManager getAuthenticatorIds(";

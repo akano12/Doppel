@@ -964,7 +964,8 @@ public class DeviceValuesScriptTest {
     // of Android from Android 12 and none on Android 11; a prompt which allows the screen lock too (by its authenticators
     // or without a negative button) gets the error of a device without a screen lock when there is none, 11 on Android 11
     // and 14 from 12, and goes to Android with a screen lock, as does one for the screen lock alone and a call without
-    // its arguments
+    // its arguments; Android 9, which has prompts for biometrics only, gets no hardware with the text of its fingerprint
+    // manager, and Android 10, which answers itself, goes to Android
     @Test
     public void biometricPromptHasNoHardware() throws Exception {
         Globals globals = load("biometric_prompt");
@@ -998,12 +999,17 @@ public class DeviceValuesScriptTest {
                         "sdk, locked = 30, false\n" +
                         "local eleven = call(255, args, 'Cancel')\n" +
                         "local elevencredential = call(15 + 32768, args, nil)\n" +
+                        "sdk = 28\n" +
+                        "local nine = call(nil, args, nil)\n" +
+                        "sdk = 29\n" +
+                        "local ten = call(255, args, 'Cancel')\n" +
                         "return weak, set, table.concat(errors, '|'), credential, deprecated, missing, lockonly, withlock,\n" +
-                        "  eleven, elevencredential");
+                        "  eleven, elevencredential, nine, ten");
         assertTrue(result.arg(1).toboolean());
         assertTrue(result.arg(2).toboolean());
         assertEquals("12 text of biometric_error_hw_unavailable|14 text of biometric_error_device_not_secured|" +
-                "14 text of biometric_error_device_not_secured|12 |11 ", result.arg(3).tojstring());
+                "14 text of biometric_error_device_not_secured|12 |11 |12 text of fingerprint_error_hw_not_present",
+                result.arg(3).tojstring());
         assertTrue("credential without a screen lock", result.arg(4).toboolean());
         assertTrue("deprecated credential without a screen lock", result.arg(5).toboolean());
         assertFalse("no executor", result.arg(6).toboolean());
@@ -1011,6 +1017,8 @@ public class DeviceValuesScriptTest {
         assertFalse("credential with a screen lock", result.arg(8).toboolean());
         assertTrue(result.arg(9).toboolean());
         assertTrue(result.arg(10).toboolean());
+        assertTrue("Android 9, without asking the prompt", result.arg(11).toboolean());
+        assertFalse("Android 10 answers itself", result.arg(12).toboolean());
     }
 
     // The version of the DRM plugin with the fake build of the firmware, like Build.ID; other properties stay

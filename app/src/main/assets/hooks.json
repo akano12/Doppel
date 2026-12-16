@@ -39029,7 +39029,8 @@
     "excludePackages": "android",
     "luaScript": "@commands_blocked"
   },
-  // BiometricPrompt asks the service, which shows the real dialog of the sensors from Android 11 (biometric_prompt)
+  // BiometricPrompt asks the service, which shows the real dialog of the sensors from Android 11, and on Android 9 crashes
+  // without the fingerprint service (biometric_prompt); Android 10 answers itself
   {
     "collection": "Privacy",
     "group": "Read.Biometrics",
@@ -39043,7 +39044,7 @@
       "android.hardware.biometrics.BiometricPrompt$AuthenticationCallback"
     ],
     "returnType": "void",
-    "minSdk": 30,
+    "minSdk": 28,
     "excludePackages": "android",
     "luaScript": "@biometric_prompt"
   },
@@ -39061,7 +39062,7 @@
       "android.hardware.biometrics.BiometricPrompt$AuthenticationCallback"
     ],
     "returnType": "void",
-    "minSdk": 30,
+    "minSdk": 28,
     "excludePackages": "android",
     "luaScript": "@biometric_prompt"
   },
