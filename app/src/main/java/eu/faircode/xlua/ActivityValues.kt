@@ -1321,7 +1321,7 @@ class ActivityValues : ActivityBase() {
                 .distinctBy { it.packageName }
                 .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label ?: it.packageName })
             runOnUiThread { pickerApps = apps }
-        }) { ex -> runOnUiThread { errorText = ex.toString() } }
+        }) { ex -> Ui.error(this, TAG, ex) }
     }
 
     // A choice of apps for the visible apps: the packages chosen replace the names of the field, and the entries with
