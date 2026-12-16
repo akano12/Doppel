@@ -22,6 +22,7 @@ package eu.faircode.xlua;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Process;
 import android.util.Log;
 
 import org.json.JSONArray;
@@ -457,25 +458,55 @@ class Backup {
     // Values with the same name are replaced, restrictions are added to the ones an app has;
     // apps of which restrictions were added are stopped when they are stopped automatically
     static Result restore(Context context, Uri uri) throws Throwable {
-        return restore(context, read(context, uri));
+        return restore(context, new Live(context), read(context, uri));
     }
 
-    static Result restore(Context context, JSONObject jroot) throws Throwable {
-        return restore(context, new Live(context), jroot);
+    static Result restore(Context context, JSONObject jroot, Progress progress) throws Throwable {
+        return restore(context, new Live(context), jroot, progress);
+    }
+
+    // The apps a restore has reached: the number done, of how many, and the app it is at now, by its label
+    interface Progress {
+        void at(int done, int total, String app);
+    }
+
+    static Result restore(Context context, Service service, JSONObject jroot) throws Throwable {
+        return restore(context, service, jroot, (done, total, app) -> {
+        });
+    }
+
+    // A restore which runs is noted with the process, in the preferences of the app, which no backup has: a note of
+    // another process is of a restore which did not end, like when the app or system server died halfway, which leaves
+    // part of the backup applied; restoring it again completes it, see ActivityMain
+    private static final String PREF_RESTORING = "restoring";
+
+    static void started(Context context) {
+        // Stored now, not later: the process can die right after
+        ApplicationEx.getPreferences(context).edit().putInt(PREF_RESTORING, Process.myPid()).commit();
+    }
+
+    static void ended(Context context) {
+        ApplicationEx.getPreferences(context).edit().remove(PREF_RESTORING).apply();
+    }
+
+    // Whether a restore was interrupted, until the user saw it, see ended
+    static boolean interrupted(Context context) {
+        int pid = ApplicationEx.getPreferences(context).getInt(PREF_RESTORING, 0);
+        return (pid != 0 && pid != Process.myPid());
     }
 
     // Everything the file holds is read and checked before the first write. A definition which cannot be stored is left
     // out and counted; when a later step fails (the service gone, a call refused), what was written is put back as far as
     // that works, else the user would have a state which no backup has. Stopping apps is not undone, and an app started
     // again meanwhile keeps the restored restrictions until its next start.
-    static Result restore(Context context, Service service, JSONObject jroot) throws Throwable {
+    static Result restore(Context context, Service service, JSONObject jroot, Progress progress) throws Throwable {
         Result result = new Result();
         result.version = jroot.optInt("version", 0);
         Plan plan = plan(jroot, result);
 
         Deque<Undo> undo = new ArrayDeque<>();
         try {
-            apply(service, plan, jroot, result, undo);
+            apply(service, plan, jroot, result, undo, progress);
         } catch (Throwable ex) {
             Log.e(TAG, "Restore failed: " + ex);
             int failed = undo(undo);
@@ -486,7 +517,8 @@ class Backup {
         return result;
     }
 
-    private static void apply(Service service, Plan plan, JSONObject jroot, Result result, Deque<Undo> undo) throws Throwable {
+    private static void apply(Service service, Plan plan, JSONObject jroot, Result result, Deque<Undo> undo,
+                              Progress progress) throws Throwable {
         // Definitions first, so restrictions can refer to them
         if (!plan.hooks.isEmpty()) {
             Set<String> builtinIds = service.builtinIds();
@@ -555,14 +587,16 @@ class Backup {
         }
         List<String> collection = service.collection();
 
-        for (Restriction restriction : plan.restrictions) {
+        for (int i = 0; i < plan.restrictions.size(); i++) {
+            Restriction restriction = plan.restrictions.get(i);
             String packageName = restriction.packageName;
             Integer uid = service.uid(packageName);
+            XApp app = (uid == null ? null : service.app(packageName, uid));
+            progress.at(i, plan.restrictions.size(), app == null ? packageName : app.getLabel());
             if (uid == null) {
                 result.missing.add(packageName);
                 continue;
             }
-            XApp app = service.app(packageName, uid);
             if (app == null) {
                 // Installed, but not listed because its restrictions would never be installed
                 if (!service.inSystemServerOnly(packageName))

@@ -122,7 +122,9 @@ private data class SettingsUi(
     val iconSelected: Int = -1,
     val black: Boolean = false,
     val blackEnabled: Boolean = false,
-    val working: Boolean = false
+    val working: Boolean = false,
+    val progress: String? = null, // The app a restore is at, see FragmentSettings.restore
+    val fraction: Float = 0f
 )
 
 private data class PaletteOption(
@@ -148,6 +150,10 @@ class FragmentSettings : FragmentBase() {
         // static like the result, the screen can be recreated meanwhile
         @Volatile
         private var working = false
+
+        // The app a restore is at: the number of apps done, of how many, and its label; static like working
+        @Volatile
+        private var progress: Triple<Int, Int, String>? = null
     }
 
     private var ui by mutableStateOf(SettingsUi())
@@ -553,10 +559,21 @@ class FragmentSettings : FragmentBase() {
         })
     }
 
+    // shortcut: a screen recreated meanwhile, like rotated, shows the app of the restore when it loads, not each next
+    // one, since the restore posts to the screen it started on; upgrade if restores of many apps are often rotated
     private fun restore(jroot: JSONObject) {
         val activity = requireActivity()
         work(Ui.Task {
-            restored = Backup.restore(activity, jroot)
+            Backup.started(activity)
+            try {
+                restored = Backup.restore(activity, jroot) { done, total, app ->
+                    progress = Triple(done, total, app)
+                    post { showWorking() }
+                }
+            } finally {
+                progress = null
+                Backup.ended(activity)
+            }
             post { load() }
         })
     }
@@ -579,7 +596,12 @@ class FragmentSettings : FragmentBase() {
     }
 
     private fun showWorking() {
-        ui = ui.copy(working = working)
+        val at = progress
+        ui = ui.copy(
+            working = working,
+            progress = at?.let { getString(R.string.title_restoring, it.first + 1, it.second, it.third) },
+            fraction = at?.let { it.first.toFloat() / it.second } ?: 0f
+        )
     }
 
     // What a restore did, a line each; the lines without anything to say are left out
@@ -777,7 +799,23 @@ private fun SettingsScreen(
                 }
 
                 SectionTitle(R.string.section_data)
-                if (data.working)
+                if (data.working && data.progress != null) {
+                    LinearProgressIndicator(
+                        progress = { data.fraction },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { contentDescription = data.progress }
+                    )
+                    Text(
+                        text = data.progress,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                } else if (data.working)
                     LinearProgressIndicator(
                         modifier = Modifier
                             .fillMaxWidth()

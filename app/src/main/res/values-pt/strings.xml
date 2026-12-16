@@ -754,5 +754,7 @@
     <string name="msg_file_too_large">Este arquivo é maior que %1$d MB, que o Doppel não lê</string>
     <string name="msg_unhooked">Restrições não aplicadas</string>
     <string name="msg_restore_undone">A restauração falhou e foi desfeita, nada foi alterado: %1$s</string>
+    <string name="title_restoring">Restaurando %1$d de %2$d: %3$s</string>
+    <string name="msg_restore_interrupted">Uma restauração de backup não terminou, então talvez apenas parte dele tenha sido aplicada. Restaure o mesmo backup novamente para concluí-la.</string>
     <string name="msg_restore_undone_partly">A restauração falhou e só pôde ser desfeita em parte (não revertidos: %1$d): %2$s</string>
 </resources>

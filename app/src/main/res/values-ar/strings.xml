@@ -907,5 +907,7 @@
     <string name="msg_file_too_large">هذا الملف أكبر من %1$d ميغابايت، ولا يقرأ Doppel مثل هذه الملفات</string>
     <string name="msg_unhooked">لم تُطبَّق القيود</string>
     <string name="msg_restore_undone">فشلت الاستعادة وتم التراجع عنها، ولم يتغير شيء: %1$s</string>
+    <string name="title_restoring">جارٍ الاستعادة %1$d من %2$d: %3$s</string>
+    <string name="msg_restore_interrupted">لم تكتمل استعادة نسخة احتياطية، لذا ربما طُبّق جزء منها فقط. استعد النسخة الاحتياطية نفسها مرة أخرى لإكمالها.</string>
     <string name="msg_restore_undone_partly">فشلت الاستعادة ولم يمكن التراجع عنها إلا جزئيًا (لم يُسترجع: %1$d): %2$s</string>
 </resources>

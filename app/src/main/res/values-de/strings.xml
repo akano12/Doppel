@@ -699,5 +699,7 @@
     <string name="msg_file_too_large">Diese Datei ist größer als %1$d MB, was Doppel nicht liest</string>
     <string name="msg_unhooked">Einschränkungen nicht angewendet</string>
     <string name="msg_restore_undone">Die Wiederherstellung ist fehlgeschlagen und wurde rückgängig gemacht, nichts wurde geändert: %1$s</string>
+    <string name="title_restoring">Wiederherstellung %1$d von %2$d: %3$s</string>
+    <string name="msg_restore_interrupted">Eine Wiederherstellung wurde nicht abgeschlossen, daher wurde die Sicherung womöglich nur teilweise übernommen. Stelle dieselbe Sicherung erneut wieder her, um sie abzuschließen.</string>
     <string name="msg_restore_undone_partly">Die Wiederherstellung ist fehlgeschlagen und konnte nur teilweise rückgängig gemacht werden (nicht zurückgesetzt: %1$d): %2$s</string>
 </resources>

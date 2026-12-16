@@ -806,5 +806,7 @@
     <string name="msg_file_too_large">Этот файл больше %1$d МБ, Doppel такие не читает</string>
     <string name="msg_unhooked">Ограничения не применены</string>
     <string name="msg_restore_undone">Восстановление не удалось и было отменено, ничего не изменено: %1$s</string>
+    <string name="title_restoring">Восстановление %1$d из %2$d: %3$s</string>
+    <string name="msg_restore_interrupted">Восстановление из резервной копии не завершилось, поэтому она могла быть применена лишь частично. Восстановите ту же резервную копию ещё раз, чтобы завершить его.</string>
     <string name="msg_restore_undone_partly">Восстановление не удалось и было отменено лишь частично (не возвращено: %1$d): %2$s</string>
 </resources>

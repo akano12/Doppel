@@ -647,5 +647,7 @@
     <string name="msg_file_too_large">此文件大于 %1$d MB，Doppel 不会读取</string>
     <string name="msg_unhooked">未应用限制</string>
     <string name="msg_restore_undone">恢复失败并已撤消，未做任何更改：%1$s</string>
+    <string name="title_restoring">正在恢复第 %1$d 个，共 %2$d 个：%3$s</string>
+    <string name="msg_restore_interrupted">备份恢复未完成，可能只应用了其中一部分。请再次恢复同一备份以完成恢复。</string>
     <string name="msg_restore_undone_partly">恢复失败，且只能部分撤消（未还原：%1$d）：%2$s</string>
 </resources>

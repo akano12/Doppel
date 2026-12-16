@@ -254,6 +254,18 @@ class ActivityMain : ActivityBase(), Ui.Anchored {
             show(TAB_APPS)
 
         checkFirstRun()
+        checkInterrupted()
+    }
+
+    // A restore which did not end, like when the app or system server died, applied part of the backup; asked until
+    // it is seen, so a recreation shows it again, see Backup.started
+    private fun checkInterrupted() {
+        if (Backup.interrupted(this))
+            track(MaterialAlertDialogBuilder(this)
+                .setMessage(R.string.msg_restore_interrupted)
+                .setCancelable(false)
+                .setPositiveButton(android.R.string.ok) { _, _ -> Backup.ended(this) }
+                .show())
     }
 
     // Null without the main view, which places messages at the bottom

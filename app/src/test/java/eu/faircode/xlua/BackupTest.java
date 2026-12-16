@@ -458,6 +458,19 @@ public class BackupTest {
         assertTrue(service.custom.get(CUSTOM + "Was").toString().contains("return true"));
     }
 
+    // The screen shows each app a restore is at, also one which is not installed, of all apps of the backup
+    @Test
+    public void restoreTellsTheAppItIsAt() throws Throwable {
+        Context context = new ContextWrapper(null);
+        List<String> steps = new ArrayList<>();
+        Backup.restore(context, service(), Backup.parse(context, BACKUP),
+                (done, total, app) -> steps.add(done + "/" + total));
+        assertEquals(Arrays.asList("0/3", "1/3", "2/3"), steps);
+        List<String> apps = new ArrayList<>();
+        Backup.restore(context, service(), Backup.parse(context, BACKUP), (done, total, app) -> apps.add(app));
+        assertEquals("gone.app", apps.get(2));
+    }
+
     // A restore which fails halfway, in any of its steps, leaves the state it found: the definitions which are live, the
     // settings which are replaced and the restrictions of the apps before the one which fails are put back
     @Test
