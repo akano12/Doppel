@@ -9,13 +9,16 @@
         tools:ignore="QueryAllPackagesPermission" />
 
     <!-- Backups are off: allowBackup turns them off on Android 9 to 11, where the extraction rules of Android 12 and
-         later do not apply, so lint's DataExtractionRules, which wants fullBackupContent for those versions, is ignored -->
+         later do not apply, so lint's DataExtractionRules, which wants fullBackupContent for those versions, is ignored.
+         Predictive back also on Android 13 to 15, which targetSdk 36 has from Android 16: back goes through
+         OnBackPressedDispatcher only -->
     <application
         android:name=".ApplicationEx"
         android:allowBackup="false"
         android:appCategory="productivity"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:description="@string/app_description"
+        android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:localeConfig="@xml/locales_config"
