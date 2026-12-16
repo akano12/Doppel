@@ -6206,7 +6206,7 @@
       "int"
     ],
     "returnType": "void",
-    "minSdk": 29,
+    "minSdk": 30,
     "excludePackages": "android",
     "luaScript": "@package_probe"
   },

@@ -2863,7 +2863,7 @@ public class HookDefinitionsTest {
         check("DevicePolicyManager.isPackageAllowedToAccessCalendar", d + "isPackageAllowedToAccessCalendar(" + s +
                 ") @package_probe 29- optional");
         check("NotificationManager.cancelAsPackage", "android.app.NotificationManager cancelAsPackage(" + s + "," + s +
-                ",int) @package_probe 29-");
+                ",int) @package_probe 30-");
         check("AppWidgetManager.removeWidgetPreview", "android.appwidget.AppWidgetManager removeWidgetPreview(" + c +
                 ",int) @package_probe 35-");
         check("PackageManager.getArchivedAppIcon", "android.content.pm.PackageManager getArchivedAppIcon(" + s +
