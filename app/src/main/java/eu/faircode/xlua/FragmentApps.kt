@@ -454,7 +454,7 @@ private inline fun <reified E : Enum<E>> SharedPreferences.getEnum(key: String, 
     return enumEntries<E>().firstOrNull { it.name == name } ?: default
 }
 
-private class AppsState(private val prefs: SharedPreferences) {
+internal class AppsState(private val prefs: SharedPreferences) {
     fun restore(bundle: Bundle) {
         query = bundle.getString("apps_query", "")
         // The field is shown for the text restored with it
@@ -546,7 +546,7 @@ private class AppsState(private val prefs: SharedPreferences) {
     fun summary(): AdapterApp.Summary = AdapterApp.Summary.of(rows, filter, System.currentTimeMillis())
 }
 
-private sealed interface AppListItem {
+internal sealed interface AppListItem {
     data class Header(val section: AdapterApp.Section, val count: Int, val expanded: Boolean) : AppListItem
     data class App(val row: AdapterApp.Row, val section: AdapterApp.Section, val first: Boolean, val last: Boolean) : AppListItem
 }
