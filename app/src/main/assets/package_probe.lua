@@ -30,7 +30,9 @@
 -- keep the answer of Android. From Android 11 the idle state of another app needs usage access too, so another app is
 -- not idle, and from Android 9 the standby bucket of a package of another uid does, which throws the SecurityException
 -- of UsageStatsService. Processes of the system keep all of these, like the usage statistics.
--- A proxy note the app makes by itself for a hidden package is noted under a name which is not installed (see before).
+-- A note or proxy note the app makes by itself for a hidden package is noted under a name which is not installed (see
+-- before), like a check: Android 17 answers MODE_IGNORED for a package it does not find, where earlier versions
+-- answered the default mode, so a hidden package answered allowed there (hooks audit, Android 17).
 -- shortcut: a proxy start, and a proxy note of usage access for another visible package, are still made and answer
 -- like with access (the mode of that package, and a note), where Android without access answers MODE_DEFAULT, from
 -- Android 14 MODE_ERRORED for a package it does not find; and an app which holds PACKAGE_USAGE_STATS as a permission
@@ -53,6 +55,8 @@ local arguments = {
     unsafeCheckOpRaw = { 2 },
     unsafeCheckOpRawNoThrow = { 2 },
     checkOpRawNoThrow = { 2 },
+    checkAudioOp = { 3 }, -- operation, usage, uid, package
+    checkAudioOpNoThrow = { 3 },
     setInstallerPackageName = { 0, 1 },
     -- context, request code, intent or intents: what a PendingIntent starts is sent by the system, past the hooks of
     -- the app, so one for a hidden app starts nothing
@@ -67,8 +71,9 @@ local arguments = {
 local calls = {}
 
 -- The calls of the app ops with the argument of the uid, and for notes and starts, which record the access, of the
--- package (the proxied one of proxy calls). The packages of notes and starts are not looked up under another name: the
--- framework in the app notes with them for the apps calling it, like for a provider of the app, which would deny them
+-- package (the proxied one of proxy calls). The packages of starts, and of notes for an app calling the app, are not
+-- looked up under another name: the framework in the app notes with them for the apps calling it, like for a provider
+-- of the app, which would deny them (notes the app makes by itself are, see before)
 local ops = {
     checkOp = { uid = 1 },
     checkOpNoThrow = { uid = 1 },
@@ -282,12 +287,14 @@ function before(hook, param)
         return false
     end
 
-    -- A proxy note the app makes by itself, not for an app calling it, like a provider of the app checks the app
-    -- calling it (the calling uid is then of that app), names a package the app chose: a hidden one is noted under a
-    -- name which is not installed, like a missing one, which Android 15 refuses (SecurityException, MODE_ERRORED)
+    -- A note or proxy note the app makes by itself, not for an app calling it, like a provider of the app checks the
+    -- app calling it (the calling uid is then of that app), names a package the app chose: a hidden one is noted under
+    -- a name which is not installed, like a missing one, which Android 15 refuses (SecurityException, MODE_ERRORED)
+    -- and Android 17 ignores (MODE_IGNORED)
     local op = ops[hook:getMethodName()]
     local method = hook:getMethodName()
-    if op ~= nil and (method == 'noteProxyOp' or method == 'noteProxyOpNoThrow') and
+    if op ~= nil and (method == 'noteProxyOp' or method == 'noteProxyOpNoThrow' or method == 'noteOp' or
+            method == 'noteOpNoThrow') and
             luajava.bindClass('android.os.Binder'):getCallingUid() == param:getUid() then
         local value = substitute(param, param:getArgument(op.package), suffixof(param), substitutes)
         if value ~= nil then

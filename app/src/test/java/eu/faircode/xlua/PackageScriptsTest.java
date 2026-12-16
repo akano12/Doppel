@@ -336,6 +336,34 @@ public class PackageScriptsTest {
             assertTrue(op, probe.arg(1).toboolean());
             assertTrue(op, probe.arg(2).tojstring().startsWith("com.example.bank.x"));
         }
+        // So is a note the app makes by itself, which Android 17 answers MODE_IGNORED for a missing package, but not one
+        // the framework of the app makes for an app calling it
+        for (String method : new String[]{"noteOp", "noteOpNoThrow"}) {
+            Varargs probe = Scripts.run(globals,
+                    "local param = paramof({ [0] = 27, [1] = 10123, [2] = 'com.example.bank' }, {})\n" +
+                            "local restricted = before(hookof('AppOpsManager." + method + "', '" + method + "'), param)\n" +
+                            "local sent = param.args[2]\n" +
+                            "after(hookof('AppOpsManager." + method + "', '" + method + "'), param)\n" +
+                            "callingUid = 10123\n" +
+                            "local framework = paramof({ [0] = 27, [1] = 10123, [2] = 'com.example.bank' }, {})\n" +
+                            "local made = before(hookof('AppOpsManager." + method + "', '" + method + "'), framework)\n" +
+                            "after(hookof('AppOpsManager." + method + "', '" + method + "'), framework)\n" +
+                            "callingUid = 10001\n" +
+                            "return restricted, sent, made, framework.args[2]");
+            assertTrue(method, probe.arg(1).toboolean());
+            assertTrue(method, probe.arg(2).tojstring().startsWith("com.example.bank.x"));
+            assertFalse(method, probe.arg(3).toboolean());
+            assertEquals(method, "com.example.bank", probe.arg(4).tojstring());
+        }
+        // The audio checks have the package after the usage and the uid
+        Varargs audio = Scripts.run(globals,
+                "local param = paramof({ [0] = 27, [1] = 1, [2] = 10123, [3] = 'com.example.bank' }, {})\n" +
+                        "local restricted = before(hookof('AppOpsManager.checkAudioOp', 'checkAudioOp'), param)\n" +
+                        "local sent = param.args[3]\n" +
+                        "after(hookof('AppOpsManager.checkAudioOp', 'checkAudioOp'), param)\n" +
+                        "return restricted, sent");
+        assertTrue(audio.arg(1).toboolean());
+        assertTrue(audio.arg(2).tojstring().startsWith("com.example.bank.x"));
 
         // From Android 11 another app is not idle without usage access; the app itself and Android 10 stay
         Varargs idle = Scripts.run(globals, "return call('isAppInactive', { [0] = 'com.example.bank' }, true)");

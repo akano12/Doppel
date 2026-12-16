@@ -8545,6 +8545,163 @@
   {
     "collection": "Privacy",
     "group": "Get.Applications",
+    "name": "AppOpsManager.checkAudioOp",
+    "author": "akano12",
+    "className": "android.app.AppOpsManager",
+    "methodName": "checkAudioOp",
+    "parameterTypes": [
+      "int",
+      "int",
+      "int",
+      "java.lang.String"
+    ],
+    "returnType": "int",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "AppOpsManager.checkAudioOpNoThrow",
+    "author": "akano12",
+    "className": "android.app.AppOpsManager",
+    "methodName": "checkAudioOpNoThrow",
+    "parameterTypes": [
+      "int",
+      "int",
+      "int",
+      "java.lang.String"
+    ],
+    "returnType": "int",
+    "minSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "AppOpsManager.unsafeCheckOpRawNoThrow/code",
+    "author": "akano12",
+    "className": "android.app.AppOpsManager",
+    "methodName": "unsafeCheckOpRawNoThrow",
+    "parameterTypes": [
+      "int",
+      "int",
+      "java.lang.String"
+    ],
+    "returnType": "int",
+    "minSdk": 30,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "AppOpsManager.noteOp/code.attribution",
+    "author": "akano12",
+    "className": "android.app.AppOpsManager",
+    "methodName": "noteOp",
+    "parameterTypes": [
+      "int",
+      "int",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "int",
+    "minSdk": 30,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "AppOpsManager.noteOpNoThrow/code.attribution",
+    "author": "akano12",
+    "className": "android.app.AppOpsManager",
+    "methodName": "noteOpNoThrow",
+    "parameterTypes": [
+      "int",
+      "int",
+      "java.lang.String",
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "int",
+    "minSdk": 30,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "AppOpsManager.noteOpNoThrow/code.device",
+    "author": "akano12",
+    "className": "android.app.AppOpsManager",
+    "methodName": "noteOpNoThrow",
+    "parameterTypes": [
+      "int",
+      "int",
+      "java.lang.String",
+      "java.lang.String",
+      "int",
+      "java.lang.String"
+    ],
+    "returnType": "int",
+    "minSdk": 35,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "AppOpsManager.checkOpNoThrow/code.device",
+    "author": "akano12",
+    "className": "android.app.AppOpsManager",
+    "methodName": "checkOpNoThrow",
+    "parameterTypes": [
+      "int",
+      "int",
+      "java.lang.String",
+      "java.lang.String",
+      "int"
+    ],
+    "returnType": "int",
+    "minSdk": 36,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "AppOpsManager.checkOpRawNoThrow/code.device",
+    "author": "akano12",
+    "className": "android.app.AppOpsManager",
+    "methodName": "checkOpRawNoThrow",
+    "parameterTypes": [
+      "int",
+      "int",
+      "java.lang.String",
+      "java.lang.String",
+      "int"
+    ],
+    "returnType": "int",
+    "minSdk": 36,
+    "optional": true,
+    "excludePackages": "android",
+    "luaScript": "@package_probe"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
     "name": "Context.bindServiceAsUser.handler/hidden",
     "author": "akano12",
     "className": "android.app.ContextImpl",

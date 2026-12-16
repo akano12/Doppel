@@ -2992,6 +2992,20 @@ public class HookDefinitionsTest {
         for (String method : new String[]{"noteOp", "noteOpNoThrow", "startOp", "startOpNoThrow"})
             check("AppOpsManager." + method + "/code", "android.app.AppOpsManager " + method + "(int,int," + s +
                     ") @package_probe 28- optional");
+        // The overloads by code which Android 17 answers MODE_IGNORED for a package it does not find (hooks audit)
+        for (String method : new String[]{"checkAudioOp", "checkAudioOpNoThrow"})
+            check("AppOpsManager." + method, "android.app.AppOpsManager " + method + "(int,int,int," + s +
+                    ") @package_probe 28- optional");
+        check("AppOpsManager.unsafeCheckOpRawNoThrow/code", "android.app.AppOpsManager unsafeCheckOpRawNoThrow(int,int," +
+                s + ") @package_probe 30- optional");
+        for (String method : new String[]{"noteOp", "noteOpNoThrow"})
+            check("AppOpsManager." + method + "/code.attribution", "android.app.AppOpsManager " + method + "(int,int," +
+                    s + "," + s + "," + s + ") @package_probe 30- optional");
+        check("AppOpsManager.noteOpNoThrow/code.device", "android.app.AppOpsManager noteOpNoThrow(int,int," + s + "," +
+                s + ",int," + s + ") @package_probe 35- optional");
+        for (String method : new String[]{"checkOpNoThrow", "checkOpRawNoThrow"})
+            check("AppOpsManager." + method + "/code.device", "android.app.AppOpsManager " + method + "(int,int," + s +
+                    "," + s + ",int) @package_probe 36- optional");
         check("Context.bindServiceAsUser.handler/hidden", "android.app.ContextImpl bindServiceAsUser(" + i +
                 ",android.content.ServiceConnection,int,android.os.Handler," + u + ") @component_hidden 28- optional");
         check("Context.bindServiceAsUser.flags.handler/hidden", "android.app.ContextImpl bindServiceAsUser(" + i +
