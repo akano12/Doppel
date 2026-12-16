@@ -9,7 +9,7 @@ appcompat = "1.8.0"
 composeBom = "2026.09.00"
 core = "1.19.1"
 # The tabs are fragments of their own, see FragmentBase
-fragment = "1.9.1"
+fragment = "1.9.2"
 splashscreen = "1.2.0"
 json = "20260814"
 junit = "4.13.2"

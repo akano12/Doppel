@@ -586,12 +586,12 @@
             <sha256 value="248aa276fdba8116e656233cac3f3fd541444df2305de93e6813795fcd0ba26a" origin="Google Maven, matches its published sha1"/>
          </artifact>
       </component>
-      <component group="androidx.fragment" name="fragment" version="1.9.1">
-         <artifact name="fragment-1.9.1.aar">
-            <sha256 value="72f70815c0a4d502f15c57e5e6bc861e64c5338ea06de75aed83969b17a2a727" origin="Google Maven, matches its published sha1"/>
+      <component group="androidx.fragment" name="fragment" version="1.9.2">
+         <artifact name="fragment-1.9.2.aar">
+            <sha256 value="a1dfaa6c95cc0e70442ca87e63bab1b74ce3ab675dd04e503d55b5a7d8e6729b" origin="Google Maven, matches its published sha1"/>
          </artifact>
-         <artifact name="fragment-1.9.1.module">
-            <sha256 value="066557e66adc00d5d53f67890f15620170ecb8700a0f214393748156b70fa66a" origin="Google Maven, matches its published sha1"/>
+         <artifact name="fragment-1.9.2.module">
+            <sha256 value="f862aa4a4b19acd32dea64ae4dde70906337787f6640b4e3251513050eb06459" origin="Google Maven, matches its published sha1"/>
          </artifact>
       </component>
       <component group="androidx.graphics" name="graphics-path" version="1.0.1">
