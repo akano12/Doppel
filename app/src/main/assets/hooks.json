@@ -26716,7 +26716,7 @@
     ],
     "returnType": "void",
     "minSdk": 28,
-    "luaScript": "@generic_block"
+    "luaScript": "@voicemail_send"
   },
   {
     "collection": "Privacy",
@@ -26735,7 +26735,7 @@
     "returnType": "void",
     "minSdk": 28,
     "optional": true,
-    "luaScript": "@generic_block"
+    "luaScript": "@voicemail_send"
   },
   // Use analytics
   // https://firebase.google.com/docs/reference/android/com/google/firebase/analytics/FirebaseAnalytics

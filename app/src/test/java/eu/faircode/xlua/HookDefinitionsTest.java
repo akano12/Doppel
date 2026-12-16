@@ -1974,9 +1974,9 @@ public class HookDefinitionsTest {
                 "java.lang.String,android.os.Bundle," + pi + ",long) @generic_block 30- optional");
         String tm = "android.telephony.TelephonyManager ";
         check("TelephonyManager.sendVisualVoicemailSms", tm + "sendVisualVoicemailSms(java.lang.String,int,java.lang.String," + pi +
-                ") @generic_block 28-");
+                ") @voicemail_send 28-");
         check("TelephonyManager.sendVisualVoicemailSmsForSubscriber", tm + "sendVisualVoicemailSmsForSubscriber(int," +
-                "java.lang.String,int,java.lang.String," + pi + ") @generic_block 28- optional");
+                "java.lang.String,int,java.lang.String," + pi + ") @voicemail_send 28- optional");
         // The binder proxies under them, which apps may call up to Android 10 (sendStoredMessage of MMS on all versions);
         // the methods of the proxies have other parameters from Android 11
         String isms = "com.android.internal.telephony.ISms$Stub$Proxy ", str = "java.lang.String,", lst = "java.util.List,";
