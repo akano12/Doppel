@@ -28,6 +28,7 @@ import android.view.View
 import android.widget.FrameLayout
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.activity.OnBackPressedCallback
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -128,14 +129,22 @@ class ActivityMain : ActivityBase(), Ui.Anchored {
     private var checked: Runnable? = null // What to show after checking the service, when the screen was left meanwhile
     private var anchor: View? = null // The bar of the tabs, which messages are shown above
 
+    // Back on another tab opens the Apps tab, like most apps with tabs; added first, so a tab with its search open
+    // closes the search first, see BackCallback
+    private val toApps = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = select(R.id.nav_apps)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // The masks on black while the app starts, then the theme of the app, see Theme.XLua.Starting
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        onBackPressedDispatcher.addCallback(this, toApps)
 
         // The tabs restored by the framework need the main view right away
         if (savedInstanceState != null && savedInstanceState.getBoolean(STATE_AVAILABLE)) {
             selected = savedInstanceState.getInt(STATE_SELECTED, R.id.nav_apps)
+            toApps.isEnabled = (selected != R.id.nav_apps)
             showMain(false)
             return
         }
@@ -282,6 +291,7 @@ class ActivityMain : ActivityBase(), Ui.Anchored {
         if (itemId == selected)
             return
         selected = itemId
+        toApps.isEnabled = (itemId != R.id.nav_apps)
         show(getTab(itemId))
     }
 
