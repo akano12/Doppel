@@ -1035,7 +1035,7 @@ public class IntentScriptTest {
     // since the fake zone stays the same (see receiver_skip): a receiver of the manifest is finished first, a registered
     // one of an ordered broadcast after, by the PendingResult Android makes for it (LoadedApk.ReceiverDispatcher.Args, of
     // Android 9 to 13 in the stand-in, so one of Android 14 which Android does not assume delivered is delivered); other broadcasts and other variants are delivered; a change of the languages likewise, and
-    // the reminders and changes of the calendar provider, but not a change of another provider
+    // the reminders and changes of the calendar provider, but not a change of another provider, and received SMS messages
     @Test
     public void timeZoneChangeIsNotDelivered() throws Exception {
         Globals skip = Scripts.load("receiver_skip", "realjava = luajava\n" + STUBS + "\n" + String.join("\n",
@@ -1113,6 +1113,14 @@ public class IntentScriptTest {
                         "intentof('android.intent.action.PROVIDER_CHANGED', {}), [4] = false, [5] = false }", "false", ""},
                 {"dispatchof('ReceiverDispatcher.performReceive/calendars', 'performReceive', 7), " +
                         "{ [0] = intentof(zone, {}), [4] = false, [5] = false }", "false", ""},
+                {"dispatchof('ActivityThread.handleReceiver/message', 'handleReceiver', 1), " +
+                        "{ [0] = dataof('android.provider.Telephony.SMS_RECEIVED') }", "true", "finish,skip"},
+                {"dispatchof('ReceiverDispatcher.performReceive/message', 'performReceive', 7), { [0] = " +
+                        "intentof('android.provider.Telephony.SMS_DELIVER', {}), [4] = false, [5] = false }", "true", "skip"},
+                {"dispatchof('ReceiverDispatcher.performReceive.sender/message', 'performReceive', 10), { [0] = " +
+                        "intentof('android.intent.action.DATA_SMS_RECEIVED', {}), [4] = false, [6] = true }", "true", "skip"},
+                {"dispatchof('ReceiverDispatcher.performReceive/message', 'performReceive', 7), { [0] = " +
+                        "intentof('android.provider.Telephony.WAP_PUSH_RECEIVED', {}), [4] = false, [5] = false }", "false", ""},
         };
         for (String[] test : cases) {
             Varargs result = Scripts.run(skip, "return deliver(" + test[0] + ")");

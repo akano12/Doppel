@@ -12273,6 +12273,68 @@
     ],
     "luaScript": "@intent_createfromparcel"
   },
+  // A broadcast of a received SMS message does not reach the receivers (see receiver_skip)
+  {
+    "collection": "Privacy",
+    "group": "Get.Messages",
+    "name": "ActivityThread.handleReceiver/message",
+    "author": "akano12",
+    "className": "android.app.ActivityThread",
+    "methodName": "handleReceiver",
+    "parameterTypes": [
+      "android.app.ActivityThread$ReceiverData"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "excludePackages": "android",
+    "luaScript": "@receiver_skip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Messages",
+    "name": "ReceiverDispatcher.performReceive/message",
+    "author": "akano12",
+    "className": "android.app.LoadedApk$ReceiverDispatcher",
+    "methodName": "performReceive",
+    "parameterTypes": [
+      "android.content.Intent",
+      "int",
+      "java.lang.String",
+      "android.os.Bundle",
+      "boolean",
+      "boolean",
+      "int"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "maxSdk": 33,
+    "excludePackages": "android",
+    "luaScript": "@receiver_skip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Messages",
+    "name": "ReceiverDispatcher.performReceive.sender/message",
+    "author": "akano12",
+    "className": "android.app.LoadedApk$ReceiverDispatcher",
+    "methodName": "performReceive",
+    "parameterTypes": [
+      "android.content.Intent",
+      "int",
+      "java.lang.String",
+      "android.os.Bundle",
+      "boolean",
+      "boolean",
+      "boolean",
+      "int",
+      "int",
+      "java.lang.String"
+    ],
+    "returnType": "void",
+    "minSdk": 34,
+    "excludePackages": "android",
+    "luaScript": "@receiver_skip"
+  },
   {
     "collection": "Privacy",
     "group": "Get.Messages",

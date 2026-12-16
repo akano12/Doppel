@@ -25,7 +25,8 @@
 -- app gets none; a broadcast of hardware whose features are hidden (features), which a device without the hardware
 -- never has; a result of Play services, of the activity (activity) or a geofence (geofence), which a device without
 -- activity recognition or location does not send, or a Huawei activity callback (activity_huawei); a reminder or change
--- of the calendar provider (calendars), of which the empty calendars have none. intent_createfromparcel,
+-- of the calendar provider (calendars), of which the empty calendars have none; a received SMS message (message), which
+-- a device without messages does not get. intent_createfromparcel,
 -- features and intent_results mark the corresponding events
 -- when they read them, which spares reading the extras of the intent here, before the class loader of the app is set;
 -- a result of Play services which starts the app is read before the hooks are there, so a receiver of the manifest
@@ -42,7 +43,9 @@
 -- (see intent_results).
 local ACTIONS = { timezone = { 'android.intent.action.TIMEZONE_CHANGED' },
                   locale = { 'android.intent.action.LOCALE_CHANGED' },
-                  calendars = { 'android.intent.action.EVENT_REMINDER', 'android.intent.action.PROVIDER_CHANGED' } }
+                  calendars = { 'android.intent.action.EVENT_REMINDER', 'android.intent.action.PROVIDER_CHANGED' },
+                  message = { 'android.provider.Telephony.SMS_RECEIVED', 'android.provider.Telephony.SMS_DELIVER',
+                              'android.intent.action.DATA_SMS_RECEIVED' } }
 -- The authority of the data of the broadcasts of a variant: other providers send PROVIDER_CHANGED too
 local AUTHORITIES = { calendars = 'com.android.calendar' }
 local MARKS = { network = 'bluetooth.device', vpn = 'vpn.connectivity', package = 'package.hidden',

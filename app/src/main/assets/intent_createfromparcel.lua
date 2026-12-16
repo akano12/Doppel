@@ -474,8 +474,8 @@ function after(hook, param)
             action == 'android.provider.Telephony.SMS_DELIVER' or
             action == 'android.intent.action.DATA_SMS_RECEIVED') then
         -- No messages, in the byte[][] of the messages Android sends (InboundSmsHandler), so the typed getter of
-        -- Android 13 finds them
-        -- shortcut: a broadcast without messages, which Android never sends, drop it once a hook of the dispatch exists
+        -- Android 13 finds them, for the receivers it still reaches (see receiver_skip), like a registered one of an
+        -- ordered broadcast whose PendingResult cannot be made
         local pdus = luajava.bindClass('java.lang.reflect.Array'):newInstance(luajava.bindClass('[B'), 0)
         intent:putExtra('pdus', pdus)
         return true
