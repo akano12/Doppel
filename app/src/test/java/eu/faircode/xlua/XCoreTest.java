@@ -571,6 +571,11 @@ public class XCoreTest {
             return "real";
         }
 
+        // Like Settings.Secure.getStringForUser(resolver, name, user)
+        public String getStringForUser(Object resolver, String name, int user) {
+            return "real";
+        }
+
         public String lstat(String path) {
             return "real";
         }
@@ -1017,6 +1022,33 @@ public class XCoreTest {
             XCall other = new XCall(transact, new Target(), new Object[]{code});
             callbacks.get(0).before(other);
             assertFalse(String.valueOf(code), other.isReturnEarly());
+        }
+    }
+
+    // A filter which names another argument compares that one, by its text only, not as a path; an argument the method
+    // does not have fails the installation
+    @Test
+    public void argumentFilter() throws Throwable {
+        Method get = Target.class.getMethod("getStringForUser", Object.class, String.class, int.class);
+        install("argumentFilter",
+                "function filter(hook) return { 'android_id', 'pps_*' }, 1 end\n" +
+                        "function after(hook, param) param:setResult('fake') return true end", get);
+        for (String name : new String[]{"android_id", "pps_oaid"}) {
+            XCall call = new XCall(get, new Target(), new Object[]{"android_id", name, 0});
+            callbacks.get(0).after(call);
+            assertEquals(name, "fake", call.getResult());
+        }
+        for (String name : new String[]{"other", "/android_id", "android_id2", null}) {
+            XCall call = new XCall(get, new Target(), new Object[]{"android_id", name, 0});
+            callbacks.get(0).after(call);
+            assertFalse(String.valueOf(name), call.isReturnEarly());
+        }
+        try {
+            install("argumentFilterMissing", "function filter(hook) return { 'android_id' }, 3 end\n" +
+                    "function after(hook, param) return false end", get);
+            fail("installed");
+        } catch (LuaError ex) {
+            assertTrue(ex.getMessage(), ex.getMessage().contains("no argument 3"));
         }
     }
 

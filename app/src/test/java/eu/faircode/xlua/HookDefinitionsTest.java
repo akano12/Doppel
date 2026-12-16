@@ -28,6 +28,7 @@ import org.luaj.vm2.Globals;
 import org.luaj.vm2.LuaClosure;
 import org.luaj.vm2.LuaValue;
 import org.luaj.vm2.Prototype;
+import org.luaj.vm2.Varargs;
 import org.luaj.vm2.compiler.LuaC;
 import org.luaj.vm2.lib.jse.JsePlatform;
 
@@ -275,16 +276,18 @@ public class HookDefinitionsTest {
             globals.set("H_CLASS", hook.getString("className"));
             globals.set("H_METHOD", hook.optString("methodName", ""));
             globals.set("H_RETURN", hook.optString("returnType", ""));
-            LuaValue values = globals.load("return filter({ getName = function() return H_NAME end, " +
+            Varargs returned = globals.load("return filter({ getName = function() return H_NAME end, " +
                     "getGroup = function() return H_GROUP end, getClassName = function() return H_CLASS end, " +
-                    "getMethodName = function() return H_METHOD end, getReturnType = function() return H_RETURN end })").call();
+                    "getMethodName = function() return H_METHOD end, getReturnType = function() return H_RETURN end })").invoke();
+            LuaValue values = returned.arg1();
             if (values.isnil())
                 continue;
             // XCore.filterValue compares texts, files and java.nio paths, which are of UnixPath, and Filter.matches an int by its
-            // text; else the script never runs
+            // text; else the script never runs. The argument is the first one, or the one the filter names
             JSONArray types = hook.optJSONArray("parameterTypes");
-            String first = (types == null || types.length() == 0 ? null : types.getString(0));
-            assertTrue(hook.getString("name") + " has a filter, its first parameter is " + first, Arrays.asList(
+            int argument = returned.arg(2).optint(0);
+            String first = (types == null || types.length() <= argument ? null : types.getString(argument));
+            assertTrue(hook.getString("name") + " has a filter, its parameter " + argument + " is " + first, Arrays.asList(
                     "java.lang.String", "java.io.File", "java.nio.file.Path", "sun.nio.fs.UnixPath", "int").contains(first));
             for (int i = 1; i <= values.length(); i++) {
                 String value = values.get(i).tojstring();

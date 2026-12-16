@@ -1421,6 +1421,8 @@ class XCore {
     // The values of the first argument a script restricts, which its function filter returns for the hook and the package
     // of the app, like the paths of files a hook of opening files restricts; the other calls do not run the script,
     // so hooks of methods which are called very often cost (almost) nothing else; null without the function.
+    // A second value the function returns is the index of the argument to compare instead of the first, like the name of
+    // Settings.Secure.getStringForUser(resolver, name, user); paths and links are of the first argument only.
     // A value ending in * stands for all values starting with the text before it, like /sys/* for the files
     // of /sys, and a value starting with * too for all values containing the text between, like *sys/* for
     // the files of /sys also by relative paths or with .., for a script which tells the paths apart itself. A value
@@ -1451,10 +1453,14 @@ class XCore {
         LuaValue func = globals.get("filter");
         if (func.isnil())
             return null;
-        LuaValue values = func.call(CoerceJavaToLua.coerce(hook), LuaValue.valueOf(packageName));
+        Varargs result = func.invoke(CoerceJavaToLua.coerce(hook), LuaValue.valueOf(packageName));
+        LuaValue values = result.arg1();
         if (values.isnil())
             return null;
-        Filter filter = new Filter(member);
+        int argument = result.arg(2).optint(0);
+        if (argument < 0 || (argument > 0 && argument >= ((Executable) member).getParameterTypes().length))
+            throw new LuaError("filter: no argument " + argument + " of " + member);
+        Filter filter = new Filter(member, argument);
         for (int i = 1; i <= values.length(); i++)
             filter.add(values.get(i).checkjstring());
         return filter;
@@ -1483,14 +1489,22 @@ class XCore {
         // path of java.nio, also of the hooks declared with its interface, like UnixFileSystemProvider.newDirectoryStream,
         // or a text of the classes of files, other than the name of Linux.getenv; absolute values resolve for every hook
         private final boolean files;
+        // The index of the argument compared, see getFilter
+        private final int argument;
 
+        // Of the first argument, like the tests make them
         Filter(Member member) {
+            this(member, 0);
+        }
+
+        Filter(Member member, int argument) {
             Class<?>[] types = ((Executable) member).getParameterTypes();
             String method = member.getName();
             String cls = member.getDeclaringClass().getName();
+            this.argument = argument;
             this.follows = !NO_FOLLOW.contains(method);
-            this.opens = ("open".equals(method) && types.length > 1 && types[1] == int.class);
-            this.files = (types.length > 0 && (types[0] == File.class || "sun.nio.fs.UnixPath".equals(types[0].getName()) ||
+            this.opens = (argument == 0 && "open".equals(method) && types.length > 1 && types[1] == int.class);
+            this.files = (argument == 0 && types.length > 0 && (types[0] == File.class || "sun.nio.fs.UnixPath".equals(types[0].getName()) ||
                     "java.nio.file.Path".equals(types[0].getName()) ||
                     (types[0] == String.class && !"getenv".equals(method) &&
                             (cls.startsWith("libcore.io.") || cls.startsWith("java.io.") || cls.startsWith("sun.nio.fs.") ||
@@ -1514,10 +1528,11 @@ class XCore {
             // A hook after the method ends what the hooks of the call resolved, also when a script changed its value
             if (after)
                 lastResolved.get().after = true;
+            Object arg = (argument < args.length ? args[argument] : null);
             // A number, like the code of a binder transaction, by its decimal text only, never as a path
-            if (args[0] instanceof Integer)
-                return this.values.contains(args[0].toString());
-            String value = filterValue(args[0]);
+            if (arg instanceof Integer)
+                return this.values.contains(arg.toString());
+            String value = filterValue(arg);
             if (value == null)
                 return false;
             // Only the file system can resolve /.., also at the end, like /sdcard/Download/.., which is /sdcard

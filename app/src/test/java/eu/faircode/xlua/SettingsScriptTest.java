@@ -1166,4 +1166,50 @@ public class SettingsScriptTest {
             assertEquals(arguments, "[adb_enabled=1, android_id=0000000000000000]", result.arg(3).tojstring());
         }
     }
+
+    // The getters of a name run the script only for the names its variant fakes: no setting outside the filter of a variant
+    // is changed by it, whatever its value, and the Android ID runs the script of its own variant only; the other hooks
+    // have no filter
+    @Test
+    public void gettersRunForTheNamesTheyFake() {
+        Varargs result = run("local variants = { 'android_id', 'device_name', 'boot_count', 'bluetooth_name', 'mac', 'oaid',\n" +
+                "  'accessibility', 'input_method', 'settings', 'adb', 'locale', 'battery', 'network', 'vpn', 'biometrics' }\n" +
+                "local keys = { 'android_id', 'device_name', 'wifi_p2p_device_name', 'boot_count', 'bluetooth_name',\n" +
+                "  'bluetooth_address', 'pps_vaid', 'pps_vaid_c', 'oaid', 'enabled_accessibility_services', 'accessibility_enabled',\n" +
+                "  'touch_exploration_enabled', 'default_input_method', 'autofill_service', 'ringtone', 'data_roaming',\n" +
+                "  'data_roaming1', 'adb_enabled', 'debug_app', 'system_locales', 'selected_input_method_subtype',\n" +
+                "  'enabled_input_methods', 'low_power', 'low_power_sticky', 'private_dns_mode', 'private_dns_specifier',\n" +
+                "  'always_on_vpn_app', 'face_unlock_keyguard_enabled', 'screen_brightness' }\n" +
+                "local lists = {}\n" +
+                "for _, variant in ipairs(variants) do\n" +
+                "  local list, argument = filter(hookof('Settings.Secure.getStringForUser/' .. variant,\n" +
+                "    'android.provider.Settings$Secure', 'getStringForUser'))\n" +
+                "  assert(argument == 1, variant)\n" +
+                "  lists[variant] = list\n" +
+                "  for _, key in ipairs(list) do if not string.find(key, '*', 1, true) then keys[#keys + 1] = key end end\n" +
+                "end\n" +
+                "local function listed(list, key)\n" +
+                "  for _, item in ipairs(list) do\n" +
+                "    if item == key or (string.sub(item, -1) == '*' and string.sub(key, 1, #item - 1) == string.sub(item, 1, -2)) then\n" +
+                "      return true end end\n" +
+                "  return false\n" +
+                "end\n" +
+                "local running = {}\n" +
+                "for _, variant in ipairs(variants) do\n" +
+                "  for _, key in ipairs(keys) do\n" +
+                "    if not listed(lists[variant], key) then\n" +
+                "      for _, value in ipairs({ '1', '0', 'hostname', 'x', 'com.third.reader/.Reader' }) do\n" +
+                "        assert(not fakesetting(paramof({}, {}, 10200), variant, key, value), variant .. ' ' .. key .. ' ' .. value)\n" +
+                "      end\n" +
+                "    else assert(hooked(key), key) end\n" +
+                "  end\n" +
+                "  if listed(lists[variant], 'android_id') then running[#running + 1] = variant end\n" +
+                "end\n" +
+                "return table.concat(running, ','), filter(hookof('ContentResolver.call/identifiers',\n" +
+                "  'android.content.ContentResolver', 'call')), filter(hookof('Settings.Secure.getStringForUser/other',\n" +
+                "  'android.provider.Settings$Secure', 'getStringForUser'))");
+        assertEquals("android_id", result.arg(1).tojstring());
+        assertTrue(result.arg(2).isnil());
+        assertTrue(result.arg(3).isnil());
+    }
 }

@@ -1132,6 +1132,69 @@ function scales(param)
     return true, table.concat(old, ' '), table.concat(new, ' ')
 end
 
+-- The names of the settings each variant fakes (see fakesetting), for the getters of a name, which apps call for all
+-- settings, often: the script runs for these names only, once per read instead of once per restricted group. A value
+-- ending in * is a prefix, which the script checks itself (see personal and identifier).
+local function names(variant)
+    local list = {}
+    local function add(items, kind)
+        for key, value in pairs(items) do
+            if kind == nil or (kind == 'accessibility') == (value == 'accessibility') then
+                list[#list + 1] = key
+            end
+        end
+    end
+    if variant == 'android_id' then
+        add({ android_id = true })
+    elseif variant == 'device_name' then
+        add({ device_name = true, wifi_p2p_device_name = true })
+    elseif variant == 'boot_count' or variant == 'bluetooth_name' then
+        add({ [variant] = true })
+    elseif variant == 'mac' then
+        add({ bluetooth_address = true })
+    elseif variant == 'oaid' then
+        add(IDENTIFIERS)
+        list[#list + 1] = 'pps_*'
+    elseif variant == 'accessibility' then
+        add(COMPONENTS, 'accessibility')
+        add(SWITCHES)
+    elseif variant == 'input_method' then
+        add(COMPONENTS, 'other')
+    elseif variant == 'settings' then
+        add(PERSONAL)
+        list[#list + 1] = 'data_roaming*'
+    elseif variant == 'adb' then
+        add(DEVELOPER)
+    elseif variant == 'locale' then
+        add({ system_locales = true })
+        add(SUBTYPES)
+    elseif variant == 'battery' then
+        add({ low_power = true, low_power_sticky = true })
+    elseif variant == 'network' then
+        add({ private_dns_specifier = true, private_dns_mode = true })
+    elseif variant == 'vpn' then
+        add(ALWAYSON)
+    elseif variant == 'biometrics' then
+        add(BIOMETRIC)
+    else
+        return nil
+    end
+    return list
+end
+
+-- getStringForUser(resolver, name, user) of Secure, Global, System and NameValueCache, by the name; the other hooks run
+-- for all calls
+function filter(hook)
+    if hook:getMethodName() ~= 'getStringForUser' then
+        return nil
+    end
+    local list = names(string.match(hook:getName(), '/(.*)$'))
+    if list == nil then
+        return nil
+    end
+    return list, 1
+end
+
 function after(hook, param)
     -- Data roaming as the phone process reads it from the setting: off, like data_roaming, and like SubscriptionInfo
     -- (see telephony_createfromparcel). It has no arguments, so this comes before the name. The exception of Android
