@@ -1037,10 +1037,11 @@ private fun AppRow(
                 modifier = Modifier.padding(horizontal = 14.dp),
                 color = blockDividerColor(background)
             )
-        Row(
+        // The badge of a system app in the top corner, over the row, which is a little higher for it
+        val badge = app.persistent || app.system
+        Box(
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 66.dp)
                 .combinedClickable(
                     role = Role.Button,
                     onClick = { onApp(app) },
@@ -1056,65 +1057,87 @@ private fun AppRow(
                         }
                     )
                 }
-                .padding(start = 16.dp, top = 11.dp, end = 14.dp, bottom = 11.dp),
-            verticalAlignment = Alignment.CenterVertically
         ) {
-            AppIcon(app.packageName, app.icon, 42.dp)
-            Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 66.dp)
+                    .padding(start = 16.dp, top = if (badge) 18.dp else 11.dp, end = 14.dp, bottom = 11.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AppIcon(app.packageName, app.icon, 42.dp)
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(
                         appName,
-                        Modifier.weight(1f),
                         style = MaterialTheme.typography.titleMedium.copy(color = scheme.onSurface),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(Modifier.width(8.dp))
-                    // Both badges would leave little room for the name, and persistent apps are system apps
-                    if (app.persistent)
-                        AppBadge(
-                            persistentLabel,
-                            stringResource(
-                                R.string.title_described,
-                                persistentLabel,
-                                stringResource(R.string.title_apply_reboot)
-                            )
-                        )
-                    else if (app.system)
-                        AppBadge(stringResource(R.string.title_filter_system))
-                }
-                Text(
-                    summary,
-                    Modifier.padding(top = 2.dp),
-                    style = MaterialTheme.typography.bodySmall.copy(color = metaColor),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            if (item.section == AdapterApp.Section.ATTENTION || item.section == AdapterApp.Section.NEW) {
-                Spacer(Modifier.width(10.dp))
-                Button(
-                    onClick = { if (row.canRestrictAll()) onRestrictAll(row) else onApp(app) },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = scheme.primary,
-                        contentColor = scheme.onPrimary
-                    ),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
-                ) {
                     Text(
-                        actionText,
-                        Modifier.semantics { contentDescription = actionDescription },
-                        maxLines = if (largeText) 2 else 1
+                        summary,
+                        Modifier.padding(top = 2.dp),
+                        style = MaterialTheme.typography.bodySmall.copy(color = metaColor),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-            } else {
-                Spacer(Modifier.width(2.dp))
-                CoveragePill(row, coverage, showGroupsLabel) { onGroups(row) }
+                if (item.section == AdapterApp.Section.ATTENTION || item.section == AdapterApp.Section.NEW) {
+                    Spacer(Modifier.width(10.dp))
+                    Button(
+                        onClick = { if (row.canRestrictAll()) onRestrictAll(row) else onApp(app) },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = scheme.primary,
+                            contentColor = scheme.onPrimary
+                        ),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                    ) {
+                        Text(
+                            actionText,
+                            Modifier.semantics { contentDescription = actionDescription },
+                            maxLines = if (largeText) 2 else 1
+                        )
+                    }
+                } else {
+                    Spacer(Modifier.width(2.dp))
+                    CoveragePill(row, coverage, showGroupsLabel) { onGroups(row) }
+                }
             }
+            // Persistent apps are system apps, so one badge
+            if (app.persistent)
+                CornerBadge(
+                    persistentLabel,
+                    Modifier.align(Alignment.TopEnd),
+                    stringResource(
+                        R.string.title_described,
+                        persistentLabel,
+                        stringResource(R.string.title_apply_reboot)
+                    )
+                )
+            else if (app.system)
+                CornerBadge(stringResource(R.string.title_filter_system), Modifier.align(Alignment.TopEnd))
         }
         if (item.last)
             Spacer(Modifier.height(2.dp))
     }
+}
+
+// A label of an app in the top corner of its row, like a clip: flush with the corner, rounded toward the row; the corner
+// of the first row of a section is cut by the shape of the row
+@Composable
+private fun CornerBadge(text: String, modifier: Modifier, description: String? = null) {
+    Text(
+        text,
+        modifier
+            .clip(RoundedCornerShape(bottomStart = 10.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .then(
+                if (description == null) Modifier
+                else Modifier.clearAndSetSemantics { contentDescription = description }
+            )
+            .padding(start = 10.dp, top = 2.dp, end = 12.dp, bottom = 3.dp),
+        style = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+        maxLines = 1
+    )
 }
 
 // How much of the app is restricted: all groups on the secondary color, some on the warning color, none in grey;

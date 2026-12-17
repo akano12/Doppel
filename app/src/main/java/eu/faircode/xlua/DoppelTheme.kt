@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -433,23 +434,24 @@ internal fun EmptyMessage(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-// A small rounded label of an app, like its uid or that it is a system app
+// A round label of an app, like that it is a system app, of the shape of the pills beside it; codes, like its uid, in
+// the monospace font
 @Composable
-internal fun AppBadge(text: String, description: String? = null) {
+internal fun AppBadge(text: String, description: String? = null, code: Boolean = false) {
     Box(Modifier.padding(end = 6.dp)) {
         Text(
             text,
             Modifier
-                .clip(RoundedCornerShape(6.dp))
+                .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .then(
                     if (description == null) Modifier
                     else Modifier.clearAndSetSemantics { contentDescription = description }
                 )
-                .padding(horizontal = 7.dp, vertical = 2.dp),
-            style = MaterialTheme.typography.labelSmall.copy(
+                .padding(horizontal = 10.dp, vertical = 5.dp),
+            style = MaterialTheme.typography.labelMedium.copy(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontFamily = Mono
+                fontFamily = if (code) Mono else null
             ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis

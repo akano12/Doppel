@@ -1068,8 +1068,8 @@ private fun OverviewCard(
                     }
                     Row(Modifier.padding(top = 6.dp)) {
                         AppBadge(stringResource(if (app.system) R.string.title_filter_system else R.string.title_filter_user))
-                        AppBadge(stringResource(R.string.title_uid, app.uid))
-                        state.version?.let { AppBadge(it) }
+                        AppBadge(stringResource(R.string.title_uid, app.uid), code = true)
+                        state.version?.let { AppBadge(it, code = true) }
                     }
                 }
             }
