@@ -243,19 +243,11 @@
     <string name="title_pair">%1$s · %2$s</string>
     <string name="title_described">%1$s, %2$s</string>
     <string name="title_described3">%1$s, %2$s, %3$s</string>
-    <string name="title_list_separator">, </string>
+    <string name="title_list_separator">", "</string>
     <string name="title_android_sdk">%1$s · SDK %2$d</string>
     <string name="title_not_restricted">Nicht eingeschränkt</string>
     <string name="badge_persistent">Dauerhaft</string>
-    <string name="menu_bulk">Eine Gruppe für die angezeigten Apps umschalten</string>
-    <plurals name="msg_bulk_add_sure">
-        <item quantity="one">„%1$s“ zu %2$d angezeigten App hinzufügen?</item>
-        <item quantity="other">„%1$s“ zu %2$d angezeigten Apps hinzufügen?</item>
-    </plurals>
-    <plurals name="msg_bulk_remove_sure">
-        <item quantity="one">„%1$s“ von der angezeigten App entfernen, die sie hat (%2$d von %3$d)?</item>
-        <item quantity="other">„%1$s“ von den angezeigten Apps entfernen, die sie haben (%2$d von %3$d)?</item>
-    </plurals>
+    <string name="menu_bulk">Gruppen für die angezeigten Apps hinzufügen oder entfernen</string>
     <plurals name="msg_bulk_added">
         <item quantity="one">„%1$s“ zu %2$d App hinzugefügt</item>
         <item quantity="other">„%1$s“ zu %2$d Apps hinzugefügt</item>
@@ -263,6 +255,41 @@
     <plurals name="msg_bulk_removed">
         <item quantity="one">„%1$s“ von %2$d App entfernt</item>
         <item quantity="other">„%1$s“ von %2$d Apps entfernt</item>
+    </plurals>
+    <string name="title_bulk">Gruppen für angezeigte Apps</string>
+    <string name="title_bulk_in_none">In keiner dieser Apps</string>
+    <string name="title_bulk_in_all">In allen diesen Apps</string>
+    <plurals name="title_bulk_apps">
+        <item quantity="one">Gruppen für %1$d App wählen</item>
+        <item quantity="other">Gruppen für %1$d Apps wählen</item>
+    </plurals>
+    <plurals name="title_bulk_chosen">
+        <item quantity="one">%1$d Gruppe gewählt</item>
+        <item quantity="other">%1$d Gruppen gewählt</item>
+    </plurals>
+    <plurals name="title_bulk_in">
+        <item quantity="one">In %1$d von %2$d App</item>
+        <item quantity="other">In %1$d von %2$d Apps</item>
+    </plurals>
+    <plurals name="title_bulk_add_to">
+        <item quantity="one">Zu %1$d App hinzufügen</item>
+        <item quantity="other">Zu %1$d Apps hinzufügen</item>
+    </plurals>
+    <plurals name="title_bulk_add_groups">
+        <item quantity="one">%1$d Gruppe hinzufügen?</item>
+        <item quantity="other">%1$d Gruppen hinzufügen?</item>
+    </plurals>
+    <plurals name="title_bulk_remove_groups">
+        <item quantity="one">%1$d Gruppe entfernen?</item>
+        <item quantity="other">%1$d Gruppen entfernen?</item>
+    </plurals>
+    <plurals name="msg_bulk_to">
+        <item quantity="one">Zu %1$d App: %2$s</item>
+        <item quantity="other">Zu %1$d Apps: %2$s</item>
+    </plurals>
+    <plurals name="msg_bulk_from">
+        <item quantity="one">Von %1$d App mit einer davon: %2$s</item>
+        <item quantity="other">Von %1$d Apps mit einer davon: %2$s</item>
     </plurals>
 
     <string name="title_restrict_all_groups">Alle einschränken</string>

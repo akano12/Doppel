@@ -126,6 +126,8 @@ class FragmentApps : FragmentBase() {
     private var hiddenNow by mutableStateOf(false)
     // The row of the sheet of the groups of an app, while it is open
     private var groupsRow by mutableStateOf<AdapterApp.Row?>(null)
+    // The shown apps of the sheet of groups for them, while it is open
+    private var bulkApps by mutableStateOf<List<XApp>?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -183,6 +185,14 @@ class FragmentApps : FragmentBase() {
                             },
                             onClosed = { groupsRow = null }
                         )
+                    bulkApps?.let { apps ->
+                        BulkSheet(
+                            apps = apps,
+                            hooks = state.hooks,
+                            onApply = ::bulk,
+                            onClosed = { bulkApps = null }
+                        )
+                    }
                 }
             }
         }
@@ -290,6 +300,7 @@ class FragmentApps : FragmentBase() {
     override fun onDestroyView() {
         // Without telling the host, like the views of the sheet did; what changed is saved already
         groupsRow = null
+        bulkApps = null
         super.onDestroyView()
     }
 
@@ -361,31 +372,11 @@ class FragmentApps : FragmentBase() {
     }
 
     private fun bulk() {
-        val groups = Data.getGroupNames(state.hooks)
-        if (groups.isEmpty()) return
-        Groups.sortByTitle(requireContext(), groups)
-        val titles = groups.map { Groups.getTitle(requireContext(), it) }.toTypedArray()
-        // The list and the question of its item are closed with the view, else a recreation leaks their windows, see
-        // FragmentBase.track
-        track(MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.menu_bulk)
-            .setItems(titles) { _, which ->
-                val group = groups[which]
-                val title = titles[which]
-                val shown = state.shownRows()
-                val restricting = AdapterApp.getRestricting(shown.map { it.app }, group)
-                if (restricting.isEmpty()) {
-                    val adding = shown.map { it.app }.filterNot { it.isSystemServer() }
-                    if (adding.isNotEmpty()) track(Ui.areYouSure(requireContext(),
-                        resources.getQuantityString(R.plurals.msg_bulk_add_sure, adding.size, title, adding.size),
-                        R.string.menu_add) { bulk(group, title, adding, true) })
-                } else track(Ui.areYouSure(requireContext(),
-                    resources.getQuantityString(R.plurals.msg_bulk_remove_sure, restricting.size, title, restricting.size, shown.size),
-                    R.string.title_remove) { bulk(group, title, restricting, false) })
-            }.show())
+        if (bulkApps == null && Data.getGroupNames(state.hooks).isNotEmpty())
+            bulkApps = state.shownRows().map { it.app }
     }
 
-    private fun bulk(group: String, title: String, apps: List<XApp>, assign: Boolean) {
+    private fun bulk(groups: List<String>, title: String, apps: List<XApp>, assign: Boolean) {
         val activity = requireActivity()
         val context = activity.applicationContext
         val hooks = state.hooks
@@ -394,7 +385,7 @@ class FragmentApps : FragmentBase() {
             try {
                 val done = ArrayList<Bulked>()
                 for (app in apps) {
-                    val available = Data.getAvailable(hooks, app, collection, group)
+                    val available = groups.flatMap { Data.getAvailable(hooks, app, collection, it) }
                     if (available.isNotEmpty()) {
                         val was = app.assignments.mapTo(HashSet()) { it.id }
                         val now = if (assign) available.mapTo(HashSet()) { it.id } else HashSet()

@@ -327,27 +327,11 @@
     <string name="title_pair">%1$s · %2$s</string>
     <string name="title_described">%1$s، %2$s</string>
     <string name="title_described3">%1$s، %2$s، %3$s</string>
-    <string name="title_list_separator">، </string>
+    <string name="title_list_separator">"، "</string>
     <string name="title_android_sdk">%1$s · SDK %2$d</string>
     <string name="title_not_restricted">غير مقيد</string>
     <string name="badge_persistent">دائم</string>
-    <string name="menu_bulk">تبديل فئة للتطبيقات المعروضة</string>
-    <plurals name="msg_bulk_add_sure">
-        <item quantity="zero">إضافة «%1$s» إلى التطبيقات المعروضة (%2$d)؟</item>
-        <item quantity="one">إضافة «%1$s» إلى التطبيقات المعروضة (%2$d)؟</item>
-        <item quantity="two">إضافة «%1$s» إلى التطبيقات المعروضة (%2$d)؟</item>
-        <item quantity="few">إضافة «%1$s» إلى التطبيقات المعروضة (%2$d)؟</item>
-        <item quantity="many">إضافة «%1$s» إلى التطبيقات المعروضة (%2$d)؟</item>
-        <item quantity="other">إضافة «%1$s» إلى التطبيقات المعروضة (%2$d)؟</item>
-    </plurals>
-    <plurals name="msg_bulk_remove_sure">
-        <item quantity="zero">إزالة «%1$s» من التطبيقات المعروضة التي تتضمنها (%2$d من %3$d)؟</item>
-        <item quantity="one">إزالة «%1$s» من التطبيقات المعروضة التي تتضمنها (%2$d من %3$d)؟</item>
-        <item quantity="two">إزالة «%1$s» من التطبيقات المعروضة التي تتضمنها (%2$d من %3$d)؟</item>
-        <item quantity="few">إزالة «%1$s» من التطبيقات المعروضة التي تتضمنها (%2$d من %3$d)؟</item>
-        <item quantity="many">إزالة «%1$s» من التطبيقات المعروضة التي تتضمنها (%2$d من %3$d)؟</item>
-        <item quantity="other">إزالة «%1$s» من التطبيقات المعروضة التي تتضمنها (%2$d من %3$d)؟</item>
-    </plurals>
+    <string name="menu_bulk">إضافة فئات إلى التطبيقات المعروضة أو إزالتها</string>
     <plurals name="msg_bulk_added">
         <item quantity="zero">تمت إضافة «%1$s» إلى التطبيقات: %2$d</item>
         <item quantity="one">تمت إضافة «%1$s» إلى التطبيقات: %2$d</item>
@@ -363,6 +347,73 @@
         <item quantity="few">تمت إزالة «%1$s» من التطبيقات: %2$d</item>
         <item quantity="many">تمت إزالة «%1$s» من التطبيقات: %2$d</item>
         <item quantity="other">تمت إزالة «%1$s» من التطبيقات: %2$d</item>
+    </plurals>
+    <string name="title_bulk">فئات للتطبيقات المعروضة</string>
+    <string name="title_bulk_in_none">في لا شيء من هذه التطبيقات</string>
+    <string name="title_bulk_in_all">في كل هذه التطبيقات</string>
+    <plurals name="title_bulk_apps">
+        <item quantity="zero">اختر فئات للتطبيقات: %1$d</item>
+        <item quantity="one">اختر فئات للتطبيقات: %1$d</item>
+        <item quantity="two">اختر فئات للتطبيقات: %1$d</item>
+        <item quantity="few">اختر فئات للتطبيقات: %1$d</item>
+        <item quantity="many">اختر فئات للتطبيقات: %1$d</item>
+        <item quantity="other">اختر فئات للتطبيقات: %1$d</item>
+    </plurals>
+    <plurals name="title_bulk_chosen">
+        <item quantity="zero">الفئات المختارة: %1$d</item>
+        <item quantity="one">الفئات المختارة: %1$d</item>
+        <item quantity="two">الفئات المختارة: %1$d</item>
+        <item quantity="few">الفئات المختارة: %1$d</item>
+        <item quantity="many">الفئات المختارة: %1$d</item>
+        <item quantity="other">الفئات المختارة: %1$d</item>
+    </plurals>
+    <plurals name="title_bulk_in">
+        <item quantity="zero">في %1$d من %2$d</item>
+        <item quantity="one">في %1$d من %2$d</item>
+        <item quantity="two">في %1$d من %2$d</item>
+        <item quantity="few">في %1$d من %2$d</item>
+        <item quantity="many">في %1$d من %2$d</item>
+        <item quantity="other">في %1$d من %2$d</item>
+    </plurals>
+    <plurals name="title_bulk_add_to">
+        <item quantity="zero">إضافة إلى التطبيقات: %1$d</item>
+        <item quantity="one">إضافة إلى التطبيقات: %1$d</item>
+        <item quantity="two">إضافة إلى التطبيقات: %1$d</item>
+        <item quantity="few">إضافة إلى التطبيقات: %1$d</item>
+        <item quantity="many">إضافة إلى التطبيقات: %1$d</item>
+        <item quantity="other">إضافة إلى التطبيقات: %1$d</item>
+    </plurals>
+    <plurals name="title_bulk_add_groups">
+        <item quantity="zero">إضافة الفئات: %1$d؟</item>
+        <item quantity="one">إضافة الفئات: %1$d؟</item>
+        <item quantity="two">إضافة الفئات: %1$d؟</item>
+        <item quantity="few">إضافة الفئات: %1$d؟</item>
+        <item quantity="many">إضافة الفئات: %1$d؟</item>
+        <item quantity="other">إضافة الفئات: %1$d؟</item>
+    </plurals>
+    <plurals name="title_bulk_remove_groups">
+        <item quantity="zero">إزالة الفئات: %1$d؟</item>
+        <item quantity="one">إزالة الفئات: %1$d؟</item>
+        <item quantity="two">إزالة الفئات: %1$d؟</item>
+        <item quantity="few">إزالة الفئات: %1$d؟</item>
+        <item quantity="many">إزالة الفئات: %1$d؟</item>
+        <item quantity="other">إزالة الفئات: %1$d؟</item>
+    </plurals>
+    <plurals name="msg_bulk_to">
+        <item quantity="zero">إلى التطبيقات (%1$d): %2$s</item>
+        <item quantity="one">إلى التطبيقات (%1$d): %2$s</item>
+        <item quantity="two">إلى التطبيقات (%1$d): %2$s</item>
+        <item quantity="few">إلى التطبيقات (%1$d): %2$s</item>
+        <item quantity="many">إلى التطبيقات (%1$d): %2$s</item>
+        <item quantity="other">إلى التطبيقات (%1$d): %2$s</item>
+    </plurals>
+    <plurals name="msg_bulk_from">
+        <item quantity="zero">من التطبيقات التي فيها إحداها (%1$d): %2$s</item>
+        <item quantity="one">من التطبيقات التي فيها إحداها (%1$d): %2$s</item>
+        <item quantity="two">من التطبيقات التي فيها إحداها (%1$d): %2$s</item>
+        <item quantity="few">من التطبيقات التي فيها إحداها (%1$d): %2$s</item>
+        <item quantity="many">من التطبيقات التي فيها إحداها (%1$d): %2$s</item>
+        <item quantity="other">من التطبيقات التي فيها إحداها (%1$d): %2$s</item>
     </plurals>
 
     <string name="title_restrict_all_groups">تقييد الكل</string>

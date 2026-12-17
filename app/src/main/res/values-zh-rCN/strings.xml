@@ -226,18 +226,39 @@
     <string name="title_android_sdk">%1$s · SDK %2$d</string>
     <string name="title_not_restricted">未限制</string>
     <string name="badge_persistent">常驻</string>
-    <string name="menu_bulk">为显示的应用切换分组</string>
-    <plurals name="msg_bulk_add_sure">
-        <item quantity="other">将“%1$s”添加到 %2$d 个显示的应用？</item>
-    </plurals>
-    <plurals name="msg_bulk_remove_sure">
-        <item quantity="other">从拥有“%1$s”的显示应用中移除它（%2$d/%3$d）？</item>
-    </plurals>
+    <string name="menu_bulk">为显示的应用添加或移除分组</string>
     <plurals name="msg_bulk_added">
         <item quantity="other">已将“%1$s”添加到 %2$d 个应用</item>
     </plurals>
     <plurals name="msg_bulk_removed">
         <item quantity="other">已从 %2$d 个应用中移除“%1$s”</item>
+    </plurals>
+    <string name="title_bulk">显示的应用的分组</string>
+    <string name="title_bulk_in_none">这些应用都没有</string>
+    <string name="title_bulk_in_all">这些应用都有</string>
+    <plurals name="title_bulk_apps">
+        <item quantity="other">为 %1$d 个应用选择分组</item>
+    </plurals>
+    <plurals name="title_bulk_chosen">
+        <item quantity="other">已选择 %1$d 个分组</item>
+    </plurals>
+    <plurals name="title_bulk_in">
+        <item quantity="other">%2$d 个应用中有 %1$d 个</item>
+    </plurals>
+    <plurals name="title_bulk_add_to">
+        <item quantity="other">添加到 %1$d 个应用</item>
+    </plurals>
+    <plurals name="title_bulk_add_groups">
+        <item quantity="other">添加 %1$d 个分组？</item>
+    </plurals>
+    <plurals name="title_bulk_remove_groups">
+        <item quantity="other">移除 %1$d 个分组？</item>
+    </plurals>
+    <plurals name="msg_bulk_to">
+        <item quantity="other">到 %1$d 个应用：%2$s</item>
+    </plurals>
+    <plurals name="msg_bulk_from">
+        <item quantity="other">从有其中任一分组的 %1$d 个应用：%2$s</item>
     </plurals>
 
     <string name="title_restrict_all_groups">全部限制</string>

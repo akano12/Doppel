@@ -276,19 +276,11 @@
     <!-- Screen readers: what a button or row is, and what it is for -->
     <string name="title_described">%1$s, %2$s</string>
     <string name="title_described3">%1$s, %2$s, %3$s</string>
-    <string name="title_list_separator">, </string>
+    <string name="title_list_separator">", "</string>
     <string name="title_android_sdk">%1$s · SDK %2$d</string>
     <string name="title_not_restricted">Not restricted</string>
     <string name="badge_persistent">Persistent</string>
-    <string name="menu_bulk">Toggle a group for shown apps</string>
-    <plurals name="msg_bulk_add_sure">
-        <item quantity="one">Add \'%1$s\' to %2$d shown app?</item>
-        <item quantity="other">Add \'%1$s\' to %2$d shown apps?</item>
-    </plurals>
-    <plurals name="msg_bulk_remove_sure">
-        <item quantity="one">Remove \'%1$s\' from the shown app which has it (%2$d of %3$d)?</item>
-        <item quantity="other">Remove \'%1$s\' from the shown apps which have it (%2$d of %3$d)?</item>
-    </plurals>
+    <string name="menu_bulk">Add or remove groups for shown apps</string>
     <plurals name="msg_bulk_added">
         <item quantity="one">\'%1$s\' added to %2$d app</item>
         <item quantity="other">\'%1$s\' added to %2$d apps</item>
@@ -296,6 +288,41 @@
     <plurals name="msg_bulk_removed">
         <item quantity="one">\'%1$s\' removed from %2$d app</item>
         <item quantity="other">\'%1$s\' removed from %2$d apps</item>
+    </plurals>
+    <string name="title_bulk">Groups for shown apps</string>
+    <string name="title_bulk_in_none">In none of these apps</string>
+    <string name="title_bulk_in_all">In all of these apps</string>
+    <plurals name="title_bulk_apps">
+        <item quantity="one">Choose groups for %1$d app</item>
+        <item quantity="other">Choose groups for %1$d apps</item>
+    </plurals>
+    <plurals name="title_bulk_chosen">
+        <item quantity="one">%1$d group chosen</item>
+        <item quantity="other">%1$d groups chosen</item>
+    </plurals>
+    <plurals name="title_bulk_in">
+        <item quantity="one">In %1$d of %2$d app</item>
+        <item quantity="other">In %1$d of %2$d apps</item>
+    </plurals>
+    <plurals name="title_bulk_add_to">
+        <item quantity="one">Add to %1$d app</item>
+        <item quantity="other">Add to %1$d apps</item>
+    </plurals>
+    <plurals name="title_bulk_add_groups">
+        <item quantity="one">Add %1$d group?</item>
+        <item quantity="other">Add %1$d groups?</item>
+    </plurals>
+    <plurals name="title_bulk_remove_groups">
+        <item quantity="one">Remove %1$d group?</item>
+        <item quantity="other">Remove %1$d groups?</item>
+    </plurals>
+    <plurals name="msg_bulk_to">
+        <item quantity="one">To %1$d app: %2$s</item>
+        <item quantity="other">To %1$d apps: %2$s</item>
+    </plurals>
+    <plurals name="msg_bulk_from">
+        <item quantity="one">From %1$d app which has any of them: %2$s</item>
+        <item quantity="other">From %1$d apps which have any of them: %2$s</item>
     </plurals>
 
     <!-- Restrictions of an app -->

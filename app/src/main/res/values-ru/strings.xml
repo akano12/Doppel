@@ -285,23 +285,11 @@
     <string name="title_pair">%1$s · %2$s</string>
     <string name="title_described">%1$s, %2$s</string>
     <string name="title_described3">%1$s, %2$s, %3$s</string>
-    <string name="title_list_separator">, </string>
+    <string name="title_list_separator">", "</string>
     <string name="title_android_sdk">%1$s · SDK %2$d</string>
     <string name="title_not_restricted">Не ограничено</string>
     <string name="badge_persistent">Постоянное</string>
-    <string name="menu_bulk">Переключить группу для показанных приложений</string>
-    <plurals name="msg_bulk_add_sure">
-        <item quantity="one">Добавить «%1$s» для %2$d показанного приложения?</item>
-        <item quantity="few">Добавить «%1$s» для %2$d показанных приложений?</item>
-        <item quantity="many">Добавить «%1$s» для %2$d показанных приложений?</item>
-        <item quantity="other">Добавить «%1$s» для %2$d показанного приложения?</item>
-    </plurals>
-    <plurals name="msg_bulk_remove_sure">
-        <item quantity="one">Удалить «%1$s» из показанных приложений, где она есть (%2$d из %3$d)?</item>
-        <item quantity="few">Удалить «%1$s» из показанных приложений, где она есть (%2$d из %3$d)?</item>
-        <item quantity="many">Удалить «%1$s» из показанных приложений, где она есть (%2$d из %3$d)?</item>
-        <item quantity="other">Удалить «%1$s» из показанных приложений, где она есть (%2$d из %3$d)?</item>
-    </plurals>
+    <string name="menu_bulk">Добавить или удалить группы для показанных приложений</string>
     <plurals name="msg_bulk_added">
         <item quantity="one">«%1$s» добавлена для %2$d приложения</item>
         <item quantity="few">«%1$s» добавлена для %2$d приложений</item>
@@ -313,6 +301,57 @@
         <item quantity="few">«%1$s» удалена из %2$d приложений</item>
         <item quantity="many">«%1$s» удалена из %2$d приложений</item>
         <item quantity="other">«%1$s» удалена из %2$d приложения</item>
+    </plurals>
+    <string name="title_bulk">Группы для показанных приложений</string>
+    <string name="title_bulk_in_none">Ни в одном из этих приложений</string>
+    <string name="title_bulk_in_all">Во всех этих приложениях</string>
+    <plurals name="title_bulk_apps">
+        <item quantity="one">Выберите группы для %1$d приложения</item>
+        <item quantity="few">Выберите группы для %1$d приложений</item>
+        <item quantity="many">Выберите группы для %1$d приложений</item>
+        <item quantity="other">Выберите группы для %1$d приложения</item>
+    </plurals>
+    <plurals name="title_bulk_chosen">
+        <item quantity="one">Выбрана %1$d группа</item>
+        <item quantity="few">Выбрано %1$d группы</item>
+        <item quantity="many">Выбрано %1$d групп</item>
+        <item quantity="other">Выбрано %1$d группы</item>
+    </plurals>
+    <plurals name="title_bulk_in">
+        <item quantity="one">В %1$d из %2$d приложения</item>
+        <item quantity="few">В %1$d из %2$d приложений</item>
+        <item quantity="many">В %1$d из %2$d приложений</item>
+        <item quantity="other">В %1$d из %2$d приложения</item>
+    </plurals>
+    <plurals name="title_bulk_add_to">
+        <item quantity="one">Добавить в %1$d приложение</item>
+        <item quantity="few">Добавить в %1$d приложения</item>
+        <item quantity="many">Добавить в %1$d приложений</item>
+        <item quantity="other">Добавить в %1$d приложения</item>
+    </plurals>
+    <plurals name="title_bulk_add_groups">
+        <item quantity="one">Добавить %1$d группу?</item>
+        <item quantity="few">Добавить %1$d группы?</item>
+        <item quantity="many">Добавить %1$d групп?</item>
+        <item quantity="other">Добавить %1$d группы?</item>
+    </plurals>
+    <plurals name="title_bulk_remove_groups">
+        <item quantity="one">Удалить %1$d группу?</item>
+        <item quantity="few">Удалить %1$d группы?</item>
+        <item quantity="many">Удалить %1$d групп?</item>
+        <item quantity="other">Удалить %1$d группы?</item>
+    </plurals>
+    <plurals name="msg_bulk_to">
+        <item quantity="one">В %1$d приложение: %2$s</item>
+        <item quantity="few">В %1$d приложения: %2$s</item>
+        <item quantity="many">В %1$d приложений: %2$s</item>
+        <item quantity="other">В %1$d приложения: %2$s</item>
+    </plurals>
+    <plurals name="msg_bulk_from">
+        <item quantity="one">Из %1$d приложения, где есть хотя бы одна из них: %2$s</item>
+        <item quantity="few">Из %1$d приложений, где есть хотя бы одна из них: %2$s</item>
+        <item quantity="many">Из %1$d приложений, где есть хотя бы одна из них: %2$s</item>
+        <item quantity="other">Из %1$d приложений, где есть хотя бы одна из них: %2$s</item>
     </plurals>
 
     <string name="title_restrict_all_groups">Ограничить все</string>
