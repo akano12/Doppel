@@ -68,6 +68,11 @@ public class ApplicationEx extends Application {
         Scope.init(this);
         applyTheme(getPreferences(this).getString(PREF_THEME, null));
         LauncherIcons.register(this);
+        try {
+            AutoBackup.schedule(this);
+        } catch (Throwable ex) {
+            Log.e(TAG, Log.getStackTraceString(ex));
+        }
     }
 
     // The color settings of the service: theme, palette and black background, see sync

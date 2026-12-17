@@ -26,6 +26,10 @@ import android.icu.util.ULocale
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.icu.text.DateFormatSymbols
+import android.text.format.DateFormat
+import android.text.format.DateUtils
+import android.util.Log
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.View
@@ -36,6 +40,7 @@ import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -59,37 +64,52 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -103,7 +123,9 @@ import androidx.core.os.LocaleListCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import org.json.JSONObject
 import org.xmlpull.v1.XmlPullParser
+import kotlinx.coroutines.launch
 import java.text.NumberFormat
+import java.util.Calendar
 import java.util.Locale
 import java.util.TreeSet
 
@@ -124,7 +146,21 @@ private data class SettingsUi(
     val blackEnabled: Boolean = false,
     val working: Boolean = false,
     val progress: String? = null, // The app a restore is at, see FragmentSettings.restore
-    val fraction: Float = 0f
+    val fraction: Float = 0f,
+    val backupOpen: Boolean = false, // The page of backup and restore is shown
+    val auto: AutoUi = AutoUi()
+)
+
+// The automatic backup, see AutoBackup
+private data class AutoUi(
+    val on: Boolean = false,
+    val folder: String? = null, // The name of the folder, null when it cannot be read
+    val days: Int = 1, // See AutoBackup
+    val time: Int = 0, // Minutes of the day
+    val keep: Int = 0,
+    val last: Long = 0,
+    val next: Long = 0,
+    val backups: List<AutoBackup.Entry> = emptyList()
 )
 
 private data class PaletteOption(
@@ -140,6 +176,7 @@ class FragmentSettings : FragmentBase() {
     companion object {
         private const val TAG = "XLua.Settings"
         private const val STATE_RESTORING = "restoring"
+        private const val STATE_BACKUP = "backup"
         private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
 
         // What the last restore did, shown by load once the restored colors do not recreate the screen anymore,
@@ -157,6 +194,7 @@ class FragmentSettings : FragmentBase() {
     }
 
     private var ui by mutableStateOf(SettingsUi())
+    private var hiddenNow by mutableStateOf(false) // Another tab is shown, which gets back then
 
     private var collections: List<String> = emptyList() // Known collections
     private var enabled: List<String> = emptyList() // Enabled collections
@@ -171,6 +209,10 @@ class FragmentSettings : FragmentBase() {
     private val restoreLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri -> uri?.let { confirmRestore(it) } }
+
+    private val folderLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { uri -> uri?.let { setFolder(it) } }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -190,25 +232,55 @@ class FragmentSettings : FragmentBase() {
             palettes = buildPalettes(),
             iconSelected = LauncherIcons.getSelected(context, -1),
             black = ApplicationEx.isBlack(context),
-            working = working
+            working = working,
+            backupOpen = savedInstanceState?.getBoolean(STATE_BACKUP) == true
         )
+        hiddenNow = isHidden
         return ComposeView(context).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
+                // Outside the pages, so the settings are where they were when the backup page closes
+                val scroll = rememberScrollState()
                 DoppelTheme {
-                    SettingsScreen(
+                    BackCallback(requireActivity().onBackPressedDispatcher, ui.backupOpen && !hiddenNow) {
+                        ui = ui.copy(backupOpen = false)
+                    }
+                    if (ui.backupOpen)
+                        BackupScreen(
+                            data = ui,
+                            onBack = { ui = ui.copy(backupOpen = false) },
+                            onBackup = {
+                                Ui.pick(requireActivity(), backupLauncher, Ui.datedFileName("backup"))
+                            },
+                            onRestore = {
+                                Ui.pick(requireActivity(), restoreLauncher, Ui.MIME_JSON)
+                            },
+                            onAuto = { on ->
+                                if (on)
+                                    Ui.pick(requireActivity(), folderLauncher, null)
+                                else
+                                    setFolder(null)
+                            },
+                            onFolder = { Ui.pick(requireActivity(), folderLauncher, null) },
+                            onDays = { days -> auto { AutoBackup.setDays(it, days) } },
+                            onTime = { time -> auto { AutoBackup.setTime(it, time) } },
+                            onKeep = { keep -> auto { AutoBackup.setKeep(it, keep) } },
+                            onNow = ::backupNow,
+                            onFile = ::confirmRestore,
+                            onDelete = ::confirmDelete
+                        )
+                    else SettingsScreen(
                         data = ui,
+                        scroll = scroll,
                         onRestrictNew = ::setRestrictNew,
                         onNotifyNew = ::setNotifyNew,
                         onCollections = ::selectCollections,
                         onValues = {
                             startActivity(ActivityValues.getIntent(requireActivity(), null, null))
                         },
-                        onBackup = {
-                            Ui.pick(requireActivity(), backupLauncher, Ui.datedFileName("backup"))
-                        },
-                        onRestore = {
-                            Ui.pick(requireActivity(), restoreLauncher, Ui.MIME_JSON)
+                        onBackupOpen = {
+                            ui = ui.copy(backupOpen = true)
+                            loadAuto()
                         },
                         onClear = {
                             track(
@@ -250,9 +322,16 @@ class FragmentSettings : FragmentBase() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         restoring?.let { outState.putString(STATE_RESTORING, it.toString()) }
+        outState.putBoolean(STATE_BACKUP, ui.backupOpen)
+    }
+
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+        hiddenNow = hidden
     }
 
     override fun load() {
+        loadAuto()
         val context = requireContext().applicationContext
         // A switch or theme tapped while this loads is stored after it, so what was read is older than what is shown
         val before = changes
@@ -530,6 +609,72 @@ class FragmentSettings : FragmentBase() {
                 activity,
                 activity.getString(R.string.msg_backup_done, counts[0], counts[1], counts[2])
             )
+            // It can be saved in the folder of the automatic backups
+            post { loadAuto() }
+        })
+    }
+
+    // The folder can be gone or its permission taken back, which shows as a folder without name and backups
+    private fun loadAuto() {
+        val context = requireContext().applicationContext
+        submit {
+            val state = AutoBackup.state(context)
+            val folder = state.folder
+            val name = folder?.let { AutoBackup.folderName(context, it) }
+            val backups = try {
+                if (name == null) emptyList() else AutoBackup.backups(context, folder)
+            } catch (ex: Throwable) {
+                Log.w(TAG, "Backups: $ex")
+                emptyList()
+            }
+            post {
+                ui = ui.copy(
+                    auto = AutoUi(
+                        folder != null, name, state.days, state.time, state.keep, state.last, state.next, backups
+                    )
+                )
+            }
+        }
+    }
+
+    // A change of the automatic backup, then shown
+    private fun auto(change: (Context) -> Unit) {
+        val context = requireContext().applicationContext
+        run(TAG, Ui.Task {
+            change(context)
+            post { loadAuto() }
+        })
+    }
+
+    private fun setFolder(folder: Uri?) = auto { AutoBackup.setFolder(it, folder) }
+
+    private fun confirmDelete(backup: AutoBackup.Entry) {
+        val context = requireContext().applicationContext
+        track(
+            Ui.areYouSure(
+                requireActivity(),
+                getString(R.string.msg_auto_delete_sure, backupTitle(context, backup)),
+                R.string.title_auto_delete
+            ) {
+                run(TAG, Ui.Task {
+                    AutoBackup.delete(context, backup.uri)
+                    post { loadAuto() }
+                })
+            },
+            Runnable {}
+        )
+    }
+
+    private fun backupNow() {
+        val activity = requireActivity()
+        work(Ui.Task {
+            val counts = AutoBackup.run(activity, false)
+            Ui.message(
+                activity,
+                if (counts == null) activity.getString(R.string.msg_auto_unchanged)
+                else activity.getString(R.string.msg_backup_done, counts[0], counts[1], counts[2])
+            )
+            post { loadAuto() }
         })
     }
 
@@ -682,12 +827,12 @@ class FragmentSettings : FragmentBase() {
 @Composable
 private fun SettingsScreen(
     data: SettingsUi,
+    scroll: ScrollState,
     onRestrictNew: (Boolean) -> Unit,
     onNotifyNew: (Boolean) -> Unit,
     onCollections: () -> Unit,
     onValues: () -> Unit,
-    onBackup: () -> Unit,
-    onRestore: () -> Unit,
+    onBackupOpen: () -> Unit,
     onClear: () -> Unit,
     onDocs: () -> Unit,
     onFaq: () -> Unit,
@@ -699,8 +844,6 @@ private fun SettingsScreen(
     onBlack: (Boolean) -> Unit
 ) {
     val largeText = LocalDensity.current.fontScale > 1.3f
-    val scroll = rememberScrollState()
-    val workingLabel = stringResource(R.string.title_working)
     val navSpace = rememberNavSpace()
 
     // The header scrolls away; the compact bar fades in over the last part of it, see SettingsCompactBar
@@ -799,28 +942,7 @@ private fun SettingsScreen(
                 }
 
                 SectionTitle(R.string.section_data)
-                if (data.working && data.progress != null) {
-                    LinearProgressIndicator(
-                        progress = { data.fraction },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics { contentDescription = data.progress }
-                    )
-                    Text(
-                        text = data.progress,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                } else if (data.working)
-                    LinearProgressIndicator(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics { contentDescription = workingLabel }
-                    )
+                WorkingIndicator(data)
                 SettingsCard {
                     SettingsRow(
                         title = R.string.title_values_global,
@@ -829,17 +951,10 @@ private fun SettingsScreen(
                     ) { RowChevron() }
                     RowDivider()
                     SettingsRow(
-                        title = R.string.title_backup,
-                        subtitle = R.string.title_backup_hint,
-                        onClick = onBackup,
-                        enabled = !data.working
-                    ) { RowChevron() }
-                    RowDivider()
-                    SettingsRow(
-                        title = R.string.title_restore,
-                        subtitle = R.string.title_restore_hint,
-                        onClick = onRestore,
-                        enabled = !data.working
+                        title = R.string.title_backup_restore,
+                        subtitle = R.string.title_backup_restore_hint,
+                        extra = autoSummary(data.auto),
+                        onClick = onBackupOpen
                     ) { RowChevron() }
                     RowDivider()
                     SettingsRow(
@@ -999,6 +1114,388 @@ private fun ColumnScope.RowDivider() {
     )
 }
 
+// A backup, restore or clear which runs, with the app a restore is at
+@Composable
+private fun WorkingIndicator(data: SettingsUi) {
+    if (data.working && data.progress != null) {
+        LinearProgressIndicator(
+            progress = { data.fraction },
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { contentDescription = data.progress }
+        )
+        Text(
+            text = data.progress,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+            style = MaterialTheme.typography.bodySmall.copy(
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            ),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    } else if (data.working) {
+        val workingLabel = stringResource(R.string.title_working)
+        LinearProgressIndicator(
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { contentDescription = workingLabel }
+        )
+    }
+}
+
+// The days of the week in the order of the language, as Calendar.DAY_OF_WEEK
+@Composable
+private fun weekDays(): List<Int> {
+    val first = Calendar.getInstance(LocalConfiguration.current.locales[0]).firstDayOfWeek
+    return List(7) { (first - 1 + it) % 7 + 1 }
+}
+
+// The names of the days of the week by Calendar.DAY_OF_WEEK, of the width of DateFormatSymbols
+@Composable
+private fun dayNames(width: Int): Array<String> =
+    DateFormatSymbols.getInstance(LocalConfiguration.current.locales[0])
+        .getWeekdays(DateFormatSymbols.STANDALONE, width)
+
+private fun timeText(context: Context, minutes: Int): String {
+    val cal = Calendar.getInstance()
+    cal.set(Calendar.HOUR_OF_DAY, minutes / 60)
+    cal.set(Calendar.MINUTE, minutes % 60)
+    return DateFormat.getTimeFormat(context).format(cal.time)
+}
+
+@Composable
+private fun autoSummary(auto: AutoUi): String {
+    if (!auto.on)
+        return stringResource(R.string.title_auto_off)
+    val days = if (auto.days == 0x7f) stringResource(R.string.title_auto_every_day)
+    else {
+        val names = dayNames(DateFormatSymbols.ABBREVIATED)
+        weekDays().filter { auto.days and (1 shl (it - 1)) != 0 }
+            .joinToString(stringResource(R.string.title_list_separator)) { names[it] }
+    }
+    return stringResource(R.string.title_auto_on, days, timeText(LocalContext.current, auto.time))
+}
+
+// Backups to a file and from one, and the automatic backup with the backups in its folder
+@Composable
+private fun BackupScreen(
+    data: SettingsUi,
+    onBack: () -> Unit,
+    onBackup: () -> Unit,
+    onRestore: () -> Unit,
+    onAuto: (Boolean) -> Unit,
+    onFolder: () -> Unit,
+    onDays: (Int) -> Unit,
+    onTime: (Int) -> Unit,
+    onKeep: (Int) -> Unit,
+    onNow: () -> Unit,
+    onFile: (Uri) -> Unit,
+    onDelete: (AutoBackup.Entry) -> Unit
+) {
+    val context = LocalContext.current
+    val navSpace = rememberNavSpace()
+    val auto = data.auto
+    val nf = remember { NumberFormat.getIntegerInstance() }
+    var timeOpen by remember { mutableStateOf(false) }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surface)
+            .verticalScroll(rememberScrollState())
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .padding(start = 4.dp, top = 26.dp, end = 8.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    painterResource(R.drawable.ic_arrow_back),
+                    contentDescription = stringResource(R.string.title_back)
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = stringResource(R.string.title_backup_restore),
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            )
+        }
+
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            WorkingIndicator(data)
+
+            SectionTitle(R.string.section_backup_files)
+            SettingsCard {
+                SettingsRow(
+                    title = R.string.title_backup,
+                    subtitle = R.string.title_backup_hint,
+                    onClick = onBackup,
+                    enabled = !data.working
+                ) { RowChevron() }
+                RowDivider()
+                SettingsRow(
+                    title = R.string.title_restore,
+                    subtitle = R.string.title_restore_hint,
+                    onClick = onRestore,
+                    enabled = !data.working
+                ) { RowChevron() }
+            }
+
+            SectionTitle(R.string.section_auto_backup)
+            SettingsCard {
+                SettingsSwitchRow(
+                    title = R.string.title_auto_backup,
+                    subtitle = R.string.title_auto_backup_hint,
+                    checked = auto.on,
+                    enabled = true,
+                    onChange = onAuto
+                )
+                if (auto.on) {
+                    RowDivider()
+                    SettingsRow(
+                        title = R.string.title_auto_folder,
+                        extra = auto.folder ?: stringResource(R.string.title_auto_folder_missing),
+                        onClick = onFolder
+                    ) { RowChevron() }
+                    RowDivider()
+                    DaysRow(auto.days, onDays)
+                    RowDivider()
+                    SettingsRow(
+                        title = R.string.title_auto_time,
+                        extra = timeText(context, auto.time),
+                        onClick = { timeOpen = true }
+                    ) { RowChevron() }
+                    RowDivider()
+                    ChoiceRow(
+                        R.string.title_auto_keep,
+                        AutoBackup.KEEPS.map {
+                            it to if (it == 0) stringResource(R.string.title_auto_keep_all) else nf.format(it)
+                        },
+                        auto.keep,
+                        true,
+                        onKeep
+                    )
+                    RowDivider()
+                    SettingsRow(
+                        title = R.string.title_auto_now,
+                        extra = stringResource(
+                            R.string.title_pair,
+                            if (auto.last > 0) stringResource(R.string.title_auto_last, Ui.ago(context, auto.last))
+                            else stringResource(R.string.title_auto_never),
+                            stringResource(
+                                R.string.title_auto_next,
+                                DateUtils.formatDateTime(
+                                    context, auto.next,
+                                    DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_WEEKDAY or
+                                            DateUtils.FORMAT_SHOW_TIME
+                                )
+                            )
+                        ),
+                        onClick = onNow,
+                        enabled = !data.working && auto.folder != null
+                    )
+                }
+            }
+
+            if (auto.on) {
+                SectionTitle(R.string.section_auto_files)
+                SettingsCard {
+                    if (auto.backups.isEmpty())
+                        Text(
+                            text = stringResource(R.string.title_auto_none),
+                            modifier = Modifier.padding(16.dp),
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        )
+                    auto.backups.forEachIndexed { index, backup ->
+                        if (index > 0)
+                            RowDivider()
+                        // By name, so a row which is deleted does not leave its swipe to the next one
+                        key(backup.name) {
+                            BackupFileRow(backup, !data.working, { onFile(backup.uri) }, { onDelete(backup) })
+                        }
+                    }
+                }
+                if (auto.backups.isNotEmpty())
+                    Text(
+                        text = stringResource(R.string.title_auto_swipe_hint),
+                        modifier = Modifier.padding(start = 16.dp, top = 6.dp, end = 16.dp),
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    )
+            }
+
+            Spacer(Modifier.height(24.dp + navSpace))
+        }
+    }
+
+    if (timeOpen)
+        TimeDialog(auto.time, onDismiss = { timeOpen = false }) {
+            timeOpen = false
+            onTime(it)
+        }
+}
+
+// A circle for each day of the week, which turns the day on or off; at least one stays on
+@Composable
+private fun DaysRow(days: Int, onDays: (Int) -> Unit) {
+    val narrow = dayNames(DateFormatSymbols.NARROW)
+    val wide = dayNames(DateFormatSymbols.WIDE)
+    Column(Modifier.padding(start = 16.dp, top = 12.dp, end = 12.dp, bottom = 12.dp)) {
+        Text(
+            text = stringResource(R.string.title_auto_days),
+            style = MaterialTheme.typography.bodyLarge.copy(
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        )
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            weekDays().forEach { day ->
+                val bit = 1 shl (day - 1)
+                val on = days and bit != 0
+                Box(
+                    Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (on) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.surfaceContainerHigh
+                        )
+                        .toggleable(value = on, role = Role.Checkbox) {
+                            val changed = days xor bit
+                            if (changed != 0)
+                                onDays(changed)
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = narrow[day],
+                        // The letter of a day can be of several, which screen readers read by its name
+                        modifier = Modifier.semantics { contentDescription = wide[day] },
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            color = if (on) MaterialTheme.colorScheme.onPrimary
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TimeDialog(minutes: Int, onDismiss: () -> Unit, onTime: (Int) -> Unit) {
+    val state = rememberTimePickerState(minutes / 60, minutes % 60, DateFormat.is24HourFormat(LocalContext.current))
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = { onTime(state.hour * 60 + state.minute) }) {
+                Text(stringResource(android.R.string.ok))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
+        },
+        text = { TimePicker(state) }
+    )
+}
+
+// The date of a backup in the folder, else its name
+private fun backupTitle(context: Context, backup: AutoBackup.Entry): String =
+    if (backup.modified > 0)
+        DateUtils.formatDateTime(
+            context, backup.modified,
+            DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH
+        )
+    else backup.name
+
+// A backup in the folder: swiped to the end it is restored, to the start deleted, each after a question, while the row
+// goes back; screen readers get both as actions
+@Composable
+private fun BackupFileRow(backup: AutoBackup.Entry, enabled: Boolean, onRestore: () -> Unit, onDelete: () -> Unit) {
+    val context = LocalContext.current
+    val state = rememberSwipeToDismissBoxState()
+    val scope = rememberCoroutineScope()
+    val restore = stringResource(R.string.title_restore)
+    val delete = stringResource(R.string.title_auto_delete)
+    SwipeToDismissBox(
+        state = state,
+        backgroundContent = { BackupSwipeBackground(state.dismissDirection) },
+        gesturesEnabled = enabled,
+        onDismiss = { value ->
+            scope.launch { state.reset() }
+            if (value == SwipeToDismissBoxValue.StartToEnd) onRestore() else onDelete()
+        }
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                .dimmed(enabled)
+                .heightIn(min = 56.dp)
+                .semantics {
+                    if (enabled)
+                        customActions = listOf(
+                            CustomAccessibilityAction(restore) { onRestore(); true },
+                            CustomAccessibilityAction(delete) { onDelete(); true }
+                        )
+                }
+                .padding(start = 16.dp, top = 8.dp, end = 12.dp, bottom = 8.dp),
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = backupTitle(context, backup),
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            )
+            Text(
+                text = stringResource(
+                    if (backup.automatic) R.string.title_auto_file_automatic else R.string.title_auto_file_yours
+                ),
+                style = MaterialTheme.typography.bodySmall.copy(
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            )
+        }
+    }
+}
+
+// The side of a row which is swiped: restore at its start, delete at its end
+@Composable
+private fun BackupSwipeBackground(direction: SwipeToDismissBoxValue) {
+    if (direction == SwipeToDismissBoxValue.Settled)
+        return
+    val restore = direction == SwipeToDismissBoxValue.StartToEnd
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(if (restore) scheme.primaryContainer else scheme.errorContainer)
+            .padding(horizontal = 20.dp),
+        contentAlignment = if (restore) Alignment.CenterStart else Alignment.CenterEnd
+    ) {
+        Icon(
+            painterResource(if (restore) R.drawable.ic_history else R.drawable.ic_delete),
+            contentDescription = null,
+            tint = if (restore) scheme.onPrimaryContainer else scheme.onErrorContainer
+        )
+    }
+}
+
 // A row which is not available, dimmed to the 38% of Material 3 for disabled content
 private fun Modifier.dimmed(enabled: Boolean): Modifier =
     if (enabled) this else graphicsLayer { alpha = 0.38f }
@@ -1105,7 +1602,18 @@ private val THEMES = listOf(
 )
 
 @Composable
-private fun ThemeRow(selected: String, enabled: Boolean, onTheme: (String) -> Unit) {
+private fun ThemeRow(selected: String, enabled: Boolean, onTheme: (String) -> Unit) =
+    ChoiceRow(R.string.title_theme, THEMES.map { it.first to stringResource(it.second) }, selected, enabled, onTheme)
+
+// A title and a chip for each choice, of which one is selected
+@Composable
+private fun <T> ChoiceRow(
+    @StringRes title: Int,
+    choices: List<Pair<T, String>>,
+    selected: T,
+    enabled: Boolean,
+    onSelect: (T) -> Unit
+) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -1114,7 +1622,7 @@ private fun ThemeRow(selected: String, enabled: Boolean, onTheme: (String) -> Un
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = stringResource(R.string.title_theme),
+            text = stringResource(title),
             modifier = Modifier.padding(end = 12.dp),
             style = MaterialTheme.typography.bodyLarge.copy(
                 color = MaterialTheme.colorScheme.onSurface
@@ -1126,12 +1634,12 @@ private fun ThemeRow(selected: String, enabled: Boolean, onTheme: (String) -> Un
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            THEMES.forEach { (theme, title) ->
+            choices.forEach { (choice, label) ->
                 FilterChip(
-                    selected = selected == theme,
-                    onClick = { onTheme(theme) },
+                    selected = selected == choice,
+                    onClick = { onSelect(choice) },
                     enabled = enabled,
-                    label = { Text(stringResource(title)) },
+                    label = { Text(label) },
                     shape = CircleShape,
                     colors = chipColors(),
                     border = null

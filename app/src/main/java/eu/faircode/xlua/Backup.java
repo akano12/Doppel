@@ -116,6 +116,18 @@ class Backup {
 
     // Counts of settings, custom definitions and restricted apps
     static int[] save(Context context, Uri uri) throws Throwable {
+        JSONObject jroot = build(context);
+        Util.writeJson(context, uri, jroot.toString(2));
+        return counts(jroot);
+    }
+
+    static int[] counts(JSONObject jroot) throws JSONException {
+        return new int[]{jroot.getJSONArray("settings").length(), jroot.getJSONArray("hooks").length(),
+                jroot.getJSONArray("restrictions").length()};
+    }
+
+    // The backup of the current user, see save and AutoBackup
+    static JSONObject build(Context context) throws Throwable {
         JSONObject jroot = new JSONObject();
         jroot.put("format", FORMAT);
         jroot.put("version", BuildConfig.VERSION_CODE);
@@ -156,10 +168,7 @@ class Backup {
             jrestrictions.put(jrestriction);
         }
         jroot.put("restrictions", jrestrictions);
-
-        Util.writeJson(context, uri, jroot.toString(2));
-
-        return new int[]{jsettings.length(), jhooks.length(), jrestrictions.length()};
+        return jroot;
     }
 
     // The file is read once, by the screen which asks before a restore: what the user confirmed in the preview, which can

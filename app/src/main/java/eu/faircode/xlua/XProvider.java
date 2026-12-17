@@ -186,6 +186,19 @@ class XProvider {
         }
     }
 
+    // An automatic backup of the app failed, see AutoBackupReceiver: the service posts it, so the app needs no permission
+    // to notify (Android 13 and later); to the user of the caller
+    private static Bundle notifyBackup(Context context, Bundle extras) throws Throwable {
+        int userid = Util.getUserId(Binder.getCallingUid());
+        long ident = Binder.clearCallingIdentity();
+        try {
+            XNotify.notifyBackup(Util.createContextForUser(context, userid), userid, extras.getString("reason"));
+        } finally {
+            Binder.restoreCallingIdentity(ident);
+        }
+        return new Bundle();
+    }
+
     // Assignments of removed built-in definitions are dead rows, which getApps skips;
     // a custom definition with the same id, like one of Downloads, keeps its assignments,
     // also when it is stored but could not be loaded, see loadHooks
@@ -403,6 +416,7 @@ class XProvider {
         methods.put("initApp", new Policy(false, Acts.UID, (c, e) -> initApp(e), null));
         methods.put("clearApp", new Policy(false, Acts.UID, (c, e) -> clearApp(e), null));
         methods.put("clearData", new Policy(false, Acts.USER, (c, e) -> clearData(e), null));
+        methods.put("notifyBackup", new Policy(false, Acts.CALLER, XProvider::notifyBackup, null));
         methods.put("forceStop", new Policy(false, Acts.UID, (c, e) -> {
             forceStop(c, e.getString("packageName"), Util.getUserId(e.getInt("uid")));
             return new Bundle();

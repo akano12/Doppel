@@ -68,6 +68,7 @@ final class XNotify {
     private static final String TAG_USAGE = TAG_PREFIX + "use_"; // + group
     private static final String TAG_DATA_LOST = TAG_PREFIX + "data_lost";
     private static final String TAG_DATA_FAILED = TAG_PREFIX + "data_failed";
+    private static final String TAG_BACKUP_FAILED = TAG_PREFIX + "backup_failed";
 
     private static final String APP_NAME = "Doppel"; // Like app_name, which is not translated
 
@@ -199,6 +200,23 @@ final class XNotify {
         builder.setContentIntent(PendingIntent.getActivity(context, 0, main,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         notifyAsUser(context, lost ? TAG_DATA_LOST : TAG_DATA_FAILED, 0, builder.build(), userid);
+    }
+
+    // An automatic backup failed, with why, see XProvider.notifyBackup; a later failure replaces it
+    static void notifyBackup(Context context, int userid, String reason) throws Throwable {
+        context = getSettingsContext(context);
+        Resources resources = getResources(context);
+        Notification.Builder builder = getBuilder(context, true);
+        builder.setSmallIcon(android.R.drawable.ic_dialog_alert);
+        builder.setContentTitle(resources.getString(R.string.msg_auto_failed));
+        builder.setContentText(reason);
+        builder.setStyle(new Notification.BigTextStyle().bigText(reason));
+        Intent main = new Intent()
+                .setClassName(BuildConfig.APPLICATION_ID, ActivityMain.class.getName())
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        builder.setContentIntent(PendingIntent.getActivity(context, 0, main,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+        notifyAsUser(context, TAG_BACKUP_FAILED, 0, builder.build(), userid);
     }
 
     // An app was installed

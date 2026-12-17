@@ -8,6 +8,9 @@
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
 
+    <!-- The alarm of the automatic backup is set again after a restart, see AutoBackup.schedule -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <!-- Backups are off: allowBackup turns them off on Android 9 to 11, where the extraction rules of Android 12 and
          later do not apply, so lint's DataExtractionRules, which wants fullBackupContent for those versions, is ignored.
          Predictive back also on Android 13 to 15, which targetSdk 36 has from Android 16: back goes through
@@ -113,6 +116,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+
+        <receiver
+            android:name=".AutoBackupReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
 
         <activity
             android:name=".ActivityApp"

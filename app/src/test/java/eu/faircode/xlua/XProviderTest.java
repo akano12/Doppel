@@ -150,7 +150,8 @@ public class XProviderTest {
                 }
         }
         // Definitions, assignments and the data of other apps are for the permitted only
-        for (String method : new String[]{"putHook", "assignHooks", "putScope", "putSetting", "putSettings", "clearData"})
+        for (String method : new String[]{"putHook", "assignHooks", "putScope", "putSetting", "putSettings", "clearData",
+                "notifyBackup"})
             assertFalse(method, XProvider.POLICIES.get(method).app);
         for (String method : new String[]{"getHooks2", "getApps2", "getAssignments", "getAllSettings", "getLog"})
             assertFalse(method, XProvider.POLICIES.get(method).app);

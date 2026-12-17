@@ -520,6 +520,13 @@ final class Data {
         call(context, "clearData", args);
     }
 
+    // An automatic backup failed, which the service tells the user, see XProvider.notifyBackup
+    static void notifyBackup(Context context, String reason) {
+        Bundle args = new Bundle();
+        args.putString("reason", reason);
+        call(context, "notifyBackup", args);
+    }
+
     // Restrictions applied: package, uid, hook, used, old and new value
     static Cursor getLog(Context context) {
         return query(context, "getLog", null);
