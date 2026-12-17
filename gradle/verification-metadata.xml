@@ -2141,14 +2141,6 @@
             <sha256 value="4ac9fe3a27069f9ad87dc36ede15fc06335663d4ae46fac09a16bb090e16038c" origin="Maven Central, matches its published sha1"/>
          </artifact>
       </component>
-      <component group="org.jetbrains.kotlin" name="kotlin-build-tools-api" version="2.4.0">
-         <artifact name="kotlin-build-tools-api-2.4.0.jar">
-            <sha256 value="66917335497f9ab75a36c34b3d90bad2bc8dc256c34b2413ecd0c9467fcf597d" origin="Maven Central, matches its published sha1"/>
-         </artifact>
-         <artifact name="kotlin-build-tools-api-2.4.0.pom">
-            <sha256 value="9686fa8f16867b2aba2e5c0e4cfc4a0aeecf59fe6de419f89f7bd838fdde8e74" origin="Maven Central, matches its published sha1"/>
-         </artifact>
-      </component>
       <component group="org.jetbrains.kotlin" name="kotlin-build-tools-api" version="2.4.21">
          <artifact name="kotlin-build-tools-api-2.4.21.jar">
             <sha256 value="c5cd6a49bd072b529ae10809111c16a7aa0f92147e95d288354017fd65799461" origin="Maven Central, matches its published sha1"/>
@@ -2165,28 +2157,12 @@
             <sha256 value="9d9b4627d5b7bb8631457061275f21524d874b865550addec4f3b029d8265817" origin="Maven Central, matches its published sha1"/>
          </artifact>
       </component>
-      <component group="org.jetbrains.kotlin" name="kotlin-build-tools-cri-impl" version="2.4.0">
-         <artifact name="kotlin-build-tools-cri-impl-2.4.0.jar">
-            <sha256 value="5168b866945f6ac1ffcb6d4c88cf582497249469c2e4a4eafc0bcd35b5a264a9" origin="Maven Central, matches its published sha1"/>
-         </artifact>
-         <artifact name="kotlin-build-tools-cri-impl-2.4.0.pom">
-            <sha256 value="856d59395489276e93edb4390c99397de83e20d27572c5238c56ed21e43433da" origin="Maven Central, matches its published sha1"/>
-         </artifact>
-      </component>
       <component group="org.jetbrains.kotlin" name="kotlin-build-tools-cri-impl" version="2.4.21">
          <artifact name="kotlin-build-tools-cri-impl-2.4.21.jar">
             <sha256 value="d1849f9b98033f5333905409074ca90e6a0e17258cd0eb8befa47d795e695841" origin="Maven Central, matches its published sha1"/>
          </artifact>
          <artifact name="kotlin-build-tools-cri-impl-2.4.21.pom">
             <sha256 value="57f3c430dfec2e575bb1b64055412ace12d4ed5d9a02eb97a85dd47f53701ef1" origin="Maven Central, matches its published sha1"/>
-         </artifact>
-      </component>
-      <component group="org.jetbrains.kotlin" name="kotlin-build-tools-impl" version="2.4.0">
-         <artifact name="kotlin-build-tools-impl-2.4.0.jar">
-            <sha256 value="076c0a7f84d303f1e390774410c8678b8b584faa3f642435f93d2e4e81dabe7c" origin="Maven Central, matches its published sha1"/>
-         </artifact>
-         <artifact name="kotlin-build-tools-impl-2.4.0.pom">
-            <sha256 value="485ca3d511aa384207db5706e0741dc79ace45d40e0489f9ef29731aafb14f7c" origin="Maven Central, matches its published sha1"/>
          </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="kotlin-build-tools-impl" version="2.4.21">
@@ -2197,28 +2173,12 @@
             <sha256 value="6ef5cb90e2d8ea75faf9ec668d306b6be7628f11ebd41878a82cae3e17dbedfb" origin="Maven Central, matches its published sha1"/>
          </artifact>
       </component>
-      <component group="org.jetbrains.kotlin" name="kotlin-compiler-embeddable" version="2.4.0">
-         <artifact name="kotlin-compiler-embeddable-2.4.0.jar">
-            <sha256 value="c2b25e8c1c93ec416ba4327f5e31eaec0f0c8847241b9353e294b8db9dce564f" origin="Maven Central, matches its published sha1"/>
-         </artifact>
-         <artifact name="kotlin-compiler-embeddable-2.4.0.pom">
-            <sha256 value="f5d78540108e7bbc9162253ce52c42507ead2e530945213dd2a3b793b590c53c" origin="Maven Central, matches its published sha1"/>
-         </artifact>
-      </component>
       <component group="org.jetbrains.kotlin" name="kotlin-compiler-embeddable" version="2.4.21">
          <artifact name="kotlin-compiler-embeddable-2.4.21.jar">
             <sha256 value="ef19419c765e7ac8404465fa026ca8fc4dbb8a822de0fc79aa53c8dce29f1d02" origin="Maven Central, matches its published sha1"/>
          </artifact>
          <artifact name="kotlin-compiler-embeddable-2.4.21.pom">
             <sha256 value="e1620d2b18319cf7495dc67697ab03ba23a7d6d9da685285884a7a8aa08ae891" origin="Maven Central, matches its published sha1"/>
-         </artifact>
-      </component>
-      <component group="org.jetbrains.kotlin" name="kotlin-compiler-runner" version="2.4.0">
-         <artifact name="kotlin-compiler-runner-2.4.0.jar">
-            <sha256 value="ad9608152740e92d94a278b4ff2ca82c4bf5ff8ef219220e3c07aeb554638cee" origin="Maven Central, matches its published sha1"/>
-         </artifact>
-         <artifact name="kotlin-compiler-runner-2.4.0.pom">
-            <sha256 value="5e1ed156cb8d38b61e2ccc546dbd8b2bde778367eb298f8875bd820fbfd0b0f2" origin="Maven Central, matches its published sha1"/>
          </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="kotlin-compiler-runner" version="2.4.21">
@@ -2237,28 +2197,12 @@
             <sha256 value="d5af6aa743ce0fa940b004a6cbd1777db0a76319e1daa1fded9b03c361aa03a3" origin="Maven Central, matches its published sha1"/>
          </artifact>
       </component>
-      <component group="org.jetbrains.kotlin" name="kotlin-daemon-client" version="2.4.0">
-         <artifact name="kotlin-daemon-client-2.4.0.jar">
-            <sha256 value="f546f0b3699c4984f320dd03080de05cad61064208ba8f37df0d3f8f4a7fd14a" origin="Maven Central, matches its published sha1"/>
-         </artifact>
-         <artifact name="kotlin-daemon-client-2.4.0.pom">
-            <sha256 value="143793627382d905eda93e152a28c993f6323fc4b748370a45c7badc99914a13" origin="Maven Central, matches its published sha1"/>
-         </artifact>
-      </component>
       <component group="org.jetbrains.kotlin" name="kotlin-daemon-client" version="2.4.21">
          <artifact name="kotlin-daemon-client-2.4.21.jar">
             <sha256 value="095903c4c4713bf91a562d226d7ba0464cf5424e76342d487deec494451ab29b" origin="Maven Central, matches its published sha1"/>
          </artifact>
          <artifact name="kotlin-daemon-client-2.4.21.pom">
             <sha256 value="c2f18065fa18f5e92eff14f34029e4f70052011070655120796adbce7167ad65" origin="Maven Central, matches its published sha1"/>
-         </artifact>
-      </component>
-      <component group="org.jetbrains.kotlin" name="kotlin-daemon-embeddable" version="2.4.0">
-         <artifact name="kotlin-daemon-embeddable-2.4.0.jar">
-            <sha256 value="383093af5e078435b60043d19bfa83eb6191be0f4d13a28fb1c8a0f3ab24fe66" origin="Maven Central, matches its published sha1"/>
-         </artifact>
-         <artifact name="kotlin-daemon-embeddable-2.4.0.pom">
-            <sha256 value="cb36e780fcb39ee09aab6e398f9bd5ea27f982bb6e19329742a20eb2ebdc2936" origin="Maven Central, matches its published sha1"/>
          </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="kotlin-daemon-embeddable" version="2.4.21">
@@ -2349,14 +2293,6 @@
             <sha256 value="ae46614906414404cefc41a467435205d6dee67a2390598328a639ad2bacbd11" origin="Maven Central, matches its published sha1"/>
          </artifact>
       </component>
-      <component group="org.jetbrains.kotlin" name="kotlin-script-runtime" version="2.4.0">
-         <artifact name="kotlin-script-runtime-2.4.0.jar">
-            <sha256 value="196e8ecbf63daf477e34e67c2f871ee232ae7bf8b377432d876d1bbf9d273de3" origin="Maven Central, matches its published sha1"/>
-         </artifact>
-         <artifact name="kotlin-script-runtime-2.4.0.pom">
-            <sha256 value="ce705c50e7e0afb22298acff0a983cdb6ea0f7fe2d1b473cee42b38405bc357f" origin="Maven Central, matches its published sha1"/>
-         </artifact>
-      </component>
       <component group="org.jetbrains.kotlin" name="kotlin-script-runtime" version="2.4.21">
          <artifact name="kotlin-script-runtime-2.4.21.jar">
             <sha256 value="a658cf5902a1525a06c264a5e42b437e97a6679ddeef8ca641246f270cf6a013" origin="Maven Central, matches its published sha1"/>
@@ -2379,14 +2315,6 @@
          </artifact>
          <artifact name="kotlin-stdlib-2.2.21.module">
             <sha256 value="bfbc657ddd3a8e37e4c8ad417968d5eb0b0b171c9fce48f962c2ad32ee434c21" origin="Maven Central, matches its published sha1"/>
-         </artifact>
-      </component>
-      <component group="org.jetbrains.kotlin" name="kotlin-stdlib" version="2.4.0">
-         <artifact name="kotlin-stdlib-2.4.0.jar">
-            <sha256 value="ccb14ff83fabcb11458b798dbc9824748ccdffeec79c9aba789e6ed1cda86b1c" origin="Maven Central, matches its published sha1"/>
-         </artifact>
-         <artifact name="kotlin-stdlib-2.4.0.module">
-            <sha256 value="c24a47dcbd9295d776f443be41d77ac245309601ed053711dee2b0254be02db6" origin="Maven Central, matches its published sha1"/>
          </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="kotlin-stdlib" version="2.4.21">
