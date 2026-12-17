@@ -1344,30 +1344,38 @@ private fun BackupScreen(
         }
 }
 
-// A circle for each day of the week, which turns the day on or off; at least one stays on
+// A circle for each day of the week, which turns the day on or off; at least one stays on. Beside the title like the
+// choices of Keep, and scrolled when they do not fit, like with large text
 @Composable
 private fun DaysRow(days: Int, onDays: (Int) -> Unit) {
     val narrow = dayNames(DateFormatSymbols.NARROW)
     val wide = dayNames(DateFormatSymbols.WIDE)
-    Column(Modifier.padding(start = 16.dp, top = 12.dp, end = 12.dp, bottom = 12.dp)) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .padding(start = 16.dp, top = 8.dp, end = 12.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Text(
             text = stringResource(R.string.title_auto_days),
+            modifier = Modifier.padding(end = 12.dp),
             style = MaterialTheme.typography.bodyLarge.copy(
                 color = MaterialTheme.colorScheme.onSurface
             )
         )
         Row(
             Modifier
-                .fillMaxWidth()
-                .padding(top = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween
+                .weight(1f)
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)
         ) {
             weekDays().forEach { day ->
                 val bit = 1 shl (day - 1)
                 val on = days and bit != 0
                 Box(
                     Modifier
-                        .size(40.dp)
+                        .size(32.dp)
                         .clip(CircleShape)
                         .background(
                             if (on) MaterialTheme.colorScheme.primary
@@ -1384,7 +1392,7 @@ private fun DaysRow(days: Int, onDays: (Int) -> Unit) {
                         text = narrow[day],
                         // The letter of a day can be of several, which screen readers read by its name
                         modifier = Modifier.semantics { contentDescription = wide[day] },
-                        style = MaterialTheme.typography.labelLarge.copy(
+                        style = MaterialTheme.typography.labelMedium.copy(
                             color = if (on) MaterialTheme.colorScheme.onPrimary
                             else MaterialTheme.colorScheme.onSurfaceVariant
                         )
