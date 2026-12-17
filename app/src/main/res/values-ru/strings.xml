@@ -11,7 +11,6 @@
     <string name="title_readme">Документация</string>
     <string name="title_faq">Вопросы и ответы</string>
     <string name="title_values">Поддельные значения</string>
-    <string name="title_backup">Резервная копия</string>
     <string name="title_restore">Восстановить</string>
     <string name="menu_save">Сохранить</string>
     <string name="menu_add">Добавить</string>
@@ -776,6 +775,8 @@
     <string name="title_auto_backup">Создавать резервные копии автоматически</string>
     <string name="title_auto_backup_hint">В выбранные дни, в заданное время или до 10 минут позже</string>
     <string name="title_auto_folder">Папка</string>
+    <string name="title_backup_folder_hint">Сюда пишут «Создать резервную копию» и автоматические копии</string>
+    <string name="title_backup_folder_none">Не выбрана</string>
     <string name="title_auto_folder_missing">Не удаётся открыть, выберите её снова</string>
     <string name="title_auto_days">Дни</string>
     <string name="title_auto_time">Время</string>
@@ -784,6 +785,7 @@
     <string name="title_auto_keep">Хранить</string>
     <string name="title_auto_keep_all">Все</string>
     <string name="title_auto_now">Создать резервную копию</string>
+    <string name="title_backup_into">В %1$s</string>
     <string name="title_auto_last">Последняя резервная копия %1$s</string>
     <string name="title_auto_never">Автоматических резервных копий ещё нет</string>
     <string name="msg_auto_unchanged">С последней резервной копии ничего не изменилось</string>

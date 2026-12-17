@@ -48,6 +48,7 @@ internal object AutoBackup {
     private const val SUFFIX = ".json"
 
     private const val PREF_FOLDER = "auto_backup_folder"
+    private const val PREF_ON = "auto_backup_on" // Off keeps the folder, see setOn
     private const val PREF_DAYS = "auto_backup_days"
     private const val PREF_TIME = "auto_backup_time"
     private const val PREF_KEEP = "auto_backup_keep"
@@ -68,7 +69,7 @@ internal object AutoBackup {
     val KEEPS = intArrayOf(3, 5, 10, 0)
     private const val DEFAULT_KEEP = 5
 
-    class State(val folder: Uri?, val days: Int, val time: Int, val keep: Int, val last: Long, val next: Long)
+    class State(val on: Boolean, val folder: Uri?, val days: Int, val time: Int, val keep: Int, val last: Long, val next: Long)
 
     class Entry(val name: String, val uri: Uri, val modified: Long) {
         val automatic get() = name.startsWith(PREFIX)
@@ -76,8 +77,11 @@ internal object AutoBackup {
 
     fun state(context: Context): State {
         val prefs = ApplicationEx.getPreferences(context)
+        val folder = prefs.getString(PREF_FOLDER, null)?.toUri()
         return State(
-            prefs.getString(PREF_FOLDER, null)?.toUri(),
+            // A folder chosen before there was a switch is on
+            folder != null && prefs.getBoolean(PREF_ON, true),
+            folder,
             prefs.getInt(PREF_DAYS, DEFAULT_DAYS),
             prefs.getInt(PREF_TIME, DEFAULT_TIME),
             prefs.getInt(PREF_KEEP, DEFAULT_KEEP),
@@ -86,13 +90,13 @@ internal object AutoBackup {
         )
     }
 
-    // A folder turns automatic backups on, none off; the permission to the folder is kept across restarts
-    fun setFolder(context: Context, folder: Uri?) {
+    // The folder of Back up now and of automatic backups, which on turns on; the permission to the folder is kept across
+    // restarts
+    fun setFolder(context: Context, folder: Uri, on: Boolean) {
         val resolver = context.contentResolver
         val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
         val old = state(context).folder
-        if (folder != null)
-            resolver.takePersistableUriPermission(folder, flags)
+        resolver.takePersistableUriPermission(folder, flags)
         if (old != null && old != folder)
             try {
                 resolver.releasePersistableUriPermission(old, flags)
@@ -101,11 +105,18 @@ internal object AutoBackup {
             }
         // The last backup is of the old folder: the next one is written, also when nothing changed
         ApplicationEx.getPreferences(context).edit {
-            putString(PREF_FOLDER, folder?.toString())
+            putString(PREF_FOLDER, folder.toString())
+            putBoolean(PREF_ON, on)
             remove(PREF_LAST)
             remove(PREF_HASH)
             remove(PREF_NAME)
         }
+        schedule(context, true)
+    }
+
+    // Off stops the alarm and keeps the folder with its permission, so on uses it again
+    fun setOn(context: Context, on: Boolean) {
+        ApplicationEx.getPreferences(context).edit { putBoolean(PREF_ON, on) }
         schedule(context, true)
     }
 
@@ -141,7 +152,7 @@ internal object AutoBackup {
         )
         val prefs = ApplicationEx.getPreferences(context)
         val state = state(context)
-        if (state.folder == null) {
+        if (!state.on) {
             alarms.cancel(intent)
             prefs.edit { remove(PREF_NEXT) }
             return

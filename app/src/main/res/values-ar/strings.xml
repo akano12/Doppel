@@ -11,7 +11,6 @@
     <string name="title_readme">الوثائق</string>
     <string name="title_faq">الأسئلة الشائعة</string>
     <string name="title_values">القيم المزيفة</string>
-    <string name="title_backup">نسخ احتياطي</string>
     <string name="title_restore">استعادة</string>
     <string name="menu_save">حفظ</string>
     <string name="menu_add">إضافة</string>
@@ -889,6 +888,8 @@
     <string name="title_auto_backup">النسخ الاحتياطي تلقائيًا</string>
     <string name="title_auto_backup_hint">في الأيام المختارة، في الوقت المحدد أو بعده بما يصل إلى 10 دقائق</string>
     <string name="title_auto_folder">المجلد</string>
+    <string name="title_backup_folder_hint">يكتب فيه «نسخ احتياطي الآن» والنسخ التلقائي</string>
+    <string name="title_backup_folder_none">لا يوجد</string>
     <string name="title_auto_folder_missing">لا يمكن فتحه، اختره مرة أخرى</string>
     <string name="title_auto_days">الأيام</string>
     <string name="title_auto_time">الوقت</string>
@@ -897,6 +898,7 @@
     <string name="title_auto_keep">الاحتفاظ بـ</string>
     <string name="title_auto_keep_all">الكل</string>
     <string name="title_auto_now">نسخ احتياطي الآن</string>
+    <string name="title_backup_into">في %1$s</string>
     <string name="title_auto_last">آخر نسخة احتياطية %1$s</string>
     <string name="title_auto_never">لا توجد نسخة احتياطية تلقائية بعد</string>
     <string name="msg_auto_unchanged">لم يتغير شيء منذ آخر نسخة احتياطية</string>

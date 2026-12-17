@@ -11,7 +11,6 @@
     <string name="title_readme">Documentação</string>
     <string name="title_faq">Perguntas frequentes</string>
     <string name="title_values">Valores falsos</string>
-    <string name="title_backup">Backup</string>
     <string name="title_restore">Restaurar</string>
     <string name="menu_save">Salvar</string>
     <string name="menu_add">Adicionar</string>
@@ -718,6 +717,8 @@
     <string name="title_auto_backup">Fazer backup automaticamente</string>
     <string name="title_auto_backup_hint">Nos dias escolhidos, no horário ou até 10 minutos depois</string>
     <string name="title_auto_folder">Pasta</string>
+    <string name="title_backup_folder_hint">Fazer backup agora e os backups automáticos gravam nela</string>
+    <string name="title_backup_folder_none">Nenhuma</string>
     <string name="title_auto_folder_missing">Não é possível abrir, escolha novamente</string>
     <string name="title_auto_days">Dias</string>
     <string name="title_auto_time">Horário</string>
@@ -726,6 +727,7 @@
     <string name="title_auto_keep">Manter</string>
     <string name="title_auto_keep_all">Todos</string>
     <string name="title_auto_now">Fazer backup agora</string>
+    <string name="title_backup_into">Em %1$s</string>
     <string name="title_auto_last">Último backup %1$s</string>
     <string name="title_auto_never">Nenhum backup automático ainda</string>
     <string name="msg_auto_unchanged">Nada mudou desde o último backup</string>

@@ -11,7 +11,6 @@
     <string name="title_readme">Dokumentation</string>
     <string name="title_faq">FAQ</string>
     <string name="title_values">Falsche Werte</string>
-    <string name="title_backup">Sicherung</string>
     <string name="title_restore">Wiederherstellen</string>
     <string name="menu_save">Speichern</string>
     <string name="menu_add">Hinzufügen</string>
@@ -657,6 +656,8 @@
     <string name="title_auto_backup">Automatisch sichern</string>
     <string name="title_auto_backup_hint">An den gewählten Tagen, zur Uhrzeit oder bis zu 10 Minuten später</string>
     <string name="title_auto_folder">Ordner</string>
+    <string name="title_backup_folder_hint">Jetzt sichern und automatische Sicherungen schreiben hinein</string>
+    <string name="title_backup_folder_none">Keiner</string>
     <string name="title_auto_folder_missing">Kann nicht geöffnet werden, erneut wählen</string>
     <string name="title_auto_days">Tage</string>
     <string name="title_auto_time">Uhrzeit</string>
@@ -665,6 +666,7 @@
     <string name="title_auto_keep">Behalten</string>
     <string name="title_auto_keep_all">Alle</string>
     <string name="title_auto_now">Jetzt sichern</string>
+    <string name="title_backup_into">In %1$s</string>
     <string name="title_auto_last">Letzte Sicherung %1$s</string>
     <string name="title_auto_never">Noch keine automatische Sicherung</string>
     <string name="msg_auto_unchanged">Seit der letzten Sicherung hat sich nichts geändert</string>

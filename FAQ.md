@@ -20,13 +20,13 @@ Choose *Each boot* or set a value in *Fake values* for other ones.
 All data is stored in the system folder */data/system_de/0/xlua*, which apps cannot see, so regular backup apps cannot back it up.
 Older versions used */data/system/xlua*, which Doppel moves there on the first start.
 Use *Settings* > *Backup and restore* for all restrictions, settings and custom hook definitions:
-*Backup* and *Restore* to a file and from one, or *Back up automatically* to a folder you choose, on the days and at the time you choose.
+choose a *Folder*, then *Back up now* or *Back up automatically* into it, on the days and at the time you choose, and *Restore* from a backup file.
 An automatic backup runs at that time or up to 10 minutes later, since an exact time needs a permission which you would have to grant;
 when the device is in deep sleep ([Doze](https://developer.android.com/training/monitoring-device-state/doze-standby)) it runs when the device wakes up,
 and when the device was off, when it is on again.
 A backup which is the same as the last one is not written again.
 *Keep* deletes the oldest automatic backups (*doppel-auto-…*) after a new one, never the backups you made (*doppel-backup-…*),
-also with *Back up now*.
+also with *Back up now*. *Back up now* and automatic backups write into the *Folder* you choose, so both need one.
 Swipe a backup in the list to the right to restore it, to the left to delete it.
 Restrictions of hook definitions which the device does not have, like custom definitions which are not in the backup, are not restored.
 

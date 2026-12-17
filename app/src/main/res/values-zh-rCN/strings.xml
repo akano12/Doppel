@@ -11,7 +11,6 @@
     <string name="title_readme">文档</string>
     <string name="title_faq">常见问题</string>
     <string name="title_values">虚假值</string>
-    <string name="title_backup">备份</string>
     <string name="title_restore">恢复</string>
     <string name="menu_save">保存</string>
     <string name="menu_add">添加</string>
@@ -599,6 +598,8 @@
     <string name="title_auto_backup">自动备份</string>
     <string name="title_auto_backup_hint">在所选日期的设定时间或最多晚 10 分钟进行</string>
     <string name="title_auto_folder">文件夹</string>
+    <string name="title_backup_folder_hint">立即备份和自动备份都写入此文件夹</string>
+    <string name="title_backup_folder_none">未选择</string>
     <string name="title_auto_folder_missing">无法打开，请重新选择</string>
     <string name="title_auto_days">日期</string>
     <string name="title_auto_time">时间</string>
@@ -607,6 +608,7 @@
     <string name="title_auto_keep">保留</string>
     <string name="title_auto_keep_all">全部</string>
     <string name="title_auto_now">立即备份</string>
+    <string name="title_backup_into">到 %1$s</string>
     <string name="title_auto_last">上次备份：%1$s</string>
     <string name="title_auto_never">尚无自动备份</string>
     <string name="msg_auto_unchanged">自上次备份以来没有任何更改</string>

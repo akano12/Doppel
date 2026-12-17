@@ -58,6 +58,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -113,6 +114,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.core.content.res.ResourcesCompat
@@ -154,7 +156,8 @@ private data class SettingsUi(
 // The automatic backup, see AutoBackup
 private data class AutoUi(
     val on: Boolean = false,
-    val folder: String? = null, // The name of the folder, null when it cannot be read
+    val chosen: Boolean = false, // A folder was chosen
+    val folder: String? = null, // The name of the folder, null when none or it cannot be read
     val days: Int = 1, // See AutoBackup
     val time: Int = 0, // Minutes of the day
     val keep: Int = 0,
@@ -202,10 +205,6 @@ class FragmentSettings : FragmentBase() {
     private var changes = 0 // The settings tapped, see put
     private var restoring: Uri? = null // The file of a restore which waits for its confirmation, asked again after a recreation
 
-    private val backupLauncher = registerForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json")
-    ) { uri -> uri?.let { backup(it) } }
-
     private val restoreLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri -> uri?.let { confirmRestore(it) } }
@@ -249,18 +248,10 @@ class FragmentSettings : FragmentBase() {
                         BackupScreen(
                             data = ui,
                             onBack = { ui = ui.copy(backupOpen = false) },
-                            onBackup = {
-                                Ui.pick(requireActivity(), backupLauncher, Ui.datedFileName("backup"))
-                            },
                             onRestore = {
                                 Ui.pick(requireActivity(), restoreLauncher, Ui.MIME_JSON)
                             },
-                            onAuto = { on ->
-                                if (on)
-                                    Ui.pick(requireActivity(), folderLauncher, null)
-                                else
-                                    setFolder(null)
-                            },
+                            onAuto = { on -> auto { AutoBackup.setOn(it, on) } },
                             onFolder = { Ui.pick(requireActivity(), folderLauncher, null) },
                             onDays = { days -> auto { AutoBackup.setDays(it, days) } },
                             onTime = { time -> auto { AutoBackup.setTime(it, time) } },
@@ -601,19 +592,6 @@ class FragmentSettings : FragmentBase() {
         track(dialog, Runnable {})
     }
 
-    private fun backup(uri: Uri) {
-        val activity = requireActivity()
-        work(Ui.Task {
-            val counts = Backup.save(activity, uri)
-            Ui.message(
-                activity,
-                activity.getString(R.string.msg_backup_done, counts[0], counts[1], counts[2])
-            )
-            // It can be saved in the folder of the automatic backups
-            post { loadAuto() }
-        })
-    }
-
     // The folder can be gone or its permission taken back, which shows as a folder without name and backups
     private fun loadAuto() {
         val context = requireContext().applicationContext
@@ -630,7 +608,8 @@ class FragmentSettings : FragmentBase() {
             post {
                 ui = ui.copy(
                     auto = AutoUi(
-                        folder != null, name, state.days, state.time, state.keep, state.last, state.next, backups
+                        state.on, folder != null, name, state.days, state.time, state.keep, state.last, state.next,
+                        backups
                     )
                 )
             }
@@ -646,7 +625,8 @@ class FragmentSettings : FragmentBase() {
         })
     }
 
-    private fun setFolder(folder: Uri?) = auto { AutoBackup.setFolder(it, folder) }
+    // Keeps whether automatic backups are on
+    private fun setFolder(folder: Uri) = auto { AutoBackup.setFolder(it, folder, ui.auto.on) }
 
     private fun confirmDelete(backup: AutoBackup.Entry) {
         val context = requireContext().applicationContext
@@ -1181,7 +1161,6 @@ private fun autoSummary(auto: AutoUi): String {
 private fun BackupScreen(
     data: SettingsUi,
     onBack: () -> Unit,
-    onBackup: () -> Unit,
     onRestore: () -> Unit,
     onAuto: (Boolean) -> Unit,
     onFolder: () -> Unit,
@@ -1233,11 +1212,23 @@ private fun BackupScreen(
             SectionTitle(R.string.section_backup_files)
             SettingsCard {
                 SettingsRow(
-                    title = R.string.title_backup,
-                    subtitle = R.string.title_backup_hint,
-                    onClick = onBackup,
+                    title = R.string.title_auto_folder,
+                    subtitle = R.string.title_backup_folder_hint,
+                    extra = auto.folder ?: stringResource(
+                        if (auto.chosen) R.string.title_auto_folder_missing else R.string.title_backup_folder_none
+                    ),
+                    onClick = onFolder,
                     enabled = !data.working
                 ) { RowChevron() }
+                RowDivider()
+                // Into the folder, so only with one which can be opened
+                SettingsRow(
+                    title = R.string.title_auto_now,
+                    subtitle = R.string.title_backup_hint,
+                    extra = auto.folder?.let { stringResource(R.string.title_backup_into, it) },
+                    onClick = onNow,
+                    enabled = !data.working && auto.folder != null
+                )
                 RowDivider()
                 SettingsRow(
                     title = R.string.title_restore,
@@ -1253,16 +1244,10 @@ private fun BackupScreen(
                     title = R.string.title_auto_backup,
                     subtitle = R.string.title_auto_backup_hint,
                     checked = auto.on,
-                    enabled = true,
+                    enabled = auto.folder != null,
                     onChange = onAuto
                 )
                 if (auto.on) {
-                    RowDivider()
-                    SettingsRow(
-                        title = R.string.title_auto_folder,
-                        extra = auto.folder ?: stringResource(R.string.title_auto_folder_missing),
-                        onClick = onFolder
-                    ) { RowChevron() }
                     RowDivider()
                     DaysRow(auto.days, onDays)
                     RowDivider()
@@ -1279,12 +1264,13 @@ private fun BackupScreen(
                         },
                         auto.keep,
                         true,
-                        onKeep
+                        onKeep,
+                        width = DAYS_WIDTH
                     )
                     RowDivider()
-                    SettingsRow(
-                        title = R.string.title_auto_now,
-                        extra = stringResource(
+                    // When the alarm writes the next one
+                    Text(
+                        text = stringResource(
                             R.string.title_pair,
                             if (auto.last > 0) stringResource(R.string.title_auto_last, Ui.ago(context, auto.last))
                             else stringResource(R.string.title_auto_never),
@@ -1297,13 +1283,15 @@ private fun BackupScreen(
                                 )
                             )
                         ),
-                        onClick = onNow,
-                        enabled = !data.working && auto.folder != null
+                        modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 12.dp, bottom = 14.dp),
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     )
                 }
             }
 
-            if (auto.on) {
+            if (auto.folder != null) {
                 SectionTitle(R.string.section_auto_files)
                 SettingsCard {
                     if (auto.backups.isEmpty())
@@ -1344,6 +1332,11 @@ private fun BackupScreen(
         }
 }
 
+// The circles of the days, which the choices of Keep line up with
+private val DAY_SIZE = 32.dp
+private val DAY_GAP = 4.dp
+private val DAYS_WIDTH = DAY_SIZE * 7 + DAY_GAP * 6
+
 // A circle for each day of the week, which turns the day on or off; at least one stays on. Beside the title like the
 // choices of Keep, and scrolled when they do not fit, like with large text
 @Composable
@@ -1368,14 +1361,14 @@ private fun DaysRow(days: Int, onDays: (Int) -> Unit) {
             Modifier
                 .weight(1f)
                 .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)
+            horizontalArrangement = Arrangement.spacedBy(DAY_GAP, Alignment.End)
         ) {
             weekDays().forEach { day ->
                 val bit = 1 shl (day - 1)
                 val on = days and bit != 0
                 Box(
                     Modifier
-                        .size(32.dp)
+                        .size(DAY_SIZE)
                         .clip(CircleShape)
                         .background(
                             if (on) MaterialTheme.colorScheme.primary
@@ -1620,7 +1613,9 @@ private fun <T> ChoiceRow(
     choices: List<Pair<T, String>>,
     selected: T,
     enabled: Boolean,
-    onSelect: (T) -> Unit
+    onSelect: (T) -> Unit,
+    // As wide as other choices beside their title, like the days, from the end, else after the title
+    width: Dp? = null
 ) {
     Row(
         Modifier
@@ -1640,18 +1635,23 @@ private fun <T> ChoiceRow(
             Modifier
                 .weight(1f)
                 .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = if (width == null) Arrangement.Start else Arrangement.End
         ) {
-            choices.forEach { (choice, label) ->
-                FilterChip(
-                    selected = selected == choice,
-                    onClick = { onSelect(choice) },
-                    enabled = enabled,
-                    label = { Text(label) },
-                    shape = CircleShape,
-                    colors = chipColors(),
-                    border = null
-                )
+            Row(
+                if (width == null) Modifier else Modifier.widthIn(min = width),
+                horizontalArrangement = if (width == null) Arrangement.spacedBy(8.dp) else Arrangement.SpaceBetween
+            ) {
+                choices.forEach { (choice, label) ->
+                    FilterChip(
+                        selected = selected == choice,
+                        onClick = { onSelect(choice) },
+                        enabled = enabled,
+                        label = { Text(label) },
+                        shape = CircleShape,
+                        colors = chipColors(),
+                        border = null
+                    )
+                }
             }
         }
     }
