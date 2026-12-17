@@ -47,7 +47,12 @@ if (keystorePropertiesFile.exists())
 android {
     // The code keeps the package of XPrivacyLua, the app has its own: Doppel is a module of its own in LSPosed
     namespace = 'eu.faircode.xlua'
-    compileSdk = 37
+    // Compose 1.13 needs 37.1, see libs.versions.toml
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = 'sk.akano12.doppel'
