@@ -894,7 +894,7 @@
     <string name="title_auto_days">الأيام</string>
     <string name="title_auto_time">الوقت</string>
     <string name="title_auto_every_day">كل يوم</string>
-    <string name="title_auto_next">التالية %1$s</string>
+    <string name="title_auto_next">التالية: %1$s</string>
     <string name="title_auto_keep">الاحتفاظ بـ</string>
     <string name="title_auto_keep_all">الكل</string>
     <string name="title_auto_now">نسخ احتياطي الآن</string>

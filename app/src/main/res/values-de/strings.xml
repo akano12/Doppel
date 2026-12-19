@@ -662,7 +662,7 @@
     <string name="title_auto_days">Tage</string>
     <string name="title_auto_time">Uhrzeit</string>
     <string name="title_auto_every_day">Jeden Tag</string>
-    <string name="title_auto_next">nächste %1$s</string>
+    <string name="title_auto_next">nächste: %1$s</string>
     <string name="title_auto_keep">Behalten</string>
     <string name="title_auto_keep_all">Alle</string>
     <string name="title_auto_now">Jetzt sichern</string>

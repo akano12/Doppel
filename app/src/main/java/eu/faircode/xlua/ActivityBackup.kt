@@ -22,6 +22,7 @@ package eu.faircode.xlua
 import android.app.Activity
 import android.content.Context
 import android.icu.text.DateFormatSymbols
+import android.icu.text.RelativeDateTimeFormatter
 import android.net.Uri
 import android.os.Bundle
 import android.text.format.DateFormat
@@ -473,14 +474,7 @@ private fun BackupScreen(
                             R.string.title_pair,
                             if (auto.last > 0) stringResource(R.string.title_auto_last, Ui.ago(context, auto.last))
                             else stringResource(R.string.title_auto_never),
-                            stringResource(
-                                R.string.title_auto_next,
-                                DateUtils.formatDateTime(
-                                    context, auto.next,
-                                    DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_WEEKDAY or
-                                            DateUtils.FORMAT_SHOW_TIME
-                                )
-                            )
+                            stringResource(R.string.title_auto_next, nextText(context, auto.next))
                         ),
                         modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 12.dp, bottom = 14.dp),
                         style = MaterialTheme.typography.bodySmall.copy(
@@ -529,6 +523,20 @@ private fun BackupScreen(
             timeOpen = false
             onTime(it)
         }
+}
+
+// The day and time of the next backup: today by name, since its weekday reads like that of next week
+private fun nextText(context: Context, next: Long): String {
+    if (!DateUtils.isToday(next))
+        return DateUtils.formatDateTime(
+            context, next,
+            DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_WEEKDAY or DateUtils.FORMAT_SHOW_TIME
+        )
+    val format = RelativeDateTimeFormatter.getInstance(context.resources.configuration.locales[0])
+    return format.combineDateAndTime(
+        format.format(RelativeDateTimeFormatter.Direction.THIS, RelativeDateTimeFormatter.AbsoluteUnit.DAY),
+        DateUtils.formatDateTime(context, next, DateUtils.FORMAT_SHOW_TIME)
+    )
 }
 
 // The circles of the days, which the choices of Keep line up with

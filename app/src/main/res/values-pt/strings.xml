@@ -723,7 +723,7 @@
     <string name="title_auto_days">Dias</string>
     <string name="title_auto_time">Horário</string>
     <string name="title_auto_every_day">Todos os dias</string>
-    <string name="title_auto_next">próximo %1$s</string>
+    <string name="title_auto_next">próximo: %1$s</string>
     <string name="title_auto_keep">Manter</string>
     <string name="title_auto_keep_all">Todos</string>
     <string name="title_auto_now">Fazer backup agora</string>

@@ -781,7 +781,7 @@
     <string name="title_auto_days">Дни</string>
     <string name="title_auto_time">Время</string>
     <string name="title_auto_every_day">Каждый день</string>
-    <string name="title_auto_next">следующая %1$s</string>
+    <string name="title_auto_next">следующая: %1$s</string>
     <string name="title_auto_keep">Хранить</string>
     <string name="title_auto_keep_all">Все</string>
     <string name="title_auto_now">Создать резервную копию</string>

@@ -717,7 +717,7 @@
     <string name="title_auto_days">Days</string>
     <string name="title_auto_time">Time</string>
     <string name="title_auto_every_day">Every day</string>
-    <string name="title_auto_next">next %1$s</string>
+    <string name="title_auto_next">next: %1$s</string>
     <string name="title_auto_keep">Keep</string>
     <string name="title_auto_keep_all">All</string>
     <string name="title_auto_now">Back up now</string>
