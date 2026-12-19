@@ -70,11 +70,25 @@ public abstract class ActivityBase extends AppCompatActivity {
         resumed = new WeakReference<>(this);
     }
 
+    // The colors the screen was created with, see onRestart
+    private String palette;
+    private boolean black;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        palette = ApplicationEx.getPalette(this);
+        black = ApplicationEx.isBlack(this);
         ApplicationEx.applyPalette(this);
         EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
+    }
+
+    // A screen above this one can have changed the colors, like the restore of a backup
+    @Override
+    protected void onRestart() {
+        super.onRestart();
+        if (!palette.equals(ApplicationEx.getPalette(this)) || black != ApplicationEx.isBlack(this))
+            recreate();
     }
 
     // The icon of the launcher is not switched while another app returns a result, see LauncherIcons
@@ -136,6 +150,16 @@ public abstract class ActivityBase extends AppCompatActivity {
 
     protected void track(Dialog dialog) {
         dialogs.track(dialog, () -> { });
+    }
+
+    // closed does not run for the closing with the screen, so what is asked or told then can be shown again
+    protected void track(Dialog dialog, Runnable closed) {
+        dialogs.track(dialog, closed);
+    }
+
+    // A dialog of the screen is shown
+    protected boolean hasDialog() {
+        return dialogs.any();
     }
 
     // Discard changes which are not saved, or keep them

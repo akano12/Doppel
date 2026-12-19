@@ -21,26 +21,22 @@ package eu.faircode.xlua
 
 import android.content.Context
 import android.content.DialogInterface
+import android.content.Intent
 import android.graphics.Canvas
 import android.icu.util.ULocale
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.icu.text.DateFormatSymbols
 import android.text.format.DateFormat
-import android.text.format.DateUtils
-import android.util.Log
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -68,21 +64,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberSwipeToDismissBoxState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -90,11 +77,9 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -108,9 +93,7 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -120,12 +103,9 @@ import androidx.compose.ui.unit.em
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.app.LocaleManagerCompat
-import androidx.core.net.toUri
 import androidx.core.os.LocaleListCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import org.json.JSONObject
 import org.xmlpull.v1.XmlPullParser
-import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Calendar
 import java.util.Locale
@@ -145,25 +125,7 @@ private data class SettingsUi(
     val palettes: List<PaletteOption> = emptyList(),
     val iconSelected: Int = -1,
     val black: Boolean = false,
-    val blackEnabled: Boolean = false,
-    val working: Boolean = false,
-    val progress: String? = null, // The app a restore is at, see FragmentSettings.restore
-    val fraction: Float = 0f,
-    val backupOpen: Boolean = false, // The page of backup and restore is shown
-    val auto: AutoUi = AutoUi()
-)
-
-// The automatic backup, see AutoBackup
-private data class AutoUi(
-    val on: Boolean = false,
-    val chosen: Boolean = false, // A folder was chosen
-    val folder: String? = null, // The name of the folder, null when none or it cannot be read
-    val days: Int = 1, // See AutoBackup
-    val time: Int = 0, // Minutes of the day
-    val keep: Int = 0,
-    val last: Long = 0,
-    val next: Long = 0,
-    val backups: List<AutoBackup.Entry> = emptyList()
+    val blackEnabled: Boolean = false
 )
 
 private data class PaletteOption(
@@ -178,40 +140,15 @@ private data class PaletteOption(
 class FragmentSettings : FragmentBase() {
     companion object {
         private const val TAG = "XLua.Settings"
-        private const val STATE_RESTORING = "restoring"
-        private const val STATE_BACKUP = "backup"
         private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
-
-        // What the last restore did, shown by load once the restored colors do not recreate the screen anymore,
-        // which would close the dialog
-        private var restored: Backup.Result? = null
-
-        // A backup, restore or clear is running: they change what the others read and write, so one at a time;
-        // static like the result, the screen can be recreated meanwhile
-        @Volatile
-        private var working = false
-
-        // The app a restore is at: the number of apps done, of how many, and its label; static like working
-        @Volatile
-        private var progress: Triple<Int, Int, String>? = null
     }
 
     private var ui by mutableStateOf(SettingsUi())
-    private var hiddenNow by mutableStateOf(false) // Another tab is shown, which gets back then
 
     private var collections: List<String> = emptyList() // Known collections
     private var enabled: List<String> = emptyList() // Enabled collections
     private var launcherIcon = -1 // The icon of the launcher, see load and LauncherIcons.getEnabled
     private var changes = 0 // The settings tapped, see put
-    private var restoring: Uri? = null // The file of a restore which waits for its confirmation, asked again after a recreation
-
-    private val restoreLauncher = registerForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri -> uri?.let { confirmRestore(it) } }
-
-    private val folderLauncher = registerForActivityResult(
-        ActivityResultContracts.OpenDocumentTree()
-    ) { uri -> uri?.let { setFolder(it) } }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -230,39 +167,16 @@ class FragmentSettings : FragmentBase() {
             palette = ApplicationEx.getPalette(context),
             palettes = buildPalettes(),
             iconSelected = LauncherIcons.getSelected(context, -1),
-            black = ApplicationEx.isBlack(context),
-            working = working,
-            backupOpen = savedInstanceState?.getBoolean(STATE_BACKUP) == true
+            black = ApplicationEx.isBlack(context)
         )
-        hiddenNow = isHidden
         return ComposeView(context).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
-                // Outside the pages, so the settings are where they were when the backup page closes
-                val scroll = rememberScrollState()
+                // Not below another screen, like the page of backup and restore, which shows it; onResume loads then
+                OnWorkDone { if (isResumed) load() }
                 DoppelTheme {
-                    BackCallback(requireActivity().onBackPressedDispatcher, ui.backupOpen && !hiddenNow) {
-                        ui = ui.copy(backupOpen = false)
-                    }
-                    if (ui.backupOpen)
-                        BackupScreen(
-                            data = ui,
-                            onBack = { ui = ui.copy(backupOpen = false) },
-                            onRestore = {
-                                Ui.pick(requireActivity(), restoreLauncher, Ui.MIME_JSON)
-                            },
-                            onAuto = { on -> auto { AutoBackup.setOn(it, on) } },
-                            onFolder = { Ui.pick(requireActivity(), folderLauncher, null) },
-                            onDays = { days -> auto { AutoBackup.setDays(it, days) } },
-                            onTime = { time -> auto { AutoBackup.setTime(it, time) } },
-                            onKeep = { keep -> auto { AutoBackup.setKeep(it, keep) } },
-                            onNow = ::backupNow,
-                            onFile = ::confirmRestore,
-                            onDelete = ::confirmDelete
-                        )
-                    else SettingsScreen(
+                    SettingsScreen(
                         data = ui,
-                        scroll = scroll,
                         onRestrictNew = ::setRestrictNew,
                         onNotifyNew = ::setNotifyNew,
                         onCollections = ::selectCollections,
@@ -270,8 +184,7 @@ class FragmentSettings : FragmentBase() {
                             startActivity(ActivityValues.getIntent(requireActivity(), null, null))
                         },
                         onBackupOpen = {
-                            ui = ui.copy(backupOpen = true)
-                            loadAuto()
+                            startActivity(Intent(requireActivity(), ActivityBackup::class.java))
                         },
                         onClear = {
                             track(
@@ -305,25 +218,9 @@ class FragmentSettings : FragmentBase() {
         }
     }
 
-    override fun onViewStateRestored(savedInstanceState: Bundle?) {
-        super.onViewStateRestored(savedInstanceState)
-        savedInstanceState?.getString(STATE_RESTORING)?.let { confirmRestore(it.toUri()) }
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        restoring?.let { outState.putString(STATE_RESTORING, it.toString()) }
-        outState.putBoolean(STATE_BACKUP, ui.backupOpen)
-    }
-
-    override fun onHiddenChanged(hidden: Boolean) {
-        super.onHiddenChanged(hidden)
-        hiddenNow = hidden
-    }
-
     override fun load() {
-        loadAuto()
         val context = requireContext().applicationContext
+        submit { BackupState.loadAuto(context) }
         // A switch or theme tapped while this loads is stored after it, so what was read is older than what is shown
         val before = changes
         submit {
@@ -347,13 +244,12 @@ class FragmentSettings : FragmentBase() {
                         (requireActivity() as ActivityBase).recreateSmoothly()
                         return@post
                     }
-                    // Until it is closed, so also a screen recreated with the dialog open shows it again
-                    if (restored != null && !hasDialog() &&
-                        !ApplicationEx.changesNight(requireActivity(), colors.theme)
-                    )
-                        track(showRestored(requireActivity(), restored!!), Runnable { restored = null })
+                    // Of a restore whose page was closed meanwhile. Not below that page, where a change of the theme
+                    // recreates this screen, which resumes it for a moment
+                    if (isResumed && !hasDialog())
+                        showRestored(requireActivity(), colors.theme)
+                            ?.let { track(it, Runnable { BackupState.restored = null }) }
 
-                    showWorking()
                     val current = (before == changes)
                     this.collections = ArrayList(known)
                     this.enabled = enabled
@@ -394,8 +290,7 @@ class FragmentSettings : FragmentBase() {
                         palette = ApplicationEx.getPalette(context),
                         iconSelected = LauncherIcons.getSelected(context, icon),
                         black = if (current) colors.black else ui.black,
-                        blackEnabled = dark,
-                        working = working
+                        blackEnabled = dark
                     )
                 }
             } catch (ex: Throwable) {
@@ -592,214 +487,12 @@ class FragmentSettings : FragmentBase() {
         track(dialog, Runnable {})
     }
 
-    // The folder can be gone or its permission taken back, which shows as a folder without name and backups
-    private fun loadAuto() {
-        val context = requireContext().applicationContext
-        submit {
-            val state = AutoBackup.state(context)
-            val folder = state.folder
-            val name = folder?.let { AutoBackup.folderName(context, it) }
-            val backups = try {
-                if (name == null) emptyList() else AutoBackup.backups(context, folder)
-            } catch (ex: Throwable) {
-                Log.w(TAG, "Backups: $ex")
-                emptyList()
-            }
-            post {
-                ui = ui.copy(
-                    auto = AutoUi(
-                        state.on, folder != null, name, state.days, state.time, state.keep, state.last, state.next,
-                        backups
-                    )
-                )
-            }
-        }
-    }
-
-    // A change of the automatic backup, then shown
-    private fun auto(change: (Context) -> Unit) {
-        val context = requireContext().applicationContext
-        run(TAG, Ui.Task {
-            change(context)
-            post { loadAuto() }
-        })
-    }
-
-    // Keeps whether automatic backups are on
-    private fun setFolder(folder: Uri) = auto { AutoBackup.setFolder(it, folder, ui.auto.on) }
-
-    private fun confirmDelete(backup: AutoBackup.Entry) {
-        val context = requireContext().applicationContext
-        track(
-            Ui.areYouSure(
-                requireActivity(),
-                getString(R.string.msg_auto_delete_sure, backupTitle(context, backup)),
-                R.string.title_auto_delete
-            ) {
-                run(TAG, Ui.Task {
-                    AutoBackup.delete(context, backup.uri)
-                    post { loadAuto() }
-                })
-            },
-            Runnable {}
-        )
-    }
-
-    private fun backupNow() {
-        val activity = requireActivity()
-        work(Ui.Task {
-            val counts = AutoBackup.run(activity, false)
-            Ui.message(
-                activity,
-                if (counts == null) activity.getString(R.string.msg_auto_unchanged)
-                else activity.getString(R.string.msg_backup_done, counts[0], counts[1], counts[2])
-            )
-            post { loadAuto() }
-        })
-    }
-
-    // The question has what the file does beyond setting values, so it is read first
-    private fun confirmRestore(uri: Uri) {
-        val activity = requireActivity()
-        run(TAG, Ui.Task {
-            // Read once: the restore applies the file which the question was about
-            val jroot = Backup.read(activity, uri)
-            val preview = Backup.preview(activity, jroot)
-            post {
-                val question = StringBuilder(getString(R.string.msg_restore_sure))
-                if (!preview.replaced.isEmpty())
-                    question.append("\n\n")
-                        .append(getString(R.string.msg_import_replaces, Ui.bullets(preview.replaced)))
-                if (!preview.added.isEmpty())
-                    question.append("\n\n")
-                        .append(getString(R.string.msg_restore_scripts, Ui.bullets(preview.added)))
-                if (preview.android)
-                    question.append("\n\n").append(getString(R.string.msg_restore_android))
-                restoring = uri
-                track(
-                    Ui.areYouSure(requireContext(), question, R.string.title_restore) { restore(jroot) },
-                    Runnable { restoring = null }
-                )
-            }
-        })
-    }
-
-    // shortcut: a screen recreated meanwhile, like rotated, shows the app of the restore when it loads, not each next
-    // one, since the restore posts to the screen it started on; upgrade if restores of many apps are often rotated
-    private fun restore(jroot: JSONObject) {
-        val activity = requireActivity()
-        work(Ui.Task {
-            Backup.started(activity)
-            try {
-                restored = Backup.restore(activity, jroot) { done, total, app ->
-                    progress = Triple(done, total, app)
-                    post { showWorking() }
-                }
-            } finally {
-                progress = null
-                Backup.ended(activity)
-            }
-            post { load() }
-        })
-    }
-
-    // Run a backup, restore or clear with progress shown, and none other started meanwhile; also not a restore which
-    // was confirmed before another work started
-    private fun work(task: Ui.Task) {
-        if (working)
-            return
-        working = true
-        showWorking()
-        run(TAG, Ui.Task {
-            try {
-                task.run()
-            } finally {
-                working = false
-                post { showWorking() }
-            }
-        })
-    }
-
-    private fun showWorking() {
-        val at = progress
-        ui = ui.copy(
-            working = working,
-            progress = at?.let { getString(R.string.title_restoring, it.first + 1, it.second, it.third) },
-            fraction = at?.let { it.first.toFloat() / it.second } ?: 0f
-        )
-    }
-
-    // What a restore did, a line each; the lines without anything to say are left out
-    private fun showRestored(context: Context, r: Backup.Result): AlertDialog {
-        val lines = ArrayList<String>()
-        if (r.version > 0 && r.version != BuildConfig.VERSION_CODE)
-            lines.add(context.getString(R.string.title_restore_version, r.version, BuildConfig.VERSION_CODE))
-        lines.add(context.resources.getQuantityString(R.plurals.title_restore_settings, r.settings, r.settings))
-        lines.add(context.resources.getQuantityString(R.plurals.title_restore_hooks, r.hooks, r.hooks))
-        if (r.hooksFailed > 0)
-            lines.add(
-                context.resources.getQuantityString(
-                    R.plurals.title_restore_hooks_failed,
-                    r.hooksFailed,
-                    r.hooksFailed
-                )
-            )
-        if (r.replaced.isNotEmpty())
-            lines.add(context.getString(R.string.title_restore_replaced, names(context, r.replaced)))
-        if (r.failed > 0)
-            lines.add(context.resources.getQuantityString(R.plurals.title_restore_failed, r.failed, r.failed))
-        lines.add(
-            context.resources.getQuantityString(
-                R.plurals.title_restore_apps,
-                r.apps,
-                r.apps,
-                r.added
-            )
-        )
-        if (r.missing.isNotEmpty())
-            lines.add(
-                context.resources.getQuantityString(
-                    R.plurals.title_restore_missing,
-                    r.missing.size,
-                    r.missing.size,
-                    names(context, r.missing)
-                )
-            )
-        if (r.renamed > 0)
-            lines.add(context.resources.getQuantityString(R.plurals.title_restore_renamed, r.renamed, r.renamed))
-        if (r.removed > 0)
-            lines.add(context.resources.getQuantityString(R.plurals.title_restore_removed, r.removed, r.removed))
-        if (r.completed > 0)
-            lines.add(context.resources.getQuantityString(R.plurals.title_restore_completed, r.completed, r.completed))
-        if (r.partial > 0)
-            lines.add(context.resources.getQuantityString(R.plurals.title_restore_partial, r.partial, r.partial))
-        if (r.stopped.isNotEmpty())
-            lines.add(context.getString(R.string.title_restore_stopped, names(context, r.stopped)))
-        if (r.reboot.isNotEmpty())
-            lines.add(context.getString(R.string.title_restore_reboot, names(context, r.reboot)))
-
-        return MaterialAlertDialogBuilder(context)
-            .setTitle(R.string.title_restore_done)
-            .setMessage(lines.joinToString("\n\n"))
-            .setPositiveButton(android.R.string.ok, null)
-            .show()
-    }
-
-    // At most a few names, which can be many, like the apps of another device
-    private fun names(context: Context, names: List<String>): String {
-        val max = 5
-        val separator = context.getString(R.string.title_list_separator)
-        val shown = names.take(max).joinToString(separator)
-        return if (names.size > max) shown + separator + "…" else shown
-    }
-
     // Restrictions and settings of the current user; custom definitions are kept
     private fun clear() {
         val activity = requireActivity()
-        work(Ui.Task {
+        BackupState.work(activity, TAG, Ui.Task {
             Data.clearData(activity)
             Ui.message(activity, activity.getString(R.string.msg_cleared))
-            post { load() }
         })
     }
 }
@@ -807,7 +500,6 @@ class FragmentSettings : FragmentBase() {
 @Composable
 private fun SettingsScreen(
     data: SettingsUi,
-    scroll: ScrollState,
     onRestrictNew: (Boolean) -> Unit,
     onNotifyNew: (Boolean) -> Unit,
     onCollections: () -> Unit,
@@ -825,6 +517,7 @@ private fun SettingsScreen(
 ) {
     val largeText = LocalDensity.current.fontScale > 1.3f
     val navSpace = rememberNavSpace()
+    val scroll = rememberScrollState()
 
     // The header scrolls away; the compact bar fades in over the last part of it, see SettingsCompactBar
     var headerHeight by remember { mutableIntStateOf(0) }
@@ -922,7 +615,7 @@ private fun SettingsScreen(
                 }
 
                 SectionTitle(R.string.section_data)
-                WorkingIndicator(data)
+                WorkingIndicator()
                 SettingsCard {
                     SettingsRow(
                         title = R.string.title_values_global,
@@ -933,7 +626,7 @@ private fun SettingsScreen(
                     SettingsRow(
                         title = R.string.title_backup_restore,
                         subtitle = R.string.title_backup_restore_hint,
-                        extra = autoSummary(data.auto),
+                        extra = autoSummary(BackupState.auto),
                         onClick = onBackupOpen
                     ) { RowChevron() }
                     RowDivider()
@@ -942,7 +635,7 @@ private fun SettingsScreen(
                         subtitle = R.string.title_clear_data_hint,
                         titleColor = MaterialTheme.colorScheme.error,
                         onClick = onClear,
-                        enabled = !data.working
+                        enabled = !BackupState.working
                     )
                 }
 
@@ -1068,12 +761,12 @@ private fun StatCell(@StringRes key: Int, value: String, modifier: Modifier) {
 }
 
 @Composable
-private fun SectionTitle(@StringRes title: Int) {
+internal fun SectionTitle(@StringRes title: Int) {
     SectionLabel(stringResource(title), Modifier.padding(start = 4.dp, top = 20.dp, bottom = 6.dp))
 }
 
 @Composable
-private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
+internal fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -1086,7 +779,7 @@ private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun ColumnScope.RowDivider() {
+internal fun ColumnScope.RowDivider() {
     HorizontalDivider(
         modifier = Modifier.padding(horizontal = 14.dp),
         thickness = 1.dp,
@@ -1094,49 +787,20 @@ private fun ColumnScope.RowDivider() {
     )
 }
 
-// A backup, restore or clear which runs, with the app a restore is at
-@Composable
-private fun WorkingIndicator(data: SettingsUi) {
-    if (data.working && data.progress != null) {
-        LinearProgressIndicator(
-            progress = { data.fraction },
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics { contentDescription = data.progress }
-        )
-        Text(
-            text = data.progress,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-            style = MaterialTheme.typography.bodySmall.copy(
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            ),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    } else if (data.working) {
-        val workingLabel = stringResource(R.string.title_working)
-        LinearProgressIndicator(
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics { contentDescription = workingLabel }
-        )
-    }
-}
-
 // The days of the week in the order of the language, as Calendar.DAY_OF_WEEK
 @Composable
-private fun weekDays(): List<Int> {
+internal fun weekDays(): List<Int> {
     val first = Calendar.getInstance(LocalConfiguration.current.locales[0]).firstDayOfWeek
     return List(7) { (first - 1 + it) % 7 + 1 }
 }
 
 // The names of the days of the week by Calendar.DAY_OF_WEEK, of the width of DateFormatSymbols
 @Composable
-private fun dayNames(width: Int): Array<String> =
+internal fun dayNames(width: Int): Array<String> =
     DateFormatSymbols.getInstance(LocalConfiguration.current.locales[0])
         .getWeekdays(DateFormatSymbols.STANDALONE, width)
 
-private fun timeText(context: Context, minutes: Int): String {
+internal fun timeText(context: Context, minutes: Int): String {
     val cal = Calendar.getInstance()
     cal.set(Calendar.HOUR_OF_DAY, minutes / 60)
     cal.set(Calendar.MINUTE, minutes % 60)
@@ -1156,353 +820,12 @@ private fun autoSummary(auto: AutoUi): String {
     return stringResource(R.string.title_auto_on, days, timeText(LocalContext.current, auto.time))
 }
 
-// Backups to a file and from one, and the automatic backup with the backups in its folder
-@Composable
-private fun BackupScreen(
-    data: SettingsUi,
-    onBack: () -> Unit,
-    onRestore: () -> Unit,
-    onAuto: (Boolean) -> Unit,
-    onFolder: () -> Unit,
-    onDays: (Int) -> Unit,
-    onTime: (Int) -> Unit,
-    onKeep: (Int) -> Unit,
-    onNow: () -> Unit,
-    onFile: (Uri) -> Unit,
-    onDelete: (AutoBackup.Entry) -> Unit
-) {
-    val context = LocalContext.current
-    val navSpace = rememberNavSpace()
-    val auto = data.auto
-    val nf = remember { NumberFormat.getIntegerInstance() }
-    var timeOpen by remember { mutableStateOf(false) }
-
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface)
-            .verticalScroll(rememberScrollState())
-    ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .padding(start = 4.dp, top = 26.dp, end = 8.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(
-                    painterResource(R.drawable.ic_arrow_back),
-                    contentDescription = stringResource(R.string.title_back)
-                )
-            }
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = stringResource(R.string.title_backup_restore),
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            )
-        }
-
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            WorkingIndicator(data)
-
-            SectionTitle(R.string.section_backup_files)
-            SettingsCard {
-                SettingsRow(
-                    title = R.string.title_auto_folder,
-                    subtitle = R.string.title_backup_folder_hint,
-                    extra = auto.folder ?: stringResource(
-                        if (auto.chosen) R.string.title_auto_folder_missing else R.string.title_backup_folder_none
-                    ),
-                    onClick = onFolder,
-                    enabled = !data.working
-                ) { RowChevron() }
-                RowDivider()
-                // Into the folder, so only with one which can be opened
-                SettingsRow(
-                    title = R.string.title_auto_now,
-                    subtitle = R.string.title_backup_hint,
-                    extra = auto.folder?.let { stringResource(R.string.title_backup_into, it) },
-                    onClick = onNow,
-                    enabled = !data.working && auto.folder != null
-                )
-                RowDivider()
-                SettingsRow(
-                    title = R.string.title_restore,
-                    subtitle = R.string.title_restore_hint,
-                    onClick = onRestore,
-                    enabled = !data.working
-                ) { RowChevron() }
-            }
-
-            SectionTitle(R.string.section_auto_backup)
-            SettingsCard {
-                SettingsSwitchRow(
-                    title = R.string.title_auto_backup,
-                    subtitle = R.string.title_auto_backup_hint,
-                    checked = auto.on,
-                    enabled = auto.folder != null,
-                    onChange = onAuto
-                )
-                if (auto.on) {
-                    RowDivider()
-                    DaysRow(auto.days, onDays)
-                    RowDivider()
-                    SettingsRow(
-                        title = R.string.title_auto_time,
-                        extra = timeText(context, auto.time),
-                        onClick = { timeOpen = true }
-                    ) { RowChevron() }
-                    RowDivider()
-                    ChoiceRow(
-                        R.string.title_auto_keep,
-                        AutoBackup.KEEPS.map {
-                            it to if (it == 0) stringResource(R.string.title_auto_keep_all) else nf.format(it)
-                        },
-                        auto.keep,
-                        true,
-                        onKeep,
-                        width = DAYS_WIDTH
-                    )
-                    RowDivider()
-                    // When the alarm writes the next one
-                    Text(
-                        text = stringResource(
-                            R.string.title_pair,
-                            if (auto.last > 0) stringResource(R.string.title_auto_last, Ui.ago(context, auto.last))
-                            else stringResource(R.string.title_auto_never),
-                            stringResource(
-                                R.string.title_auto_next,
-                                DateUtils.formatDateTime(
-                                    context, auto.next,
-                                    DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_WEEKDAY or
-                                            DateUtils.FORMAT_SHOW_TIME
-                                )
-                            )
-                        ),
-                        modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 12.dp, bottom = 14.dp),
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    )
-                }
-            }
-
-            if (auto.folder != null) {
-                SectionTitle(R.string.section_auto_files)
-                SettingsCard {
-                    if (auto.backups.isEmpty())
-                        Text(
-                            text = stringResource(R.string.title_auto_none),
-                            modifier = Modifier.padding(16.dp),
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        )
-                    auto.backups.forEachIndexed { index, backup ->
-                        if (index > 0)
-                            RowDivider()
-                        // By name, so a row which is deleted does not leave its swipe to the next one
-                        key(backup.name) {
-                            BackupFileRow(backup, !data.working, { onFile(backup.uri) }, { onDelete(backup) })
-                        }
-                    }
-                }
-                if (auto.backups.isNotEmpty())
-                    Text(
-                        text = stringResource(R.string.title_auto_swipe_hint),
-                        modifier = Modifier.padding(start = 16.dp, top = 6.dp, end = 16.dp),
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    )
-            }
-
-            Spacer(Modifier.height(24.dp + navSpace))
-        }
-    }
-
-    if (timeOpen)
-        TimeDialog(auto.time, onDismiss = { timeOpen = false }) {
-            timeOpen = false
-            onTime(it)
-        }
-}
-
-// The circles of the days, which the choices of Keep line up with
-private val DAY_SIZE = 32.dp
-private val DAY_GAP = 4.dp
-private val DAYS_WIDTH = DAY_SIZE * 7 + DAY_GAP * 6
-
-// A circle for each day of the week, which turns the day on or off; at least one stays on. Beside the title like the
-// choices of Keep, and scrolled when they do not fit, like with large text
-@Composable
-private fun DaysRow(days: Int, onDays: (Int) -> Unit) {
-    val narrow = dayNames(DateFormatSymbols.NARROW)
-    val wide = dayNames(DateFormatSymbols.WIDE)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .padding(start = 16.dp, top = 8.dp, end = 12.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = stringResource(R.string.title_auto_days),
-            modifier = Modifier.padding(end = 12.dp),
-            style = MaterialTheme.typography.bodyLarge.copy(
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        )
-        Row(
-            Modifier
-                .weight(1f)
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(DAY_GAP, Alignment.End)
-        ) {
-            weekDays().forEach { day ->
-                val bit = 1 shl (day - 1)
-                val on = days and bit != 0
-                Box(
-                    Modifier
-                        .size(DAY_SIZE)
-                        .clip(CircleShape)
-                        .background(
-                            if (on) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.surfaceContainerHigh
-                        )
-                        .toggleable(value = on, role = Role.Checkbox) {
-                            val changed = days xor bit
-                            if (changed != 0)
-                                onDays(changed)
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = narrow[day],
-                        // The letter of a day can be of several, which screen readers read by its name
-                        modifier = Modifier.semantics { contentDescription = wide[day] },
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            color = if (on) MaterialTheme.colorScheme.onPrimary
-                            else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    )
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun TimeDialog(minutes: Int, onDismiss: () -> Unit, onTime: (Int) -> Unit) {
-    val state = rememberTimePickerState(minutes / 60, minutes % 60, DateFormat.is24HourFormat(LocalContext.current))
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(onClick = { onTime(state.hour * 60 + state.minute) }) {
-                Text(stringResource(android.R.string.ok))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
-        },
-        text = { TimePicker(state) }
-    )
-}
-
-// The date of a backup in the folder, else its name
-private fun backupTitle(context: Context, backup: AutoBackup.Entry): String =
-    if (backup.modified > 0)
-        DateUtils.formatDateTime(
-            context, backup.modified,
-            DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH
-        )
-    else backup.name
-
-// A backup in the folder: swiped to the end it is restored, to the start deleted, each after a question, while the row
-// goes back; screen readers get both as actions
-@Composable
-private fun BackupFileRow(backup: AutoBackup.Entry, enabled: Boolean, onRestore: () -> Unit, onDelete: () -> Unit) {
-    val context = LocalContext.current
-    val state = rememberSwipeToDismissBoxState()
-    val scope = rememberCoroutineScope()
-    val restore = stringResource(R.string.title_restore)
-    val delete = stringResource(R.string.title_auto_delete)
-    SwipeToDismissBox(
-        state = state,
-        backgroundContent = { BackupSwipeBackground(state.dismissDirection) },
-        gesturesEnabled = enabled,
-        onDismiss = { value ->
-            scope.launch { state.reset() }
-            if (value == SwipeToDismissBoxValue.StartToEnd) onRestore() else onDelete()
-        }
-    ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surfaceContainerLowest)
-                .dimmed(enabled)
-                .heightIn(min = 56.dp)
-                .semantics {
-                    if (enabled)
-                        customActions = listOf(
-                            CustomAccessibilityAction(restore) { onRestore(); true },
-                            CustomAccessibilityAction(delete) { onDelete(); true }
-                        )
-                }
-                .padding(start = 16.dp, top = 8.dp, end = 12.dp, bottom = 8.dp),
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text(
-                text = backupTitle(context, backup),
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            )
-            Text(
-                text = stringResource(
-                    if (backup.automatic) R.string.title_auto_file_automatic else R.string.title_auto_file_yours
-                ),
-                style = MaterialTheme.typography.bodySmall.copy(
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            )
-        }
-    }
-}
-
-// The side of a row which is swiped: restore at its start, delete at its end
-@Composable
-private fun BackupSwipeBackground(direction: SwipeToDismissBoxValue) {
-    if (direction == SwipeToDismissBoxValue.Settled)
-        return
-    val restore = direction == SwipeToDismissBoxValue.StartToEnd
-    val scheme = MaterialTheme.colorScheme
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(if (restore) scheme.primaryContainer else scheme.errorContainer)
-            .padding(horizontal = 20.dp),
-        contentAlignment = if (restore) Alignment.CenterStart else Alignment.CenterEnd
-    ) {
-        Icon(
-            painterResource(if (restore) R.drawable.ic_history else R.drawable.ic_delete),
-            contentDescription = null,
-            tint = if (restore) scheme.onPrimaryContainer else scheme.onErrorContainer
-        )
-    }
-}
-
 // A row which is not available, dimmed to the 38% of Material 3 for disabled content
-private fun Modifier.dimmed(enabled: Boolean): Modifier =
+internal fun Modifier.dimmed(enabled: Boolean): Modifier =
     if (enabled) this else graphicsLayer { alpha = 0.38f }
 
 @Composable
-private fun SettingsRow(
+internal fun SettingsRow(
     @StringRes title: Int,
     onClick: () -> Unit,
     @StringRes subtitle: Int? = null,
@@ -1550,7 +873,7 @@ private fun SettingsRow(
 }
 
 @Composable
-private fun SettingsSwitchRow(
+internal fun SettingsSwitchRow(
     @StringRes title: Int,
     @StringRes subtitle: Int,
     checked: Boolean,
@@ -1587,7 +910,7 @@ private fun SettingsSwitchRow(
 
 // What the end of a row which opens something shows: a chevron, or another icon like the one of a link
 @Composable
-private fun RowChevron(@DrawableRes icon: Int = R.drawable.ic_chevron_right) {
+internal fun RowChevron(@DrawableRes icon: Int = R.drawable.ic_chevron_right) {
     Icon(
         painterResource(icon),
         contentDescription = null,
@@ -1608,7 +931,7 @@ private fun ThemeRow(selected: String, enabled: Boolean, onTheme: (String) -> Un
 
 // A title and a chip for each choice, of which one is selected
 @Composable
-private fun <T> ChoiceRow(
+internal fun <T> ChoiceRow(
     @StringRes title: Int,
     choices: List<Pair<T, String>>,
     selected: T,

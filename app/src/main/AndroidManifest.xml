@@ -140,6 +140,12 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".ActivityBackup"
+            android:configChanges="orientation|screenSize"
+            android:exported="false"
+            android:parentActivityName=".ActivityMain" />
+
+        <activity
             android:name=".ActivityLog"
             android:configChanges="orientation|screenSize"
             android:exported="false"
