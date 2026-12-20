@@ -18,8 +18,11 @@
 -- Text fields send their settings to the keyboard as an EditorInfo; the flag asks the keyboard not to learn what is
 -- typed, like the incognito mode of browsers. Keyboards may ignore it, Gboard and others follow it.
 local NO_PERSONALIZED_LEARNING = 0x1000000 -- EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+-- Whether before added the flag; the runtime of a script is per hook and thread, so after of the same call sees it
+local added = false
 
 function before(hook, param)
+    added = false
     local info = param:getThis()
     local options = info.imeOptions
     if bit32.band(options, NO_PERSONALIZED_LEARNING) ~= 0 then
@@ -27,5 +30,17 @@ function before(hook, param)
     end
     -- Added, not or-ed: the options can have the sign bit set, which bit32 would return as a number too big for an int
     info.imeOptions = options + NO_PERSONALIZED_LEARNING
+    added = true
     return true, tostring(options), tostring(info.imeOptions)
+end
+
+-- The flag is in the parcel only: the app keeps the EditorInfo it filled in (View.onCreateInputConnection), which
+-- InputMethodManager parcels, so it would see a flag it did not set
+function after(hook, param)
+    if added then
+        added = false
+        local info = param:getThis()
+        info.imeOptions = info.imeOptions - NO_PERSONALIZED_LEARNING
+    end
+    return false
 end

@@ -72,7 +72,8 @@ public class GenericScriptsTest {
         return globals;
     }
 
-    // The keyboard is asked not to learn, also when the options have the sign bit set (IME_FLAG_FORCE_ASCII)
+    // The keyboard is asked not to learn, also when the options have the sign bit set (IME_FLAG_FORCE_ASCII); the app's
+    // own EditorInfo has its options back after it was written
     @Test
     public void keyboardIsAskedNotToLearn() throws Exception {
         Globals globals = Scripts.load("keyboard_incognito", "");
@@ -80,9 +81,12 @@ public class GenericScriptsTest {
             Varargs result = Scripts.run(globals, "local info = { imeOptions = " + options + " }\n" +
                     "local param = { getThis = function(self) return info end }\n" +
                     "local restricted = before(nil, param)\n" +
-                    "return restricted, info.imeOptions");
+                    "local written = info.imeOptions\n" +
+                    "return restricted, written, after(nil, param), info.imeOptions");
             assertEquals("options " + options, options != 0x1000000, result.arg(1).toboolean());
             assertEquals("options " + options, options | 0x1000000, result.arg(2).toint());
+            assertFalse("options " + options, result.arg(3).toboolean());
+            assertEquals("options " + options, options, result.arg(4).toint());
         }
     }
 
