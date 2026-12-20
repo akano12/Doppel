@@ -134,7 +134,7 @@
         <item quantity="one">%1$d Gruppe teilweise eingeschränkt: Die Sicherung verrät nicht, welche Hooks seitdem hinzugekommen sind, siehe die Seiten der Apps</item>
         <item quantity="other">%1$d Gruppen teilweise eingeschränkt: Die Sicherung verrät nicht, welche Hooks seitdem hinzugekommen sind, siehe die Seiten der Apps</item>
     </plurals>
-    <string name="title_restore_stopped">Beendet, um die Einschränkungen anzuwenden: %1$s</string>
+    <string name="title_restore_stopped">Apps beendet, damit ihre Einschränkungen gelten: %1$s</string>
     <string name="title_restore_reboot">Starte das Gerät neu, um die Einschränkungen anzuwenden für: %1$s</string>
     <string name="msg_restore_sure">Einstellungen, benutzerdefinierte Hooks und Einschränkungen aus dieser Sicherung wiederherstellen? Vorhandene Werte mit gleichem Namen werden ersetzt.</string>
     <string name="msg_restore_scripts">Diese Hooks bringen Skripte mit, die innerhalb der eingeschränkten Apps mit deren Rechten laufen; beim Einschränken von Android selbst laufen sie im System-Server mit den Rechten des Systems. Stelle nur Sicherungen wieder her, denen du vertraust.%1$s</string>
@@ -161,9 +161,9 @@
     <string name="title_loading">Wird geladen</string>
     <string name="title_more">Weitere Optionen</string>
     <string name="title_retry">Erneut versuchen</string>
-    <string name="msg_no_service_help">Doppel benötigt ein Xposed-Framework mit der modernen API (wie LSPosed oder Vector). Aktiviere Doppel darin, füge System Framework zu seinem Bereich hinzu und starte dann das Gerät neu.</string>
-    <string name="msg_no_service_scope">Doppel ist in deinem Xposed-Framework aktiviert, aber System Framework ist nicht in seinem Bereich. Füge System Framework zum Bereich von Doppel hinzu und starte dann das Gerät neu.</string>
-    <string name="msg_no_service_restart">Doppel ist in deinem Xposed-Framework mit System Framework im Bereich aktiviert, läuft aber noch nicht. Starte das Gerät neu.</string>
+    <string name="msg_no_service_help">Doppel benötigt ein Xposed-Framework mit der modernen API (wie LSPosed oder Vector). Aktiviere Doppel darin, füge „System-Framework“ zu seinem Geltungsbereich hinzu und starte dann das Gerät neu.</string>
+    <string name="msg_no_service_scope">Doppel ist in deinem Xposed-Framework aktiviert, aber „System-Framework“ ist nicht in seinem Geltungsbereich. Füge „System-Framework“ zum Geltungsbereich von Doppel hinzu und starte dann das Gerät neu.</string>
+    <string name="msg_no_service_restart">Doppel ist in deinem Xposed-Framework mit „System-Framework“ im Geltungsbereich aktiviert, läuft aber noch nicht. Starte das Gerät neu.</string>
 
     <string name="title_search_apps">Name, Paket oder UID</string>
     <string name="title_filter_user">Benutzer</string>
@@ -307,21 +307,21 @@
         <item quantity="other">%1$d von %2$d Gruppen eingeschränkt</item>
     </plurals>
     <string name="title_bootloop">Einschränken kann einen Bootloop verursachen</string>
-    <string name="title_integrity_protection">Diese App hat den Integritätsschutz von Google Play, der sie abstürzen lassen kann, sobald sie im Framework-Bereich ist, auch ohne Einschränkungen</string>
-    <string name="title_scope">Im Framework-Bereich</string>
+    <string name="title_integrity_protection">Diese App hat den Integritätsschutz von Google Play, der sie abstürzen lassen kann, sobald sie im Framework-Geltungsbereich ist, auch ohne Einschränkungen</string>
+    <string name="title_scope">Im Framework-Geltungsbereich</string>
     <string name="title_scope_hint">Doppel in die App laden, damit ihre Einschränkungen gelten</string>
     <string name="msg_scope_requested">Bestätige die Anfrage des Frameworks, die App hinzuzufügen</string>
-    <string name="msg_scope_failed">Der Bereich konnte nicht geändert werden: %1$s</string>
+    <string name="msg_scope_failed">Der Geltungsbereich konnte nicht geändert werden: %1$s</string>
     <string name="title_not_in_scope">Kein Bereich</string>
-    <string name="title_not_in_scope_hint">Eingeschränkt, aber nicht im Framework-Bereich: Nichts wird angewendet</string>
-    <string name="title_add_to_scope">Zum Bereich hinzufügen</string>
+    <string name="title_not_in_scope_hint">Eingeschränkt, aber nicht im Framework-Geltungsbereich: Nichts wird angewendet</string>
+    <string name="title_add_to_scope">Zum Geltungsbereich hinzufügen</string>
     <string name="title_not_now">Nicht jetzt</string>
     <plurals name="msg_scope_offer">
-        <item quantity="one">%1$s ist eingeschränkt, aber nicht im Framework-Bereich, daher wird nichts darauf angewendet. Zum Bereich hinzufügen?</item>
-        <item quantity="other">%2$d Apps sind eingeschränkt, aber nicht im Framework-Bereich, daher wird nichts auf sie angewendet. Zum Bereich hinzufügen?</item>
+        <item quantity="one">%1$s ist eingeschränkt, aber nicht im Framework-Geltungsbereich, daher wird nichts darauf angewendet. Zum Geltungsbereich hinzufügen?</item>
+        <item quantity="other">%2$d Apps sind eingeschränkt, aber nicht im Framework-Geltungsbereich, daher wird nichts auf sie angewendet. Zum Geltungsbereich hinzufügen?</item>
     </plurals>
     <string name="title_first_steps">Bevor du anfängst</string>
-    <string name="msg_first_steps">Eine App ist geschützt, wenn sie hier eingeschränkt und außerdem im Framework (LSPosed) zum Bereich von Doppel hinzugefügt ist. Apps außerhalb des Bereichs zeigen „Kein Bereich“ in der Liste.</string>
+    <string name="msg_first_steps">Eine App ist geschützt, wenn sie hier eingeschränkt und außerdem im Framework (LSPosed) zum Geltungsbereich von Doppel hinzugefügt ist. Apps außerhalb des Geltungsbereichs zeigen „Kein Bereich“ in der Liste.</string>
     <string name="title_force_stop">Automatisch beenden</string>
     <string name="title_force_stop_hint">Die App beenden, um Änderungen sofort anzuwenden</string>
     <string name="title_notify_usage">Bei Einschränkung benachrichtigen</string>
@@ -555,15 +555,15 @@
     <string name="title_randomize_field">%1$s zufällig erzeugen</string>
     <string name="title_mode_inherit">Alle Apps</string>
     <string name="title_mode_fixed">Fest</string>
-    <string name="title_mode_boot">Bei jedem Start</string>
+    <string name="title_mode_boot">Bei Gerätestart</string>
     <string name="title_mode_all">Gleich für alle Apps</string>
     <string name="title_box_boot">Neu nach jedem Geräteneustart, ein anderer für jeden App-Entwickler; eine App, die ihn speichert, kann es bemerken</string>
     <string name="title_box_boot_all">Neu nach jedem Geräteneustart, derselbe für jede App; eine App, die ihn speichert, kann es bemerken</string>
     <string name="title_box_inherit_fixed">Fest für alle Apps</string>
-    <string name="title_box_inherit_boot">Bei jedem Start für alle Apps, einer pro App-Entwickler; bis zum Neustart des Geräts erhält diese App:</string>
-    <string name="title_box_inherit_boot_all">Bei jedem Start, derselbe für alle Apps; bis zum Neustart des Geräts erhält diese App:</string>
-    <string name="title_box_inherit_boot_short">Bei jedem Start für alle Apps, einer pro App-Entwickler</string>
-    <string name="title_box_inherit_boot_all_short">Bei jedem Start, derselbe für alle Apps</string>
+    <string name="title_box_inherit_boot">Bei jedem Gerätestart für alle Apps, einer pro App-Entwickler; bis zum Neustart des Geräts erhält diese App:</string>
+    <string name="title_box_inherit_boot_all">Bei jedem Gerätestart, derselbe für alle Apps; bis zum Neustart des Geräts erhält diese App:</string>
+    <string name="title_box_inherit_boot_short">Bei jedem Gerätestart für alle Apps, einer pro App-Entwickler</string>
+    <string name="title_box_inherit_boot_all_short">Bei jedem Gerätestart, derselbe für alle Apps</string>
     <string name="title_box_saved">Bis zum Neustart des Geräts erhält diese App:</string>
     <string name="title_clear_field">%1$s löschen</string>
     <string name="title_reset">Löschen</string>
@@ -604,7 +604,7 @@
         <item quantity="other">%1$d Gruppen durchgelassen</item>
     </plurals>
     <string name="msg_group_restricted">%1$s für %2$s eingeschränkt</string>
-    <string name="title_value_used_with">Nur verwendet, wenn Standort %1$s ist</string>
+    <string name="title_value_used_with">Nur verwendet, wenn „Standort“ auf „%1$s“ steht</string>
 
     <string name="title_module_active">Modul aktiv</string>
     <string name="title_version">Doppel %1$s (%2$d)</string>
@@ -616,7 +616,7 @@
     <string name="section_appearance">Darstellung</string>
     <string name="section_data">Daten</string>
     <string name="section_about">Über</string>
-    <string name="title_restrict_new_hint">Alle Gruppen einschränken, wenn eine App installiert wird. Die App muss außerdem im Framework-Bereich von Doppel sein, siehe ihre Seite.</string>
+    <string name="title_restrict_new_hint">Alle Gruppen einschränken, wenn eine App installiert wird. Die App muss außerdem im Framework-Geltungsbereich von Doppel sein, siehe ihre Seite.</string>
     <string name="title_notify_new_hint">Eine Benachrichtigung anzeigen, wenn eine App installiert wird</string>
     <string name="title_collections">Sammlungen</string>
     <string name="title_collections_hint">Eine Sammlung ist ein Satz von Hooks, wie die integrierten; die Hooks einer ausgeschalteten Sammlung werden nicht angeboten</string>
@@ -657,7 +657,7 @@
     <string name="title_auto_backup">Automatisch sichern</string>
     <string name="title_auto_backup_hint">An den gewählten Tagen, zur Uhrzeit oder bis zu 10 Minuten später</string>
     <string name="title_auto_folder">Ordner</string>
-    <string name="title_backup_folder_hint">Jetzt sichern und automatische Sicherungen schreiben hinein</string>
+    <string name="title_backup_folder_hint">Für „Jetzt sichern“ und automatische Sicherungen</string>
     <string name="title_backup_folder_none">Keiner</string>
     <string name="title_auto_folder_missing">Kann nicht geöffnet werden, erneut wählen</string>
     <string name="title_auto_days">Tage</string>
@@ -695,7 +695,7 @@
     <string name="group_read_battery">Akku lesen</string>
     <string name="group_read_biometrics">Biometrische Sensoren lesen</string>
     <string name="group_read_clipboard">Zwischenablage lesen</string>
-    <string name="group_learn_typing">Tippen lernen</string>
+    <string name="group_learn_typing">Aus Eingaben lernen</string>
     <string name="group_detect_screen">Bildschirmfreigabe erkennen</string>
     <string name="group_read_debugging">Debugging-Status lesen</string>
     <string name="group_read_resources">Arbeitsspeicher und Speicherplatz lesen</string>
@@ -729,11 +729,11 @@
     <string name="group_desc_read_biometrics">Ob es einen Fingerabdrucksensor oder Gesichtsentsperrung gibt und ob Fingerabdrücke eingerichtet sind</string>
     <string name="group_desc_read_battery">Genauer Akkustand, Ladung und Verschleiß, die helfen, das Gerät wiederzuerkennen</string>
     <string name="group_desc_read_clipboard">Inhalt der Zwischenablage</string>
-    <string name="group_desc_learn_typing">Was die Tastatur beim Tippen lernt, obwohl sie gebeten wird, es nicht zu behalten</string>
+    <string name="group_desc_learn_typing">Was die Tastatur aus Eingaben in der App lernt; sie wird gebeten, nichts zu lernen, kann das aber ignorieren</string>
     <string name="group_desc_detect_screen">Screenshots, Bildschirmaufnahmen und Übertragung auf ein anderes Display, von denen die App erfährt</string>
     <string name="group_desc_read_debugging">Ob Entwickleroptionen und USB- oder WLAN-Debugging aktiv sind, sowie su und Magisk</string>
     <string name="group_desc_read_resources">Genaue Größe von Arbeitsspeicher und Speicherplatz und der freie Platz, die helfen, das Gerät wiederzuerkennen</string>
-    <string name="group_desc_read_settings">Einstellungen wie Fensteranimationsmaßstab, Bildschirm-Timeout und Weckton, die helfen, das Gerät wiederzuerkennen</string>
+    <string name="group_desc_read_settings">Einstellungen wie Fensteranimationsfaktor, Bildschirm-Timeout und Weckton, die helfen, das Gerät wiederzuerkennen</string>
     <string name="group_desc_read_identifiers">Geräte-, DRM- und Werbe-IDs, Seriennummer, MAC-Adressen, IDs des Chips, der SD-Karten und des Speichers</string>
     <string name="group_desc_read_network">WLAN- und Mobilfunknetze, Adressen des Geräts, Bluetooth- und Wi-Fi-Direct-Geräte in der Nähe, Erkennung von Netzwerkdiensten</string>
     <string name="group_desc_read_notifications">Benachrichtigungen anderer Apps</string>
