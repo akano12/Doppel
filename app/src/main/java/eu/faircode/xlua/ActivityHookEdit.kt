@@ -1354,6 +1354,7 @@ class ActivityHookEdit : ActivityBase() {
                         scriptInfo(),
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontFamily = Mono,
+                            textDirection = TextDirection.Content,
                             fontSize = 12.sp,
                             color = colorResource(R.color.c_code_comment)
                         )
@@ -1381,6 +1382,7 @@ class ActivityHookEdit : ActivityBase() {
                             .padding(top = 10.dp),
                         style = MaterialTheme.typography.bodySmall.copy(
                             fontFamily = Mono,
+                            textDirection = TextDirection.Content,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     )
