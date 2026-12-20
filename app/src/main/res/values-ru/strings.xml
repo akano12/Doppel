@@ -198,6 +198,7 @@
     <string name="section_apps_recent">Недавно ограниченные</string>
     <string name="section_apps_all">Все приложения</string>
     <string name="title_review_error">Сбой хука</string>
+    <string name="title_installed_ago">Установлено · %1$s</string>
     <string name="title_review">Проверить</string>
     <string name="title_restrictions_added">Ограничения добавлены</string>
     <string name="title_last_call">последний вызов %1$s, %2$s</string>

@@ -186,6 +186,7 @@
     <string name="section_apps_recent">Restringidos recentemente</string>
     <string name="section_apps_all">Todos os apps</string>
     <string name="title_review_error">Um hook falhou</string>
+    <string name="title_installed_ago">Instalado · %1$s</string>
     <string name="title_review">Revisar</string>
     <string name="title_restrictions_added">Restrições adicionadas</string>
     <string name="title_last_call">última chamada %1$s, %2$s</string>

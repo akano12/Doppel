@@ -222,6 +222,7 @@
     <string name="section_apps_recent">مقيدة مؤخرًا</string>
     <string name="section_apps_all">كل التطبيقات</string>
     <string name="title_review_error">فشل أحد الخطافات</string>
+    <string name="title_installed_ago">تم التثبيت %1$s</string>
     <string name="title_review">مراجعة</string>
     <string name="title_restrictions_added">تمت إضافة القيود</string>
     <string name="title_last_call">آخر استدعاء %1$s، %2$s</string>

@@ -986,7 +986,7 @@ private fun AppRow(
     val summary = when (item.section) {
         AdapterApp.Section.ATTENTION, AdapterApp.Section.NEW ->
             if (row.error) stringResource(R.string.title_review_error)
-            else stringResource(R.string.msg_installed, Ui.ago(context, app.installed))
+            else stringResource(R.string.title_installed_ago, Ui.ago(context, app.installed))
         AdapterApp.Section.RECENT ->
             // What was restricted last, else that the app was restricted, and when
             stringResource(

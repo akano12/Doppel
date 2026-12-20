@@ -162,6 +162,7 @@
     <string name="section_apps_recent">最近限制</string>
     <string name="section_apps_all">所有应用</string>
     <string name="title_review_error">有 Hook 失败</string>
+    <string name="title_installed_ago">安装时间：%1$s</string>
     <string name="title_review">检查</string>
     <string name="title_restrictions_added">已添加限制</string>
     <string name="title_last_call">上次调用 %1$s，%2$s</string>
