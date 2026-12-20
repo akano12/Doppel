@@ -114,6 +114,7 @@ import androidx.core.content.edit
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 import kotlin.enums.enumEntries
+import java.text.NumberFormat
 
 private const val TAG = "XLua.Apps"
 private const val PREF_FILTER = "apps_filter"
@@ -894,7 +895,10 @@ private fun OverviewCard(summary: AdapterApp.Summary, filter: AdapterApp.Filter,
                     modifier = Modifier.fillMaxSize(),
                     strokeWidth = 6.dp
                 )
-                Text("${summary.percent}%", style = MaterialTheme.typography.labelLarge)
+                Text(
+                    NumberFormat.getPercentInstance().format(summary.percent / 100.0),
+                    style = MaterialTheme.typography.labelLarge
+                )
             }
             Column(Modifier.weight(1f).padding(start = 14.dp)) {
                 Text(restricted, style = MaterialTheme.typography.titleMedium)

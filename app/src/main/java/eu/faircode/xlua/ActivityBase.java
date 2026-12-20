@@ -26,6 +26,7 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.LocaleList;
 import android.os.Looper;
 import android.util.Log;
 import android.view.PixelCopy;
@@ -79,6 +80,9 @@ public abstract class ActivityBase extends AppCompatActivity {
         palette = ApplicationEx.getPalette(this);
         black = ApplicationEx.isBlack(this);
         ApplicationEx.applyPalette(this);
+        // Dates and numbers use the default locale, which can still be the one of the device when the process was
+        // started without a screen, like at boot, before the language of the app was chosen
+        LocaleList.setDefault(getResources().getConfiguration().getLocales());
         EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
     }

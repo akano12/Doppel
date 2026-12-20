@@ -115,6 +115,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import java.text.NumberFormat
 import java.util.IdentityHashMap
 import kotlin.math.max
 import kotlin.math.min
@@ -1100,7 +1101,7 @@ private fun OverviewCard(
                         trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
                     )
                     Text(
-                        "$restricted",
+                        NumberFormat.getIntegerInstance().format(restricted),
                         style = MaterialTheme.typography.labelMedium.copy(
                             color = MaterialTheme.colorScheme.onSurface
                         )
