@@ -20,6 +20,7 @@
 package eu.faircode.xlua;
 
 import android.annotation.SuppressLint;
+import android.app.LocaleManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -28,9 +29,12 @@ import android.app.usage.UsageEvents;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.LocaleList;
 import android.os.Process;
 import android.os.SystemClock;
 import android.os.UserHandle;
@@ -48,6 +52,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 
 // Notifications of the service in system server, shown to the user of an app.
 // The context is a context of the user, with the resources of system server.
@@ -75,9 +80,9 @@ final class XNotify {
     // Resources of the module version which runs, see loadResources
     private static volatile Resources resources = null;
 
-    // The users for whom the channels exist in the package of the settings provider, see getSettingsContext,
-    // and the hidden method which posts, looked up once
-    private static final Set<Integer> channels = ConcurrentHashMap.newKeySet();
+    // The users for whom the channels exist in the package of the settings provider, see getSettingsContext, with the
+    // languages of their names, and the hidden method which posts, looked up once
+    private static final Map<Integer, LocaleList> channels = new ConcurrentHashMap<>();
     private static volatile Method notifyMethod = null;
 
     // The field of a listener of system server which tells whether the system itself registered it, see hideFromListeners
@@ -141,11 +146,10 @@ final class XNotify {
         if (!due(userid, uid, TAG_USAGE + group))
             return;
         context = getSettingsContext(context);
-        Resources resources = getResources(context);
         Notification.Builder builder = getBuilder(context, false);
         builder.setOnlyAlertOnce(true);
         builder.setSmallIcon(android.R.drawable.ic_dialog_info);
-        builder.setContentTitle(resources.getString(R.string.msg_usage, Groups.getTitle(resources, group)));
+        builder.setContentTitle(getText(context, r -> r.getString(R.string.msg_usage, Groups.getTitle(r, group))));
         builder.setContentText(getLabel(context, packageName));
         if (BuildConfig.DEBUG)
             builder.setSubText(hookid);
@@ -158,12 +162,11 @@ final class XNotify {
         if (!due(userid, uid, TAG_EXCEPTION))
             return;
         context = getSettingsContext(context);
-        Resources resources = getResources(context);
         Notification.Builder builder = getBuilder(context, true);
         builder.setSmallIcon(android.R.drawable.ic_dialog_alert);
         // Several hooks of an app can fail at once, each with its own report
         builder.setOnlyAlertOnce(true);
-        builder.setContentTitle(resources.getString(R.string.msg_exception, hookid));
+        builder.setContentTitle(getText(context, r -> r.getString(R.string.msg_exception, hookid)));
         builder.setContentText(getLabel(context, packageName));
         builder.setContentIntent(getAppIntent(context, uid, packageName));
         notifyAsUser(context, TAG_EXCEPTION, uid, builder.build(), userid);
@@ -175,11 +178,10 @@ final class XNotify {
         if (!due(userid, uid, TAG_UNHOOKED))
             return;
         context = getSettingsContext(context);
-        Resources resources = getResources(context);
         Notification.Builder builder = getBuilder(context, true);
         builder.setSmallIcon(android.R.drawable.ic_dialog_alert);
         builder.setOnlyAlertOnce(true);
-        builder.setContentTitle(resources.getString(R.string.msg_unhooked));
+        builder.setContentTitle(getText(context, r -> r.getString(R.string.msg_unhooked)));
         builder.setContentText(getLabel(context, packageName));
         builder.setContentIntent(getAppIntent(context, uid, packageName));
         notifyAsUser(context, TAG_UNHOOKED, uid, builder.build(), userid);
@@ -189,11 +191,12 @@ final class XNotify {
     // or the service could not load its data, so the restricted apps which start meanwhile run without hooks
     static void notifyData(Context context, int userid, boolean lost) throws Throwable {
         context = getSettingsContext(context);
-        Resources resources = getResources(context);
         Notification.Builder builder = getBuilder(context, true);
         builder.setSmallIcon(android.R.drawable.ic_dialog_alert);
-        builder.setContentTitle(resources.getString(lost ? R.string.msg_data_lost : R.string.msg_data_failed));
-        builder.setContentText(resources.getString(lost ? R.string.msg_data_lost_hint : R.string.msg_data_failed_hint));
+        int title = (lost ? R.string.msg_data_lost : R.string.msg_data_failed);
+        int text = (lost ? R.string.msg_data_lost_hint : R.string.msg_data_failed_hint);
+        builder.setContentTitle(getText(context, r -> r.getString(title)));
+        builder.setContentText(getText(context, r -> r.getString(text)));
         Intent main = new Intent()
                 .setClassName(BuildConfig.APPLICATION_ID, ActivityMain.class.getName())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -205,10 +208,9 @@ final class XNotify {
     // An automatic backup failed, with why, see XProvider.notifyBackup; a later failure replaces it
     static void notifyBackup(Context context, int userid, String reason) throws Throwable {
         context = getSettingsContext(context);
-        Resources resources = getResources(context);
         Notification.Builder builder = getBuilder(context, true);
         builder.setSmallIcon(android.R.drawable.ic_dialog_alert);
-        builder.setContentTitle(resources.getString(R.string.msg_auto_failed));
+        builder.setContentTitle(getText(context, r -> r.getString(R.string.msg_auto_failed)));
         builder.setContentText(reason);
         builder.setStyle(new Notification.BigTextStyle().bigText(reason));
         Intent main = new Intent()
@@ -224,7 +226,7 @@ final class XNotify {
         context = getSettingsContext(context);
         Notification.Builder builder = getBuilder(context, true);
         builder.setSmallIcon(android.R.drawable.ic_dialog_alert);
-        builder.setContentTitle(getResources(context).getString(R.string.msg_review_settings));
+        builder.setContentTitle(getText(context, r -> r.getString(R.string.msg_review_settings)));
         builder.setContentText(getLabel(context, packageName));
         builder.setContentIntent(getAppIntent(context, uid, packageName));
         notifyAsUser(context, TAG_NEW_APP, uid, builder.build(), userid);
@@ -517,12 +519,38 @@ final class XNotify {
         return context.createPackageContext(XCore.SETTINGS_PACKAGE, 0);
     }
 
-    // Resources of the module, not of system server
+    // Resources of the module, not of system server, in the language the user of the context chose for the app, else in the
+    // one of the device. They are changed in place, since new ones would need the file of the version which runs, which an
+    // update can remove, see loadResources; their assets are shared, so only under the lock, see getText
+    // shortcut: before Android 13 only the app knows its language, see AppLocalesMetadataHolderService in the manifest, so
+    // the one of the device is used there; upgrade to a setting the app writes if it is missed
+    @SuppressLint("AppBundleLocaleChanges") // Doppel is installed as an APK, which has all languages
+    @SuppressWarnings("deprecation")
     private static Resources getResources(Context context) throws PackageManager.NameNotFoundException {
         Resources loaded = resources;
-        return (loaded == null
-                ? context.getPackageManager().getResourcesForApplication(BuildConfig.APPLICATION_ID)
-                : loaded);
+        if (loaded == null)
+            loaded = context.getPackageManager().getResourcesForApplication(BuildConfig.APPLICATION_ID);
+        LocaleList locales = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+                ? LocaleList.getEmptyLocaleList()
+                : context.getSystemService(LocaleManager.class).getApplicationLocales(BuildConfig.APPLICATION_ID);
+        if (locales.isEmpty())
+            locales = Resources.getSystem().getConfiguration().getLocales();
+        Configuration config = new Configuration(loaded.getConfiguration());
+        if (!locales.equals(config.getLocales())) {
+            config.setLocales(locales);
+            loaded.updateConfiguration(config, loaded.getDisplayMetrics());
+        }
+        return loaded;
+    }
+
+    // A text of the module in the language of the user of the context: users with other languages can get notifications at the
+    // same time, and the language is set on the resources which all share
+    private static final Object textLock = new Object();
+
+    private static <T> T getText(Context context, Function<Resources, T> text) throws PackageManager.NameNotFoundException {
+        synchronized (textLock) {
+            return text.apply(getResources(context));
+        }
     }
 
     private static CharSequence getLabel(Context context, String packageName) throws PackageManager.NameNotFoundException {
@@ -565,18 +593,21 @@ final class XNotify {
     private static void notifyAsUser(Context context, String tag, int id, Notification notification, int userid) throws Throwable {
         NotificationManager nm = context.getSystemService(NotificationManager.class);
 
-        if (!channels.contains(userid)) {
-            Resources resources = getResources(context);
+        // The languages and the names of the channels in them, together, see getText
+        Object[] names = getText(context, r -> new Object[]{
+                r.getConfiguration().getLocales(), r.getString(R.string.channel_alerts), r.getString(R.string.channel_usage)});
+        LocaleList locales = (LocaleList) names[0];
+        if (!locales.equals(channels.get(userid))) {
             NotificationChannel alerts = new NotificationChannel(CHANNEL_ALERTS,
-                    resources.getString(R.string.channel_alerts), NotificationManager.IMPORTANCE_HIGH);
+                    (String) names[1], NotificationManager.IMPORTANCE_HIGH);
             alerts.setSound(null, Notification.AUDIO_ATTRIBUTES_DEFAULT);
             nm.createNotificationChannel(alerts);
 
             NotificationChannel usage = new NotificationChannel(CHANNEL_USAGE,
-                    resources.getString(R.string.channel_usage), NotificationManager.IMPORTANCE_DEFAULT);
+                    (String) names[2], NotificationManager.IMPORTANCE_DEFAULT);
             usage.setSound(null, Notification.AUDIO_ATTRIBUTES_DEFAULT);
             nm.createNotificationChannel(usage);
-            channels.add(userid);
+            channels.put(userid, locales);
         }
 
         // public void notifyAsUser(String tag, int id, Notification notification, UserHandle user)
