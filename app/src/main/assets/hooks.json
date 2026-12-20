@@ -14064,6 +14064,27 @@
     "excludePackages": "android",
     "luaScript": "@account_createfromparcel"
   },
+  // The name of an account as text in the Bundle of the result of AccountManager's futures, like of the account which
+  // getAuthTokenByFeatures picked and of the one addAccount made, when the app reads it (account_result)
+  {
+    "collection": "Privacy",
+    "group": "Read.Account",
+    "name": "AccountManager.AmsTask.internalGetResult",
+    "author": "akano12",
+    "className": "android.accounts.AccountManager$AmsTask",
+    "methodName": "internalGetResult",
+    "parameterTypes": [
+      "java.lang.Long",
+      "java.util.concurrent.TimeUnit"
+    ],
+    "returnType": "android.os.Bundle",
+    "minSdk": 28,
+    "settings": [
+      "value.email"
+    ],
+    "excludePackages": "android",
+    "luaScript": "@account_result"
+  },
   // The name of an account as text, in the result of the chooser of accounts and the broadcast of a removed account
   {
     "collection": "Privacy",

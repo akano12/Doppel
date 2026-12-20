@@ -1233,6 +1233,56 @@ public class ValueScriptsTest {
                 Scripts.run(globals, run + "('com.google b@gmail.com', 'com.google a@gmail.com')").tojstring());
     }
 
+    // The name of an account in the Bundle of a result of AccountManager gets the fake of its Account when the app reads
+    // it, the same as the Account, also of a second account; the result getAuthTokenByFeatures reads itself to ask the
+    // token, the accounts of the app itself, a fake, a Bundle without a name or type, one which cannot be read and none
+    // stay
+    @Test
+    public void accountNamesInResults() throws Exception {
+        Globals globals = accounts();
+        Globals results = load("account_result");
+        results.set("paramof", globals.get("paramof"));
+        Scripts.run(globals, "after(account_, paramof({ type = 'com.google', name = 'a@gmail.com' }))");
+        results.set("accounts", globals.get("luajava"));
+        Scripts.run(results, "caller = 'com.example.App'\n" +
+                "local function frameof(class, method) return { getClassName = function(self) return class end,\n" +
+                "  getMethodName = function(self) return method end } end\n" +
+                "luajava = { bindClass = function(name)\n" +
+                "  if name ~= 'java.lang.Thread' then return accounts.bindClass(name) end\n" +
+                "  return { currentThread = function(self) return { getStackTrace = function(self)\n" +
+                "    return arrayof(frameof('dalvik.system.VMStack', 'getThreadStackTrace'), frameof('LSPHooker_', 'internalGetResult'),\n" +
+                "      frameof('android.accounts.AccountManager$AmsTask', 'getResult'), frameof(caller, 'run')) end } end } end }\n" +
+                "function check(name, type, broken)\n" +
+                "  local values = { authAccount = name, accountType = type }\n" +
+                "  local bundle = { getString = function(self, key) if broken then error('BadParcelableException') end\n" +
+                "      return values[key] end,\n" +
+                "    putString = function(self, key, value) values[key] = value end }\n" +
+                "  local restricted, old, new = after(nil, paramof(bundle))\n" +
+                "  return tostring(restricted) .. ' ' .. tostring(values.authAccount) .. ' ' .. tostring(new)\n" +
+                "end");
+        Varargs result = Scripts.run(results, "return check('b@gmail.com', 'com.google'), check('a@gmail.com', 'com.google'),\n" +
+                "  check('me', 'com.example.account'), check('private2@example.com', 'com.google'),\n" +
+                "  check(nil, 'com.google'), check('c@gmail.com', nil), check('c@gmail.com', 'com.google', true),\n" +
+                "  tostring(after(nil, paramof(nil)))");
+        assertEquals("true private2@example.com private2@example.com", result.arg(1).tojstring());
+        assertEquals("true private@example.com private@example.com", result.arg(2).tojstring());
+        assertEquals("false me nil", result.arg(3).tojstring());
+        assertEquals("false private2@example.com nil", result.arg(4).tojstring());
+        assertEquals("false nil nil", result.arg(5).tojstring());
+        assertEquals("false c@gmail.com nil", result.arg(6).tojstring());
+        assertEquals("false c@gmail.com nil", result.arg(7).tojstring());
+        assertEquals("false", result.arg(8).tojstring());
+        // The lookup of getAuthTokenByFeatures and the account it added keep their names; its own result does not
+        assertEquals("false b@gmail.com nil", Scripts.run(results,
+                "caller = 'android.accounts.AccountManager$GetAuthTokenByTypeAndFeaturesTask$1'\n" +
+                "return check('b@gmail.com', 'com.google')").tojstring());
+        assertEquals("false b@gmail.com nil", Scripts.run(results,
+                "caller = 'android.accounts.AccountManager$GetAuthTokenByTypeAndFeaturesTask'\n" +
+                "return check('b@gmail.com', 'com.google')").tojstring());
+        assertEquals("true private2@example.com private2@example.com", Scripts.run(results,
+                "caller = 'com.example.App'\nreturn check('b@gmail.com', 'com.google')").tojstring());
+    }
+
     // The raw contacts and calendars of an account and the default account of contacts have the fake name of the Account
     // of the account, also of a second account, in a copy of the function of the fakes
     @Test
@@ -1240,6 +1290,8 @@ public class ValueScriptsTest {
         String fakeof = Scripts.function("account_createfromparcel", "fakeof");
         assertEquals(fakeof, Scripts.function("account_columns", "fakeof"));
         assertEquals(fakeof, Scripts.function("contacts_default_account", "fakeof"));
+        assertEquals(fakeof, Scripts.function("account_result", "fakeof"));
+        assertEquals(Scripts.function("account_createfromparcel", "owntypes"), Scripts.function("account_result", "owntypes"));
         Globals globals = accounts();
         Scripts.run(globals, "after(account_, paramof({ type = 'com.google', name = 'a@gmail.com' }))\n" +
                 "after(account_, paramof({ type = 'com.google', name = 'b@gmail.com' }))");

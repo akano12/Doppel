@@ -80,7 +80,8 @@ public class HookDefinitionsTest {
             "android.app.SharedPreferencesImpl", "android.security.KeyStore",
             "android.system.keystore2.IKeystoreSecurityLevel$Stub$Proxy", "android.security.keymaster.KeyCharacteristics",
             "android.os.VintfRuntimeInfo", "android.view.DisplayInfo",
-            "android.hardware.display.DisplayManagerGlobal", "android.hardware.display.WifiDisplayStatus"));
+            "android.hardware.display.DisplayManagerGlobal", "android.hardware.display.WifiDisplayStatus",
+            "android.accounts.AccountManager$AmsTask"));
 
     // The defaults XHook.fromJSONObject uses for missing attributes, see docs/DEFINE.md
     private static final Map<String, Object> DEFAULTS = new HashMap<>();
@@ -3184,7 +3185,8 @@ public class HookDefinitionsTest {
             String script = hook.getString("luaScript");
             boolean settings = script.equals("@locale") && hook.getString("className").startsWith("android.provider.Settings");
             if ((settings || script.equals("@settingssecure_getstring") || script.equals("@intent_createfromparcel") ||
-                    script.equals("@account_createfromparcel") || script.equals("@contacts_default_account") ||
+                    script.equals("@account_createfromparcel") || script.equals("@account_result") ||
+                    script.equals("@contacts_default_account") ||
                     script.equals("@commands_blocked")) &&
                     !Arrays.asList(hook.optString("excludePackages", "").split(",")).contains("android"))
                 errors.add(hook.getString("name"));
@@ -3338,6 +3340,10 @@ public class HookDefinitionsTest {
         check("Intent.createFromParcel/account", "android.content.Intent CREATOR:createFromParcel(android.os.Parcel) " +
                 "@account_createfromparcel 28-");
         assertEquals("Read.Account", hook("Intent.createFromParcel/account").getString("group"));
+        // And in the Bundle of the result of AccountManager's futures, of every version (AOSP pie to android16)
+        check("AccountManager.AmsTask.internalGetResult", "android.accounts.AccountManager$AmsTask " +
+                "internalGetResult(java.lang.Long,java.util.concurrent.TimeUnit) @account_result 28-");
+        assertEquals("Read.Account", hook("AccountManager.AmsTask.internalGetResult").getString("group"));
         // The NSD module of Android 13 can have these, like registerServiceInfoCallback/discovery
         check("NsdManager.stopServiceResolution", "android.net.nsd.NsdManager stopServiceResolution(" +
                 "android.net.nsd.NsdManager$ResolveListener) @nsdmanager_listener 33- optional");
