@@ -1,0 +1,1 @@
+Gestor de privacidad que da a las apps datos falsos en lugar de los reales

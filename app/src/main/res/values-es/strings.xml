@@ -1,0 +1,821 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_description">Gestor de privacidad que da a las apps datos falsos en lugar de los reales</string>
+    <string name="title_accept">Acepto</string>
+    <string name="title_deny">No acepto</string>
+
+    <string name="title_all">Todo</string>
+
+    <string name="title_notify_new">Notificar las apps nuevas</string>
+    <string name="title_restrict_new">Restringir las apps nuevas</string>
+    <string name="title_readme">Documentación</string>
+    <string name="title_faq">Preguntas frecuentes</string>
+    <string name="title_values">Valores falsos</string>
+    <string name="title_restore">Restaurar</string>
+    <string name="menu_save">Guardar</string>
+    <string name="menu_add">Añadir</string>
+    <string name="menu_import">Importar</string>
+    <string name="menu_export">Exportar</string>
+    <string name="menu_delete">Quitar</string>
+
+    <string name="title_values_global">Valores falsos para todas las apps</string>
+    <string name="title_values_identifiers">Identificadores</string>
+    <string name="title_values_location">Ubicación</string>
+    <string name="title_values_custom">Hooks personalizados</string>
+    <string name="title_value_serial">Número de serie</string>
+    <string name="title_value_android_id">ID de Android</string>
+    <string name="title_value_imei">IMEI</string>
+    <string name="title_value_meid">MEID</string>
+    <string name="title_value_phone_number">Número de teléfono</string>
+    <string name="title_value_email">Nombre de la cuenta (correo)</string>
+    <string name="title_value_timezone">Zona horaria, como Europe/Madrid</string>
+    <string name="title_value_locale">Idiomas, como es-ES,en-US</string>
+    <string name="title_value_features">Funciones del dispositivo visibles</string>
+    <string name="title_value_features_hint">Separadas por comas, como android.hardware.nfc*</string>
+    <string name="title_value_latitude">Latitud</string>
+    <string name="title_value_longitude">Longitud</string>
+    <string name="title_value_accuracy">Precisión aproximada (metros)</string>
+    <string name="title_value_contacts">Contactos</string>
+    <string name="title_value_lock">Bloqueo de pantalla</string>
+    <string name="title_value_operator">Operador móvil</string>
+    <string name="title_operator_default">Predeterminado (red de prueba)</string>
+    <string name="title_operator_country">País</string>
+    <string name="title_value_packages">Apps visibles</string>
+    <string name="title_value_packages_hint">Paquetes que las apps restringidas siguen viendo, separados por comas, como com.example.module*</string>
+    <string name="title_choose_apps">Elegir apps</string>
+    <string name="title_global">Todas las apps: %1$s</string>
+    <string-array name="location_types">
+        <item>Predeterminada (0, 0)</item>
+        <item>Ubicación fija</item>
+        <item>Ubicación real aproximada</item>
+    </string-array>
+    <string-array name="contacts_types">
+        <item>Predeterminado (ocultar todos)</item>
+        <item>Solo contactos destacados</item>
+        <item>Solo contactos no destacados</item>
+    </string-array>
+    <string-array name="lock_types">
+        <item>Predeterminado (ninguno)</item>
+        <item>Bloqueo seguro</item>
+    </string-array>
+
+    <string name="msg_saved">Guardado</string>
+    <string name="msg_saved_restart">Guardado, reinicia las apps para aplicarlo</string>
+    <string name="msg_saved_reboot">Guardado, reinicia el dispositivo para aplicarlo</string>
+    <string name="msg_invalid">Valor no válido: %1$s</string>
+    <string name="rule_serial">De 6 a 20 letras y dígitos</string>
+    <string name="rule_android_id">Hasta 16 dígitos hexadecimales</string>
+    <string name="rule_imei">15 dígitos con un dígito de control válido</string>
+    <string name="rule_meid">14 dígitos hexadecimales</string>
+    <string name="rule_phone_number">Hasta 15 dígitos, con + delante para un número internacional</string>
+    <string name="rule_email">Una dirección de correo, de hasta 254 caracteres</string>
+    <string name="msg_invalid_max">No puede ser inferior al mínimo (%1$s)</string>
+    <string name="msg_required">Obligatorio</string>
+    <string name="msg_collection_invalid">Sin comas y sin espacios antes ni después del nombre</string>
+
+    <string name="title_hook_builtin">Integrado</string>
+    <string name="title_hook_custom">Personalizado</string>
+    <string name="title_hook_overridden">Personalizado (reemplaza al integrado)</string>
+    <string name="title_hook_disabled">Desactivado</string>
+    <string name="title_hook_edit_builtin">Al guardar un hook integrado se crea una copia personalizada. Al quitar la copia se restaura el hook integrado.</string>
+    <string name="msg_hook_saved">Guardado, reinicia las apps para aplicarlo</string>
+    <string name="msg_hook_saved_as">Guardado como %1$s, %2$s queda como estaba</string>
+    <string name="msg_hook_replaces">%1$s ya existe. Al guardar se reemplaza, junto con su script.</string>
+    <string name="msg_delete_sure">¿Quitar «%1$s»?</string>
+
+    <string name="msg_backup_done">Copia de seguridad guardada · ajustes: %1$d · hooks personalizados: %2$d · apps: %3$d</string>
+    <string name="title_restore_done">Copia de seguridad restaurada</string>
+    <string name="title_restore_version">Creada con la compilación %1$d, esta es la compilación %2$d</string>
+    <plurals name="msg_groups_restricted">
+        <item quantity="one">%1$s: %2$d de %3$d grupo restringido</item>
+        <item quantity="many">%1$s: %2$d de %3$d grupos restringidos</item>
+        <item quantity="other">%1$s: %2$d de %3$d grupos restringidos</item>
+    </plurals>
+    <plurals name="title_changes">
+        <item quantity="one">%d cambio</item>
+        <item quantity="many">%d cambios</item>
+        <item quantity="other">%d cambios</item>
+    </plurals>
+    <plurals name="title_restore_settings">
+        <item quantity="one">%1$d ajuste</item>
+        <item quantity="many">%1$d ajustes</item>
+        <item quantity="other">%1$d ajustes</item>
+    </plurals>
+    <plurals name="title_restore_hooks">
+        <item quantity="one">%1$d hook personalizado</item>
+        <item quantity="many">%1$d hooks personalizados</item>
+        <item quantity="other">%1$d hooks personalizados</item>
+    </plurals>
+    <plurals name="title_restore_hooks_failed">
+        <item quantity="one">%1$d hook personalizado que esta versión no puede leer, omitido</item>
+        <item quantity="many">%1$d hooks personalizados que esta versión no puede leer, omitidos</item>
+        <item quantity="other">%1$d hooks personalizados que esta versión no puede leer, omitidos</item>
+    </plurals>
+    <plurals name="title_restore_failed">
+        <item quantity="one">%1$d ajuste o app que no se puede leer, omitido</item>
+        <item quantity="many">%1$d ajustes o apps que no se pueden leer, omitidos</item>
+        <item quantity="other">%1$d ajustes o apps que no se pueden leer, omitidos</item>
+    </plurals>
+    <plurals name="title_restore_apps">
+        <item quantity="one">%1$d app, restricciones añadidas: %2$d</item>
+        <item quantity="many">%1$d apps, restricciones añadidas: %2$d</item>
+        <item quantity="other">%1$d apps, restricciones añadidas: %2$d</item>
+    </plurals>
+    <plurals name="title_restore_missing">
+        <item quantity="one">%1$d app no instalada, omitida: %2$s</item>
+        <item quantity="many">%1$d apps no instaladas, omitidas: %2$s</item>
+        <item quantity="other">%1$d apps no instaladas, omitidas: %2$s</item>
+    </plurals>
+    <plurals name="title_restore_renamed">
+        <item quantity="one">%1$d restricción de un hook con otro nombre, conservada</item>
+        <item quantity="many">%1$d restricciones de hooks con otro nombre, conservadas</item>
+        <item quantity="other">%1$d restricciones de hooks con otro nombre, conservadas</item>
+    </plurals>
+    <plurals name="title_restore_removed">
+        <item quantity="one">%1$d restricción de un hook que ya no existe, omitida</item>
+        <item quantity="many">%1$d restricciones de hooks que ya no existen, omitidas</item>
+        <item quantity="other">%1$d restricciones de hooks que ya no existen, omitidas</item>
+    </plurals>
+    <plurals name="title_restore_completed">
+        <item quantity="one">%1$d restricción de un hook añadido, movido o aplicable a más apps desde la copia, para los grupos que esta restringía</item>
+        <item quantity="many">%1$d restricciones de hooks añadidos, movidos o aplicables a más apps desde la copia, para los grupos que esta restringía</item>
+        <item quantity="other">%1$d restricciones de hooks añadidos, movidos o aplicables a más apps desde la copia, para los grupos que esta restringía</item>
+    </plurals>
+    <plurals name="title_restore_partial">
+        <item quantity="one">%1$d grupo restringido en parte: la copia no indica qué hooks se han añadido desde entonces, consulta las pantallas de las apps</item>
+        <item quantity="many">%1$d grupos restringidos en parte: la copia no indica qué hooks se han añadido desde entonces, consulta las pantallas de las apps</item>
+        <item quantity="other">%1$d grupos restringidos en parte: la copia no indica qué hooks se han añadido desde entonces, consulta las pantallas de las apps</item>
+    </plurals>
+    <string name="title_restore_stopped">Apps detenidas para que se apliquen sus restricciones: %1$s</string>
+    <string name="title_restore_reboot">Reinicia el dispositivo para aplicar las restricciones de: %1$s</string>
+    <string name="msg_restore_sure">¿Restaurar los ajustes, los hooks personalizados y las restricciones de esta copia de seguridad? Los valores existentes con los mismos nombres se reemplazan.</string>
+    <string name="msg_restore_scripts">Estos hooks incluyen scripts, que se ejecutan dentro de las apps que restringen, con los permisos de esas apps; al restringir el propio Android se ejecutan dentro de system server, con los permisos del sistema. Restaura solo copias de seguridad de confianza.%1$s</string>
+    <string name="msg_restore_android">Esta copia de seguridad restringe el propio Android. Los scripts de los hooks que lo restringen se ejecutan dentro de system server, con los permisos del sistema, y pueden leer todos los datos del dispositivo o provocar un bucle de reinicio. Restaura solo copias de seguridad de confianza.</string>
+    <string name="msg_error">Error: %1$s</string>
+    <string name="msg_error_unknown">Algo ha fallado. El registro de la app contiene los detalles.</string>
+
+    <string name="msg_no_service">El módulo no está en ejecución o se ha actualizado</string>
+    <string name="msg_review_settings">Revisa los ajustes de privacidad</string>
+    <string name="msg_usage">Restringido: «%1$s»</string>
+    <string name="msg_exception">Error en %1$s</string>
+    <string name="msg_data_lost">Los datos de Doppel estaban dañados y se han eliminado</string>
+    <string name="msg_data_lost_hint">Las apps ya no están restringidas. Restaura una copia de seguridad para recuperar tus ajustes.</string>
+    <string name="msg_data_failed">Doppel no ha podido cargar sus datos</string>
+    <string name="msg_data_failed_hint">Las apps restringidas que se inicien ahora funcionan sin sus restricciones, y siguen así hasta que se inicien de nuevo una vez cargados los datos. El registro del sistema indica el motivo.</string>
+    <string name="msg_no_browser">No hay ningún navegador para abrir el enlace</string>
+    <string name="msg_no_picker">No hay ninguna app para elegir un archivo</string>
+
+    <string name="nav_apps">Apps</string>
+    <string name="nav_activity">Actividad</string>
+    <string name="nav_hooks">Hooks</string>
+    <string name="nav_settings">Ajustes</string>
+    <string name="title_back">Atrás</string>
+    <string name="title_loading">Cargando</string>
+    <string name="title_more">Más opciones</string>
+    <string name="title_retry">Reintentar</string>
+    <string name="msg_no_service_help">Doppel necesita un framework Xposed con la API moderna (como LSPosed o Vector). Activa Doppel en él, añade «Framework del sistema» (System Framework) a su ámbito y reinicia el dispositivo.</string>
+    <string name="msg_no_service_scope">Doppel está activado en tu framework Xposed, pero «Framework del sistema» (System Framework) no está en su ámbito. Añade «Framework del sistema» al ámbito de Doppel y reinicia el dispositivo.</string>
+    <string name="msg_no_service_restart">Doppel está activado en tu framework Xposed con «Framework del sistema» (System Framework) en su ámbito, pero aún no está en ejecución. Reinicia el dispositivo.</string>
+
+    <string name="title_search_apps">Nombre, paquete o uid</string>
+    <string name="title_filter_user">Usuario</string>
+    <string name="title_filter_system">Sistema</string>
+    <string name="title_count">%1$s · %2$d</string>
+    <string name="section_apps_attention">Requieren atención</string>
+    <string name="section_apps_new">Instaladas recientemente</string>
+    <string name="section_apps_recent">Restringidas recientemente</string>
+    <string name="section_apps_all">Todas las apps</string>
+    <string name="title_review_error">Ha fallado un hook</string>
+    <string name="title_installed_ago">Instalada · %1$s</string>
+    <string name="title_review">Revisar</string>
+    <string name="title_restrictions_added">Restricciones añadidas</string>
+    <string name="title_last_call">última llamada %1$s, %2$s</string>
+    <string name="title_uid">uid %1$d</string>
+    <string name="title_of">%1$d de %2$d</string>
+    <string name="title_values_none">Todos de los valores para todas las apps</string>
+    <plurals name="title_values_own">
+        <item quantity="one">%1$d valor propio, el resto de todas las apps</item>
+        <item quantity="many">%1$d valores propios, el resto de todas las apps</item>
+        <item quantity="other">%1$d valores propios, el resto de todas las apps</item>
+    </plurals>
+    <string name="title_no_calls">Ninguna llamada restringida aún</string>
+    <string name="title_off">Desactivado</string>
+    <string name="title_sorted_by">Ordenar, %1$s</string>
+    <string name="sort_name">Por nombre</string>
+    <string name="sort_recent">Por actividad reciente</string>
+    <string name="sort_installed">Por fecha de instalación</string>
+    <string name="title_overview">Resumen, abre la pestaña Actividad</string>
+    <plurals name="title_overview_user">
+        <item quantity="one">%1$d de %2$d app de usuario restringida</item>
+        <item quantity="many">%1$d de %2$d apps de usuario restringidas</item>
+        <item quantity="other">%1$d de %2$d apps de usuario restringidas</item>
+    </plurals>
+    <plurals name="title_overview_system">
+        <item quantity="one">%1$d de %2$d app del sistema restringida</item>
+        <item quantity="many">%1$d de %2$d apps del sistema restringidas</item>
+        <item quantity="other">%1$d de %2$d apps del sistema restringidas</item>
+    </plurals>
+    <plurals name="title_overview_all">
+        <item quantity="one">%1$d de %2$d app restringida</item>
+        <item quantity="many">%1$d de %2$d apps restringidas</item>
+        <item quantity="other">%1$d de %2$d apps restringidas</item>
+    </plurals>
+    <plurals name="title_overview_review">
+        <item quantity="one">%1$d necesita revisión</item>
+        <item quantity="many">%1$d necesitan revisión</item>
+        <item quantity="other">%1$d necesitan revisión</item>
+    </plurals>
+    <plurals name="title_overview_recent">
+        <item quantity="one">%1$d restringida recientemente</item>
+        <item quantity="many">%1$d restringidas recientemente</item>
+        <item quantity="other">%1$d restringidas recientemente</item>
+    </plurals>
+    <string name="title_just_now">ahora mismo</string>
+    <string name="title_overview_none">Nada que revisar</string>
+    <string name="title_expand">Mostrar</string>
+    <string name="title_collapse">Ocultar</string>
+    <string name="msg_restricted_all">%1$s: todos los grupos restringidos</string>
+    <string name="title_undo">Deshacer</string>
+    <string name="menu_search">Buscar</string>
+    <string name="title_close_search">Cerrar la búsqueda</string>
+    <string name="title_clear_search">Borrar la búsqueda</string>
+    <string name="title_filter">Filtro</string>
+    <string name="title_filter_by">Filtro: %1$s</string>
+    <string name="title_compact_apps">%1$d de %2$d restringidas</string>
+    <plurals name="title_compact_calls">
+        <item quantity="one">%1$d hoy</item>
+        <item quantity="many">%1$d hoy</item>
+        <item quantity="other">%1$d hoy</item>
+    </plurals>
+    <plurals name="title_compact_all">
+        <item quantity="one">%1$d en total</item>
+        <item quantity="many">%1$d en total</item>
+        <item quantity="other">%1$d en total</item>
+    </plurals>
+    <plurals name="title_group_count">
+        <item quantity="one">%1$d grupo</item>
+        <item quantity="many">%1$d grupos</item>
+        <item quantity="other">%1$d grupos</item>
+    </plurals>
+    <string name="title_no_apps">Ninguna app</string>
+    <string name="title_no_matches">Sin resultados</string>
+    <string name="title_filter_empty">Nada que mostrar</string>
+    <string name="title_no_available_hooks">No hay hooks disponibles para esta app</string>
+    <string name="title_pair">%1$s · %2$s</string>
+    <string name="title_described">%1$s, %2$s</string>
+    <string name="title_described3">%1$s, %2$s, %3$s</string>
+    <string name="title_list_separator">", "</string>
+    <string name="title_android_sdk">%1$s · SDK %2$d</string>
+    <string name="title_not_restricted">Sin restringir</string>
+    <string name="badge_persistent">Persistente</string>
+    <string name="menu_bulk">Añadir o quitar grupos de las apps mostradas</string>
+    <plurals name="msg_bulk_added">
+        <item quantity="one">«%1$s» añadido a %2$d app</item>
+        <item quantity="many">«%1$s» añadido a %2$d apps</item>
+        <item quantity="other">«%1$s» añadido a %2$d apps</item>
+    </plurals>
+    <plurals name="msg_bulk_removed">
+        <item quantity="one">«%1$s» quitado de %2$d app</item>
+        <item quantity="many">«%1$s» quitado de %2$d apps</item>
+        <item quantity="other">«%1$s» quitado de %2$d apps</item>
+    </plurals>
+    <string name="title_bulk">Grupos para las apps mostradas</string>
+    <string name="title_bulk_in_none">En ninguna de estas apps</string>
+    <string name="title_bulk_in_all">En todas estas apps</string>
+    <plurals name="title_bulk_apps">
+        <item quantity="one">Elige grupos para %1$d app</item>
+        <item quantity="many">Elige grupos para %1$d apps</item>
+        <item quantity="other">Elige grupos para %1$d apps</item>
+    </plurals>
+    <plurals name="title_bulk_chosen">
+        <item quantity="one">%1$d grupo elegido</item>
+        <item quantity="many">%1$d grupos elegidos</item>
+        <item quantity="other">%1$d grupos elegidos</item>
+    </plurals>
+    <plurals name="title_bulk_in">
+        <item quantity="one">En %1$d de %2$d app</item>
+        <item quantity="many">En %1$d de %2$d apps</item>
+        <item quantity="other">En %1$d de %2$d apps</item>
+    </plurals>
+    <plurals name="title_bulk_add_to">
+        <item quantity="one">Añadir a %1$d app</item>
+        <item quantity="many">Añadir a %1$d apps</item>
+        <item quantity="other">Añadir a %1$d apps</item>
+    </plurals>
+    <plurals name="title_bulk_add_groups">
+        <item quantity="one">¿Añadir %1$d grupo?</item>
+        <item quantity="many">¿Añadir %1$d grupos?</item>
+        <item quantity="other">¿Añadir %1$d grupos?</item>
+    </plurals>
+    <plurals name="title_bulk_remove_groups">
+        <item quantity="one">¿Quitar %1$d grupo?</item>
+        <item quantity="many">¿Quitar %1$d grupos?</item>
+        <item quantity="other">¿Quitar %1$d grupos?</item>
+    </plurals>
+    <plurals name="msg_bulk_to">
+        <item quantity="one">A %1$d app: %2$s</item>
+        <item quantity="many">A %1$d apps: %2$s</item>
+        <item quantity="other">A %1$d apps: %2$s</item>
+    </plurals>
+    <plurals name="msg_bulk_from">
+        <item quantity="one">De %1$d app que tiene alguno de ellos: %2$s</item>
+        <item quantity="many">De %1$d apps que tienen alguno de ellos: %2$s</item>
+        <item quantity="other">De %1$d apps que tienen alguno de ellos: %2$s</item>
+    </plurals>
+
+    <string name="title_restrict_all_groups">Restringir todo</string>
+    <string name="title_remove_all">Quitar todo</string>
+    <string name="title_groups">Grupos</string>
+    <string name="title_show_groups">Mostrar los grupos</string>
+    <string name="title_done">Listo</string>
+    <string name="title_sheet_more">Abrir la página de la app</string>
+    <string name="title_section_all">Todos</string>
+    <string name="title_section_none">Ninguno</string>
+    <string name="title_section_all_of">Restringir todo en %1$s</string>
+    <string name="title_section_none_of">Quitar todo en %1$s</string>
+    <plurals name="title_groups_restricted">
+        <item quantity="one">%1$d de %2$d grupo restringido</item>
+        <item quantity="many">%1$d de %2$d grupos restringidos</item>
+        <item quantity="other">%1$d de %2$d grupos restringidos</item>
+    </plurals>
+    <string name="title_bootloop">Restringir puede provocar un bucle de reinicio</string>
+    <string name="title_integrity_protection">Esta app tiene la protección de integridad de Google Play, que puede hacer que se cierre en cuanto esté en el ámbito del framework, incluso sin restricciones</string>
+    <string name="title_scope">En el ámbito del framework</string>
+    <string name="title_scope_hint">Cargar Doppel en la app para que se apliquen sus restricciones</string>
+    <string name="msg_scope_requested">Aprueba la solicitud del framework para añadir la app</string>
+    <string name="msg_scope_failed">No se ha podido cambiar el ámbito: %1$s</string>
+    <string name="title_not_in_scope">Sin ámbito</string>
+    <string name="title_not_in_scope_hint">Restringida, pero fuera del ámbito del framework: no se aplica nada</string>
+    <string name="title_add_to_scope">Añadir al ámbito</string>
+    <string name="title_not_now">Ahora no</string>
+    <plurals name="msg_scope_offer">
+        <item quantity="one">%1$s está restringida, pero fuera del ámbito del framework, así que no se le aplica nada. ¿Añadirla al ámbito?</item>
+        <item quantity="many">%2$d apps están restringidas, pero fuera del ámbito del framework, así que no se les aplica nada. ¿Añadirlas al ámbito?</item>
+        <item quantity="other">%2$d apps están restringidas, pero fuera del ámbito del framework, así que no se les aplica nada. ¿Añadirlas al ámbito?</item>
+    </plurals>
+    <string name="title_first_steps">Antes de empezar</string>
+    <string name="msg_first_steps">Una app está protegida cuando se restringe aquí y además se añade al ámbito de Doppel en el framework (LSPosed). Las apps fuera del ámbito muestran «Sin ámbito» en la lista.</string>
+    <string name="title_force_stop">Detener automáticamente</string>
+    <string name="title_force_stop_hint">Detener la app para aplicar los cambios de inmediato</string>
+    <string name="title_notify_usage">Notificar al restringir</string>
+    <string name="title_notify_usage_hint">Mostrar una notificación la primera vez que cada grupo restrinja algo</string>
+    <string name="title_force_stop_persistent">Las apps persistentes no se pueden detener</string>
+    <string name="title_force_stop_now">Detener</string>
+    <string name="title_apply_restart">Los cambios se aplican la próxima vez que se inicie %1$s</string>
+    <string name="title_apply_reboot">Los cambios se aplican al reiniciar el dispositivo</string>
+    <string name="title_restricted_when">Restringido · %1$s</string>
+    <plurals name="title_group_partial">
+        <item quantity="one">Restringido en parte · %1$d de %2$d hook</item>
+        <item quantity="many">Restringido en parte · %1$d de %2$d hooks</item>
+        <item quantity="other">Restringido en parte · %1$d de %2$d hooks</item>
+    </plurals>
+    <string name="title_group_error">Error · consulta los detalles</string>
+    <string name="title_show_error">Mostrar el error</string>
+    <string name="title_show_hooks">Mostrar los hooks de %1$s</string>
+    <string name="title_group_info">Qué abarca %1$s</string>
+    <string name="title_hide_hooks">Ocultar los hooks de %1$s</string>
+    <string name="title_hook_not_used">Aún sin usar</string>
+    <string name="title_hook_state_failed">Error</string>
+    <string name="title_values_app">Valores falsos para esta app</string>
+    <string name="menu_launch">Abrir la app</string>
+    <string name="menu_app_info">Información de la app</string>
+    <string name="menu_view_log">Ver la actividad</string>
+    <string name="title_log">Actividad</string>
+    <string name="msg_stopped">%1$s se ha detenido</string>
+    <string name="msg_app_not_found">No se ha encontrado la app %1$s</string>
+    <string name="msg_cannot_open">%1$s no tiene ninguna pantalla que abrir</string>
+    <string name="msg_discard_changes">¿Descartar los cambios?</string>
+    <string name="title_discard">Descartar</string>
+    <string name="section_location">Ubicación y sensores</string>
+    <string name="section_identity">Identidad del dispositivo</string>
+    <string name="section_personal">Datos personales</string>
+    <string name="section_media">Cámara y micrófono</string>
+    <string name="section_tracking">Rastreo</string>
+    <string name="section_other">Otros</string>
+    <string name="title_show_values">Mostrar completo</string>
+    <string name="title_hide_values">Mostrar menos</string>
+    <string name="title_real_value">Valor real: %1$s</string>
+    <string name="title_fake_value">Valor falso: %1$s</string>
+    <string name="title_stat_errors">Errores</string>
+    <string name="title_show_errors">Mostrar los errores</string>
+    <string name="title_bar">%1$s: %2$s</string>
+    <string name="title_today">Hoy</string>
+    <string name="title_yesterday">Ayer</string>
+    <string name="title_hook_failed">Error del hook: %1$s</string>
+    <string name="title_search_log">App, grupo o hook</string>
+    <string name="title_search_log_app">Grupo o hook</string>
+    <plurals name="title_calls_today">
+        <item quantity="one">hook ha restringido hoy</item>
+        <item quantity="many">hooks han restringido hoy</item>
+        <item quantity="other">hooks han restringido hoy</item>
+    </plurals>
+    <plurals name="title_calls_all">
+        <item quantity="one">hook que ha restringido</item>
+        <item quantity="many">hooks que han restringido</item>
+        <item quantity="other">hooks que han restringido</item>
+    </plurals>
+    <plurals name="title_failed_hooks">
+        <item quantity="one">hook con errores</item>
+        <item quantity="many">hooks con errores</item>
+        <item quantity="other">hooks con errores</item>
+    </plurals>
+    <plurals name="title_stat_apps">
+        <item quantity="one">%1$d app</item>
+        <item quantity="many">%1$d apps</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
+    <plurals name="title_stat_errors_count">
+        <item quantity="one">%1$d error</item>
+        <item quantity="many">%1$d errores</item>
+        <item quantity="other">%1$d errores</item>
+    </plurals>
+    <string name="title_calls_by_hour">Última restricción de cada hook hoy, por hora</string>
+    <string name="title_calls_by_day">Última restricción de cada hook en los últimos 7 días, por día</string>
+    <string name="title_errors_by_day">Hooks con errores en los últimos 7 días, por día</string>
+    <string name="title_log_empty">Aún no se ha aplicado ninguna restricción</string>
+    <string name="title_log_no_errors">No ha fallado ningún hook</string>
+
+    <string name="title_search_hooks">Clase o grupo</string>
+    <plurals name="title_hook_count">
+        <item quantity="one">%1$d hook</item>
+        <item quantity="many">%1$d hooks</item>
+        <item quantity="other">%1$d hooks</item>
+    </plurals>
+    <plurals name="title_hook_custom_count">
+        <item quantity="one">%1$d personalizado</item>
+        <item quantity="many">%1$d personalizados</item>
+        <item quantity="other">%1$d personalizados</item>
+    </plurals>
+    <plurals name="title_hook_disabled_count">
+        <item quantity="one">%1$d desactivado</item>
+        <item quantity="many">%1$d desactivados</item>
+        <item quantity="other">%1$d desactivados</item>
+    </plurals>
+    <plurals name="title_hook_unavailable_count">
+        <item quantity="one">%1$d no disponible en este Android</item>
+        <item quantity="many">%1$d no disponibles en este Android</item>
+        <item quantity="other">%1$d no disponibles en este Android</item>
+    </plurals>
+    <string name="title_hook_unavailable">No disponible en este Android</string>
+    <string name="title_no_custom_hooks">Ningún hook personalizado</string>
+    <string name="msg_no_hooks_file">Este archivo no contiene hooks</string>
+    <string name="msg_import_replaces">Estos hooks reemplazan, con sus propios scripts, a los hooks integrados en todas las apps que los tienen, también en las que ya los usan y en el propio Android (system server, donde sus scripts se ejecutan con los permisos del sistema). Al quitarlos se restauran los integrados.%1$s</string>
+    <string name="msg_import_existing">Estos hooks ya existen. Al importar se reemplazan, junto con sus scripts.%1$s</string>
+    <string name="title_restore_replaced">Hooks integrados reemplazados por personalizados: %1$s</string>
+    <string name="msg_import_backup">Este archivo es una copia de seguridad, restáurala en Ajustes</string>
+    <plurals name="title_hooks_summary">
+        <item quantity="one">%1$d integrados · %2$d personalizados · %3$d grupo</item>
+        <item quantity="many">%1$d integrados · %2$d personalizados · %3$d grupos</item>
+        <item quantity="other">%1$d integrados · %2$d personalizados · %3$d grupos</item>
+    </plurals>
+    <string name="title_no_hooks">Ningún hook</string>
+    <string name="title_hook_collection_off">%1$s desactivada</string>
+    <string name="menu_export_custom">Exportar los hooks personalizados</string>
+    <string name="menu_restore_builtin">Restaurar el integrado</string>
+    <string name="msg_builtin_restored">Restaurado el hook integrado %1$s</string>
+    <string name="title_hook_new">Nuevo hook</string>
+    <string name="title_tab_definition">Hook</string>
+    <string name="title_tab_script">Script</string>
+    <string name="title_section_target">Objetivo</string>
+    <string name="title_section_availability">Disponibilidad</string>
+    <string name="title_section_behavior">Comportamiento</string>
+    <string name="title_field_class">Clase</string>
+    <string name="title_field_member">Método o campo</string>
+    <string name="title_field_member_hint">#nombre para un campo estático, campo:método para un método de un objeto en un campo estático, vacío para un constructor</string>
+    <string name="title_field_params">Tipos de los parámetros</string>
+    <string name="title_field_params_hint">Separados por comas, como java.lang.String, int</string>
+    <string name="title_field_return">Tipo de retorno</string>
+    <string name="title_field_collection">Colección</string>
+    <string name="title_field_group">Grupo</string>
+    <string name="title_field_name">Nombre</string>
+    <string name="title_field_name_hint">El ID es colección.nombre</string>
+    <string name="title_field_author">Autor</string>
+    <string name="title_field_version">Versión</string>
+    <string name="title_field_description">Descripción</string>
+    <string name="title_field_min_sdk">SDK mínimo</string>
+    <string name="title_field_max_sdk">SDK máximo</string>
+    <string name="title_field_min_apk">Versión mínima de la app</string>
+    <string name="title_field_max_apk">Versión máxima de la app</string>
+    <string name="title_field_exclude">Paquetes excluidos</string>
+    <string name="title_field_comma">Separados por comas</string>
+    <string name="title_field_settings">Ajustes</string>
+    <string name="title_field_settings_hint">Nombres de los valores que lee el script, separados por comas</string>
+    <string name="title_hook_enabled">Activado</string>
+    <string name="title_hook_enabled_hint">Ofrecer el hook para las apps</string>
+    <string name="title_hook_optional">Opcional</string>
+    <string name="title_hook_optional_hint">Sin error si la clase o el método no existe</string>
+    <string name="title_hook_usage">Mostrar en Actividad</string>
+    <string name="title_hook_usage_hint">Registrar las restricciones en la pestaña Actividad</string>
+    <string name="title_hook_notify">Notificar</string>
+    <string name="title_hook_notify_hint">Mostrar una notificación por cada restricción</string>
+    <string name="title_check">Comprobar</string>
+    <string name="title_check_hint">Comprobar el objetivo en este dispositivo</string>
+    <string name="title_checking">Comprobando…</string>
+    <string name="title_check_found">Encontrado: %1$s</string>
+    <string name="title_check_no_member">No se ha encontrado %1$s en la clase ni en sus superclases</string>
+    <string name="title_check_no_class">No se ha encontrado aquí la clase %1$s. Aun así puede existir en la app a la que se destina el hook.</string>
+    <string name="title_check_return_type">Encontrado: %1$s, pero no con el tipo de retorno %2$s</string>
+    <string name="title_check_field_params">Los campos no tienen tipos de parámetros</string>
+    <string name="title_script_no_function">sin before() ni after()</string>
+    <string name="title_script_api">param: getResult() setResult(v) getArgument(i) setArgument(i, v) getThis() getException() getSetting(name) getValue(name, scope) putValue(name, value, scope) findClass(name) isInstance(object, class) getPackageName() getUid()\nDevuelve true, el valor antiguo y el nuevo desde before() o after() cuando se restrinja.</string>
+
+    <string name="title_downloads">Descargas</string>
+    <string name="title_search_downloads">Nombre, grupo o autor</string>
+    <string name="title_downloads_notice">Hooks de la comunidad, tal cual y bajo tu propia responsabilidad</string>
+    <string name="title_not_installed">No instalados</string>
+    <string name="title_installed">Instalados</string>
+    <string name="title_updates">Actualizaciones</string>
+    <string name="title_install">Instalar</string>
+    <string name="title_update">Actualizar</string>
+    <string name="title_remove">Quitar</string>
+    <string name="msg_remove_sure">¿Quitar «%1$s»?</string>
+    <string name="msg_remove_restores">¿Quitar «%1$s»? Se vuelve a usar el hook integrado al que reemplazaba.</string>
+    <string name="msg_removed">Quitado: %1$s</string>
+    <string name="title_replaces_builtin">reemplaza al integrado</string>
+    <string name="title_download_meta">%1$s · v%2$d · %3$s</string>
+    <plurals name="title_definition_count">
+        <item quantity="one">%1$d hook</item>
+        <item quantity="many">%1$d hooks</item>
+        <item quantity="other">%1$d hooks</item>
+    </plurals>
+    <plurals name="title_installed_count">
+        <item quantity="one">%1$d instalado</item>
+        <item quantity="many">%1$d instalados</item>
+        <item quantity="other">%1$d instalados</item>
+    </plurals>
+    <plurals name="title_update_count">
+        <item quantity="one">%1$d actualización</item>
+        <item quantity="many">%1$d actualizaciones</item>
+        <item quantity="other">%1$d actualizaciones</item>
+    </plurals>
+    <plurals name="title_collection_count">
+        <item quantity="one">%1$d colección</item>
+        <item quantity="many">%1$d colecciones</item>
+        <item quantity="other">%1$d colecciones</item>
+    </plurals>
+    <string name="title_collection_off">no se aplica, la colección está desactivada</string>
+    <string name="title_updates_snapshot">En la copia incluida en esta versión</string>
+    <string name="title_no_updates">Ninguna actualización</string>
+    <string name="title_update_all">Actualizar todo</string>
+    <string name="msg_update_sure">¿Instalar %1$s de nuevo? Los cambios que le hayas hecho se reemplazan.</string>
+    <plurals name="msg_update_all">
+        <item quantity="one">¿Actualizar %1$d hook?</item>
+        <item quantity="many">¿Actualizar %1$d hooks?</item>
+        <item quantity="other">¿Actualizar %1$d hooks?</item>
+    </plurals>
+    <plurals name="msg_updated">
+        <item quantity="one">%1$d hook actualizado</item>
+        <item quantity="many">%1$d hooks actualizados</item>
+        <item quantity="other">%1$d hooks actualizados</item>
+    </plurals>
+    <plurals name="msg_hooks_imported">
+        <item quantity="one">%1$d hook importado</item>
+        <item quantity="many">%1$d hooks importados</item>
+        <item quantity="other">%1$d hooks importados</item>
+    </plurals>
+    <plurals name="msg_hooks_exported">
+        <item quantity="one">%1$d hook exportado</item>
+        <item quantity="many">%1$d hooks exportados</item>
+        <item quantity="other">%1$d hooks exportados</item>
+    </plurals>
+    <string name="title_enable">Activar</string>
+    <string name="msg_installed">Instalado: %1$s</string>
+    <string name="msg_installed_collection">Instalado: %1$s; la colección %2$s está desactivada</string>
+    <string name="msg_collection_enabled">Colección %1$s activada</string>
+    <plurals name="title_overlaps">
+        <item quantity="one">mismo método que %1$d hook</item>
+        <item quantity="many">mismo método que %1$d hooks</item>
+        <item quantity="other">mismo método que %1$d hooks</item>
+    </plurals>
+    <string name="title_install_name">¿Instalar «%1$s»?</string>
+    <string name="title_install_restrict">Restringirlo también en las apps que restringen %1$s</string>
+    <plurals name="msg_installed_restricted">
+        <item quantity="one">Instalado: %1$s; se restringe en %2$d app cuando se inicie de nuevo</item>
+        <item quantity="many">Instalado: %1$s; se restringe en %2$d apps cuando se inicien de nuevo</item>
+        <item quantity="other">Instalado: %1$s; se restringe en %2$d apps cuando se inicien de nuevo</item>
+    </plurals>
+    <string name="title_restrict_too">Restringir apps</string>
+    <plurals name="msg_restricted_apps">
+        <item quantity="one">Restringido en %1$d app que restringe los mismos grupos, cuando se inicie de nuevo</item>
+        <item quantity="many">Restringido en %1$d apps que restringen los mismos grupos, cuando se inicien de nuevo</item>
+        <item quantity="other">Restringido en %1$d apps que restringen los mismos grupos, cuando se inicien de nuevo</item>
+    </plurals>
+    <string name="msg_restricted_no_apps">Ninguna app restringe los mismos grupos</string>
+    <string name="msg_install_replaces">Este hook reemplaza al hook integrado %1$s. Al quitarlo se restaura el hook integrado.</string>
+    <string name="msg_install_overlaps">Este hook modifica el mismo método que los hooks siguientes. En las apps que restringen sus grupos se ejecutan ambos, uno tras otro, así que uno puede deshacer o estropear los cambios del otro:</string>
+
+    <string name="title_all_apps">Todas las apps</string>
+    <string name="title_values_global_hint">Los usan las apps restringidas sin valores propios. Los cambios se aplican cuando se inicia una app.</string>
+    <string name="title_randomize_field">Generar al azar: %1$s</string>
+    <string name="title_mode_inherit">Todas las apps</string>
+    <string name="title_mode_fixed">Fijo</string>
+    <string name="title_mode_boot">Al arrancar</string>
+    <string name="title_mode_all">El mismo para todas las apps</string>
+    <string name="title_box_boot">Nuevo tras cada reinicio del dispositivo, distinto para cada desarrollador de apps; una app que lo guarde puede notarlo</string>
+    <string name="title_box_boot_all">Nuevo tras cada reinicio del dispositivo, el mismo para todas las apps; una app que lo guarde puede notarlo</string>
+    <string name="title_box_inherit_fixed">Fijo para todas las apps</string>
+    <string name="title_box_inherit_boot">En cada arranque para todas las apps, uno por desarrollador de apps; hasta que se reinicie el dispositivo, esta app recibe:</string>
+    <string name="title_box_inherit_boot_all">En cada arranque, el mismo para todas las apps; hasta que se reinicie el dispositivo, esta app recibe:</string>
+    <string name="title_box_inherit_boot_short">En cada arranque para todas las apps, uno por desarrollador de apps</string>
+    <string name="title_box_inherit_boot_all_short">En cada arranque, el mismo para todas las apps</string>
+    <string name="title_box_saved">Hasta que se reinicie el dispositivo, esta app recibe:</string>
+    <string name="title_clear_field">Borrar: %1$s</string>
+    <string name="title_reset">Borrar</string>
+    <string name="msg_no_changes">Ningún cambio</string>
+    <string name="title_hint_no_apps">%1$s · sin restringir en ninguna app</string>
+    <string name="title_restrict">Restringir</string>
+    <string name="section_region">Región</string>
+    <string name="section_device">Dispositivo</string>
+    <string name="title_tag_default">predeterminado</string>
+    <string name="title_tag_all_apps">todas las apps</string>
+    <string name="title_value_none">ninguno</string>
+    <string name="title_value_android_id_short">uno por desarrollador</string>
+    <string name="title_value_not_set">sin definir</string>
+    <string name="title_own_count">Propios · %1$d</string>
+    <string name="title_own_filter">Solo los valores de esta app</string>
+    <string name="title_own_value">Valor propio para %1$s</string>
+    <string name="title_values_app_switch_hint">Activa un valor para dar a %1$s uno propio. Si está desactivado, recibe el valor para todas las apps.</string>
+    <string name="title_search_values">Valor o ajuste</string>
+    <string name="title_reader_unrestricted">%1$s (sin restringir)</string>
+    <string name="title_random">Aleatorio</string>
+    <plurals name="title_reader_apps">
+        <item quantity="one">%1$s · %2$d app</item>
+        <item quantity="many">%1$s · %2$d apps</item>
+        <item quantity="other">%1$s · %2$d apps</item>
+    </plurals>
+    <string name="title_groups_of">Grupos de</string>
+    <string name="title_fraction">%1$d/%2$d</string>
+    <string name="title_expanded">Desplegado</string>
+    <string name="title_collapsed">Plegado</string>
+    <plurals name="title_section_all_restricted">
+        <item quantity="one">%1$d restringido</item>
+        <item quantity="many">Los %1$d restringidos</item>
+        <item quantity="other">Los %1$d restringidos</item>
+    </plurals>
+    <string name="title_section_none_restricted">Ninguno restringido</string>
+    <string name="title_section_let_through">%1$d de %2$d · se permite %3$s</string>
+    <string name="title_all_groups_restricted">Todos los grupos restringidos</string>
+    <plurals name="title_groups_let_through">
+        <item quantity="one">%1$d grupo permitido</item>
+        <item quantity="many">%1$d grupos permitidos</item>
+        <item quantity="other">%1$d grupos permitidos</item>
+    </plurals>
+    <string name="msg_group_restricted">%1$s: restringido para %2$s</string>
+    <string name="title_value_used_with">Solo se usa cuando Ubicación es «%1$s»</string>
+
+    <string name="title_module_active">Módulo activo</string>
+    <string name="title_version">Doppel %1$s (%2$d)</string>
+    <string name="title_status_service">Servicio</string>
+    <string name="title_status_hooks">Hooks</string>
+    <string name="title_status_android">Android</string>
+    <string name="section_new_apps">Apps nuevas</string>
+    <string name="section_hooks">Hooks</string>
+    <string name="section_appearance">Apariencia</string>
+    <string name="section_data">Datos</string>
+    <string name="section_about">Acerca de</string>
+    <string name="title_restrict_new_hint">Restringir todos los grupos cuando se instale una app. La app también debe estar en el ámbito de Doppel en el framework, consulta su pantalla.</string>
+    <string name="title_notify_new_hint">Mostrar una notificación cuando se instale una app</string>
+    <string name="title_collections">Colecciones</string>
+    <string name="title_collections_hint">Una colección es un conjunto de hooks, como los integrados; los hooks de una colección desactivada no se ofrecen</string>
+    <string name="title_language">Idioma</string>
+    <string name="title_language_system">Predeterminado del sistema (%1$s)</string>
+    <string name="title_theme">Tema</string>
+    <string name="title_theme_system">Sistema</string>
+    <string name="title_theme_light">Claro</string>
+    <string name="title_theme_dark">Oscuro</string>
+    <string name="title_palette">Color de énfasis</string>
+    <string name="title_palette_ocean">Océano</string>
+    <string name="title_palette_berry">Frutos rojos</string>
+    <string name="title_palette_sky">Cielo</string>
+    <string name="title_palette_teal">Verde azulado</string>
+    <string name="title_black">Fondo negro puro</string>
+    <string name="title_launcher_icon">Icono de la app</string>
+    <string name="title_icon_masks">Dos máscaras</string>
+    <string name="title_icon_split">Máscara partida</string>
+    <string name="title_icon_twod">Dos D, una máscara</string>
+    <string name="title_icon_echo">Máscara y su eco</string>
+    <string name="msg_launcher_icon">El nuevo icono aparece al salir de la app; si hay un acceso directo en la pantalla de inicio, hay que añadirlo de nuevo</string>
+    <string name="title_black_hint">En el tema oscuro, lo que ahorra batería en pantallas OLED</string>
+    <string name="title_backup_hint">Ajustes, hooks personalizados y restricciones</string>
+    <string name="title_restore_hint">Desde un archivo de copia de seguridad</string>
+    <string name="title_clear_data">Borrar restricciones y ajustes</string>
+    <string name="title_clear_data_hint">Los hooks personalizados se conservan</string>
+    <string name="title_working">En curso, espera un momento</string>
+    <string name="title_license_row">Licencia</string>
+    <string name="msg_clear_sure">¿Borrar todas las restricciones y los ajustes, incluidos los valores falsos? Esto no se puede deshacer.</string>
+    <string name="msg_cleared">Restricciones y ajustes borrados</string>
+    <string name="title_values_global_sub">Identificadores, ubicación, zona horaria y más</string>
+    <string name="title_backup_restore">Copia de seguridad y restauración</string>
+    <string name="title_backup_restore_hint">En un archivo, desde un archivo o automáticamente en una carpeta</string>
+    <string name="title_auto_off">Copia automática desactivada</string>
+    <string name="title_auto_on">Copia automática: %1$s · %2$s</string>
+    <string name="section_backup_files">Archivos</string>
+    <string name="section_auto_backup">Copia de seguridad automática</string>
+    <string name="title_auto_backup">Hacer copias automáticamente</string>
+    <string name="title_auto_backup_hint">Los días elegidos, a la hora indicada o hasta 10 minutos después</string>
+    <string name="title_auto_folder">Carpeta</string>
+    <string name="title_backup_folder_hint">La usan «Hacer copia ahora» y las copias automáticas</string>
+    <string name="title_backup_folder_none">Ninguna</string>
+    <string name="title_auto_folder_missing">No se puede abrir, elígela de nuevo</string>
+    <string name="title_auto_days">Días</string>
+    <string name="title_auto_time">Hora</string>
+    <string name="title_auto_every_day">Todos los días</string>
+    <string name="title_auto_next">próxima: %1$s</string>
+    <string name="title_auto_keep">Conservar</string>
+    <string name="title_auto_keep_all">Todas</string>
+    <string name="title_auto_now">Hacer copia ahora</string>
+    <string name="title_backup_into">En %1$s</string>
+    <string name="title_auto_last">Última copia: %1$s</string>
+    <string name="title_auto_never">Ninguna copia automática aún</string>
+    <string name="msg_auto_unchanged">No ha cambiado nada desde la última copia</string>
+    <string name="msg_auto_failed">Ha fallado la copia de seguridad automática</string>
+    <string name="msg_auto_no_folder">Ya no se puede abrir la carpeta, elígela de nuevo en Ajustes</string>
+    <string name="section_auto_files">Copias de seguridad en la carpeta</string>
+    <string name="title_auto_none">Aún no hay copias en la carpeta</string>
+    <string name="title_auto_file_automatic">Automática</string>
+    <string name="title_auto_file_yours">Manual</string>
+    <string name="title_auto_delete">Eliminar</string>
+    <string name="msg_auto_delete_sure">¿Eliminar la copia de seguridad del %1$s? Esto no se puede deshacer.</string>
+    <string name="title_auto_swipe_hint">Desliza una copia hacia la derecha para restaurarla, hacia la izquierda para eliminarla</string>
+    <string name="msg_not_backup">Este archivo no es una copia de seguridad de Doppel</string>
+    <string name="msg_backup_format">Esta copia de seguridad tiene el formato %1$s, que esta versión no puede restaurar</string>
+
+    <string name="group_determine_activity">Determinar la actividad</string>
+    <string name="group_get_applications">Obtener las apps</string>
+    <string name="group_get_calendars">Obtener los calendarios</string>
+    <string name="group_get_call_log">Obtener el registro de llamadas</string>
+    <string name="group_get_contacts">Obtener los contactos</string>
+    <string name="group_get_location">Obtener la ubicación</string>
+    <string name="group_get_messages">Obtener los mensajes</string>
+    <string name="group_get_sensors">Obtener los sensores</string>
+    <string name="group_read_account">Leer el nombre de la cuenta</string>
+    <string name="group_read_battery">Leer la batería</string>
+    <string name="group_read_biometrics">Leer los sensores biométricos</string>
+    <string name="group_read_clipboard">Leer el portapapeles</string>
+    <string name="group_learn_typing">Aprender de lo que escribes</string>
+    <string name="group_detect_screen">Detectar la pantalla compartida</string>
+    <string name="group_read_debugging">Leer el estado de depuración</string>
+    <string name="group_read_resources">Leer la memoria y el almacenamiento</string>
+    <string name="group_read_settings">Leer los ajustes del dispositivo</string>
+    <string name="group_read_identifiers">Leer los identificadores</string>
+    <string name="group_read_network">Leer los datos de red</string>
+    <string name="group_read_notifications">Leer las notificaciones</string>
+    <string name="group_read_sync">Leer los datos de sincronización</string>
+    <string name="group_read_telephony">Leer los datos de telefonía</string>
+    <string name="group_read_timezone">Leer la zona horaria</string>
+    <string name="group_read_locale">Leer los idiomas</string>
+    <string name="group_read_features">Leer las funciones del dispositivo</string>
+    <string name="group_read_vpn">Leer el estado de la VPN</string>
+    <string name="group_record_audio">Grabar audio</string>
+    <string name="group_record_video">Grabar video</string>
+    <string name="group_run_commands">Ejecutar comandos</string>
+    <string name="group_send_messages">Enviar mensajes</string>
+    <string name="group_use_analytics">Usar analíticas</string>
+    <string name="group_use_camera">Usar la cámara</string>
+    <string name="group_use_tracking">Usar el rastreo</string>
+
+    <string name="group_desc_determine_activity">Actividad física, como caminar o conducir</string>
+    <string name="group_desc_get_applications">Apps instaladas, comprobaciones de apps concretas, teclados y servicios de accesibilidad; no se puede acceder a las apps ocultas a través de sus proveedores, servicios, pantallas y emisiones</string>
+    <string name="group_desc_get_calendars">Calendarios y eventos</string>
+    <string name="group_desc_get_call_log">Llamadas hechas y recibidas</string>
+    <string name="group_desc_get_contacts">Contactos y sus detalles</string>
+    <string name="group_desc_get_location">Ubicación precisa y aproximada, también la de fotos y videos</string>
+    <string name="group_desc_get_messages">Mensajes SMS, MMS y de voz, también los entrantes</string>
+    <string name="group_desc_get_sensors">Sensores de movimiento y de entorno, también como funciones del dispositivo</string>
+    <string name="group_desc_read_account">Cuentas del dispositivo, como direcciones de correo</string>
+    <string name="group_desc_read_biometrics">Si hay sensor de huellas o desbloqueo facial y si hay huellas registradas</string>
+    <string name="group_desc_read_battery">Nivel exacto de la batería, carga y desgaste, que ayudan a reconocer el dispositivo</string>
+    <string name="group_desc_read_clipboard">Contenido del portapapeles</string>
+    <string name="group_desc_learn_typing">Lo que el teclado aprende de lo que escribes en la app; se le pide que no aprenda, pero puede ignorarlo</string>
+    <string name="group_desc_detect_screen">Capturas de pantalla, grabaciones de pantalla y transmisión a otra pantalla, de las que se avisa a la app</string>
+    <string name="group_desc_read_debugging">Si están activadas las opciones para desarrolladores y la depuración por USB o inalámbrica, y también su y Magisk</string>
+    <string name="group_desc_read_resources">Tamaño exacto de la memoria y del almacenamiento y el espacio libre, que ayudan a reconocer el dispositivo</string>
+    <string name="group_desc_read_settings">Ajustes como la escala de animación de ventana, el tiempo de espera de la pantalla y el sonido de la alarma, que ayudan a reconocer el dispositivo</string>
+    <string name="group_desc_read_identifiers">ID del dispositivo, de DRM y de publicidad, número de serie, direcciones MAC, ID del chip, de las tarjetas SD y del almacenamiento</string>
+    <string name="group_desc_read_network">Redes Wi-Fi y móviles, direcciones del dispositivo, dispositivos Bluetooth y Wi-Fi Direct cercanos, detección de servicios de red</string>
+    <string name="group_desc_read_notifications">Notificaciones de otras apps</string>
+    <string name="group_desc_read_sync">Cuentas que se están sincronizando</string>
+    <string name="group_desc_read_telephony">Número de teléfono, IMEI y detalles de la tarjeta SIM</string>
+    <string name="group_desc_read_timezone">Zona horaria del dispositivo</string>
+    <string name="group_desc_read_locale">Idiomas del dispositivo y su región de venta, no el idioma de la app</string>
+    <string name="group_desc_read_features">Funciones de hardware y software del dispositivo, teclados y mandos conectados; las funciones de la cámara, el micrófono, los sensores y la biometría las ocultan sus propios grupos</string>
+    <string name="group_desc_read_vpn">Si hay una VPN conectada, e iniciar una VPN de la propia app</string>
+    <string name="group_desc_record_audio">Grabar con el micrófono, y si el dispositivo tiene uno</string>
+    <string name="group_desc_record_video">Grabar video con el grabador multimedia de Android</string>
+    <string name="group_desc_run_commands">Los comandos como su, id y getprop fallan; los programas de la propia app siguen funcionando; otros grupos también rechazan comandos, consulta las preguntas frecuentes</string>
+    <string name="group_desc_send_messages">Enviar mensajes SMS y MMS</string>
+    <string name="group_desc_use_analytics">Bibliotecas de analíticas y publicidad de la app</string>
+    <string name="group_desc_use_camera">Usar la cámara, para fotos y videos, y si el dispositivo tiene una</string>
+    <string name="group_desc_use_tracking">Modelo del dispositivo, firmware, operador móvil y otros datos para reconocer el dispositivo</string>
+
+    <string name="channel_alerts">Doppel: apps nuevas y errores</string>
+    <string name="channel_usage">Doppel: restricciones</string>
+
+    <string name="msg_module_version">El módulo en system server es de la versión %1$d, esta app es de la versión %2$d. Reinicia el dispositivo para cargar el módulo de esta app.</string>
+    <string name="msg_file_too_large">Este archivo ocupa más de %1$d MB y Doppel no lee archivos tan grandes</string>
+    <string name="msg_unhooked">Restricciones no aplicadas</string>
+    <string name="msg_restore_undone">La restauración ha fallado y se ha deshecho, no se ha cambiado nada: %1$s</string>
+    <string name="title_restoring">Restaurando %1$d de %2$d: %3$s</string>
+    <string name="msg_restore_interrupted">La restauración de una copia de seguridad no terminó, así que puede que solo se haya aplicado una parte. Restaura de nuevo la misma copia para completarla.</string>
+    <string name="msg_restore_undone_partly">La restauración ha fallado y solo se ha podido deshacer en parte (sin revertir: %1$d): %2$s</string>
+</resources>
