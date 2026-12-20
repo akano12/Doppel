@@ -3609,7 +3609,7 @@
       "java.lang.String"
     ],
     "returnType": "int",
-    "minSdk": 29,
+    "minSdk": 28,
     "optional": true,
     "excludePackages": "android",
     "luaScript": "@package_probe"
@@ -3646,7 +3646,8 @@
       "java.lang.String"
     ],
     "returnType": "int",
-    "minSdk": 29,
+    "minSdk": 28,
+    "maxSdk": 29,
     "optional": true,
     "excludePackages": "android",
     "luaScript": "@package_probe"
@@ -3665,6 +3666,7 @@
     ],
     "returnType": "int",
     "minSdk": 29,
+    "maxSdk": 29,
     "optional": true,
     "excludePackages": "android",
     "luaScript": "@package_probe"
@@ -6049,7 +6051,8 @@
       "int"
     ],
     "returnType": "boolean",
-    "minSdk": 29,
+    "minSdk": 28,
+    "maxSdk": 33,
     "optional": true,
     "excludePackages": "android",
     "luaScript": "@package_probe"
@@ -6066,7 +6069,7 @@
       "int"
     ],
     "returnType": "boolean",
-    "minSdk": 29,
+    "minSdk": 28,
     "optional": true,
     "excludePackages": "android",
     "luaScript": "@package_probe"
@@ -6084,7 +6087,8 @@
       "int"
     ],
     "returnType": "boolean",
-    "minSdk": 29,
+    "minSdk": 28,
+    "maxSdk": 33,
     "optional": true,
     "excludePackages": "android",
     "luaScript": "@package_probe"
@@ -6101,7 +6105,7 @@
       "int"
     ],
     "returnType": "boolean",
-    "minSdk": 29,
+    "minSdk": 34,
     "optional": true,
     "excludePackages": "android",
     "luaScript": "@package_probe"
@@ -6118,7 +6122,7 @@
       "java.lang.String"
     ],
     "returnType": "int",
-    "minSdk": 29,
+    "minSdk": 28,
     "optional": true,
     "excludePackages": "android",
     "luaScript": "@package_probe"
@@ -36269,6 +36273,25 @@
     "excludePackages": "android",
     "luaScript": "@device_details"
   },
+  // Android 9 asks without the user (AOSP pie IWindowManager)
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "IWindowManager.isKeyguardSecure.28/lock",
+    "author": "akano12",
+    "className": "android.view.IWindowManager$Stub$Proxy",
+    "methodName": "isKeyguardSecure",
+    "parameterTypes": [],
+    "returnType": "boolean",
+    "minSdk": 28,
+    "maxSdk": 28,
+    "optional": true,
+    "excludePackages": "android",
+    "settings": [
+      "lock.type"
+    ],
+    "luaScript": "@device_details"
+  },
   {
     "collection": "Privacy",
     "group": "Use.Tracking",
@@ -36280,7 +36303,7 @@
       "int"
     ],
     "returnType": "boolean",
-    "minSdk": 28,
+    "minSdk": 29,
     "optional": true,
     "excludePackages": "android",
     "settings": [

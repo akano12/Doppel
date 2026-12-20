@@ -2870,12 +2870,15 @@ public class HookDefinitionsTest {
         // API 29 (Vector)
         String d = "android.app.admin.DevicePolicyManager ";
         check("DevicePolicyManager.clearDeviceOwnerApp", d + "clearDeviceOwnerApp(" + s + ") @package_probe 28-");
-        for (String owner : new String[]{"setDeviceOwner", "setProfileOwner"}) {
-            check("DevicePolicyManager." + owner + "/name.user", d + owner + "(" + c + "," + s + ",int) @package_probe 29- optional");
-            check("DevicePolicyManager." + owner + "/user", d + owner + "(" + c + ",int) @package_probe 29- optional");
-        }
+        // With the name of the owner up to Android 13, without it from Android 14; setDeviceOwner without it of every
+        // version (AOSP pie to android16)
+        for (String owner : new String[]{"setDeviceOwner", "setProfileOwner"})
+            check("DevicePolicyManager." + owner + "/name.user", d + owner + "(" + c + "," + s + ",int) @package_probe 28-33 optional");
+        check("DevicePolicyManager.setDeviceOwner/user", d + "setDeviceOwner(" + c + ",int) @package_probe 28- optional");
+        check("DevicePolicyManager.setProfileOwner/user", d + "setProfileOwner(" + c + ",int) @package_probe 34- optional");
+        // Of every version: a missing package is unknown (-3) also on Android 9 (CompatModePackages of AOSP pie)
         check("ActivityManager.getPackageScreenCompatMode", "android.app.ActivityManager getPackageScreenCompatMode(" + s +
-                ") @package_probe 29- optional");
+                ") @package_probe 28- optional");
         // API 35
         for (String method : new String[]{"isAccessibilityTargetAllowed", "sendRestrictedDialogIntent"})
             check("AccessibilityManager." + method, "android.view.accessibility.AccessibilityManager " + method + "(" + s +
@@ -2891,10 +2894,13 @@ public class HookDefinitionsTest {
         check("PackageManager.getArchivedAppIcon", "android.content.pm.PackageManager getArchivedAppIcon(" + s +
                 ") @package_probe 35- optional");
         String ops = "android.app.AppOpsManager ";
-        check("AppOpsManager.noteProxyOp/op", ops + "noteProxyOp(int," + s + ") @package_probe 29- optional");
+        // The forms by the number of the op: noteProxyOp of every version, noteProxyOpNoThrow up to Android 10 (AOSP pie to
+        // android16)
+        check("AppOpsManager.noteProxyOp/op", ops + "noteProxyOp(int," + s + ") @package_probe 28- optional");
+        check("AppOpsManager.noteProxyOpNoThrow/op", ops + "noteProxyOpNoThrow(int," + s + ") @package_probe 28-29 optional");
         check("AppOpsManager.noteProxyOp/op.attribution", ops + "noteProxyOp(int," + s + ",int," + s + "," + s +
                 ") @package_probe 30- optional");
-        check("AppOpsManager.noteProxyOpNoThrow/op.uid", ops + "noteProxyOpNoThrow(int," + s + ",int) @package_probe 29- optional");
+        check("AppOpsManager.noteProxyOpNoThrow/op.uid", ops + "noteProxyOpNoThrow(int," + s + ",int) @package_probe 29-29 optional");
         // The calls which reach Android, which apps can call by reflection
         check("WallpaperManager.getWallpaperInfo/which", "android.app.WallpaperManager getWallpaperInfo(int) @wallpaper_info 29-");
         check("WallpaperManager.getWallpaperInfoForUser", "android.app.WallpaperManager getWallpaperInfoForUser(int) " +
@@ -4001,7 +4007,8 @@ public class HookDefinitionsTest {
                 {"ITrustManager.isDeviceSecure/device/lock", trust + "isDeviceSecure(int,int) @device_details 33- optional"},
                 {"ITrustManager.isDeviceLocked/lock", trust + "isDeviceLocked(int) @device_details 28-32 optional"},
                 {"ITrustManager.isDeviceLocked/device/lock", trust + "isDeviceLocked(int,int) @device_details 33- optional"},
-                {"IWindowManager.isKeyguardSecure/lock", "android.view.IWindowManager$Stub$Proxy isKeyguardSecure(int) @device_details 28- optional"},
+                {"IWindowManager.isKeyguardSecure.28/lock", "android.view.IWindowManager$Stub$Proxy isKeyguardSecure() @device_details 28-28 optional"},
+                {"IWindowManager.isKeyguardSecure/lock", "android.view.IWindowManager$Stub$Proxy isKeyguardSecure(int) @device_details 29- optional"},
                 {"IDevicePolicyManager.getPasswordComplexity/lock", dpm + "getPasswordComplexity() @device_details 29-29 optional"},
                 {"IDevicePolicyManager.getPasswordComplexity/parent/lock", dpm + "getPasswordComplexity(boolean) @device_details 30- optional"},
                 {"IGateKeeperService.getSecureUserId/lock",
@@ -4041,7 +4048,7 @@ public class HookDefinitionsTest {
         for (String name : new String[]{"KeyguardManager.isDeviceSecure", "KeyguardManager.isKeyguardSecure",
                 "KeyguardManager.isDeviceSecure/user", "KeyguardManager.isDeviceSecure/device",
                 "DevicePolicyManager.getPasswordComplexity", "ITrustManager.isDeviceSecure/lock",
-                "ITrustManager.isDeviceSecure/device/lock", "IWindowManager.isKeyguardSecure/lock",
+                "ITrustManager.isDeviceSecure/device/lock", "IWindowManager.isKeyguardSecure/lock", "IWindowManager.isKeyguardSecure.28/lock",
                 "IDevicePolicyManager.getPasswordComplexity/lock", "IDevicePolicyManager.getPasswordComplexity/parent/lock",
                 "DevicePolicyManager.isActivePasswordSufficient", "DevicePolicyManager.isActivePasswordSufficientForDeviceRequirement",
                 "DevicePolicyManager.setMaximumTimeToLock"}) {
