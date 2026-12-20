@@ -46,7 +46,6 @@ What an app sees
 ----------------
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/demo-dark.gif">
   <img src="docs/images/demo-light.gif" width="190" align="left" alt="Adding CPU Info to the framework scope from its screen in Doppel, approving the request, restricting all groups and opening its fake values">
 </picture>
 <img src="docs/images/spacer.svg" width="300" height="12" align="right" alt="">
@@ -98,12 +97,16 @@ Doppel needs Android 9 or later and a rooted device with LSPosed or Vector, with
 
 > [!IMPORTANT]
 > The scope needs *System Framework*, which hosts the Doppel service, and each app you want to restrict.
-> Nothing is applied to an app outside the scope. The request to add it is a notification of the framework:
-> when it is gone from the screen, approve it in the notification shade.
-> Do not answer it with *Never Ask*: the framework then refuses every later request of Doppel, for any app (*Could not change the scope*).
-> To undo it in LSPosed, long press Doppel under *Modules* in the manager and tap *Reset scope request setting*.
-> Vector 2.2 has no such reset: open Doppel under *Modules* in the manager, tick the apps there and tap *Apply*.
 > Add only apps you restrict: the framework is loaded into every app in the scope.
+>
+> When you turn on *In framework scope* for an app, Doppel sends a scope request, which the framework shows as a notification: tap *Approve*.
+> If it is gone from the screen, approve it in the notification shade. Until then nothing is applied to the app.
+
+> [!CAUTION]
+> If you tap *Never Ask* on a scope request, the framework refuses every later request of Doppel, for any app (*Could not change the scope*).
+>
+> * **LSPosed:** long press Doppel under *Modules* in the manager and tap *Reset scope request setting*.
+> * **Vector 2.2:** there is no reset. Open Doppel under *Modules* in the manager, tick the apps you want to restrict and tap *Apply*.
 
 ### Work profiles and other users
 
