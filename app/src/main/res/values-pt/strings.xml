@@ -146,7 +146,7 @@
         <item quantity="many">%1$d grupos parcialmente restritos: o backup não informa quais hooks foram adicionados desde então, veja as telas dos apps</item>
         <item quantity="other">%1$d grupos parcialmente restritos: o backup não informa quais hooks foram adicionados desde então, veja as telas dos apps</item>
     </plurals>
-    <string name="title_restore_stopped">Parado para aplicar as restrições: %1$s</string>
+    <string name="title_restore_stopped">Apps parados para que suas restrições sejam aplicadas: %1$s</string>
     <string name="title_restore_reboot">Reinicie o dispositivo para aplicar as restrições de: %1$s</string>
     <string name="msg_restore_sure">Restaurar configurações, hooks personalizados e restrições deste backup? Valores existentes com os mesmos nomes serão substituídos.</string>
     <string name="msg_restore_scripts">Estes hooks vêm com scripts, que rodam dentro dos apps que restringem, com as permissões desses apps; restringir o próprio Android os executa dentro do system server, com as permissões do sistema. Restaure somente backups em que você confia.%1$s</string>
@@ -156,12 +156,12 @@
 
     <string name="msg_no_service">Módulo não está em execução ou foi atualizado</string>
     <string name="msg_review_settings">Revise as configurações de privacidade</string>
-    <string name="msg_usage">“%1$s” restringido</string>
+    <string name="msg_usage">“%1$s” restrito</string>
     <string name="msg_exception">Erro em %1$s</string>
     <string name="msg_data_lost">Os dados do Doppel estavam danificados e foram excluídos</string>
-    <string name="msg_data_lost_hint">Os apps não estão mais restringidos. Restaure um backup para recuperar suas configurações.</string>
+    <string name="msg_data_lost_hint">Os apps não estão mais restritos. Restaure um backup para recuperar suas configurações.</string>
     <string name="msg_data_failed">O Doppel não conseguiu carregar seus dados</string>
-    <string name="msg_data_failed_hint">Apps restringidos que iniciarem agora rodam sem suas restrições, e continuam assim até serem iniciados de novo depois que os dados carregarem. O log do sistema informa o motivo.</string>
+    <string name="msg_data_failed_hint">Apps restritos que iniciarem agora rodam sem suas restrições, e continuam assim até serem iniciados de novo depois que os dados carregarem. O log do sistema informa o motivo.</string>
     <string name="msg_no_browser">Nenhum navegador disponível para abrir o link</string>
     <string name="msg_no_picker">Nenhum app disponível para escolher um arquivo</string>
 
@@ -173,9 +173,9 @@
     <string name="title_loading">Carregando</string>
     <string name="title_more">Mais opções</string>
     <string name="title_retry">Tentar novamente</string>
-    <string name="msg_no_service_help">O Doppel precisa de um framework Xposed com a API moderna (como LSPosed ou Vector). Ative o Doppel nele, adicione System Framework ao escopo dele e reinicie o dispositivo.</string>
-    <string name="msg_no_service_scope">O Doppel está ativado no seu framework Xposed, mas System Framework não está no escopo dele. Adicione System Framework ao escopo do Doppel e reinicie o dispositivo.</string>
-    <string name="msg_no_service_restart">O Doppel está ativado no seu framework Xposed com System Framework no escopo, mas ainda não está em execução. Reinicie o dispositivo.</string>
+    <string name="msg_no_service_help">O Doppel precisa de um framework Xposed com a API moderna (como LSPosed ou Vector). Ative o Doppel nele, adicione “Framework do Sistema” (System Framework) ao escopo dele e reinicie o dispositivo.</string>
+    <string name="msg_no_service_scope">O Doppel está ativado no seu framework Xposed, mas “Framework do Sistema” (System Framework) não está no escopo dele. Adicione “Framework do Sistema” (System Framework) ao escopo do Doppel e reinicie o dispositivo.</string>
+    <string name="msg_no_service_restart">O Doppel está ativado no seu framework Xposed com “Framework do Sistema” (System Framework) no escopo, mas ainda não está em execução. Reinicie o dispositivo.</string>
 
     <string name="title_search_apps">Nome, pacote ou uid</string>
     <string name="title_filter_user">Usuário</string>
@@ -198,7 +198,7 @@
         <item quantity="many">%1$d valores próprios, o resto de todos os apps</item>
         <item quantity="other">%1$d valores próprios, o resto de todos os apps</item>
     </plurals>
-    <string name="title_no_calls">Nenhuma chamada restringida ainda</string>
+    <string name="title_no_calls">Nenhuma chamada restrita ainda</string>
     <string name="title_off">Desativado</string>
     <string name="title_sorted_by">Ordenar, %1$s</string>
     <string name="sort_name">Por nome</string>
@@ -206,19 +206,19 @@
     <string name="sort_installed">Por data de instalação</string>
     <string name="title_overview">Visão geral, abre a aba Atividade</string>
     <plurals name="title_overview_user">
-        <item quantity="one">%1$d de %2$d app de usuário restringido</item>
-        <item quantity="many">%1$d de %2$d apps de usuário restringidos</item>
-        <item quantity="other">%1$d de %2$d apps de usuário restringidos</item>
+        <item quantity="one">%1$d de %2$d app de usuário restrito</item>
+        <item quantity="many">%1$d de %2$d apps de usuário restritos</item>
+        <item quantity="other">%1$d de %2$d apps de usuário restritos</item>
     </plurals>
     <plurals name="title_overview_system">
-        <item quantity="one">%1$d de %2$d app de sistema restringido</item>
-        <item quantity="many">%1$d de %2$d apps de sistema restringidos</item>
-        <item quantity="other">%1$d de %2$d apps de sistema restringidos</item>
+        <item quantity="one">%1$d de %2$d app de sistema restrito</item>
+        <item quantity="many">%1$d de %2$d apps de sistema restritos</item>
+        <item quantity="other">%1$d de %2$d apps de sistema restritos</item>
     </plurals>
     <plurals name="title_overview_all">
-        <item quantity="one">%1$d de %2$d app restringido</item>
-        <item quantity="many">%1$d de %2$d apps restringidos</item>
-        <item quantity="other">%1$d de %2$d apps restringidos</item>
+        <item quantity="one">%1$d de %2$d app restrito</item>
+        <item quantity="many">%1$d de %2$d apps restritos</item>
+        <item quantity="other">%1$d de %2$d apps restritos</item>
     </plurals>
     <plurals name="title_overview_review">
         <item quantity="one">%1$d precisa de revisão</item>
@@ -226,22 +226,22 @@
         <item quantity="other">%1$d precisam de revisão</item>
     </plurals>
     <plurals name="title_overview_recent">
-        <item quantity="one">%1$d restringido recentemente</item>
-        <item quantity="many">%1$d restringidos recentemente</item>
-        <item quantity="other">%1$d restringidos recentemente</item>
+        <item quantity="one">%1$d restrito recentemente</item>
+        <item quantity="many">%1$d restritos recentemente</item>
+        <item quantity="other">%1$d restritos recentemente</item>
     </plurals>
     <string name="title_just_now">agora mesmo</string>
     <string name="title_overview_none">Nada precisa de revisão</string>
     <string name="title_expand">Expandir</string>
     <string name="title_collapse">Recolher</string>
-    <string name="msg_restricted_all">%1$s: todos os grupos restringidos</string>
+    <string name="msg_restricted_all">%1$s: todos os grupos restritos</string>
     <string name="title_undo">Desfazer</string>
     <string name="menu_search">Pesquisar</string>
     <string name="title_close_search">Fechar pesquisa</string>
     <string name="title_clear_search">Limpar pesquisa</string>
     <string name="title_filter">Filtro</string>
     <string name="title_filter_by">Filtro: %1$s</string>
-    <string name="title_compact_apps">%1$d de %2$d restringidos</string>
+    <string name="title_compact_apps">%1$d de %2$d restritos</string>
     <plurals name="title_compact_calls">
         <item quantity="one">%1$d hoje</item>
         <item quantity="many">%1$d hoje</item>
@@ -266,7 +266,7 @@
     <string name="title_described3">%1$s, %2$s, %3$s</string>
     <string name="title_list_separator">", "</string>
     <string name="title_android_sdk">%1$s · SDK %2$d</string>
-    <string name="title_not_restricted">Não restringido</string>
+    <string name="title_not_restricted">Não restrito</string>
     <string name="badge_persistent">Persistente</string>
     <string name="menu_bulk">Adicionar ou remover grupos dos apps exibidos</string>
     <plurals name="msg_bulk_added">
@@ -334,9 +334,9 @@
     <string name="title_section_all_of">Restringir todos de %1$s</string>
     <string name="title_section_none_of">Remover todos de %1$s</string>
     <plurals name="title_groups_restricted">
-        <item quantity="one">%1$d de %2$d grupo restringido</item>
-        <item quantity="many">%1$d de %2$d grupos restringidos</item>
-        <item quantity="other">%1$d de %2$d grupos restringidos</item>
+        <item quantity="one">%1$d de %2$d grupo restrito</item>
+        <item quantity="many">%1$d de %2$d grupos restritos</item>
+        <item quantity="other">%1$d de %2$d grupos restritos</item>
     </plurals>
     <string name="title_bootloop">Restringir pode causar um bootloop</string>
     <string name="title_integrity_protection">Este app tem a proteção de integridade do Google Play, que pode fazê-lo travar assim que estiver no escopo do framework, mesmo sem restrições</string>
@@ -349,12 +349,12 @@
     <string name="title_add_to_scope">Adicionar ao escopo</string>
     <string name="title_not_now">Agora não</string>
     <plurals name="msg_scope_offer">
-        <item quantity="one">%1$s está restringido, mas fora do escopo do framework, então nada é aplicado a ele. Adicioná-lo ao escopo?</item>
-        <item quantity="many">%2$d apps estão restringidos, mas fora do escopo do framework, então nada é aplicado a eles. Adicioná-los ao escopo?</item>
-        <item quantity="other">%2$d apps estão restringidos, mas fora do escopo do framework, então nada é aplicado a eles. Adicioná-los ao escopo?</item>
+        <item quantity="one">%1$s está restrito, mas fora do escopo do framework, então nada é aplicado a ele. Adicioná-lo ao escopo?</item>
+        <item quantity="many">%2$d apps estão restritos, mas fora do escopo do framework, então nada é aplicado a eles. Adicioná-los ao escopo?</item>
+        <item quantity="other">%2$d apps estão restritos, mas fora do escopo do framework, então nada é aplicado a eles. Adicioná-los ao escopo?</item>
     </plurals>
     <string name="title_first_steps">Antes de começar</string>
-    <string name="msg_first_steps">Um app fica protegido quando é restringido aqui e também adicionado ao escopo do Doppel no framework (LSPosed). Apps fora do escopo mostram “Sem escopo” na lista.</string>
+    <string name="msg_first_steps">Um app fica protegido quando é restrito aqui e também adicionado ao escopo do Doppel no framework (LSPosed). Apps fora do escopo mostram “Sem escopo” na lista.</string>
     <string name="title_force_stop">Parar automaticamente</string>
     <string name="title_force_stop_hint">Parar o app para aplicar as alterações imediatamente</string>
     <string name="title_notify_usage">Notificar ao restringir</string>
@@ -365,9 +365,9 @@
     <string name="title_apply_reboot">As alterações serão aplicadas após reiniciar o dispositivo</string>
     <string name="title_restricted_when">Restringido · %1$s</string>
     <plurals name="title_group_partial">
-        <item quantity="one">Parcialmente restringido · %1$d de %2$d hook</item>
-        <item quantity="many">Parcialmente restringido · %1$d de %2$d hooks</item>
-        <item quantity="other">Parcialmente restringido · %1$d de %2$d hooks</item>
+        <item quantity="one">Parcialmente restrito · %1$d de %2$d hook</item>
+        <item quantity="many">Parcialmente restrito · %1$d de %2$d hooks</item>
+        <item quantity="other">Parcialmente restrito · %1$d de %2$d hooks</item>
     </plurals>
     <string name="title_group_error">Falhou · veja os detalhes</string>
     <string name="title_show_error">Mostrar o erro</string>
@@ -594,9 +594,9 @@
     <string name="title_install_name">Instalar “%1$s”?</string>
     <string name="title_install_restrict">Também restringir para os apps que restringem %1$s</string>
     <plurals name="msg_installed_restricted">
-        <item quantity="one">%1$s instalado, restringido para %2$d app quando ele iniciar novamente</item>
-        <item quantity="many">%1$s instalado, restringido para %2$d apps quando eles iniciarem novamente</item>
-        <item quantity="other">%1$s instalado, restringido para %2$d apps quando eles iniciarem novamente</item>
+        <item quantity="one">%1$s instalado, restrito para %2$d app quando ele iniciar novamente</item>
+        <item quantity="many">%1$s instalado, restrito para %2$d apps quando eles iniciarem novamente</item>
+        <item quantity="other">%1$s instalado, restrito para %2$d apps quando eles iniciarem novamente</item>
     </plurals>
     <string name="title_restrict_too">Restringir apps</string>
     <plurals name="msg_restricted_apps">
@@ -609,11 +609,11 @@
     <string name="msg_install_overlaps">Este hook altera o mesmo método que os hooks abaixo. Ambos rodam, um após o outro, para os apps que restringem seus grupos, então um pode desfazer ou quebrar as alterações do outro:</string>
 
     <string name="title_all_apps">Todos os apps</string>
-    <string name="title_values_global_hint">Usados por apps restringidos sem valores próprios. As alterações são aplicadas quando um app inicia.</string>
+    <string name="title_values_global_hint">Usados por apps restritos sem valores próprios. As alterações são aplicadas quando um app inicia.</string>
     <string name="title_randomize_field">Gerar %1$s aleatório</string>
     <string name="title_mode_inherit">Todos os apps</string>
     <string name="title_mode_fixed">Fixo</string>
-    <string name="title_mode_boot">A cada inicialização</string>
+    <string name="title_mode_boot">Ao iniciar</string>
     <string name="title_mode_all">Igual para todos os apps</string>
     <string name="title_box_boot">Novo após cada reinício do dispositivo, diferente para cada desenvolvedor de apps; um app que o guarde pode perceber</string>
     <string name="title_box_boot_all">Novo após cada reinício do dispositivo, o mesmo para todos os apps; um app que o guarde pode perceber</string>
@@ -626,7 +626,7 @@
     <string name="title_clear_field">Limpar %1$s</string>
     <string name="title_reset">Limpar</string>
     <string name="msg_no_changes">Nenhuma alteração</string>
-    <string name="title_hint_no_apps">%1$s · não restringido para nenhum app</string>
+    <string name="title_hint_no_apps">%1$s · não restrito para nenhum app</string>
     <string name="title_restrict">Restringir</string>
     <string name="section_region">Região</string>
     <string name="section_device">Dispositivo</string>
@@ -640,7 +640,7 @@
     <string name="title_own_value">Valor próprio para %1$s</string>
     <string name="title_values_app_switch_hint">Ative um valor para dar a %1$s um valor próprio. Desativado, ele recebe o valor para todos os apps.</string>
     <string name="title_search_values">Valor ou configuração</string>
-    <string name="title_reader_unrestricted">%1$s (não restringido)</string>
+    <string name="title_reader_unrestricted">%1$s (não restrito)</string>
     <string name="title_random">Aleatório</string>
     <plurals name="title_reader_apps">
         <item quantity="one">%1$s · %2$d app</item>
@@ -652,20 +652,20 @@
     <string name="title_expanded">Expandido</string>
     <string name="title_collapsed">Recolhido</string>
     <plurals name="title_section_all_restricted">
-        <item quantity="one">%1$d restringido</item>
-        <item quantity="many">Todos os %1$d restringidos</item>
-        <item quantity="other">Todos os %1$d restringidos</item>
+        <item quantity="one">%1$d restrito</item>
+        <item quantity="many">Todos os %1$d restritos</item>
+        <item quantity="other">Todos os %1$d restritos</item>
     </plurals>
-    <string name="title_section_none_restricted">Nenhum restringido</string>
+    <string name="title_section_none_restricted">Nenhum restrito</string>
     <string name="title_section_let_through">%1$d de %2$d · %3$s liberado</string>
-    <string name="title_all_groups_restricted">Todos os grupos restringidos</string>
+    <string name="title_all_groups_restricted">Todos os grupos restritos</string>
     <plurals name="title_groups_let_through">
         <item quantity="one">%1$d grupo liberado</item>
         <item quantity="many">%1$d grupos liberados</item>
         <item quantity="other">%1$d grupos liberados</item>
     </plurals>
-    <string name="msg_group_restricted">%1$s restringido para %2$s</string>
-    <string name="title_value_used_with">Usado somente quando Localização é %1$s</string>
+    <string name="msg_group_restricted">%1$s restrito para %2$s</string>
+    <string name="title_value_used_with">Usado somente quando Localização é “%1$s”</string>
 
     <string name="title_module_active">Módulo ativo</string>
     <string name="title_version">Doppel %1$s (%2$d)</string>
@@ -718,7 +718,7 @@
     <string name="title_auto_backup">Fazer backup automaticamente</string>
     <string name="title_auto_backup_hint">Nos dias escolhidos, no horário ou até 10 minutos depois</string>
     <string name="title_auto_folder">Pasta</string>
-    <string name="title_backup_folder_hint">Fazer backup agora e os backups automáticos gravam nela</string>
+    <string name="title_backup_folder_hint">Usada por “Fazer backup agora” e pelos backups automáticos</string>
     <string name="title_backup_folder_none">Nenhuma</string>
     <string name="title_auto_folder_missing">Não é possível abrir, escolha novamente</string>
     <string name="title_auto_days">Dias</string>
@@ -745,7 +745,7 @@
     <string name="msg_backup_format">Este backup tem o formato %1$s, que esta versão não consegue restaurar</string>
 
     <string name="group_determine_activity">Determinar atividade</string>
-    <string name="group_get_applications">Obter aplicativos</string>
+    <string name="group_get_applications">Obter apps</string>
     <string name="group_get_calendars">Obter calendários</string>
     <string name="group_get_call_log">Obter registro de chamadas</string>
     <string name="group_get_contacts">Obter contatos</string>
@@ -756,7 +756,7 @@
     <string name="group_read_battery">Ler bateria</string>
     <string name="group_read_biometrics">Ler sensores biométricos</string>
     <string name="group_read_clipboard">Ler área de transferência</string>
-    <string name="group_learn_typing">Aprender digitação</string>
+    <string name="group_learn_typing">Aprender com a digitação</string>
     <string name="group_detect_screen">Detectar compartilhamento de tela</string>
     <string name="group_read_debugging">Ler estado de depuração</string>
     <string name="group_read_resources">Ler memória e armazenamento</string>
@@ -790,7 +790,7 @@
     <string name="group_desc_read_biometrics">Se há sensor de impressão digital ou desbloqueio facial e se há impressões digitais cadastradas</string>
     <string name="group_desc_read_battery">Nível exato da bateria, carga e desgaste, que ajudam a reconhecer o dispositivo</string>
     <string name="group_desc_read_clipboard">Conteúdo da área de transferência</string>
-    <string name="group_desc_learn_typing">O que o teclado aprende com a digitação, que ele é instruído a não guardar</string>
+    <string name="group_desc_learn_typing">O que o teclado aprende com a digitação no app; ele é instruído a não aprender, mas pode ignorar isso</string>
     <string name="group_desc_detect_screen">Capturas de tela, gravações de tela e transmissão para outra tela, das quais o app é avisado</string>
     <string name="group_desc_read_debugging">Se as opções do desenvolvedor e a depuração USB ou sem fio estão ativadas, e su e Magisk</string>
     <string name="group_desc_read_resources">Tamanho exato da memória e do armazenamento e o espaço livre, que ajudam a reconhecer o dispositivo</string>
