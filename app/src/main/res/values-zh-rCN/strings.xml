@@ -27,7 +27,7 @@
     <string name="title_value_imei">IMEI</string>
     <string name="title_value_meid">MEID</string>
     <string name="title_value_phone_number">电话号码</string>
-    <string name="title_value_email">帐号名称（邮箱）</string>
+    <string name="title_value_email">账号名称（邮箱）</string>
     <string name="title_value_timezone">时区，例如 Asia/Shanghai</string>
     <string name="title_value_locale">语言，例如 zh-CN,en-US</string>
     <string name="title_value_features">显示的设备功能</string>
@@ -122,7 +122,7 @@
     <plurals name="title_restore_partial">
         <item quantity="other">%1$d 个分组部分受限：备份无法得知此后新增了哪些 Hook，请查看各应用的页面</item>
     </plurals>
-    <string name="title_restore_stopped">为应用限制已停止：%1$s</string>
+    <string name="title_restore_stopped">为使限制生效而停止的应用：%1$s</string>
     <string name="title_restore_reboot">重启设备以应用以下应用的限制：%1$s</string>
     <string name="msg_restore_sure">要从此备份恢复设置、自定义 Hook 和限制吗？同名的现有值将被替换。</string>
     <string name="msg_restore_scripts">这些 Hook 附带脚本，脚本在其限制的应用内以该应用的权限运行；限制 Android 本身时，脚本在 system server 内以系统权限运行。请只恢复你信任的备份。%1$s</string>
@@ -149,9 +149,9 @@
     <string name="title_loading">正在加载</string>
     <string name="title_more">更多选项</string>
     <string name="title_retry">重试</string>
-    <string name="msg_no_service_help">Doppel 需要支持现代 API 的 Xposed 框架（如 LSPosed 或 Vector）。在其中启用 Doppel，将 System Framework 加入其作用域，然后重启设备。</string>
-    <string name="msg_no_service_scope">Doppel 已在 Xposed 框架中启用，但 System Framework 不在其作用域中。将 System Framework 加入 Doppel 的作用域，然后重启设备。</string>
-    <string name="msg_no_service_restart">Doppel 已在 Xposed 框架中启用，且 System Framework 已在其作用域中，但尚未运行。请重启设备。</string>
+    <string name="msg_no_service_help">Doppel 需要支持现代 API 的 Xposed 框架（如 LSPosed 或 Vector）。在其中启用 Doppel，将“系统框架”（System Framework）加入其作用域，然后重启设备。</string>
+    <string name="msg_no_service_scope">Doppel 已在 Xposed 框架中启用，但“系统框架”（System Framework）不在其作用域中。将“系统框架”（System Framework）加入 Doppel 的作用域，然后重启设备。</string>
+    <string name="msg_no_service_restart">Doppel 已在 Xposed 框架中启用，且“系统框架”（System Framework）已在其作用域中，但尚未运行。请重启设备。</string>
 
     <string name="title_search_apps">名称、包名或 uid</string>
     <string name="title_filter_user">用户</string>
@@ -546,7 +546,7 @@
         <item quantity="other">放行 %1$d 个分组</item>
     </plurals>
     <string name="msg_group_restricted">已为 %2$s 限制 %1$s</string>
-    <string name="title_value_used_with">仅当位置为 %1$s 时使用</string>
+    <string name="title_value_used_with">仅当位置为“%1$s”时使用</string>
 
     <string name="title_module_active">模块已激活</string>
     <string name="title_version">Doppel %1$s (%2$d)</string>
@@ -599,7 +599,7 @@
     <string name="title_auto_backup">自动备份</string>
     <string name="title_auto_backup_hint">在所选日期的设定时间或最多晚 10 分钟进行</string>
     <string name="title_auto_folder">文件夹</string>
-    <string name="title_backup_folder_hint">立即备份和自动备份都写入此文件夹</string>
+    <string name="title_backup_folder_hint">“立即备份”和自动备份都写入此文件夹</string>
     <string name="title_backup_folder_none">未选择</string>
     <string name="title_auto_folder_missing">无法打开，请重新选择</string>
     <string name="title_auto_days">日期</string>
@@ -633,11 +633,11 @@
     <string name="group_get_location">获取位置</string>
     <string name="group_get_messages">获取短信</string>
     <string name="group_get_sensors">获取传感器</string>
-    <string name="group_read_account">读取帐号名称</string>
+    <string name="group_read_account">读取账号名称</string>
     <string name="group_read_battery">读取电池</string>
     <string name="group_read_biometrics">读取生物识别传感器</string>
     <string name="group_read_clipboard">读取剪贴板</string>
-    <string name="group_learn_typing">学习输入</string>
+    <string name="group_learn_typing">学习输入习惯</string>
     <string name="group_detect_screen">检测屏幕共享</string>
     <string name="group_read_debugging">读取调试状态</string>
     <string name="group_read_resources">读取内存和存储</string>
@@ -667,11 +667,11 @@
     <string name="group_desc_get_location">精确和大致位置，包括照片和视频的位置</string>
     <string name="group_desc_get_messages">短信、彩信和语音信箱消息，包括收到的消息</string>
     <string name="group_desc_get_sensors">运动和环境传感器，包括作为设备功能的传感器</string>
-    <string name="group_desc_read_account">设备上的帐号，例如邮箱地址</string>
+    <string name="group_desc_read_account">设备上的账号，例如邮箱地址</string>
     <string name="group_desc_read_biometrics">是否有指纹传感器或人脸解锁，以及是否已录入指纹</string>
     <string name="group_desc_read_battery">精确的电量、充电状态和损耗，可用于识别设备</string>
     <string name="group_desc_read_clipboard">剪贴板内容</string>
-    <string name="group_desc_learn_typing">键盘从输入中学习的内容，即使已要求它不保留</string>
+    <string name="group_desc_learn_typing">键盘从应用内的输入中学习的内容；会要求键盘不要学习，但键盘可能忽略此要求</string>
     <string name="group_desc_detect_screen">应用会获知的截屏、录屏以及投屏到其他显示屏</string>
     <string name="group_desc_read_debugging">开发者选项以及 USB 或无线调试是否开启，以及 su 和 Magisk</string>
     <string name="group_desc_read_resources">内存和存储的精确大小及可用空间，可用于识别设备</string>
@@ -679,7 +679,7 @@
     <string name="group_desc_read_identifiers">设备 ID、DRM ID 和广告 ID、序列号、MAC 地址、芯片、SD 卡和存储的 ID</string>
     <string name="group_desc_read_network">WLAN 和移动网络、设备地址、附近的蓝牙和 WLAN 直连设备、网络服务发现</string>
     <string name="group_desc_read_notifications">其他应用的通知</string>
-    <string name="group_desc_read_sync">正在同步的帐号</string>
+    <string name="group_desc_read_sync">正在同步的账号</string>
     <string name="group_desc_read_telephony">电话号码、IMEI 和 SIM 卡详细信息</string>
     <string name="group_desc_read_timezone">设备的时区</string>
     <string name="group_desc_read_locale">设备的语言及其销售地区，而非应用的语言</string>
