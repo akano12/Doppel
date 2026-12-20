@@ -18,7 +18,7 @@
 </g>
 <text x="240" y="166" font-family="PlexSans" font-weight="600" font-size="96" fill="#f4f2f7">Doppel</text>
 <text x="64" y="282" font-family="PlexSans" font-weight="500" font-size="35" fill="#f4f2f7">Apps ask. Your double answers.</text>
-<text x="64" y="330" font-family="PlexMono" font-size="16" letter-spacing="2" fill="#8f8a99">XPOSED MODULE · ANDROID 8.1 AND LATER</text>
+<text x="64" y="330" font-family="PlexMono" font-size="16" letter-spacing="2" fill="#8f8a99">XPOSED MODULE · ANDROID 9 AND LATER</text>
 <rect x="650" y="92" width="490" height="216" rx="14" fill="#16141c" stroke="#2a2733"/>
 <g class="r r0">
   <text x="680" y="140" font-family="PlexMono" font-size="16" fill="#8f8a99">com.shop.app asks</text>
