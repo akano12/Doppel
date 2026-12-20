@@ -269,15 +269,11 @@ end
 
 The function is called once, when the hook is installed, with the *hook* of the definition and the package name of the app,
 so *filter* is a reserved name: a script must not use it for a function of its own.
+
 A second value the function returns is the index (zero based) of the argument to compare instead of the first one,
 like `return { 'android_id' }, 1` for the name of *Settings.Secure.getStringForUser(resolver, name, user)*;
 paths and links are resolved for the first argument only, so another argument matches by its text.
 
-A script which several groups hook the same method with, and which acts the same whatever the group of its hook,
-can define a *shared* function, which returns true for such a *hook*. Of its hooks of one method only the first
-is installed then, so a call runs the script once instead of once for each restricted group,
-like [commands_blocked](../app/src/main/assets/commands_blocked.lua) does; its use is reported for the group of that hook only.
-Like *filter* it is called once, when the hook is installed, so *shared* is a reserved name too.
 A value ending in \* stands for all values starting with the text before it, like */sys/\** for the files of */sys*,
 for a script which tells the paths apart itself;
 likewise a value like *\*meminfo\** starting and ending in \* stands for all values containing the text between.
@@ -288,6 +284,12 @@ like a link the app made itself to */proc/meminfo*, and so does a relative path 
 (a *java.io.File*, a path of java.nio or a text of the classes of files), from the root, which apps run in;
 a call which acts on a link itself, like *lstat*, *readlink*, *mkdir* or *open* with *O_NOFOLLOW* or with *O_CREAT* and *O_EXCL*,
 matches by the name in the folder the links before it lead to.
+
+A script which several groups hook the same method with, and which acts the same whatever the group of its hook,
+can define a *shared* function, which returns true for such a *hook*. Of its hooks of one method only the first
+is installed then, so a call runs the script once instead of once for each restricted group,
+like [commands_blocked](../app/src/main/assets/commands_blocked.lua) does; its use is reported for the group of that hook only.
+Like *filter* it is called once, when the hook is installed, so *shared* is a reserved name too.
 
 For a hooked method which opens a file and returns its file descriptor, like *libcore.io.BlockGuardOs.open*,
 or the number of one, like *sun.nio.fs.UnixNativeDispatcher.open* for java.nio,
