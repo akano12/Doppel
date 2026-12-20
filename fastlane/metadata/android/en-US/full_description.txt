@@ -11,6 +11,7 @@
 <li>Restrict new apps as soon as they are installed</li>
 <li>A log of what each app tried, with the real and the fake value</li>
 <li>Extensible with your own hook definitions and definitions shared by others</li>
+<li>Backup and restore, also automatically to a folder</li>
 <li>Light and dark theme, accent colors, a pure black background and a choice of app icons</li>
 <li>Multi-user support</li>
 <li>Free and open source</li>
@@ -18,6 +19,7 @@
 
 <p>Restrictions:</p>
 <ul>
+<li>Detect screen sharing</li>
 <li>Determine activity</li>
 <li>Get applications</li>
 <li>Get calendars</li>
