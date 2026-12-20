@@ -25,6 +25,8 @@
     <!-- Rows of Settings and actions of the toolbars -->
     <string name="title_notify_new">Notify on new apps</string>
     <string name="title_restrict_new">Restrict new apps</string>
+    <string name="title_github" translatable="false">GitHub</string>
+    <string name="title_xda" translatable="false">XDA</string>
     <string name="title_readme">Documentation</string>
     <string name="title_faq">FAQ</string>
     <string name="title_values">Fake values</string>

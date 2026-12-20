@@ -45,8 +45,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -80,6 +82,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -197,8 +200,7 @@ class FragmentSettings : FragmentBase() {
                                 Runnable {}
                             )
                         },
-                        onDocs = { Ui.browse(requireActivity(), Ui.URL_README) },
-                        onFaq = { Ui.browse(requireActivity(), Ui.URL_FAQ) },
+                        onLink = { Ui.browse(requireActivity(), it) },
                         onLicense = {
                             track(
                                 Ui.getLicenseDialog(requireActivity())
@@ -506,8 +508,7 @@ private fun SettingsScreen(
     onValues: () -> Unit,
     onBackupOpen: () -> Unit,
     onClear: () -> Unit,
-    onDocs: () -> Unit,
-    onFaq: () -> Unit,
+    onLink: (String) -> Unit,
     onLicense: () -> Unit,
     onLanguage: () -> Unit,
     onTheme: (String) -> Unit,
@@ -641,15 +642,7 @@ private fun SettingsScreen(
 
                 SectionTitle(R.string.section_about)
                 SettingsCard {
-                    SettingsRow(
-                        title = R.string.title_readme,
-                        onClick = onDocs
-                    ) { RowChevron(R.drawable.ic_open) }
-                    RowDivider()
-                    SettingsRow(
-                        title = R.string.title_faq,
-                        onClick = onFaq
-                    ) { RowChevron(R.drawable.ic_open) }
+                    LinkTiles(if (largeText) 1 else 2, onLink)
                     RowDivider()
                     SettingsRow(
                         title = R.string.title_license_row,
@@ -908,11 +901,59 @@ internal fun SettingsSwitchRow(
     }
 }
 
-// What the end of a row which opens something shows: a chevron, or another icon like the one of a link
+private class Link(@DrawableRes val icon: Int, @StringRes val title: Int, val url: String)
+
+private val LINKS = listOf(
+    Link(R.drawable.ic_github, R.string.title_github, Ui.URL_GITHUB),
+    Link(R.drawable.ic_xda, R.string.title_xda, Ui.URL_XDA),
+    Link(R.drawable.ic_docs, R.string.title_readme, Ui.URL_README),
+    Link(R.drawable.ic_help, R.string.title_faq, Ui.URL_FAQ)
+)
+
+// The pages of Doppel, which open in the browser, as tiles, which take less room than a row each
 @Composable
-internal fun RowChevron(@DrawableRes icon: Int = R.drawable.ic_chevron_right) {
+private fun LinkTiles(columns: Int, onLink: (String) -> Unit) {
+    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LINKS.chunked(columns).forEach { row ->
+            // As high as the highest, when a title takes two lines
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { link ->
+                    Row(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .heightIn(min = 48.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .clickable(role = Role.Button) { onLink(link.url) }
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            painterResource(link.icon),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = stringResource(link.title),
+                            modifier = Modifier.padding(start = 12.dp),
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+// What the end of a row which opens something shows
+@Composable
+internal fun RowChevron() {
     Icon(
-        painterResource(icon),
+        painterResource(R.drawable.ic_chevron_right),
         contentDescription = null,
         modifier = Modifier.size(18.dp),
         tint = MaterialTheme.colorScheme.outline

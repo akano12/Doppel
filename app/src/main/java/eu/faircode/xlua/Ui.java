@@ -105,6 +105,8 @@ final class Ui {
     }
 
     // Documentation of this fork
+    static final String URL_GITHUB = "https://github.com/akano12/Doppel";
+    static final String URL_XDA = "https://xdaforums.com/t/module-6-0-lsposed-doppel-fake-data-for-apps-maintained-continuation-of-xprivacylua.4806280/";
     static final String URL_README = "https://github.com/akano12/Doppel/blob/master/README.md";
     static final String URL_FAQ = "https://github.com/akano12/Doppel/blob/master/FAQ.md";
     // What a definition or backup file may have been saved as, for the picker of an import
