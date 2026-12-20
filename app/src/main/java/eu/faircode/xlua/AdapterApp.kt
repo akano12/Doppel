@@ -177,10 +177,6 @@ internal class AdapterApp private constructor() {
         private const val RECENT = DateUtils.DAY_IN_MILLIS
 
         @JvmStatic
-        fun getRestricting(apps: List<XApp>, group: String): List<XApp> =
-            apps.filter { it.getAssignments(group).isNotEmpty() }
-
-        @JvmStatic
         fun setAssigned(app: XApp, available: List<XHook>, to: Set<String>) {
             val ids = available.mapTo(HashSet()) { it.id }
             val assignments = ArrayList<XAssignment>()

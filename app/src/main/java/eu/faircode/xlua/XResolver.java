@@ -70,14 +70,6 @@ final class XResolver {
         }
     }
 
-    // The classes of several names, like the parameter types of a definition
-    static Class<?>[] resolveClasses(String[] names, ClassLoader loader) throws ClassNotFoundException {
-        Class<?>[] classes = new Class<?>[names.length];
-        for (int i = 0; i < names.length; i++)
-            classes[i] = resolveClass(names[i], loader);
-        return classes;
-    }
-
     // The field, method or constructor a definition hooks:
     // field:method is a method of the class of the object in a static field, #field a field,
     // no method name the constructor; the return type, when given, must fit, else the method counts as missing,

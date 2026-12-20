@@ -550,7 +550,7 @@ public class HookDefinitionsTest {
                     for (int i = 0; i < names.length; i++)
                         names[i] = jparams.getString(i);
                     hooked |= Arrays.equals(method.getParameterTypes(),
-                            XResolver.resolveClasses(names, getClass().getClassLoader()));
+                            resolveClasses(names, getClass().getClassLoader()));
                 }
             assertTrue("Not hooked on SDK " + sdk + ": " + method, hooked);
         }
@@ -743,7 +743,7 @@ public class HookDefinitionsTest {
             String[] names = new String[jparams.length()];
             for (int i = 0; i < names.length; i++)
                 names[i] = jparams.getString(i);
-            Class<?>[] params = XResolver.resolveClasses(names, getClass().getClassLoader());
+            Class<?>[] params = resolveClasses(names, getClass().getClassLoader());
 
             // Like XCore.install: the return type of a method is the declared one or a subclass,
             // the type of a field the declared one
@@ -4456,5 +4456,13 @@ public class HookDefinitionsTest {
         for (JSONObject hook : hooks)
             if ("getAuthenticatorTypes".equals(hook.optString("methodName")))
                 assertEquals(hook.getString("name"), "Get.Applications", hook.getString("group"));
+    }
+
+    // The classes of several names, like the parameter types of a definition, as XCore.install resolves them
+    private static Class<?>[] resolveClasses(String[] names, ClassLoader loader) throws ClassNotFoundException {
+        Class<?>[] classes = new Class<?>[names.length];
+        for (int i = 0; i < names.length; i++)
+            classes[i] = XResolver.resolveClass(names[i], loader);
+        return classes;
     }
 }

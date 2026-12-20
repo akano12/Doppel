@@ -85,16 +85,6 @@ class AppSectionsTest {
                 " \"minSdk\": 1, \"luaScript\": \"\"}"
     )
 
-    @Test fun restrictingAppsHaveAHookOfTheGroup() {
-        val location = hook("Get.Location", "LocationManager.getLastKnownLocation")
-        val camera = hook("Use.Camera", "Camera.open")
-        val restricting = row().app.apply { assignments.add(XAssignment(location)) }
-        val other = row().app.apply { packageName = "com.example.other"; assignments.add(XAssignment(camera)) }
-        val apps = listOf(restricting, other)
-        assertEquals(listOf(restricting), AdapterApp.getRestricting(apps, "Get.Location"))
-        assertTrue(AdapterApp.getRestricting(apps, "Read.Clipboard").isEmpty())
-    }
-
     @Test fun assignedFollowsAChange() {
         val location = hook("Get.Location", "LocationManager.getLastKnownLocation")
         val camera = hook("Use.Camera", "Camera.open")
