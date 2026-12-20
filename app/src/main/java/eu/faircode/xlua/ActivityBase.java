@@ -113,14 +113,8 @@ public abstract class ActivityBase extends AppCompatActivity {
         super.onActivityResult(requestCode, resultCode, data);
     }
 
-    // The layout keeps clear of the system bars, display cutouts and the keyboard
-    @Override
-    public void setContentView(int layoutResID) {
-        super.setContentView(layoutResID);
-        applyInsets(((ViewGroup) findViewById(android.R.id.content)).getChildAt(0));
-    }
-
-    // The same for a screen which builds its views itself, like the tabs of the main screen
+    // A screen which builds its views itself, like the tabs of the main screen, keeps clear of the system bars,
+    // display cutouts and the keyboard
     protected void applyInsets(View root) {
         ViewCompat.setOnApplyWindowInsetsListener(root, (view, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() |

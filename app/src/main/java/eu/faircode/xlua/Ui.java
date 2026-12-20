@@ -38,7 +38,6 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
-import androidx.core.content.res.ResourcesCompat;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 
@@ -286,19 +285,6 @@ final class Ui {
                 dialog.dismiss();
             }
         }
-    }
-
-    // Selectable monospaced text, like an exception, in a view dialog, see the comment of dialog_text.xml
-    static AlertDialog showText(Context context, CharSequence title, CharSequence text) {
-        View view = LayoutInflater.from(context).inflate(R.layout.dialog_text, null, false);
-        TextView tvText = view.findViewById(R.id.tvText);
-        tvText.setText(text);
-        tvText.setTypeface(ResourcesCompat.getFont(context, R.font.plex_mono));
-        return new MaterialAlertDialogBuilder(context)
-                .setTitle(title)
-                .setView(view)
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
     }
 
     // The license with working links, without buttons

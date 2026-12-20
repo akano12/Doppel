@@ -52,9 +52,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -66,7 +63,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -537,30 +533,7 @@ private fun LogScreen(
     val detail = state.detail
     val failed = if (detail == null) null else state.errors.firstOrNull { entryKey(it) == detail }
     if (failed != null)
-        ErrorDialog(failed) { state.updateDetail(null) }
-}
-
-// The error of a hook in full, selectable
-@Composable
-private fun ErrorDialog(entry: Entry, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(entry.hook) },
-        text = {
-            SelectionContainer {
-                Text(
-                    text = entry.exception.orEmpty().trim(),
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = Mono)
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(android.R.string.ok))
-            }
-        }
-    )
+        ErrorDialog(failed.hook, failed.exception.orEmpty().trim()) { state.updateDetail(null) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

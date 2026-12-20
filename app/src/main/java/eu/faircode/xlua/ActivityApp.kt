@@ -124,6 +124,7 @@ private const val TAG = "XLua.App"
 private const val STATE_DIRTY = "dirty"
 private const val STATE_EXPANDED = "expanded"
 private const val STATE_QUERY = "query"
+private const val STATE_FAILED = "failed"
 
 // Restrictions of one app, by group
 class ActivityApp : ActivityBase() {
@@ -169,6 +170,7 @@ class ActivityApp : ActivityBase() {
             savedInstanceState.getStringArrayList(STATE_EXPANDED)?.let { state.expanded = it.toSet() }
             state.text = savedInstanceState.getString(STATE_QUERY) ?: ""
             state.searching = state.text.isNotEmpty()
+            state.failed = savedInstanceState.getString(STATE_FAILED)
         }
 
         setContentView(ComposeView(this).apply {
@@ -205,7 +207,7 @@ class ActivityApp : ActivityBase() {
                         onForceStop = ::writeForceStop,
                         onNotify = ::writeNotify,
                         onForceStopNow = ::forceStop,
-                        onShowErrors = ::showErrors
+                        onShowErrors = { state.failed = it }
                     )
                 }
             }
@@ -217,6 +219,7 @@ class ActivityApp : ActivityBase() {
         outState.putBoolean(STATE_DIRTY, state.dirty)
         outState.putStringArrayList(STATE_EXPANDED, ArrayList(state.expanded))
         outState.putString(STATE_QUERY, state.text)
+        outState.putString(STATE_FAILED, state.failed)
     }
 
     private fun load() {
@@ -513,17 +516,6 @@ class ActivityApp : ActivityBase() {
         }
     }
 
-    private fun showErrors(group: String) {
-        val sb = StringBuilder()
-        for (assignment in state.app?.getAssignments(group) ?: emptyList()) {
-            val exception = assignment.exception ?: continue
-            if (sb.isNotEmpty())
-                sb.append("\n\n")
-            sb.append(assignment.id).append("\n\n").append(exception.trim())
-        }
-        track(Ui.showText(this, Groups.getTitle(this, group), sb))
-    }
-
     // A restriction tapped in the log of this app, which closed the log, see FragmentLog;
     // the restrictions are loaded again when the screen resumes
     override fun onNewIntent(intent: Intent) {
@@ -599,6 +591,7 @@ private class AppState(val packageName: String, var uid: Int) {
     var integrity by mutableStateOf(false) // The app has the integrity protection of Google Play, see Protection
     var reveal by mutableStateOf<String?>(null) // The id of a hook tapped in the log
     var highlight by mutableStateOf<String?>(null)
+    var failed by mutableStateOf<String?>(null) // The group whose errors are shown
     var tick by mutableIntStateOf(0) // The assignments change in place
 
     val query: String get() = text.trim()
@@ -934,6 +927,17 @@ private fun AppScreen(
     }
 
     info?.let { InfoBubble(it) { info = null } }
+
+    state.failed?.let { group ->
+        val errors = remember(tick, app, group) {
+            (app?.getAssignments(group) ?: emptyList()).mapNotNull { assignment ->
+                assignment.exception?.let { assignment.id + "\n\n" + it.trim() }
+            }.joinToString("\n\n")
+        }
+        // None until the app is loaded, after a recreation, and after a load which no longer has them
+        if (errors.isNotEmpty())
+            ErrorDialog(Groups.getTitle(context, group), errors) { state.failed = null }
+    }
 }
 
 @Composable
