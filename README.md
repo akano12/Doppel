@@ -100,9 +100,9 @@ Doppel needs Android 9 or later and a rooted device with LSPosed or Vector, with
 > The scope needs *System Framework*, which hosts the Doppel service, and each app you want to restrict.
 > Nothing is applied to an app outside the scope. The request to add it is a notification of the framework:
 > when it is gone from the screen, approve it in the notification shade.
-> Do not answer it with *Never Ask*: Doppel can then no longer add any app (*Could not change the scope: Blocked by user*).
+> Do not answer it with *Never Ask*: the framework then refuses every later request of Doppel, for any app (*Could not change the scope*).
 > To undo it in LSPosed, long press Doppel under *Modules* in the manager and tap *Reset scope request setting*.
-> You can also add apps to the scope of Doppel in the manager itself, which is the way in Vector, whose manager has no such reset.
+> Vector 2.2 has no such reset: open Doppel under *Modules* in the manager, tick the apps there and tap *Apply*.
 > Add only apps you restrict: the framework is loaded into every app in the scope.
 
 ### Work profiles and other users
