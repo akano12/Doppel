@@ -1,0 +1,57 @@
+<p>Ein wirklich einfach zu bedienender Datenschutz-Manager für Android 9 und neuer. Doppel ist die gepflegte Fortführung von XPrivacyLua von M66B, das nicht mehr unterstützt wird.</p>
+
+<p>Wenn man Apps Android-Berechtigungen entzieht, stürzen sie oft ab oder funktionieren nicht richtig. Doppel löst das, indem es Apps falsche statt echter Daten liefert.</p>
+
+<p><b>Doppel ist ein Xposed-Modul</b>: Es benötigt ein gerootetes Gerät mit LSPosed oder Vector, mit „System-Framework“ in seinem Geltungsbereich (siehe README).</p>
+
+<p>Funktionen:</p>
+<ul>
+<li>Beliebige Benutzer- oder System-Apps verwalten</li>
+<li>Falsche Werte für alle Apps oder pro App; eine gleichbleibende Android-ID pro Entwickler, keine IMEI, oder auf Wunsch neue Kennungen bei jedem Gerätestart</li>
+<li>Neue Apps einschränken, sobald sie installiert werden</li>
+<li>Ein Protokoll dessen, was jede App versucht hat, mit dem echten und dem falschen Wert</li>
+<li>Erweiterbar mit eigenen und von anderen geteilten Hook-Definitionen</li>
+<li>Sichern und wiederherstellen, auch automatisch in einen Ordner</li>
+<li>Helles und dunkles Design, Akzentfarben, ein rein schwarzer Hintergrund und eine Auswahl an App-Symbolen</li>
+<li>Unterstützung mehrerer Nutzer</li>
+<li>Kostenlos und quelloffen</li>
+</ul>
+
+<p>Einschränkungen:</p>
+<ul>
+<li>Bildschirmfreigabe erkennen</li>
+<li>Aktivität erkennen</li>
+<li>Apps abrufen</li>
+<li>Kalender abrufen</li>
+<li>Anrufliste abrufen</li>
+<li>Kontakte abrufen</li>
+<li>Standort abrufen</li>
+<li>Nachrichten abrufen</li>
+<li>Sensoren abrufen</li>
+<li>Aus Eingaben lernen</li>
+<li>Kontonamen lesen</li>
+<li>Akku lesen</li>
+<li>Biometrische Sensoren lesen</li>
+<li>Zwischenablage lesen</li>
+<li>Debugging-Status lesen</li>
+<li>Gerätefunktionen lesen</li>
+<li>Geräteeinstellungen lesen</li>
+<li>Kennungen lesen</li>
+<li>Sprachen lesen</li>
+<li>Arbeitsspeicher und Speicherplatz lesen</li>
+<li>Netzwerkdaten lesen</li>
+<li>Benachrichtigungen lesen</li>
+<li>Synchronisierungsdaten lesen</li>
+<li>Telefoniedaten lesen</li>
+<li>Zeitzone lesen</li>
+<li>VPN-Status lesen</li>
+<li>Audio aufnehmen</li>
+<li>Video aufnehmen</li>
+<li>Befehle ausführen</li>
+<li>Nachrichten senden</li>
+<li>Analysen verwenden</li>
+<li>Kamera verwenden</li>
+<li>Tracking verwenden</li>
+</ul>
+
+<p>Eine Einschränkung verbirgt Daten (eine leere Liste) oder fälscht sie (ein leerer oder falscher Wert). Die README beschreibt, was jede Einschränkung bewirkt.</p>

@@ -1,0 +1,57 @@
+<p>Um gerenciador de privacidade muito simples de usar para Android 9 e versões posteriores. O Doppel é a continuação mantida do XPrivacyLua, de M66B, que não tem mais suporte.</p>
+
+<p>Revogar permissões do Android muitas vezes faz os apps travarem ou funcionarem mal. O Doppel resolve isso fornecendo dados falsos aos apps em vez de dados reais.</p>
+
+<p><b>O Doppel é um módulo Xposed</b>: ele precisa de um dispositivo com root e LSPosed ou Vector, com “Framework do Sistema” (System Framework) no escopo (veja o README).</p>
+
+<p>Recursos:</p>
+<ul>
+<li>Gerencie qualquer app de usuário ou de sistema</li>
+<li>Valores falsos para todos os apps ou por app; um ID do Android por desenvolvedor que não muda, nenhum IMEI, ou identificadores novos a cada inicialização, se você preferir</li>
+<li>Restrinja novos apps assim que forem instalados</li>
+<li>Um registro do que cada app tentou, com o valor real e o falso</li>
+<li>Extensível com suas próprias definições de hooks e com as compartilhadas por outras pessoas</li>
+<li>Backup e restauração, também automaticamente para uma pasta</li>
+<li>Tema claro e escuro, cores de destaque, um fundo preto puro e opções de ícone do app</li>
+<li>Compatível com vários usuários</li>
+<li>Gratuito e de código aberto</li>
+</ul>
+
+<p>Restrições:</p>
+<ul>
+<li>Detectar compartilhamento de tela</li>
+<li>Determinar atividade</li>
+<li>Obter apps</li>
+<li>Obter calendários</li>
+<li>Obter registro de chamadas</li>
+<li>Obter contatos</li>
+<li>Obter localização</li>
+<li>Obter mensagens</li>
+<li>Obter sensores</li>
+<li>Aprender com a digitação</li>
+<li>Ler nome da conta</li>
+<li>Ler bateria</li>
+<li>Ler sensores biométricos</li>
+<li>Ler área de transferência</li>
+<li>Ler estado de depuração</li>
+<li>Ler recursos do dispositivo</li>
+<li>Ler configurações do dispositivo</li>
+<li>Ler identificadores</li>
+<li>Ler idiomas</li>
+<li>Ler memória e armazenamento</li>
+<li>Ler dados de rede</li>
+<li>Ler notificações</li>
+<li>Ler dados de sincronização</li>
+<li>Ler dados de telefonia</li>
+<li>Ler fuso horário</li>
+<li>Ler estado da VPN</li>
+<li>Gravar áudio</li>
+<li>Gravar vídeo</li>
+<li>Executar comandos</li>
+<li>Enviar mensagens</li>
+<li>Usar análises</li>
+<li>Usar câmera</li>
+<li>Usar rastreamento</li>
+</ul>
+
+<p>Uma restrição oculta os dados (uma lista vazia) ou os falsifica (um valor vazio ou falso). O README descreve o que cada restrição faz.</p>
