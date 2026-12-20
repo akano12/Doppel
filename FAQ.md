@@ -17,17 +17,23 @@ The default Android IDs, one for each app developer, are made of a secret the Do
 which neither clearing nor uninstalling Doppel removes, so they stay the same until a factory reset, like the Android ID of Android.
 Choose *Each boot* or set a value in *Fake values* for other ones.
 
-All data is stored in the system folder */data/system_de/0/xlua*, which apps cannot see, so regular backup apps cannot back it up.
+All data is stored in the system folder */data/system_de/0/xlua*, which apps cannot see.
 Older versions used */data/system/xlua*, which Doppel moves there on the first start.
-Use *Settings* > *Backup and restore* for all restrictions, settings and custom hook definitions:
-choose a *Folder*, then *Back up now* or *Back up automatically* into it, on the days and at the time you choose, and *Restore* from a backup file.
-An automatic backup runs at that time or up to 10 minutes later, since an exact time needs a permission which you would have to grant;
-when the device is in deep sleep ([Doze](https://developer.android.com/training/monitoring-device-state/doze-standby)) it runs when the device wakes up,
-and when the device was off, when it is on again.
-A backup which is the same as the last one is not written again.
-*Keep* deletes the oldest automatic backups (*doppel-auto-…*) after a new one, never the backups you made (*doppel-backup-…*),
-also with *Back up now*. *Back up now* and automatic backups write into the *Folder* you choose, so both need one.
-Swipe a backup in the list to the right to restore it, to the left to delete it.
+
+<a name="faq2"></a>
+**(2) How can I back up and restore?**
+
+Regular backup apps cannot back up the data of Doppel, so use *Settings* > *Backup and restore*,
+which has all restrictions, settings and custom hook definitions:
+
+* Choose a *Folder* first: *Back up now* and *Back up automatically* write into it.
+* *Back up automatically* runs on the days and at the time you choose, or up to 10 minutes later, since an exact time needs a permission
+  which you would have to grant. When the device is in deep sleep ([Doze](https://developer.android.com/training/monitoring-device-state/doze-standby))
+  it runs when the device wakes up, and when the device was off, when it is on again.
+* A backup which is the same as the last one is not written again.
+* *Keep* deletes the oldest automatic backups (*doppel-auto-…*) after a new one, never the ones of *Back up now* (*doppel-backup-…*).
+* *Restore* reads a backup file from anywhere. Or swipe a backup in the list to the right to restore it, to the left to delete it.
+
 Restrictions of hook definitions which the device does not have, like custom definitions which are not in the backup, are not restored.
 
 <a name="faq3"></a>
@@ -197,13 +203,13 @@ hooks and read the fake values for all apps, like the hooks do. Apps can also lo
 They cannot change your settings or restrictions, nor read the restrictions of other apps.
 
 Doppel hides its own notifications from other apps with notification access, like the companion app of a watch,
-and from apps with usage access, and sends accessibility services no notification event of them
-(not yet checked on a device). So a screen reader does not read them out when they arrive, also not to you.
+and from apps with usage access, and sends accessibility services no notification event of them.
+So a screen reader does not read them out when they arrive, also not to you.
 Accessibility services can still read them in the notification shade and when they pop up,
 and an app paired with a companion device can still change their channels if it guesses their names.
 
-LSPosed loads into every app in the scope of Doppel, also when the app is not restricted,
-and apps can look for LSPosed itself, so add only the apps you restrict to the scope.
+The framework loads into every app in the scope of Doppel, also when the app is not restricted,
+and apps can look for the framework itself, so add only the apps you restrict to the scope.
 
 <a name="faq22"></a>
 **(22) Why can an app not run commands anymore?**
