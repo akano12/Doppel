@@ -29,6 +29,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -95,6 +96,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.ComposeView
@@ -119,6 +121,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.google.android.material.snackbar.Snackbar
 import java.security.SecureRandom
 import java.util.Locale
@@ -795,6 +798,7 @@ class ActivityValues : ActivityBase() {
     // same number once; for an app the groups, those which do not restrict it marked, with Restrict for them
     private fun readerText(field: Field): Pair<String?, List<String>> {
         val groups = readers[field.key] ?: return null to emptyList()
+        val separator = getString(R.string.title_list_separator)
         if (category == GLOBAL) {
             val counts = groups.map { restricting[it] ?: 0 }.toSet()
             val same = counts.size == 1
@@ -807,7 +811,7 @@ class ActivityValues : ActivityBase() {
                     else -> resources.getQuantityString(R.plurals.title_reader_apps, apps, title, apps)
                 }
             }
-            var text = titles.joinToString(", ")
+            var text = titles.joinToString(separator)
             if (same) {
                 val apps = counts.first()
                 text = if (apps == 0) getString(R.string.title_hint_no_apps, text)
@@ -824,7 +828,7 @@ class ActivityValues : ActivityBase() {
                 getString(R.string.title_reader_unrestricted, title)
             }
         }
-        return titles.joinToString(", ") to unrestricted
+        return titles.joinToString(separator) to unrestricted
     }
 
     // The location type which applies: the one entered for this scope, else the one of all apps
@@ -1171,7 +1175,11 @@ class ActivityValues : ActivityBase() {
                     .padding(start = 16.dp, top = 10.dp, end = 12.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(Modifier.weight(1f)) {
+                BesideOrBelow(
+                    Modifier.weight(1f),
+                    // An identifier has its choice in the row instead of the pill, so it changes without opening the row
+                    end = { if (own && FakeIds.isId(field.key)) ModeSelector(field, mode, global) }
+                ) {
                     Text(
                         title,
                         style = MaterialTheme.typography.bodyLarge.copy(
@@ -1201,10 +1209,7 @@ class ActivityValues : ActivityBase() {
                     }
                 }
 
-                // An identifier has its choice in the row instead of the pill, so it changes without opening the row
-                if (FakeIds.isId(field.key)) {
-                    if (own) ModeSelector(field, mode, global)
-                } else if (pill != null && own) {
+                if (pill != null && own && !FakeIds.isId(field.key)) {
                     Spacer(Modifier.size(8.dp))
                     ValuePill(stringResource(pill))
                 }
@@ -1284,7 +1289,9 @@ class ActivityValues : ActivityBase() {
                             )
                             if (!global && app != null && unrestricted.isNotEmpty()) {
                                 // Screen readers tell which groups a tap restricts
-                                val names = unrestricted.joinToString(", ") { Groups.getTitle(this@ActivityValues, it) }
+                                val names = unrestricted.joinToString(resource.getString(R.string.title_list_separator)) {
+                                    Groups.getTitle(this@ActivityValues, it)
+                                }
                                 val description = resource.getString(
                                     R.string.title_described,
                                     resource.getString(R.string.title_restrict),
@@ -1317,10 +1324,11 @@ class ActivityValues : ActivityBase() {
         val context = applicationContext
         val own = packageName
         Ui.submit(Ui.Task {
+            val collator = Groups.collator()
             val apps = Data.getApps(context)
                 .filter { it.packageName != own && !it.isSystemServer() }
                 .distinctBy { it.packageName }
-                .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label ?: it.packageName })
+                .sortedWith { a, b -> collator.compare(a.label ?: a.packageName, b.label ?: b.packageName) }
             runOnUiThread { pickerApps = apps }
         }) { ex -> Ui.error(this, TAG, ex) }
     }
@@ -1394,15 +1402,43 @@ class ActivityValues : ActivityBase() {
         )
     }
 
+    // A text with its controls beside it, or below it when they leave too little room for the text, like with the long
+    // words of some languages, a large font or a small screen
+    @Composable
+    private fun BesideOrBelow(modifier: Modifier, end: @Composable () -> Unit, text: @Composable () -> Unit) {
+        Layout(
+            content = {
+                Column { text() }
+                Box { end() }
+            },
+            modifier = modifier
+        ) { (textItem, endItem), constraints ->
+            val loose = constraints.copy(minWidth = 0, minHeight = 0)
+            val side = endItem.measure(loose)
+            val gap = if (side.width == 0) 0 else 8.dp.roundToPx()
+            val room = constraints.maxWidth - side.width - gap
+            val beside = side.width == 0 || room >= 120.sp.roundToPx()
+            val main = textItem.measure(loose.copy(maxWidth = if (beside) room else constraints.maxWidth))
+            val height = if (beside) maxOf(main.height, side.height) else main.height + gap + side.height
+            layout(constraints.maxWidth, height) {
+                main.placeRelative(0, if (beside) (height - main.height) / 2 else 0)
+                side.placeRelative(
+                    if (beside) constraints.maxWidth - side.width else 0,
+                    if (beside) (height - side.height) / 2 else main.height + gap
+                )
+            }
+        }
+    }
+
     // The choice of how an identifier gets its value: fixed, like all apps (for an app) or new each boot
     @Composable
     private fun ModeSelector(field: Field, mode: String, global: Boolean) {
-        Row(
+        FlowRow(
             Modifier.clip(RoundedCornerShape(14.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(3.dp)
                 .selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             if (!global)
                 ModeOption(stringResource(R.string.title_mode_inherit), mode == INHERIT) {
@@ -1557,7 +1593,7 @@ class ActivityValues : ActivityBase() {
             ),
             // The count at the end of the field, which needs no line of its own
             suffix = if (limit > 0 && error == null) {
-                { Text("${text.length}/$limit", style = MaterialTheme.typography.labelSmall) }
+                { Text(stringResource(R.string.title_fraction, text.length, limit), style = MaterialTheme.typography.labelSmall) }
             } else null,
             shape = RoundedCornerShape(14.dp),
             keyboardOptions = KeyboardOptions(keyboardType = when {
@@ -1710,21 +1746,24 @@ class ActivityValues : ActivityBase() {
             color = MaterialTheme.colorScheme.surfaceContainerHighest,
             shadowElevation = 3.dp
         ) {
-            Row(
+            BesideOrBelow(
                 Modifier.fillMaxWidth().padding(start = 20.dp, top = 6.dp, end = 6.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
+                end = {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = onDiscard) {
+                            Text(stringResource(R.string.title_discard))
+                        }
+                        Button(onClick = onSave, enabled = !saving) {
+                            Text(stringResource(R.string.menu_save))
+                        }
+                    }
+                }
             ) {
                 Text(
                     pluralStringResource(R.plurals.title_changes, count, count),
-                    Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     style = MaterialTheme.typography.bodyLarge
                 )
-                TextButton(onClick = onDiscard, modifier = Modifier.padding(end = 8.dp)) {
-                    Text(stringResource(R.string.title_discard))
-                }
-                Button(onClick = onSave, enabled = !saving) {
-                    Text(stringResource(R.string.menu_save))
-                }
             }
         }
     }
