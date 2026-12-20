@@ -158,7 +158,7 @@
         <item quantity="many">Частично ограничено групп: %1$d. Из копии не видно, какие хуки появились с тех пор, смотрите экраны приложений</item>
         <item quantity="other">Частично ограничено групп: %1$d. Из копии не видно, какие хуки появились с тех пор, смотрите экраны приложений</item>
     </plurals>
-    <string name="title_restore_stopped">Остановлено для применения ограничений: %1$s</string>
+    <string name="title_restore_stopped">Приложения остановлены, чтобы их ограничения применились: %1$s</string>
     <string name="title_restore_reboot">Перезагрузите устройство, чтобы применить ограничения для: %1$s</string>
     <string name="msg_restore_sure">Восстановить настройки, пользовательские хуки и ограничения из этой резервной копии? Существующие значения с теми же именами будут заменены.</string>
     <string name="msg_restore_scripts">Эти хуки содержат скрипты, которые выполняются внутри ограничиваемых приложений с их правами; при ограничении самого Android они выполняются внутри system server с правами системы. Восстанавливайте только резервные копии, которым доверяете.%1$s</string>
@@ -185,9 +185,9 @@
     <string name="title_loading">Загрузка</string>
     <string name="title_more">Другие параметры</string>
     <string name="title_retry">Повторить</string>
-    <string name="msg_no_service_help">Doppel требуется фреймворк Xposed с современным API (например, LSPosed или Vector). Включите в нём Doppel, добавьте System Framework в его область действия и перезагрузите устройство.</string>
-    <string name="msg_no_service_scope">Doppel включён в вашем фреймворке Xposed, но System Framework не входит в его область действия. Добавьте System Framework в область действия Doppel и перезагрузите устройство.</string>
-    <string name="msg_no_service_restart">Doppel включён в вашем фреймворке Xposed, и System Framework входит в его область действия, но он ещё не запущен. Перезагрузите устройство.</string>
+    <string name="msg_no_service_help">Doppel требуется фреймворк Xposed с современным API (например, LSPosed или Vector). Включите в нём Doppel, добавьте «Системный фреймворк» (System Framework) в его область действия и перезагрузите устройство.</string>
+    <string name="msg_no_service_scope">Doppel включён в вашем фреймворке Xposed, но «Системный фреймворк» (System Framework) не входит в его область действия. Добавьте «Системный фреймворк» (System Framework) в область действия Doppel и перезагрузите устройство.</string>
+    <string name="msg_no_service_restart">Doppel включён в вашем фреймворке Xposed, и «Системный фреймворк» (System Framework) входит в его область действия, но он ещё не запущен. Перезагрузите устройство.</string>
 
     <string name="title_search_apps">Имя, пакет или uid</string>
     <string name="title_filter_user">Пользовательские</string>
@@ -381,10 +381,10 @@
     <string name="title_add_to_scope">Добавить в область</string>
     <string name="title_not_now">Не сейчас</string>
     <plurals name="msg_scope_offer">
-        <item quantity="one">Ограничено, но не входит в область действия фреймворка, поэтому ничего не применяется, приложений: %2$d. Добавить их в область?</item>
-        <item quantity="few">Ограничено, но не входит в область действия фреймворка, поэтому ничего не применяется, приложений: %2$d. Добавить их в область?</item>
-        <item quantity="many">Ограничено, но не входит в область действия фреймворка, поэтому ничего не применяется, приложений: %2$d. Добавить их в область?</item>
-        <item quantity="other">Ограничено, но не входит в область действия фреймворка, поэтому ничего не применяется, приложений: %2$d. Добавить их в область?</item>
+        <item quantity="one">Ограниченные приложения вне области действия фреймворка: %2$d. К ним ничего не применяется. Добавить их в область?</item>
+        <item quantity="few">Ограниченные приложения вне области действия фреймворка: %2$d. К ним ничего не применяется. Добавить их в область?</item>
+        <item quantity="many">Ограниченные приложения вне области действия фреймворка: %2$d. К ним ничего не применяется. Добавить их в область?</item>
+        <item quantity="other">Ограниченные приложения вне области действия фреймворка: %2$d. К ним ничего не применяется. Добавить их в область?</item>
     </plurals>
     <string name="title_first_steps">Прежде чем начать</string>
     <string name="msg_first_steps">Приложение защищено, когда оно ограничено здесь и также добавлено в область действия Doppel во фреймворке (LSPosed). Приложения вне области отмечены в списке как «Вне области».</string>
@@ -418,8 +418,8 @@
     <string name="msg_stopped">%1$s остановлено</string>
     <string name="msg_app_not_found">Приложение %1$s не найдено</string>
     <string name="msg_cannot_open">У %1$s нет экрана, который можно открыть</string>
-    <string name="msg_discard_changes">Отменить изменения?</string>
-    <string name="title_discard">Отменить</string>
+    <string name="msg_discard_changes">Сбросить изменения?</string>
+    <string name="title_discard">Сбросить</string>
     <string name="section_location">Местоположение и датчики</string>
     <string name="section_identity">Идентификация устройства</string>
     <string name="section_personal">Личные данные</string>
@@ -668,7 +668,7 @@
     <string name="title_randomize_field">Случайное значение: %1$s</string>
     <string name="title_mode_inherit">Все приложения</string>
     <string name="title_mode_fixed">Фиксированное</string>
-    <string name="title_mode_boot">При каждой загрузке</string>
+    <string name="title_mode_boot">При загрузке</string>
     <string name="title_mode_all">Одинаковое для всех приложений</string>
     <string name="title_box_boot">Новое после каждой перезагрузки устройства, разное для каждого разработчика приложений; приложение, которое его сохраняет, может это заметить</string>
     <string name="title_box_boot_all">Новое после каждой перезагрузки устройства, одинаковое для всех приложений; приложение, которое его сохраняет, может это заметить</string>
@@ -845,10 +845,10 @@
     <string name="group_desc_get_messages">SMS, MMS и голосовая почта, в том числе входящие</string>
     <string name="group_desc_get_sensors">Датчики движения и окружающей среды, в том числе как функции устройства</string>
     <string name="group_desc_read_account">Аккаунты на устройстве, например адреса электронной почты</string>
-    <string name="group_desc_read_biometrics">Есть ли сканер отпечатков или фейс-анлок и зарегистрированы ли отпечатки</string>
+    <string name="group_desc_read_biometrics">Есть ли сканер отпечатков или фейсконтроль и зарегистрированы ли отпечатки</string>
     <string name="group_desc_read_battery">Точный уровень заряда, зарядка и износ батареи, которые помогают узнать устройство</string>
     <string name="group_desc_read_clipboard">Содержимое буфера обмена</string>
-    <string name="group_desc_learn_typing">То, чему клавиатура учится при вводе, хотя её просят этого не сохранять</string>
+    <string name="group_desc_learn_typing">То, чему клавиатура учится при вводе в приложении; её просят не учиться, но она может это игнорировать</string>
     <string name="group_desc_detect_screen">Снимки экрана, запись экрана и трансляция на другой дисплей, о которых сообщается приложению</string>
     <string name="group_desc_read_debugging">Включены ли параметры разработчика и отладка по USB или Wi-Fi, а также su и Magisk</string>
     <string name="group_desc_read_resources">Точный объём памяти и хранилища и свободное место, которые помогают узнать устройство</string>
