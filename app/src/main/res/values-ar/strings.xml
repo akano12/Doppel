@@ -182,7 +182,7 @@
         <item quantity="many">فئات مقيدة جزئيًا: %1$d. لا تبيّن النسخة الاحتياطية أي الخطافات أُضيفت منذ ذلك الحين، راجع صفحات التطبيقات</item>
         <item quantity="other">فئات مقيدة جزئيًا: %1$d. لا تبيّن النسخة الاحتياطية أي الخطافات أُضيفت منذ ذلك الحين، راجع صفحات التطبيقات</item>
     </plurals>
-    <string name="title_restore_stopped">تم الإيقاف لتطبيق القيود: %1$s</string>
+    <string name="title_restore_stopped">تطبيقات أُوقفت لتُطبَّق قيودها: %1$s</string>
     <string name="title_restore_reboot">أعد تشغيل الجهاز لتطبيق القيود على: %1$s</string>
     <string name="msg_restore_sure">استعادة الإعدادات والخطافات المخصصة والقيود من هذه النسخة الاحتياطية؟ سيتم استبدال القيم الموجودة التي تحمل الأسماء نفسها.</string>
     <string name="msg_restore_scripts">تأتي هذه الخطافات مع برامج نصية تعمل داخل التطبيقات التي تقيدها وبصلاحياتها؛ وعند تقييد Android نفسه تعمل داخل خادم النظام (system server) بصلاحيات النظام. لا تستعد إلا النسخ الاحتياطية التي تثق بها.%1$s</string>
@@ -209,9 +209,9 @@
     <string name="title_loading">جارٍ التحميل</string>
     <string name="title_more">خيارات إضافية</string>
     <string name="title_retry">إعادة المحاولة</string>
-    <string name="msg_no_service_help">يحتاج Doppel إلى إطار عمل Xposed بواجهة API الحديثة (مثل LSPosed أو Vector). فعّل Doppel فيه، وأضف System Framework إلى نطاقه، ثم أعد تشغيل الجهاز.</string>
-    <string name="msg_no_service_scope">Doppel مفعّل في إطار عمل Xposed لديك، لكن System Framework ليس ضمن نطاقه. أضف System Framework إلى نطاق Doppel، ثم أعد تشغيل الجهاز.</string>
-    <string name="msg_no_service_restart">Doppel مفعّل في إطار عمل Xposed لديك وSystem Framework ضمن نطاقه، لكنه لا يعمل بعد. أعد تشغيل الجهاز.</string>
+    <string name="msg_no_service_help">يحتاج Doppel إلى إطار عمل Xposed بواجهة API الحديثة (مثل LSPosed أو Vector). فعّل Doppel فيه، وأضف «إطار النظام» (System Framework، ويظهر في LSPosed باسم «النظام») إلى نطاقه، ثم أعد تشغيل الجهاز.</string>
+    <string name="msg_no_service_scope">Doppel مفعّل في إطار عمل Xposed لديك، لكن «إطار النظام» (System Framework) ليس ضمن نطاقه. أضف «إطار النظام» (System Framework، ويظهر في LSPosed باسم «النظام») إلى نطاق Doppel، ثم أعد تشغيل الجهاز.</string>
+    <string name="msg_no_service_restart">Doppel مفعّل في إطار عمل Xposed لديك و«إطار النظام» (System Framework) ضمن نطاقه، لكنه لا يعمل بعد. أعد تشغيل الجهاز.</string>
 
     <string name="title_search_apps">الاسم أو الحزمة أو uid</string>
     <string name="title_filter_user">المستخدم</string>
@@ -665,7 +665,7 @@
     <string name="msg_remove_restores">إزالة «%1$s»؟ سيُستخدم الخطاف المدمج الذي استبدله من جديد.</string>
     <string name="msg_removed">تمت إزالة %1$s</string>
     <string name="title_replaces_builtin">يحل محل المدمج</string>
-    <string name="title_download_meta">%1$s · v%2$d · %3$s</string>
+    <string name="title_download_meta">%1$s · الإصدار %2$d · %3$s</string>
     <plurals name="title_definition_count">
         <item quantity="zero">%1$d خطاف</item>
         <item quantity="one">%1$d خطاف</item>
@@ -911,7 +911,7 @@
     <string name="title_auto_file_yours">يدوية</string>
     <string name="title_auto_delete">حذف</string>
     <string name="msg_auto_delete_sure">حذف النسخة الاحتياطية من %1$s؟ لا يمكن التراجع عن ذلك.</string>
-    <string name="title_auto_swipe_hint">اسحب نسخة احتياطية لاستعادتها أو حذفها</string>
+    <string name="title_auto_swipe_hint">اسحب النسخة الاحتياطية إلى اليسار لاستعادتها، أو إلى اليمين لحذفها</string>
     <string name="msg_not_backup">هذا الملف ليس نسخة احتياطية من Doppel</string>
     <string name="msg_backup_format">تنسيق هذه النسخة الاحتياطية هو %1$s، ولا يستطيع هذا الإصدار استعادته</string>
 
@@ -961,7 +961,7 @@
     <string name="group_desc_read_biometrics">ما إذا كان هناك مستشعر بصمة أو فتح بالوجه، وما إذا كانت هناك بصمات مسجلة</string>
     <string name="group_desc_read_battery">مستوى البطارية الدقيق وشحنها وتآكلها، مما يساعد على التعرّف على الجهاز</string>
     <string name="group_desc_read_clipboard">محتوى الحافظة</string>
-    <string name="group_desc_learn_typing">ما تتعلمه لوحة المفاتيح من الكتابة، رغم أنه يُطلب منها عدم الاحتفاظ به</string>
+    <string name="group_desc_learn_typing">ما تتعلمه لوحة المفاتيح من الكتابة في التطبيق؛ يُطلب منها ألا تتعلم، لكن يمكنها تجاهل ذلك</string>
     <string name="group_desc_detect_screen">لقطات الشاشة وتسجيلها وبثها إلى شاشة أخرى، والتي يُبلَّغ بها التطبيق</string>
     <string name="group_desc_read_debugging">ما إذا كانت خيارات المطوّرين وتصحيح الأخطاء عبر USB أو اللاسلكي مفعّلة، وكذلك su وMagisk</string>
     <string name="group_desc_read_resources">الحجم الدقيق للذاكرة والتخزين والمساحة الفارغة، مما يساعد على التعرّف على الجهاز</string>
