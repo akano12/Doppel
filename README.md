@@ -40,14 +40,14 @@ How it works
   <img src="docs/images/how-it-works-light.svg" width="100%" alt="An app asks Android for your IMEI, Doppel catches the call inside the app, and the app gets no IMEI, like on a device without a modem, and carries on">
 </picture>
 
-Your real data never reaches the app. Each hook that restricted an app shows up under *Activity*, with the time of its last restriction and the real and the fake value.
+Your real data never reaches the app. Each hook that restricted an app shows up under *Activity*, with the time of its last restriction and, for most hooks, the real and the fake value.
 
 What an app sees
 ----------------
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/demo-dark.gif">
-  <img src="docs/images/demo-light.gif" width="190" align="left" alt="Adding AIDA64 to the LSPosed scope from its screen in Doppel, approving the request, restricting all groups and opening its fake values">
+  <img src="docs/images/demo-light.gif" width="190" align="left" alt="Adding CPU Info to the framework scope from its screen in Doppel, approving the request, restricting all groups and opening its fake values">
 </picture>
 <img src="docs/images/spacer.svg" width="300" height="12" align="right" alt="">
 
@@ -63,7 +63,7 @@ What an app sees
 | Clipboard                    | what you copied    | nothing copied           |
 | `getprop`, `pm`, `cat`       | the real values    | refused                  |
 
-In the demo, AIDA64 joins Doppel's LSPosed scope from its own screen: approve the request, and *Restrict all* applies every group. Each call it makes then gets the fake values.
+In the demo, CPU Info joins Doppel's scope from its screen in Doppel: approve the request of the framework, and *Restrict all* applies every group. The app then gets the fake values.
 
 <br clear="left">
 
@@ -79,8 +79,8 @@ Screenshots
 -----------
 
 <table>
-  <tr><td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="140" alt="Apps, with the actions of an app swiped open"><br><sub>App list</sub></td><td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="140" alt="The screen of an app"><br><sub>Per-app restrictions</sub></td><td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="140" alt="Fake values"><br><sub>Fake values</sub></td><td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="140" alt="Activity"><br><sub>Restriction activity</sub></td><td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="140" alt="Hooks"><br><sub>Hooks</sub></td></tr>
-  <tr><td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="140" alt="Downloads"><br><sub>Downloads</sub></td><td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.png" width="140" alt="Settings"><br><sub>Settings</sub></td><td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8.png" width="140" alt="Restricting the groups of an app quickly from the app list"><br><sub>Quick restrict</sub></td><td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/9.png" width="140" alt="The log of an app, with the real and the fake value of each hook which restricted it"><br><sub>App log</sub></td><td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/10.png" width="140" alt="The script of a hook in the hook editor"><br><sub>Hook editor</sub></td></tr>
+  <tr><td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="140" alt="Apps, with the recently installed and the recently restricted ones first"><br><sub>App list</sub></td><td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="140" alt="The screen of an app"><br><sub>Per-app restrictions</sub></td><td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="140" alt="Fake values"><br><sub>Fake values</sub></td><td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="140" alt="Activity"><br><sub>Restriction activity</sub></td><td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="140" alt="Hooks"><br><sub>Hooks</sub></td></tr>
+  <tr><td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="140" alt="Downloads"><br><sub>Downloads</sub></td><td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.png" width="140" alt="Settings"><br><sub>Settings</sub></td><td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8.png" width="140" alt="The groups of an app, opened by tapping its badge in the app list"><br><sub>Groups of an app</sub></td><td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/9.png" width="140" alt="The log of an app, with the real and the fake value of each hook which restricted it"><br><sub>App log</sub></td><td align="center"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/10.png" width="140" alt="The script of a hook in the hook editor"><br><sub>Hook editor</sub></td></tr>
 </table>
 
 Installation
@@ -91,13 +91,16 @@ Doppel needs Android 9 or later and a rooted device with LSPosed or Vector, with
 
 1. Root the device, like with [Magisk](https://topjohnwu.github.io/Magisk/install.html)
 2. Install and activate LSPosed or Vector, with the modern libxposed API
-3. Install Doppel from the [releases](https://github.com/akano12/Doppel/releases) and enable it in the framework
+3. Install Doppel from the [releases](https://github.com/akano12/Doppel/releases) and enable it in the framework,
+   with *System Framework* in its scope
 4. Reboot
+5. In Doppel, tap an app, turn on *In framework scope*, approve the request of the framework, and restrict all or some groups
 
 > [!IMPORTANT]
-> In LSPosed, the scope needs *System Framework*, which hosts the Doppel service, and each app you want to restrict.
-> Add only apps you restrict: LSPosed is loaded into every app in the scope.
-> *In LSPosed scope* on the screen of an app adds it for you.
+> The scope needs *System Framework*, which hosts the Doppel service, and each app you want to restrict.
+> Nothing is applied to an app outside the scope. The request to add it is a notification of the framework:
+> when it is gone from the screen, approve it in the notification shade.
+> Add only apps you restrict: the framework is loaded into every app in the scope.
 
 ### Work profiles and other users
 
@@ -106,7 +109,7 @@ cannot read those of another one. For a profile or user:
 
 1. Install Doppel in it too, like from an app store in the profile, or with
    `adb shell pm install-existing --user <id> sk.akano12.doppel`
-2. In LSPosed, enable Doppel for that user and add its apps to the scope; *System Framework* of the owner is enough
+2. In the framework, enable Doppel for that user and add its apps to the scope; *System Framework* of the owner is enough
 3. Open Doppel in the profile or user (the one with the briefcase for a work profile) to restrict its apps
 
 With *Use tracking*, restricted apps are not told about the other users and profiles of the device.
@@ -202,7 +205,7 @@ The details are in [hooks.json](app/src/main/assets/hooks.json).
 </details>
 
 <details>
-<summary><b>Your data</b> · 8 groups</summary>
+<summary><b>Your data</b> · 9 groups</summary>
 
 * **Get calendars**: hide them
 * **Get call log**: hide it, also the number of incoming and outgoing calls
@@ -421,7 +424,7 @@ Building
 <details>
 <summary>Build from source</summary>
 
-With [Android Studio](https://developer.android.com/studio), or from the command line with JDK 17 or later and the Android SDK (platform 37); the screens are in Kotlin with Jetpack Compose, which Gradle downloads, so nothing else needs to be installed:
+With [Android Studio](https://developer.android.com/studio), or from the command line with JDK 17 or later and the Android SDK (platform 37.1); the screens are in Kotlin with Jetpack Compose, which Gradle downloads, so nothing else needs to be installed:
 
 ```
 ./gradlew assembleDebug        # debug build
@@ -468,6 +471,7 @@ Attribution
 * [LuaJ](https://sourceforge.net/projects/luaj/). Copyright 2007-2013 LuaJ. All rights reserved. See [license](https://luaj.sourceforge.net/license.txt).
 * [AndroidX](https://developer.android.com/jetpack/androidx). Copyright (C) 2011 The Android Open Source Project. See [license](https://android.googlesource.com/platform/frameworks/support/+/androidx-main/LICENSE.txt).
 * [Material Components for Android](https://github.com/material-components/material-components-android). Copyright Google LLC. See [license](https://www.apache.org/licenses/LICENSE-2.0) (Apache License 2.0).
+* [Kotlin](https://github.com/JetBrains/kotlin), [coroutines](https://github.com/Kotlin/kotlinx.coroutines) and [serialization](https://github.com/Kotlin/kotlinx.serialization). Copyright JetBrains s.r.o. and contributors. See [license](https://www.apache.org/licenses/LICENSE-2.0) (Apache License 2.0).
 * [libxposed service](https://github.com/libxposed/service). See [license](https://github.com/libxposed/service/blob/master/LICENSE) (Apache License 2.0).
 * [IBM Plex](https://github.com/IBM/plex) fonts, also in the images of this page. Copyright © 2017 IBM Corp. with Reserved Font Name "Plex". See [license](LICENSE-FONTS.txt) (SIL Open Font License 1.1).
 * [Material Symbols](https://github.com/google/material-design-icons) icons, also in the images of this page. Copyright Google LLC. See [license](https://www.apache.org/licenses/LICENSE-2.0) (Apache License 2.0).
