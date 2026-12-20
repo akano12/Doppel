@@ -14832,6 +14832,23 @@
     "excludePackages": "android",
     "luaScript": "@screen_displays"
   },
+  // Wireless displays (Miracast): the one the screen is cast to and those connected before, which any app gets from the
+  // display service and its broadcast, see wifidisplay_status
+  {
+    "collection": "Privacy",
+    "group": "Detect.Screen",
+    "name": "WifiDisplayStatus.createFromParcel",
+    "author": "akano12",
+    "className": "android.hardware.display.WifiDisplayStatus",
+    "methodName": "CREATOR:createFromParcel",
+    "parameterTypes": [
+      "android.os.Parcel"
+    ],
+    "returnType": "android.hardware.display.WifiDisplayStatus",
+    "minSdk": 28,
+    "excludePackages": "android",
+    "luaScript": "@wifidisplay_status"
+  },
   // Read identifiers
   // https://developer.android.com/reference/android/os/Build.html
   // https://android.googlesource.com/platform/frameworks/base/+/main/core/java/android/os/SystemProperties.java

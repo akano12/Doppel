@@ -80,7 +80,7 @@ public class HookDefinitionsTest {
             "android.app.SharedPreferencesImpl", "android.security.KeyStore",
             "android.system.keystore2.IKeystoreSecurityLevel$Stub$Proxy", "android.security.keymaster.KeyCharacteristics",
             "android.os.VintfRuntimeInfo", "android.view.DisplayInfo",
-            "android.hardware.display.DisplayManagerGlobal"));
+            "android.hardware.display.DisplayManagerGlobal", "android.hardware.display.WifiDisplayStatus"));
 
     // The defaults XHook.fromJSONObject uses for missing attributes, see docs/DEFINE.md
     private static final Map<String, Object> DEFAULTS = new HashMap<>();
@@ -2828,6 +2828,9 @@ public class HookDefinitionsTest {
         String proxy = "android.hardware.display.IDisplayManager$Stub$Proxy getDisplayIds(";
         check("IDisplayManager.getDisplayIds", proxy + ") @screen_displays 28-32 optional");
         check("IDisplayManager.getDisplayIds/disabled", proxy + "boolean) @screen_displays 33- optional");
+        // The status of wireless displays, from the display service and its broadcast, of every version
+        check("WifiDisplayStatus.createFromParcel", "android.hardware.display.WifiDisplayStatus " +
+                "CREATOR:createFromParcel(android.os.Parcel) @wifidisplay_status 28-");
     }
 
     // Other ways to apps hidden by Get.Applications: from the version which has the method, ordered and sticky
