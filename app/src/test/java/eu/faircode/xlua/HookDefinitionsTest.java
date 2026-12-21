@@ -948,6 +948,18 @@ public class HookDefinitionsTest {
         assertEquals(name, expected, actual);
     }
 
+    // The forbidden and the equivalent home networks of the SIM, which apps get with phone state access only, are none
+    @Test
+    public void networksOfTheSim() throws Exception {
+        String phone = "android.telephony.TelephonyManager ";
+        check("TelephonyManager.getForbiddenPlmns", phone + "getForbiddenPlmns() @generic_empty 28-");
+        check("TelephonyManager.getForbiddenPlmns/app", phone + "getForbiddenPlmns(int,int) @generic_empty 28- optional");
+        check("TelephonyManager.getEquivalentHomePlmns", phone + "getEquivalentHomePlmns() @generic_empty 31-");
+        assertEquals("Read.Telephony", hook("TelephonyManager.getForbiddenPlmns").getString("group"));
+        assertEquals("Read.Telephony", hook("TelephonyManager.getForbiddenPlmns/app").getString("group"));
+        assertEquals("Use.Tracking", hook("TelephonyManager.getEquivalentHomePlmns").getString("group"));
+    }
+
     // Each overload calls Android itself, so each one is hooked (see component_hidden)
     @Test
     public void componentsOfHiddenAppsByEveryOverload() throws Exception {

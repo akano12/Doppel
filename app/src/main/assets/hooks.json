@@ -23271,6 +23271,37 @@
     "optional": true,
     "luaScript": "@generic_null_value"
   },
+  // The forbidden networks of the SIM (EF_FPLMN), which tell where it was rejected, like abroad, with phone state
+  // access only (getForbiddenPlmns of PhoneInterfaceManager, 9 to 15): none, like a SIM without, by the public form and
+  // the hidden one it calls, which apps can call too
+  {
+    "collection": "Privacy",
+    "group": "Read.Telephony",
+    "name": "TelephonyManager.getForbiddenPlmns",
+    "author": "akano12",
+    "className": "android.telephony.TelephonyManager",
+    "methodName": "getForbiddenPlmns",
+    "parameterTypes": [],
+    "returnType": "java.lang.String[]",
+    "minSdk": 28,
+    "luaScript": "@generic_empty"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Telephony",
+    "name": "TelephonyManager.getForbiddenPlmns/app",
+    "author": "akano12",
+    "className": "android.telephony.TelephonyManager",
+    "methodName": "getForbiddenPlmns",
+    "parameterTypes": [
+      "int",
+      "int"
+    ],
+    "returnType": "java.lang.String[]",
+    "minSdk": 28,
+    "optional": true,
+    "luaScript": "@generic_empty"
+  },
   // The EID of the eSIM chip and the ICCID of the cards, which Android gives apps with carrier privileges and privileged
   // apps (getUiccCardsInfo of PhoneInterfaceManager, getEid of EuiccController), and privileged apps also by the card id of
   // a slot (getUiccSlotsInfo); others get a SecurityException, which stays.
@@ -32594,6 +32625,21 @@
       "sim.operator"
     ],
     "luaScript": "@test_network"
+  },
+  // The networks the SIM counts as home (EF_EHPLMN), the MCC and MNC of the real operator, with phone state access only
+  // (getEquivalentHomePlmns of PhoneInterfaceManager, 12 to 15): none, like a SIM without, which Android answers with
+  // an empty list
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "TelephonyManager.getEquivalentHomePlmns",
+    "author": "akano12",
+    "className": "android.telephony.TelephonyManager",
+    "methodName": "getEquivalentHomePlmns",
+    "parameterTypes": [],
+    "returnType": "java.util.List",
+    "minSdk": 31,
+    "luaScript": "@generic_empty"
   },
   {
     "collection": "Privacy",
