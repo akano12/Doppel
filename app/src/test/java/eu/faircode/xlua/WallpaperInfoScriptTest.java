@@ -34,15 +34,14 @@ public class WallpaperInfoScriptTest {
             "  if packageName == nil then return nil end",
             "  return { getPackageName = function(self) return packageName end }",
             "end",
-            "function paramof(info, visible, system)",
+            "function paramof(info, visible)",
             "  return { result = info, set = false,",
-            "    isSystem = function(self) return system == true end,",
             "    isPackageVisible = function(self, name) return visible[name] == true end,",
             "    getResult = function(self) return self.result end,",
             "    setResult = function(self, value) self.result = value self.set = true end }",
             "end",
-            "function run(packageName, visible, system)",
-            "  local param = paramof(infoof(packageName), visible, system)",
+            "function run(packageName, visible)",
+            "  local param = paramof(infoof(packageName), visible)",
             "  local restricted = after({}, param)",
             "  return restricted, param.set, param.result == nil",
             "end",
@@ -61,7 +60,7 @@ public class WallpaperInfoScriptTest {
 
     @Test
     public void hiddenWallpaperAppCleared() {
-        Varargs result = run("'com.other.hidden', VISIBLE, false");
+        Varargs result = run("'com.other.hidden', VISIBLE");
         assertTrue(result.arg1().toboolean());
         assertTrue(result.arg(2).toboolean());
         assertTrue(result.arg(3).toboolean());
@@ -69,18 +68,13 @@ public class WallpaperInfoScriptTest {
 
     @Test
     public void visibleWallpaperAppStays() {
-        Varargs result = run("'com.android.wallpaper', VISIBLE, false");
+        Varargs result = run("'com.android.wallpaper', VISIBLE");
         assertFalse(result.arg1().toboolean());
         assertFalse(result.arg(2).toboolean());
     }
 
     @Test
     public void noLiveWallpaper() {
-        assertFalse(run("nil, VISIBLE, false").arg1().toboolean());
-    }
-
-    @Test
-    public void systemSeesAll() {
-        assertFalse(run("'com.other.hidden', VISIBLE, true").arg1().toboolean());
+        assertFalse(run("nil, VISIBLE").arg1().toboolean());
     }
 }

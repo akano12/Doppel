@@ -985,7 +985,7 @@ public class HookDefinitionsTest {
     // The broadcast of a time zone change is left out where both kinds of receivers get it, with the signature of
     // ReceiverDispatcher of each version (AOSP oreo-mr1 to android13-release, android14-release to main), the
     // property areas are faked for both ways of opening files, and the TZ of native code is hidden from Java beneath
-    // Libcore.os and Libcore.rawOs, not in system server, which gets no TZ
+    // Libcore.os and Libcore.rawOs
     @Test
     public void timeZoneBroadcastAndPropertyAreas() throws Exception {
         check("Linux.getenv/timezone", "libcore.io.Linux getenv(java.lang.String) @timezone 28-");
@@ -999,7 +999,6 @@ public class HookDefinitionsTest {
             String name = "Linux." + method.substring(0, method.indexOf('(')) + "/vpn";
             check(name, "libcore.io.Linux " + method + " @vpn 28- optional");
             assertEquals(name, "Read.VPN", hook(name).getString("group"));
-            assertEquals(name, "android", hook(name).getString("excludePackages"));
         }
         for (String cls : new String[]{"NetworkCapabilities", "NetworkInfo", "LinkProperties"}) {
             check(cls + ".createFromParcel/vpn", "android.net." + cls + " CREATOR:createFromParcel(android.os.Parcel) @vpn_parcel 28-");
@@ -1013,7 +1012,6 @@ public class HookDefinitionsTest {
         for (String name : new String[]{"Linux.getenv/timezone", "Linux.environ/timezone", "Os.unsetenv/timezone",
                 "ProcessEnvironment.environ/timezone"}) {
             assertEquals(name, "Read.Timezone", hook(name).getString("group"));
-            assertEquals(name, "android", hook(name).getString("excludePackages"));
             assertEquals(name, 1, hook(name).optJSONArray("settings").length());
             assertEquals(name, "value.timezone", hook(name).optJSONArray("settings").getString(0));
         }
@@ -1561,7 +1559,6 @@ public class HookDefinitionsTest {
                 "ConsumerIrManager.getCarrierFrequencies", "ConsumerIrManager.transmit", "Intent.createFromParcel/features",
                 "Context.registerReceiverInternal/features"}) {
             assertEquals(name, "Read.Features", hook(name).getString("group"));
-            assertEquals(name, "android", hook(name).getString("excludePackages"));
             assertEquals(name, "[\"features.keep\"]", hook(name).getJSONArray("settings").toString());
         }
         for (String name : new String[]{"ActivityThread.handleReceiver/features", "ReceiverDispatcher.performReceive/features",
@@ -1571,7 +1568,7 @@ public class HookDefinitionsTest {
 
     // The keys and the navigation of the configuration, which Android sets from the input devices: in the configurations
     // the app reads from parcels, in its resources, also those made before the hooks (once, by Resources.mSystem), and in
-    // getDeviceConfigurationInfo; not in system server, whose configuration all apps get (see input_devices)
+    // getDeviceConfigurationInfo (see input_devices)
     @Test
     public void inputDevicesInTheConfiguration() throws Exception {
         String r = "android.content.res.ResourcesImpl ";
@@ -1590,12 +1587,11 @@ public class HookDefinitionsTest {
                 "Resources.mSystem/input_devices",
                 "ActivityManager.getDeviceConfigurationInfo"}) {
             assertEquals(name, "Read.Features", hook(name).getString("group"));
-            assertEquals(name, "android", hook(name).getString("excludePackages"));
         }
     }
 
-    // The configuration of the process, which every activity starts with a copy of, and whether any device has keys; not
-    // in system server (see input_devices)
+    // The configuration of the process, which every activity starts with a copy of, and whether any device has keys
+    // (see input_devices)
     @Test
     public void inputDevicesInCopiesAndKeys() throws Exception {
         check("Configuration.setTo/input_devices", "android.content.res.Configuration setTo(android.content.res.Configuration) " +
@@ -1607,7 +1603,6 @@ public class HookDefinitionsTest {
         for (String name : new String[]{"Configuration.setTo/input_devices", "KeyCharacterMap.deviceHasKey",
                 "KeyCharacterMap.deviceHasKeys", "InputDevice.hasKeys"}) {
             assertEquals(name, "Read.Features", hook(name).getString("group"));
-            assertEquals(name, "android", hook(name).getString("excludePackages"));
         }
     }
 
@@ -1617,12 +1612,10 @@ public class HookDefinitionsTest {
         check("Intent.createFromParcel/location", "android.content.Intent CREATOR:createFromParcel(android.os.Parcel) " +
                 "@location 28-");
         assertEquals("Get.Location", hook("Intent.createFromParcel/location").getString("group"));
-        assertEquals("android", hook("Intent.createFromParcel/location").getString("excludePackages"));
         // Also when Android gives the intent to a component, for an update which starts the app and for onNewIntent
         check("Intent.setExtrasClassLoader/location", "android.content.Intent setExtrasClassLoader(java.lang.ClassLoader) " +
                 "@location 28-");
         assertEquals("Get.Location", hook("Intent.setExtrasClassLoader/location").getString("group"));
-        assertEquals("android", hook("Intent.setExtrasClassLoader/location").getString("excludePackages"));
         // The results of Play services by the names of their extras, which R8 does not rename: geofence events
         // (Get.Location) and the activity, its transitions and sleep events (Determine.Activity)
         for (String variant : new String[]{"geofence", "activity"}) {
@@ -1643,7 +1636,6 @@ public class HookDefinitionsTest {
                     "ReceiverDispatcher.performReceive.sender/"}) {
                 assertEquals(variant.equals("geofence") ? "Get.Location" : "Determine.Activity",
                         hook(method + variant).getString("group"));
-                assertEquals("android", hook(method + variant).getString("excludePackages"));
             }
         }
     }
@@ -1841,14 +1833,12 @@ public class HookDefinitionsTest {
             check("ForwardingOs.getifaddrs/" + variant[0], "libcore.io.ForwardingOs getifaddrs() @interface_entries 28- optional");
             assertEquals(variant[1], hook("ForwardingOs.getifaddrs/" + variant[0]).getString("group"));
         }
-        // The netlink sockets of the routing tables, by Os and by Linux beneath Libcore.os and Libcore.rawOs; not in
-        // system_server, which opens them itself on Android 9
+        // The netlink sockets of the routing tables, by Os and by Linux beneath Libcore.os and Libcore.rawOs
         for (String[] variant : new String[][]{{"network", "Read.Network"}, {"vpn", "Read.VPN"}})
             for (String[] layer : new String[][]{{"Os", "android.system.Os"}, {"Linux", "libcore.io.Linux"}}) {
                 String name = layer[0] + ".socket/" + variant[0];
                 check(name, layer[1] + " socket(int,int,int) @interface_entries 28-");
                 assertEquals(variant[1], hook(name).getString("group"));
-                assertEquals("android", hook(name).getString("excludePackages"));
             }
     }
 
@@ -1973,26 +1963,18 @@ public class HookDefinitionsTest {
                 "SubscriptionManager.getActiveSubscriptionInfo", "SubscriptionManager.getActiveSubscriptionInfoForSimSlotIndex",
                 "SubscriptionManager.getSubscriptionsInGroup", "SubscriptionManager.isActiveSubscriptionId",
                 "SubscriptionManager.isActiveSubId", "SubscriptionManager.getAvailableSubscriptionInfoList"));
-        // The phone process, Settings and the system UI keep the SIMs, which they keep for the whole device; without
-        // them the lock screen would not ask for the PIN of a locked SIM
-        String kept = "android,com\\.android\\.phone,com\\.android\\.settings,com\\.android\\.systemui";
-        for (String name : names) {
+        for (String name : names)
             assertEquals(name, "Read.Telephony", hook(name).getString("group"));
-            assertEquals(name, kept, hook(name).getString("excludePackages"));
-        }
         // The service state and the network types of the same failed check, null and unknown up to Android 12, and the
-        // network type only from Android 10, since Android 9 gives it without the check; the processes which keep
-        // the SIMs keep them too, so they show the network of the SIMs they list
+        // network type only from Android 10, since Android 9 gives it without the check
         String phone = "android.telephony.TelephonyManager ";
         check("TelephonyManager.getServiceState", phone + "getServiceState() @generic_null_value 28-32");
         check("TelephonyManager.getDataNetworkType", phone + "getDataNetworkType() @generic_zero_value 28-32");
         check("TelephonyManager.getVoiceNetworkType", phone + "getVoiceNetworkType() @generic_zero_value 28-32");
         check("TelephonyManager.getNetworkType", phone + "getNetworkType() @telephony_network_type 29-32");
         for (String name : new String[]{"TelephonyManager.getServiceState", "TelephonyManager.getDataNetworkType",
-                "TelephonyManager.getVoiceNetworkType", "TelephonyManager.getNetworkType"}) {
+                "TelephonyManager.getVoiceNetworkType", "TelephonyManager.getNetworkType"})
             assertEquals(name, "Read.Telephony", hook(name).getString("group"));
-            assertEquals(name, kept, hook(name).getString("excludePackages"));
-        }
         // The number of a SIM is the address of its phone account
         for (String method : new String[]{"getAddress", "getSubscriptionAddress"})
             check("PhoneAccount." + method, "android.telecom.PhoneAccount " + method + "() @phone_account_address 28-");
@@ -2065,8 +2047,6 @@ public class HookDefinitionsTest {
                 "ISms.sendMultipartTextForSubscriber", "ISms.sendMultipartTextForSubscriberWithOptions", "ISms.sendStoredText",
                 "ISms.sendStoredMultipartText", "IMms.sendMessage", "IMms.sendStoredMessage"}) {
             assertEquals(name, "Send.Messages", hook(name).getString("group"));
-            if (name.startsWith("I"))
-                assertEquals(name, "android", hook(name).getString("excludePackages"));
         }
         // The name of the own device of Wi-Fi Direct
         check("WifiP2pDevice.createFromParcel", "android.net.wifi.p2p.WifiP2pDevice CREATOR:createFromParcel(android.os.Parcel) " +
@@ -2079,7 +2059,6 @@ public class HookDefinitionsTest {
                 "@wifip2pdevice_name 28-28");
         for (String name : new String[]{"WifiP2pGroup.createFromParcel/name", "Intent.createFromParcel/device_name"})
             assertEquals(name, "Use.Tracking", hook(name).getString("group"));
-        assertEquals("android", hook("Intent.createFromParcel/device_name").getString("excludePackages"));
         // And the network name an app chose for its group, which stays
         check("WifiP2pConfig$Builder.setNetworkName", "android.net.wifi.p2p.WifiP2pConfig$Builder setNetworkName(java.lang.String) " +
                 "@wifip2pdevice_name 29-");
@@ -2195,8 +2174,6 @@ public class HookDefinitionsTest {
         // The script changes the status itself, which system server has of the sync storage
         check("ContentResolver.getSyncStatus", resolver + "getSyncStatus(" + account + ") @sync_activity 28- optional");
         check("ContentResolver.getSyncStatusAsUser", resolver + "getSyncStatusAsUser(" + account + ",int) @sync_activity 28- optional");
-        for (String name : new String[]{"ContentResolver.getSyncStatus", "ContentResolver.getSyncStatusAsUser"})
-            assertEquals(name, "android", hook(name).getString("excludePackages"));
         check("ContentResolver.addStatusChangeListener", resolver + "addStatusChangeListener(int,android.content.SyncStatusObserver) " +
                 "@sync_activity 28-");
         // Messages are not sent, calls Android refuses without sending still go to Android (see sms_send)
@@ -2229,10 +2206,8 @@ public class HookDefinitionsTest {
                 "getChannel() " + sn + "30-");
         check("AccessibilityEvent.initFromParcel", "android.view.accessibility.AccessibilityEvent initFromParcel(android.os.Parcel) " +
                 sn + "28-");
-        assertEquals("android", hook("AccessibilityEvent.initFromParcel").getString("excludePackages"));
         check("AccessibilityRecord.getParcelableData", "android.view.accessibility.AccessibilityRecord getParcelableData() " +
                 sn + "28-");
-        assertEquals("android", hook("AccessibilityRecord.getParcelableData").getString("excludePackages"));
         check("AccessibilityEvent.toString", "android.view.accessibility.AccessibilityEvent toString() " + sn + "28-");
         // The field of a StatusBarNotification read from its parcel, which apps which may use hidden APIs read
         JSONObject sbnConstructor = hook("StatusBarNotification.constructor");
@@ -2261,12 +2236,6 @@ public class HookDefinitionsTest {
                 "int) @media_session_listener 29- optional");
         check("ISessionManager.addOnMediaKeyEventSessionChangedListener", sessions + "addOnMediaKeyEventSessionChangedListener(" +
                 "android.media.session.IOnMediaKeyEventSessionChangedListener,java.lang.String) @media_session_listener 33- optional");
-        for (String name : new String[]{"ISessionManager.getSessions", "ISessionManager.getSession2Tokens",
-                "IMediaCommunicationService.getSession2Tokens", "ISessionManager.getMediaKeyEventSessionPackageName",
-                "ISessionManager.getMediaKeyEventSession", "ISessionManager.addSessionsListener",
-                "ISessionManager.addSession2TokensListener", "ISessionManager.addOnMediaKeyEventSessionChangedListener"})
-            assertEquals(name, "android", hook(name).getString("excludePackages"));
-        assertEquals("android", hook("AccessibilityEvent.toString").getString("excludePackages"));
         // Install sessions and package changes name other apps
         String i = "android.content.pm.PackageInstaller ";
         check("PackageInstaller.getAllSessions", i + "getAllSessions() @install_sessions 28-");
@@ -2395,7 +2364,6 @@ public class HookDefinitionsTest {
         check("WifiP2pGroup.toString", "android.net.wifi.p2p.WifiP2pGroup toString() @network_tostring 28-");
         for (String name : new String[]{"WifiP2pGroup.getClientList", "WifiP2pGroup.isClientListEmpty", "WifiP2pGroup.toString"})
             assertEquals(name, "Read.Network", hook(name).getString("group"));
-        assertEquals("android", hook("WifiP2pGroup.isClientListEmpty").getString("excludePackages"));
         // The number of an outgoing call as the result data of its broadcast, also after goAsync
         for (String receiver : new String[]{"BroadcastReceiver", "BroadcastReceiver$PendingResult"}) {
             String name = receiver.replace("BroadcastReceiver$", "") + ".getResultData/call_log";
@@ -2469,7 +2437,6 @@ public class HookDefinitionsTest {
         for (String name : new String[]{"ActivityThread.handleReceiver/activity", "ReceiverDispatcher.performReceive/activity",
                 "ReceiverDispatcher.performReceive.sender/activity"}) {
             assertEquals("Determine.Activity", hook(name).getString("group"));
-            assertEquals("android", hook(name).getString("excludePackages"));
         }
         check("ActivityThread.handleReceiver/activity",
                 "android.app.ActivityThread handleReceiver(android.app.ActivityThread$ReceiverData) @receiver_skip 28-");
@@ -2529,7 +2496,6 @@ public class HookDefinitionsTest {
         for (String[] hook : definitions) {
             check(hook[0], hook[1]);
             assertEquals(hook[0], "Read.Battery", hook(hook[0]).getString("group"));
-            assertEquals(hook[0], "android", hook(hook[0]).getString("excludePackages"));
         }
     }
 
@@ -2564,14 +2530,12 @@ public class HookDefinitionsTest {
             assertEquals(name, "Read.Resources", hook(name).getString("group"));
     }
 
-    // The size of the block device of the internal storage, which the binder proxy gives from Android 14 QPR3 and the
-    // system server reads itself for its own total
+    // The size of the block device of the internal storage, which the binder proxy gives from Android 14 QPR3
     @Test
     public void blockDeviceSizeOfTheInternalStorage() throws Exception {
         String name = "IStorageManager.getInternalStorageBlockDeviceSize";
         check(name, "android.os.storage.IStorageManager$Stub$Proxy getInternalStorageBlockDeviceSize() @resources 34- optional");
         assertEquals("Read.Resources", hook(name).getString("group"));
-        assertEquals("android", hook(name).getString("excludePackages"));
     }
 
     // The files of providers by their binder, which apps call themselves, for each group which hides them, with the
@@ -2627,7 +2591,6 @@ public class HookDefinitionsTest {
                 "AudioManager.listAudioPorts", "AudioManager.listAudioDevicePorts", "AudioManager.listAudioPatches",
                 "AudioManager.registerAudioPortUpdateListener", "AudioSystem.getMicrophones"}) {
             assertEquals(name, "Record.Audio", hook(name).getString("group"));
-            assertEquals(name, "android", hook(name).getString("excludePackages"));
         }
     }
 
@@ -2645,7 +2608,6 @@ public class HookDefinitionsTest {
             String name = "IContentService." + c[0];
             check(name, proxy + c[0] + "(" + c[1] + ") @sync_activity 28- optional");
             assertEquals(name, "Read.Sync", hook(name).getString("group"));
-            assertEquals(name, "android", hook(name).getString("excludePackages"));
         }
     }
 
@@ -2674,7 +2636,6 @@ public class HookDefinitionsTest {
         for (String name : new String[]{"IStorageStatsManager.getTotalBytes", "IStorageStatsManager.getFreeBytes",
                 "IStorageManager.getAllocatableBytes"}) {
             assertEquals(name, "Read.Resources", hook(name).getString("group"));
-            assertEquals(name, "android", hook(name).getString("excludePackages"));
         }
     }
 
@@ -3004,7 +2965,6 @@ public class HookDefinitionsTest {
         for (String name : new String[]{"PackageManager.getSharedLibraries/apps", "PackageManager.getSharedLibraries/flags/apps",
                 "PackageManager.getSharedLibrariesAsUser", "PackageManager.getSharedLibrariesAsUser/flags"}) {
             assertEquals(name, "Get.Applications", hook(name).getString("group"));
-            assertEquals(name, "android", hook(name).getString("excludePackages"));
         }
     }
 
@@ -3173,7 +3133,6 @@ public class HookDefinitionsTest {
             for (String method : new String[]{"getCreatorPackage", "getTargetPackage", "getCreatorUid", "getCreatorUserHandle"}) {
                 String name = cls.substring(cls.lastIndexOf('.') + 1) + "." + method;
                 check(name, cls + " " + method + "() @pendingintent_creator 28-");
-                assertEquals(name, "android", hook(name).getString("excludePackages"));
             }
     }
 
@@ -3196,23 +3155,18 @@ public class HookDefinitionsTest {
                 ") @photo_location 28- optional");
     }
 
-    // Settings, intents, accounts and the default account of contacts restricted for Android would change what
-    // system server itself reads and stores, like adb_enabled or the accounts apps add, and refused commands the
-    // logs it collects with them, so Android is excluded
+    // Restricting Android itself or an app of the system applies every hook of a group; for Android the app warns that
+    // it can cause a bootloop
     @Test
-    public void systemServerKeepsItsOwnValues() throws Exception {
+    public void systemAppsAreNotExcluded() throws Exception {
         List<String> errors = new ArrayList<>();
-        for (JSONObject hook : hooks) {
-            String script = hook.getString("luaScript");
-            boolean settings = script.equals("@locale") && hook.getString("className").startsWith("android.provider.Settings");
-            if ((settings || script.equals("@settingssecure_getstring") || script.equals("@intent_createfromparcel") ||
-                    script.equals("@account_createfromparcel") || script.equals("@account_result") ||
-                    script.equals("@contacts_default_account") ||
-                    script.equals("@commands_blocked")) &&
-                    !Arrays.asList(hook.optString("excludePackages", "").split(",")).contains("android"))
-                errors.add(hook.getString("name"));
-        }
-        assertTrue("Not excluding android: " + errors, errors.isEmpty());
+        for (JSONObject hook : hooks)
+            for (String regex : hook.optString("excludePackages", "").split(","))
+                for (String system : new String[]{"android", "com.android.phone", "com.android.settings",
+                        "com.android.systemui", "com.android.providers.media", "com.google.android.providers.media.module"})
+                    if (system.matches(regex))
+                        errors.add(hook.getString("name"));
+        assertTrue("Excluding system apps: " + errors, errors.isEmpty());
     }
 
     // The ways around the hooks which audits found: file sizes and listings, sticky broadcasts, app ops, the kernel
@@ -3287,7 +3241,6 @@ public class HookDefinitionsTest {
         String fjp = "java.util.concurrent.ForkJoinPool ";
         for (String m : new String[]{"getCommonPoolParallelism", "getParallelism", "toString"}) {
             check("ForkJoinPool." + m, fjp + m + "() @cpu_count 28-");
-            assertEquals("android", hook("ForkJoinPool." + m).getString("excludePackages"));
         }
         check("CameraManager2.getCameraCharacteristics", "android.hardware.camera2.CameraManager getCameraCharacteristics(" + s +
                 ") @camera2_open 28-");
@@ -3317,9 +3270,7 @@ public class HookDefinitionsTest {
             check("CellIdentity" + cell + ".getAdditionalPlmns", "android.telephony.CellIdentity" + cell + " getAdditionalPlmns() @generic_empty 30-");
         }
         check("DisplayInfo.readFromParcel", "android.view.DisplayInfo readFromParcel(android.os.Parcel) @display_panel 28-");
-        assertEquals("android", hook("DisplayInfo.readFromParcel").getString("excludePackages"));
         check("DisplayManagerGlobal.sInstance", "android.hardware.display.DisplayManagerGlobal #sInstance() @display_panel 30- optional");
-        assertEquals("android", hook("DisplayManagerGlobal.sInstance").getString("excludePackages"));
         check("Display.getDeviceProductInfo", "android.view.Display getDeviceProductInfo() @display_panel 31-");
         check("Display.toString", "android.view.Display toString() @display_panel 28-");
         check("Display.getAddress", "android.view.Display getAddress() @display_panel 29-29 optional");
@@ -3399,20 +3350,17 @@ public class HookDefinitionsTest {
                 "android.net.VpnManager getProvisionedVpnProfileState() @vpn_service 33-");
         // NetworkRequest compares the fields of the capabilities of a VPN, which lack NOT_VPN
         check("NetworkRequest.canBeSatisfiedBy", "android.net.NetworkRequest canBeSatisfiedBy(android.net.NetworkCapabilities) @vpn 30-");
-        // The parcels of the capabilities, network info and link properties of a VPN, which are made of their fields, not
-        // in system server, which parcels them for every app
+        // The parcels of the capabilities, network info and link properties of a VPN, which are made of their fields
         for (String cls : new String[]{"NetworkCapabilities", "NetworkInfo", "LinkProperties"}) {
             check(cls + ".writeToParcel/vpn", "android.net." + cls + " writeToParcel(android.os.Parcel,int) @vpn_parcel 28-");
             assertEquals(cls, "Read.VPN", hook(cls + ".writeToParcel/vpn").getString("group"));
-            assertEquals(cls, "android", hook(cls + ".writeToParcel/vpn").getString("excludePackages"));
         }
-        // The capabilities and link properties of a VPN compare and hash like their parcel, not in system server either
+        // The capabilities and link properties of a VPN compare and hash like their parcel
         for (String cls : new String[]{"NetworkCapabilities", "LinkProperties"}) {
             check(cls + ".equals/vpn", "android.net." + cls + " equals(java.lang.Object) @vpn_parcel 28-");
             check(cls + ".hashCode/vpn", "android.net." + cls + " hashCode() @vpn_parcel 28-");
             for (String method : new String[]{"equals", "hashCode"}) {
                 assertEquals(cls, "Read.VPN", hook(cls + "." + method + "/vpn").getString("group"));
-                assertEquals(cls, "android", hook(cls + "." + method + "/vpn").getString("excludePackages"));
             }
         }
         // The signal strength of the Wi-Fi network under a VPN, hidden before Android 10, and the subtype, extra info
@@ -3631,7 +3579,7 @@ public class HookDefinitionsTest {
 
     // Key attestation, which signs the real security patch, refused below the key pair generator, by keystore of
     // Android 9 to 11 and the binder of keystore2 from Android 12 (frameworks/base oreo-mr1-release to
-    // android16-release, system/hardware/interfaces keystore2 AIDL), not in system server; and the flags of the type of
+    // android16-release, system/hardware/interfaces keystore2 AIDL); and the flags of the type of
     // the build, which Use.Tracking gives as 'unknown', in the group of the security patch
     @Test
     public void keyAttestationAndBuildFlagsOfTracking() throws Exception {
@@ -3655,7 +3603,6 @@ public class HookDefinitionsTest {
                 hook("KeyCharacteristics.readFromParcel").getJSONArray("deoptimize").toString());
         for (String name : new String[]{"KeyStore.attestKey", "IKeystoreSecurityLevel.generateKey", "KeyCharacteristics.readFromParcel"}) {
             assertEquals(name, group, hook(name).getString("group"));
-            assertEquals(name, "android", hook(name).getString("excludePackages"));
         }
         assertEquals("int", hook("KeyStore.attestKey").getString("returnType"));
         assertEquals("android.system.keystore2.KeyMetadata", hook("IKeystoreSecurityLevel.generateKey").getString("returnType"));
@@ -3866,8 +3813,8 @@ public class HookDefinitionsTest {
         }
     }
 
-    // The other ways to the values of fingerprints: the pages of memory, the hidden natives of the memory sizes, which
-    // the system server keeps for its own memory levels, the methods behind SystemProperties.get, the
+    // The other ways to the values of fingerprints: the pages of memory, the hidden natives of the memory sizes,
+    // the methods behind SystemProperties.get, the
     // metrics and parameters of codecs, listeners of the heat; of the vibrator SystemVibrator only, which is
     // what Vibrator resolves to
     @Test
@@ -3886,9 +3833,6 @@ public class HookDefinitionsTest {
         check("Process.readProcFile/meminfo", "android.os.Process readProcFile(" + s +
                 ",int[],java.lang.String[],long[],float[]) @resources 28- optional");
         check("Debug.getMemInfo", "android.os.Debug getMemInfo(long[]) @resources 28- optional");
-        for (String name : new String[]{"Process.getTotalMemory", "Process.getFreeMemory", "Process.readProcLines/meminfo",
-                "Process.readProcFile/meminfo", "Debug.getMemInfo"})
-            assertEquals(name, "android", hook(name).getString("excludePackages"));
         for (String variant : new String[]{"serial", "operator", "device", "timezone", "debugging", "resources"})
             check("SystemProperties.native_get/" + variant, "android.os.SystemProperties native_get(" + s +
                     ") @systemproperties_get 28- optional");
@@ -3974,7 +3918,6 @@ public class HookDefinitionsTest {
                 "Activity.dumpInner/locale"}) {
             assertEquals(name, "Read.Locale", hook(name).getString("group"));
             assertEquals(name, "[\"value.locale\"]", hook(name).getJSONArray("settings").toString());
-            assertEquals(name, "android", hook(name).getString("excludePackages"));
         }
         check("ResourcesImpl.updateConfigurationImpl", "android.content.res.ResourcesImpl updateConfigurationImpl(" +
                 "android.content.res.Configuration,android.util.DisplayMetrics,android.content.res.CompatibilityInfo,boolean) " +
@@ -4187,11 +4130,9 @@ public class HookDefinitionsTest {
         for (String method : new String[]{"getService", "checkService"}) {
             check("ServiceManager." + method + "/biometrics", "android.os.ServiceManager " + method + "(" + s +
                     ") @biometrics 28- optional");
-            assertEquals(method, "android", hook("ServiceManager." + method + "/biometrics").getString("excludePackages"));
         }
         check("ServiceManager.listServices/biometrics", "android.os.ServiceManager listServices() @biometrics 28- optional");
         assertEquals("java.lang.String[]", hook("ServiceManager.listServices/biometrics").getString("returnType"));
-        assertEquals("android", hook("ServiceManager.listServices/biometrics").getString("excludePackages"));
         // The same of the IServiceManager behind it, which lists for a priority from Android 9
         String proxy = "android.os.ServiceManagerProxy ";
         for (String method : new String[]{"getService", "checkService"}) {
@@ -4200,7 +4141,6 @@ public class HookDefinitionsTest {
         }
         check("ServiceManagerProxy.listServices.priority/biometrics", proxy + "listServices(int) @biometrics 28- optional");
         for (String name : new String[]{"getService", "checkService", "listServices.priority"}) {
-            assertEquals(name, "android", hook("ServiceManagerProxy." + name + "/biometrics").getString("excludePackages"));
             if (name.startsWith("listServices"))
                 assertEquals(name, "java.lang.String[]", hook("ServiceManagerProxy." + name + "/biometrics").getString("returnType"));
         }
@@ -4335,7 +4275,6 @@ public class HookDefinitionsTest {
             if (each.getString("className").equals("android.hardware.ICameraService$Stub$Proxy")) {
                 services++;
                 assertEquals(each.getString("name"), "Use.Camera", each.getString("group"));
-                assertEquals(each.getString("name"), "android", each.getString("excludePackages"));
                 assertEquals(each.getString("name"), each.getString("methodName").startsWith("connect"), each.optBoolean("notify"));
             }
         assertEquals(47, services);
@@ -4383,9 +4322,6 @@ public class HookDefinitionsTest {
         check("Branch.disableTracking", branch + ") @branch_tracking 28- optional");
         check("Branch.disableTracking/callback", branch +
                 ",io.branch.referral.Branch$TrackingStateCallback) @branch_tracking 28- optional");
-        // The settings provider sees the system settings of the developer options too
-        assertTrue(Arrays.asList(hook("Settings.System.getStringForUser/adb").optString("excludePackages", "").split(","))
-                .contains("android"));
     }
 
     // The permission checks of contexts, the packages of the analytics, the transports of a VPN and the account types of apps
@@ -4443,8 +4379,6 @@ public class HookDefinitionsTest {
                 ",int) @analytics_metadata 28-");
         check("PackageManager.getPackageArchiveInfo/flags/analytics", "android.content.pm.PackageManager getPackageArchiveInfo(" +
                 s + ",android.content.pm.PackageManager$PackageInfoFlags) @analytics_metadata 33-");
-        for (String name : new String[]{"ApplicationInfo.createFromParcel/analytics", "PackageManager.getPackageArchiveInfo/analytics"})
-            assertEquals(name, "android", hook(name).getString("excludePackages"));
         // The settings of Crashlytics and Facebook stored for the app, which they read before the meta-data
         check("SharedPreferences.getBoolean/analytics", "android.app.SharedPreferencesImpl getBoolean(" + s +
                 ",boolean) @analytics_metadata 28-");
@@ -4461,12 +4395,6 @@ public class HookDefinitionsTest {
         check("SharedPreferences.contains/iab", prefs + "contains(" + s + ") @iab_consent 28-");
         check("SharedPreferences.getAll/iab", prefs + "getAll() @iab_consent 28-");
         check("NetworkCapabilities.getTransportTypes", "android.net.NetworkCapabilities getTransportTypes() @vpn 28- optional");
-        for (String name : new String[]{"UserManager.isUserRunning", "UserManager.isUserRunningOrStopping",
-                "UserManager.getUserRestrictions", "UserManager.isUserUnlocked", "UserManager.isQuietModeEnabled",
-                "ContentResolver.getSyncAdapterTypes", "Context.checkPermission", "IPackageManager.getPackagesForUid",
-                "IPackageManager.getNameForUid", "IPackageManager.checkUidSignatures", "IContentService.getSyncAdapterTypes"})
-            assertTrue(name + " is not excluded from android", Arrays.asList(hook(name).optString("excludePackages", "")
-                    .split(",")).contains("android"));
         assertEquals("Get.Applications", hook("AccountManager.getAuthenticatorTypes/apps").getString("group"));
         // The accounts go with the types of their authenticators, in every list and in the calls which name a type
         String a = "android.accounts.AccountManager ";

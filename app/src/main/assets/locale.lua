@@ -431,11 +431,8 @@ end
 -- The configuration of the process in place, with the languages of the defaults (see fakeconfig): of ActivityThread,
 -- the one of ConfigurationController from Android 12, and of ResourcesManager, each change from the system brings the
 -- languages of the device again. The system then finds a change of the languages on each change, like for activities
--- (see the shortcut above). Not in system server, like pushconfig.
+-- (see the shortcut above).
 function processconfig(param)
-    if param:getPackageName() == 'android' then
-        return false
-    end
     local ok, changed = pcall(function()
         local thread = luajava.bindClass('android.app.ActivityThread')
         local resources = luajava.bindClass('android.app.ResourcesManager')
@@ -798,12 +795,8 @@ end
 
 -- The configurations of the resources made before the hooks were installed, of the system and of the app, like
 -- configured makes them, by the public method apps change their language with, without the hooks; the first language
--- of the app's then, the one of its texts, nil when not known. Not in system server, where the hooks of the
--- configurations are left out too, so its resources keep the languages of the device.
+-- of the app's then, the one of its texts, nil when not known.
 function pushconfig(param, system, fake)
-    if param:getPackageName() == 'android' then
-        return nil
-    end
     local ok, first = pcall(param.unhooked, param, function()
         local all = { luajava.bindClass('android.content.res.Resources'):getSystem(),
                       param:getApplicationContext():getResources() }

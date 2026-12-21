@@ -53,7 +53,6 @@ public class ServiceFilterScriptTest {
             "    getResult = function(self) return self.result end,",
             "    setResult = function(self, value) self.result = value self.set = true end,",
             "    getUid = function(self) return 10100 end,",
-            "    isSystem = function(self) return system == true end,",
             "    isVisible = function(self, ai) return ai.packageName ~= 'com.other.hidden' end }",
             "end",
             "function serviceof(pkg)",
@@ -128,7 +127,7 @@ public class ServiceFilterScriptTest {
 
     // Accessibility services of system apps are hidden too, since they tell how the user uses the device, like a
     // preinstalled screen reader, and so is the service of "android" which autofill reports in its compatibility mode,
-    // which tells that the user has a password manager; processes of the system see them
+    // which tells that the user has a password manager
     @Test
     public void accessibilityServicesOfSystemAppsAreHidden() throws Exception {
         Globals globals = Scripts.load("service_filter", STUBS);
@@ -141,9 +140,6 @@ public class ServiceFilterScriptTest {
                 assertTrue(method, result.arg(1).toboolean());
                 assertTrue(method, result.arg(2).toboolean());
                 assertEquals(method, 0, result.arg(3).toint());
-                Scripts.run(globals, "system = true");
-                assertFalse(method, Scripts.run(globals, call).arg1().toboolean());
-                Scripts.run(globals, "system = false");
             }
     }
 

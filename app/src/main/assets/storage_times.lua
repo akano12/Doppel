@@ -164,7 +164,7 @@ function apptime(param, path)
     local time = FAKE * 1000
     local context = param:getApplicationContext()
     local own = (context ~= nil and context:getApplicationInfo().sourceDir or nil)
-    if context == nil or param:isSystem() then
+    if context == nil then
         time = false
     elseif own ~= nil then
         local folder = string.match(own, '^(.*)/[^/]*$')

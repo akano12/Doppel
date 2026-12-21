@@ -4397,7 +4397,7 @@ public class DeviceValuesScriptTest {
     }
 
     // Native code gets the fake zone by TZ, set at the start after System.getenv() keeps the environment, also when the
-    // default is the fake zone already, but not over a TZ the app set and not in system server; Java does not see it by
+    // default is the fake zone already, but not over a TZ the app set; Java does not see it by
     // getenv and environ, but sees a TZ the app set; removing TZ keeps the fake one
     @Test
     public void timeZoneForNativeCode() throws Exception {
@@ -4419,7 +4419,8 @@ public class DeviceValuesScriptTest {
                 "  after(hookof('TimeZone.defaultTimeZone', '#defaultTimeZone', 'java.util.TimeZone'), param)\n" +
                 "  return ENV['TZ'], param.result:getID()\n" +
                 "end");
-        assertTrue(Scripts.run(globals, "return startof('android', 'Europe/Berlin')").arg1().isnil());
+        assertEquals("UTC", Scripts.run(globals, "return startof('android', 'Europe/Berlin')").arg1().tojstring());
+        Scripts.run(globals, "ENV = {}");
         Varargs result = Scripts.run(globals, "return startof('com.example', 'Europe/Berlin', 'Asia/Tokyo')");
         assertEquals("Asia/Tokyo", result.arg1().tojstring());
         assertEquals("Asia/Tokyo", result.arg(2).tojstring());

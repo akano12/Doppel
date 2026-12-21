@@ -47,10 +47,9 @@ public class StorageStatsUidScriptTest {
             "    return { SDK_INT = sdk }",
             "  end,",
             "  newInstance = function(name, message) return { class = name, message = message } end }",
-            "function run(method, args, system, exception)",
+            "function run(method, args, exception)",
             "  local param = { args = args, result = nil, set = false,",
             "    getException = function(self) return exception end,",
-            "    isSystem = function(self) return system == true end,",
             "    isInstance = function(self, object, name) return name == 'java.io.IOException' and object.io == true end,",
             "    getArgument = function(self, index) return self.args[index] end,",
             "    getPackageName = function(self) return 'com.example.app' end,",
@@ -114,19 +113,12 @@ public class StorageStatsUidScriptTest {
     public void exceptionOfAndroidKept() {
         assertTrue(globals.get("before").isnil());
         for (String exception : new String[]{"{ class = 'SecurityException' }", "{ class = 'NameNotFoundException' }"}) {
-            Varargs result = run("'queryStatsForPackage', { [0] = 'uuid', [1] = 'com.example.bank' }, false, " + exception);
+            Varargs result = run("'queryStatsForPackage', { [0] = 'uuid', [1] = 'com.example.bank' }, " + exception);
             assertFalse(result.arg1().toboolean());
             assertFalse(result.arg(2).toboolean());
         }
-        Varargs io = run("'queryStatsForUid', { [0] = 'uuid', [1] = 10123 }, false, { io = true }");
+        Varargs io = run("'queryStatsForUid', { [0] = 'uuid', [1] = 10123 }, { io = true }");
         assertTrue(io.arg(2).toboolean());
         assertEquals(DENIED, io.arg(4).tojstring());
-    }
-
-    @Test
-    public void systemSeesAll() {
-        Varargs result = run("'queryStatsForUid', { [0] = 'uuid', [1] = 10123 }, true");
-        assertFalse(result.arg1().toboolean());
-        assertFalse(result.arg(2).toboolean());
     }
 }

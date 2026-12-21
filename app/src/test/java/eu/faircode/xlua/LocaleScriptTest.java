@@ -220,10 +220,8 @@ public class LocaleScriptTest {
                         "local am = paramof(configof({ 'de-DE', 'tr-TR' }))\n" +
                         "local faked = after(hookof('android.app.IActivityManager$Stub$Proxy', 'getConfiguration', 0), am)\n" +
                         "manager.mResConfiguration = configof({ 'de-DE', 'tr-TR' })\n" +
-                        "local server = paramof(nil) server.packageName = 'android'\n" +
-                        "local inserver = after(hookof('android.app.ResourcesManager', 'applyConfigurationToResources', 2), server)\n" +
                         "return changed, table.concat(thread.mConfiguration.tags, ','), thread.mConfiguration == threadConfig,\n" +
-                        "  table.concat(manager.mResConfiguration.tags, ','), again, faked, table.concat(am.result.tags, ','), inserver");
+                        "  table.concat(manager.mResConfiguration.tags, ','), again, faked, table.concat(am.result.tags, ',')");
         assertTrue(result.arg(1).toboolean());
         assertEquals("en-US,fr-FR", result.arg(2).tojstring());
         assertTrue(result.arg(3).toboolean());
@@ -231,7 +229,6 @@ public class LocaleScriptTest {
         assertFalse(result.arg(5).toboolean());
         assertTrue(result.arg(6).toboolean());
         assertEquals("en-US,fr-FR", result.arg(7).tojstring());
-        assertFalse(result.arg(8).toboolean());
     }
 
     // The configuration of a change the app is told of gets them too, as a copy: the one of the application, services
@@ -912,10 +909,9 @@ public class LocaleScriptTest {
         assertEquals("fr-FR", result.arg(7).tojstring());
     }
 
-    // Not in system server, where the hooks of the configurations are left out too: its resources keep the languages of
-    // the device, the defaults are set; in an app they are pushed
+    // The defaults are set and the configurations of the resources pushed, also in system server
     @Test
-    public void configurationsOfSystemServerStay() throws Exception {
+    public void configurationsArePushed() throws Exception {
         Globals globals = load();
         Varargs result = Scripts.run(globals,
                 "local set, updated = nil, 0\n" +
@@ -935,16 +931,12 @@ public class LocaleScriptTest {
                         "param.packageName = 'android'\n" +
                         "param.getApplicationContext = function(self) return { getResources = function(self) return resources end } end\n" +
                         "local pushed = after(hookof('android.os.LocaleList', '#sLastExplicitlySetLocaleList', 0), param)\n" +
-                        "local server = updated\n" +
-                        "param.packageName = nil\n" +
-                        "pushconfig(param, system, fakes(param))\n" +
                         "luajava = real\n" +
-                        "return pushed, set, server, table.concat(resources.config.tags, ','), updated");
+                        "return pushed, set, table.concat(resources.config.tags, ','), updated");
         assertTrue(result.arg(1).toboolean());
         assertEquals("en-US,fr-FR", result.arg(2).tojstring());
-        assertEquals(0, result.arg(3).toint());
-        assertEquals("de-DE,tr-TR", result.arg(4).tojstring());
-        assertEquals(2, result.arg(5).toint());
+        assertEquals("de-DE,tr-TR", result.arg(3).tojstring());
+        assertEquals(2, result.arg(4).toint());
     }
 
     @Test

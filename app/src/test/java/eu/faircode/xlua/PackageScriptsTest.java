@@ -53,7 +53,6 @@ public class PackageScriptsTest {
             "  function param:setResult(value) self.result = value end",
             "  function param:getException() return self.exception end",
             "  function param:getUid() return 10001 end",
-            "  function param:isSystem() return self.system == true end",
             "  function param:isPackageVisible(name) return visible[name] == true end",
             "  function param:isUidVisible(uid) return visible[uid] == true end",
             "  function param:isVisible(ai) return ai.uid == 10001 or ai.system == true end",
@@ -255,10 +254,9 @@ public class PackageScriptsTest {
                 "  asked = { op, uid, package }\n" +
                 "  return mode\n" +
                 "end }\n" +
-                "function call(method, args, result, system)\n" +
+                "function call(method, args, result)\n" +
                 "  local param = paramof(args, { ['com.example.app'] = true },\n" +
                 "    { getOpPackageName = function(self) return 'com.example.app' end })\n" +
-                "  param.system = system\n" +
                 "  param.getThis = function(self) return appops end\n" +
                 "  param.unhooked = function(self, fn) return fn() end\n" +
                 "  asked = nil\n" +
@@ -372,24 +370,12 @@ public class PackageScriptsTest {
         assertTrue(Scripts.run(globals, "return call('isAppInactive', { [0] = 'com.example.app' }, true)").arg(4).toboolean());
         assertTrue(Scripts.run(globals, "sdk = 29\nreturn call('isAppInactive', { [0] = 'com.example.bank' }, true)")
                 .arg(4).toboolean());
-
-        // Processes of the system keep the answers of Android, like for the usage statistics
-        Scripts.run(globals, "sdk = 30");
-        Varargs check = Scripts.run(globals, "return call('checkOpNoThrow', { [0] = 43, " + own + ", 0, true)");
-        assertFalse(check.arg(3).toboolean());
-        assertEquals(0, check.arg(4).toint());
-        Varargs note = Scripts.run(globals, "return call('noteOp', { [0] = 43, " + own + ", 0, true)");
-        assertFalse(note.arg(1).toboolean());
-        assertTrue(note.arg(2).isnil());
-        assertEquals(0, note.arg(4).toint());
-        assertTrue(Scripts.run(globals, "return call('isAppInactive', { [0] = 'com.example.bank' }, true, true)")
-                .arg(4).toboolean());
     }
 
     // The standby bucket of a package of another uid throws the SecurityException of UsageStatsService, also where
     // Android, for an app with usage access, answered or found no such package (a hidden one is looked up under a name
-    // which is not installed); a package of the app's own uid, Android's own SecurityException and processes of the
-    // system keep Android's answer
+    // which is not installed); a package of the app's own uid, and Android's own SecurityException keep
+    // Android's answer
     @Test
     public void standbyBucketOfOtherUidIsRefused() throws Exception {
         Globals globals = load("package_probe");
@@ -404,10 +390,9 @@ public class PackageScriptsTest {
                 "  if uids[name] == nil then error('NameNotFoundException') end\n" +
                 "  return uids[name] end }\n" +
                 "function exceptionof(class) return { class = class, getMessage = function(self) return 'message' end } end\n" +
-                "function bucket(name, result, exception, system)\n" +
+                "function bucket(name, result, exception)\n" +
                 "  local param = paramof({ [0] = name }, { ['com.example.app'] = true, ['com.example.shared'] = true,\n" +
                 "    ['com.android.settings'] = true }, { getPackageManager = function(self) return pm end })\n" +
-                "  param.system = system\n" +
                 "  param.unhooked = function(self, fn) unhooked = true local value = fn() unhooked = false return value end\n" +
                 "  param.isInstance = function(self, object, class) return object.class == class end\n" +
                 "  local hook = hookof('UsageStatsManager.getAppStandbyBucket', 'getAppStandbyBucket')\n" +
@@ -425,7 +410,7 @@ public class PackageScriptsTest {
             assertEquals(lua, "java.lang.SecurityException", refused.arg(2).tojstring());
             assertEquals(lua, "Don't have permission to query app standby bucket", refused.arg(3).tojstring());
         }
-        for (String lua : new String[]{"'com.example.app', 10", "'com.example.shared', 20", "'com.android.settings', 10, nil, true"}) {
+        for (String lua : new String[]{"'com.example.app', 10", "'com.example.shared', 20"}) {
             Varargs kept = Scripts.run(globals, "return bucket(" + lua + ")");
             assertFalse(lua, kept.arg(1).toboolean());
             assertTrue(lua, kept.arg(2).toint() >= 10);
@@ -1788,7 +1773,7 @@ public class PackageScriptsTest {
     // PackageManager like by AccessibilityManager: from the services of an intent, from what resolveService resolves an
     // intent to, which then gets the next service the list keeps, or none for an intent naming it, and from getServiceInfo,
     // which looks it up under a class its package does not have, so Android throws, with the name the app asked for. A
-    // system service of another kind, the app's own accessibility service and every service for the system stay.
+    // system service of another kind, and the app's own accessibility service stay.
     @Test
     public void accessibilityServicesOfOtherAppsAreHidden() throws Exception {
         for (String script : new String[]{"package_resolve", "package_probe"})
@@ -1804,9 +1789,8 @@ public class PackageScriptsTest {
                 "  ['com.example.app'] = true }\n";
 
         Varargs listed = Scripts.run(load("generic_filter_by_uid"), services +
-                "local function query(system)\n" +
+                "local function query()\n" +
                 "  local param = paramof({ [0] = 'intent', [1] = 0 }, VISIBLE)\n" +
-                "  param.system = system\n" +
                 "  param.result = listof({ talkback, keyboard, own })\n" +
                 "  local restricted = after(hookof('PackageManager.queryIntentServicesAsUser'), param)\n" +
                 "  local names = {}\n" +
@@ -1814,17 +1798,14 @@ public class PackageScriptsTest {
                 "    names[#names + 1] = param.result:get(index).serviceInfo.packageName end\n" +
                 "  return tostring(restricted) .. ' ' .. table.concat(names, ',')\n" +
                 "end\n" +
-                "return query(false), query(true)");
+                "return query()");
         assertEquals("true com.android.inputmethod.latin,com.example.app", listed.arg1().tojstring());
-        assertEquals("false com.google.android.marvin.talkback,com.android.inputmethod.latin,com.example.app",
-                listed.arg(2).tojstring());
 
         Varargs resolved = Scripts.run(load("package_resolve"), services +
                 "local implicit = { getComponent = function() return nil end, getPackage = function() return nil end }\n" +
                 "local explicit = { getComponent = function() return 'talkback' end, getPackage = function() return nil end }\n" +
-                "local function resolve(intent, result, system)\n" +
+                "local function resolve(intent, result)\n" +
                 "  local param = paramof({ [0] = intent, [1] = 0 }, VISIBLE)\n" +
-                "  param.system = system\n" +
                 "  param.result = result\n" +
                 "  param.getThis = function() return { queryIntentServices = function(self, i, f)\n" +
                 "    return listof({ talkback, keyboard }) end } end\n" +
@@ -1832,12 +1813,10 @@ public class PackageScriptsTest {
                 "  local restricted = after(hookof('PackageManager.resolveService', 'resolveService'), param)\n" +
                 "  return tostring(restricted) .. ' ' .. (param.result and param.result.serviceInfo.packageName or 'nil')\n" +
                 "end\n" +
-                "return resolve(implicit, talkback), resolve(explicit, talkback), resolve(implicit, own),\n" +
-                "  resolve(implicit, talkback, true)");
+                "return resolve(implicit, talkback), resolve(explicit, talkback), resolve(implicit, own)");
         assertEquals("true com.android.inputmethod.latin", resolved.arg1().tojstring());
         assertEquals("true nil", resolved.arg(2).tojstring());
         assertEquals("false com.example.app", resolved.arg(3).tojstring());
-        assertEquals("false com.google.android.marvin.talkback", resolved.arg(4).tojstring());
 
         Globals probe = load("package_probe");
         String name = "com.google.android.marvin.talkback.Service";
@@ -1858,10 +1837,9 @@ public class PackageScriptsTest {
                 "  for _, item in ipairs({ talkback, keyboard, own }) do\n" +
                 "    if item.serviceInfo.name == component:getClassName() then return item.serviceInfo end end\n" +
                 "  error('NameNotFoundException') end }\n" +
-                "local function info(packageName, className, system)\n" +
+                "local function info(packageName, className)\n" +
                 "  local param = paramof({ [0] = componentof(packageName, className), [1] = 128 }, VISIBLE)\n" +
                 "  param.settings = { ['package_probe.suffix'] = '.x123456789' }\n" +
-                "  param.system = system\n" +
                 "  param.getThis = function() return pm end\n" +
                 "  param.unhooked = function(self, fn) return fn() end\n" +
                 "  param.getPackageName = function() return 'com.example.app' end\n" +
@@ -1876,17 +1854,15 @@ public class PackageScriptsTest {
                 "local talkbacks = info(talkback.serviceInfo.packageName, talkback.serviceInfo.name)\n" +
                 "return talkbacks, lookups, info(keyboard.serviceInfo.packageName, keyboard.serviceInfo.name),\n" +
                 "  info(own.serviceInfo.packageName, own.serviceInfo.name),\n" +
-                "  info(talkback.serviceInfo.packageName, talkback.serviceInfo.name, true),\n" +
                 "  info(talkback.serviceInfo.packageName, talkback.serviceInfo.name .. '.x123456789'), lookups");
         assertEquals("true " + name + ".x123456789 ComponentInfo{com.google.android.marvin.talkback/" + name + "}",
                 looked.arg1().tojstring());
         assertEquals(1, looked.arg(2).toint());
         assertEquals("false com.android.inputmethod.latin.Service nil", looked.arg(3).tojstring());
         assertEquals("false com.example.app.Service nil", looked.arg(4).tojstring());
-        assertEquals("false " + name + " nil", looked.arg(5).tojstring());
-        assertEquals("false " + name + ".x123456789 nil", looked.arg(6).tojstring());
-        // The keyboard and the system looked the service up, the app's own package and a substitute did not
-        assertEquals(3, looked.arg(7).toint());
+        assertEquals("false " + name + ".x123456789 nil", looked.arg(5).tojstring());
+        // The keyboard looked the service up, the app's own package and a substitute did not
+        assertEquals(2, looked.arg(6).toint());
     }
 
     // A package the user lets the app see (packages.visible) stays in the lists of packages, like the app itself,
@@ -2210,16 +2186,6 @@ public class PackageScriptsTest {
                         "return list:size(), list:get(0).targetPackage");
         assertEquals(1, instrumentations.arg(1).toint());
         assertEquals("com.example", instrumentations.arg(2).tojstring());
-
-        // Processes of the system manage all apps
-        Varargs managed = Scripts.run(globals, items +
-                "local list = listof({ { applicationInfo = own }, { applicationInfo = other } })\n" +
-                "local param = paramof({}, {})\n" +
-                "param.result = list\n" +
-                "param.system = true\n" +
-                "return after(hookof('PackageManager.getInstalledPackages'), param), list:size()");
-        assertFalse(managed.arg(1).toboolean());
-        assertEquals(2, managed.arg(2).toint());
     }
 
     // Only visible packages are changed packages; none left is null on Android 9 to 12 and changes with an empty list

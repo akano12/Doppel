@@ -38,15 +38,14 @@ public class PackageInfoScriptTest {
             "  return { packageName = packageName, applicationInfo = { flags = flags },",
             "    firstInstallTime = first, lastUpdateTime = last }",
             "end",
-            "function paramof(info, system)",
+            "function paramof(info)",
             "  local param = { result = info }",
             "  function param:getResult() return self.result end",
             "  function param:getPackageName() return 'com.example.app' end",
-            "  function param:isSystem() return system == true end",
             "  return param",
             "end",
-            "function run(info, system)",
-            "  local restricted, old, new = after({}, paramof(info, system))",
+            "function run(info)",
+            "  local restricted, old, new = after({}, paramof(info))",
             "  return restricted, old, new, tostring(info.firstInstallTime),",
             "    tostring(info.lastUpdateTime)",
             "end");
@@ -142,13 +141,6 @@ public class PackageInfoScriptTest {
         assertEquals(FAKE, result.arg(5).tojstring());
         result = run("infoof('com.google.android.webview', 129, 0, " + FAKE + ")");
         assertFalse(result.arg1().toboolean());
-    }
-
-    @Test
-    public void systemProcessesSeeAll() {
-        Varargs result = run("infoof('com.other.app', 0, 1760565949123, 1760565949123), true");
-        assertFalse(result.arg1().toboolean());
-        assertEquals("1760565949123", result.arg(4).tojstring());
     }
 
     // Without the application info, like for some flags, the times are of an app too

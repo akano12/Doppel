@@ -65,9 +65,6 @@ local REDACT_FOR_ACCESS_FINE_LOCATION = 1
 -- methods set, while the text of the link and its hidden getters still show them; upgrade by hiding them there too
 -- should apps read them.
 function shown(param, link)
-    if not copyable() then
-        return nil
-    end
     local name, proxy = link:getInterfaceName(), link:getHttpProxy()
     if luajava.bindClass('android.os.Build$VERSION').SDK_INT == 28 then
         return pieshown(param, link, name, proxy)
@@ -148,18 +145,6 @@ function pieshown(param, link, name, proxy)
         error(copy, 0)
     end
     return copy
-end
-
--- Processes of Android itself, of uids below the first one of apps (10000), like phone, Bluetooth, the network stack
--- and settings, keep their links as they are: they send them to system server (NetworkAgent, the callbacks of
--- IpClient), which needs the real ones, else mobile data fails for the whole device, and they compare them to see
--- whether a link changed. An app cannot change its uid, while it could name a class of its own like one of those.
--- Android 9 reads the copy from a parcel, see pieshown, and Android 10 makes the
--- methods of the copy public.
--- shortcut: a network agent of an app uid, like a carrier app with the permission, sends the copy; upgrade with a
--- check of the frames of NetworkAgent should such an app be restricted.
-function copyable()
-    return luajava.bindClass('android.os.Process'):myUid() % 100000 >= 10000
 end
 
 -- The parcel of a link is the one of its copy, written without the hooks, which would else hook its write too
@@ -393,7 +378,7 @@ function after(hook, param)
         -- The addresses, DNS servers and routes of two links, which their getters show none of
         -- shortcut: isProvisioned, hasIPv4Address, compareProvisioning and the other hidden checks of the provisioning
         -- of a link still read its addresses and routes; upgrade with them should apps check them.
-        if result or not copyable() then
+        if result then
             return false
         end
         param:setResult(true)

@@ -158,7 +158,7 @@ function after(hook, param)
         return true
     elseif method == 'getSyncStatus' or method == 'getSyncStatusAsUser' then
         -- The SyncStatusInfo of getSyncStatus, of which the field pending is what isSyncPending reads; the app gets a
-        -- copy of its own from the parcel (system server, which has the one of the sync storage, is excluded)
+        -- copy of its own from the parcel, but system server has the one of the sync storage
         if not result.pending then
             return false
         end

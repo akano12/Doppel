@@ -76,7 +76,7 @@ end
 function otheraccessibility(param, info)
     local ai = info.applicationInfo
     return info.permission == 'android.permission.BIND_ACCESSIBILITY_SERVICE' and
-            not (ai == nil or param:isSystem() or ai.uid == param:getUid())
+            not (ai == nil or ai.uid == param:getUid())
 end
 
 -- The next four functions are the same as in package_resolve, so a link lists the apps it resolves to (see best there)
@@ -203,11 +203,6 @@ function picked(param, authority)
 end
 
 function after(hook, param)
-    -- Processes of the system manage the packages of all apps
-    if param:isSystem() then
-        return false
-    end
-
     -- PackageManager.getHomeActivities fills a list of the app with the launchers and returns the default one, null
     -- without one: the launchers of other apps, also of the system, are left out of the list, and such a default is none
     if hook:getName() == 'PackageManager.getHomeActivities' then

@@ -22,14 +22,10 @@
 -- the app's own packages, like Android 12 and later post nothing when the packages the app may see leave none. From
 -- Android 15 QPR2 the settings of a user, like whether the entry of a private space is hidden, are posted as well,
 -- only for the app's own user. Android 16 QPR2 and 17 write an added package to the app's own log before the handler
--- posts it, so the listener of LauncherApps, with the user first, drops it the same way before that. Processes of the
--- system manage the packages of all apps and hear of every change.
+-- posts it, so the listener of LauncherApps, with the user first, drops it the same way before that.
 -- shortcut: a package sharing the app's user id which was just removed is no longer of the user id, so its removal is
 -- not posted; upgrade by remembering the packages of the user id when an app of a shared user id needs it
 function before(hook, param)
-    if param:isSystem() then
-        return false
-    end
     local types = hook:getParameterTypes()
     -- The packages of the app's user id, looked up once an event names another package, without the hooks of the app,
     -- which would else restrict the lookup and report a call the app did not make

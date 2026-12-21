@@ -45,8 +45,7 @@ function after(hook, param)
         return false
     end
 
-    -- Processes of the system show the real times, like App info of Settings
-    if param:isSystem() or info.packageName == param:getPackageName() then
+    if info.packageName == param:getPackageName() then
         return false
     end
 

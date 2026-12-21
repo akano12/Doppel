@@ -130,9 +130,7 @@ public class SettingsScriptTest {
             "    putValue = function(self, name, value, scope) end,",
             "    getPackageName = function(self) return 'com.example.app' end,",
             "    getUid = function(self) return uid or 10200 end,",
-            "    isSystem = function(self) return (uid or 10200) % 100000 < 10000 end,",
-            // Like XParam: the system sees all apps
-            "    isVisible = function(self, ai) return self:isSystem() or ai.uid == 10200 or ai.system end,",
+            "    isVisible = function(self, ai) return ai.uid == 10200 or ai.system end,",
             // Like XParam: the lookup without hooks, the app itself visible
             "    isInstalledVisible = function(self, name)",
             "      if name == 'com.example.app' then return true end",
@@ -438,13 +436,12 @@ public class SettingsScriptTest {
         assertEquals("0", applications("accessibility", "touch_exploration_enabled", "1"));
         assertEquals("same", applications("accessibility", "accessibility_enabled", "0"));
         // Of the accessibility variant only; apps given the permission to change secure settings get them off too, since
-        // Android sets them again from the services it binds, while the system sees all services
+        // Android sets them again from the services it binds
         assertEquals("same", applications("input_method", "accessibility_enabled", "1"));
         run("permissions['android.permission.WRITE_SECURE_SETTINGS'] = true");
         assertEquals("0", applications("accessibility", "accessibility_enabled", "1"));
         assertEquals("0", applications("accessibility", "touch_exploration_enabled", "1"));
         run("permissions = {}");
-        assertEquals("same", applications("accessibility", "accessibility_enabled", "1", 1000));
 
         // Also for a service of a system app alone, like a preinstalled screen reader, which asks for touch exploration
         // and can turn it on
@@ -551,14 +548,11 @@ public class SettingsScriptTest {
     // Apps which can change the settings write back what they read, which would remove the hidden apps for good
     @Test
     public void appsWhichChangeSettingsGetThemAsTheyAre() {
-        for (int uid : new int[]{1000, 1001, 1001000})
-            for (String key : new String[]{"default_input_method", "selected_spell_checker", "sms_default_application"})
-                assertEquals(key + " " + uid, "same", applications("input_method", key, "com.third.keyboard/.Keyboard", uid));
-        assertEquals("same", applications("accessibility", "enabled_accessibility_services", "com.third.reader/.Reader", 1000));
-        // Given the permission, like with adb
+        // By the permission, which Android's own apps have and others get like with adb
         run("permissions['android.permission.WRITE_SECURE_SETTINGS'] = true");
         assertEquals("same", applications("accessibility", "enabled_accessibility_services", "com.third.reader/.Reader"));
-        assertEquals("same", applications("input_method", "default_input_method", "com.third.keyboard/.Keyboard"));
+        for (String key : new String[]{"default_input_method", "selected_spell_checker", "sms_default_application"})
+            assertEquals(key, "same", applications("input_method", key, "com.third.keyboard/.Keyboard"));
         // Other settings are faked still
         assertEquals("0000000000000000", applications("android_id", "android_id", "1234abcd1234abcd", 1000));
         run("permissions = {}");
@@ -756,8 +750,7 @@ public class SettingsScriptTest {
                 "  setting('input_methods_subtype_history', 'com.a/.K;-22:com.b/.K;33:com.a/.K;-1'),",
                 "  setting('selected_input_method_subtype', '-22'),",
                 "  setting('selected_input_method_subtype', '11'),",
-                "  setting('selected_input_method_subtype', '-1'),",
-                "  setting('enabled_input_methods', 'com.a/.K;11;-22', 1000) }",
+                "  setting('selected_input_method_subtype', '-1') }",
                 "enabled = arrayof(de)",
                 "all[#all + 1] = setting('selected_input_method_subtype', '-22')",
                 "keyboards, enabled = nil, arrayof(de, en)",
@@ -766,7 +759,7 @@ public class SettingsScriptTest {
                 "all[#all + 1] = setting('selected_input_method_subtype', '-22')",
                 "return table.unpack(all)"));
         String[] expected = {"com.a/.K;11:com.b/.K;33:com.c/.K", "com.a/.K:com.b/.K;33", "same", "com.b/.K;33:com.a/.K;-1",
-                "11", "same", "same", "same", "-1", "com.a/.K", "com.b/.K;-1", "11"};
+                "11", "same", "same", "-1", "com.a/.K", "com.b/.K;-1", "11"};
         for (int i = 0; i < expected.length; i++)
             assertEquals("case " + (i + 1), expected[i], result.arg(i + 1).tojstring());
         assertTrue(run("return hooked('selected_input_method_subtype')").arg1().toboolean());

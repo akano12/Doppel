@@ -47,9 +47,8 @@ function denial(param)
 end
 
 function after(hook, param)
-    -- Processes of the system see all apps
     local ex = param:getException()
-    if param:isSystem() or (ex ~= nil and not param:isInstance(ex, 'java.io.IOException')) then
+    if ex ~= nil and not param:isInstance(ex, 'java.io.IOException') then
         return false
     end
     -- queryStatsForUid: volume, uid; queryStatsForPackage: volume, package, user

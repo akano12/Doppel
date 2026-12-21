@@ -29,7 +29,7 @@
 -- MODE_DEFAULT too. An app of which the user switched access off (MODE_IGNORED) and a package which is not of the uid
 -- keep the answer of Android. From Android 11 the idle state of another app needs usage access too, so another app is
 -- not idle, and from Android 9 the standby bucket of a package of another uid does, which throws the SecurityException
--- of UsageStatsService. Processes of the system keep all of these, like the usage statistics.
+-- of UsageStatsService.
 -- A note or proxy note the app makes by itself for a hidden package is noted under a name which is not installed (see
 -- before), like a check: Android 17 answers MODE_IGNORED for a package it does not find, where earlier versions
 -- answered the default mode, so a hidden package answered allowed there (hooks audit, Android 17).
@@ -96,7 +96,7 @@ local ops = {
 -- calling, like Android takes it
 function ownusage(param, op)
     local code = param:getArgument(0)
-    if param:isSystem() or code ~= 43 and code ~= 'android:get_usage_stats' then
+    if code ~= 43 and code ~= 'android:get_usage_stats' then
         return false
     end
     local ok, uid = pcall(param.getArgument, param, op.uid)
@@ -364,7 +364,7 @@ end
 function otheraccessibility(param, info)
     local ai = info.applicationInfo
     return info.permission == 'android.permission.BIND_ACCESSIBILITY_SERVICE' and
-            not (ai == nil or param:isSystem() or ai.uid == param:getUid())
+            not (ai == nil or ai.uid == param:getUid())
 end
 
 -- Whether Android checks the app calling the app inside the app, which is not a probe: a provider of the app checks the
@@ -446,14 +446,14 @@ function after(hook, param)
     end
     -- From Android 11 the idle state of another app needs usage access, without which Android answers not idle
     if hook:getMethodName() == 'isAppInactive' and param:getException() == nil and param:getResult() == true and
-            not param:isSystem() and luajava.bindClass('android.os.Build$VERSION').SDK_INT >= 30 and
+            luajava.bindClass('android.os.Build$VERSION').SDK_INT >= 30 and
             param:getArgument(0) ~= param:getApplicationContext():getOpPackageName() then
         param:setResult(false)
         return true
     end
     -- The standby bucket of a package of another uid needs usage access, without which Android throws before it looks
     -- the package up, so also for one which is not installed, like a hidden one
-    if hook:getMethodName() == 'getAppStandbyBucket' and not param:isSystem() and (param:getException() == nil or
+    if hook:getMethodName() == 'getAppStandbyBucket' and (param:getException() == nil or
             param:isInstance(param:getException(), 'java.lang.IllegalArgumentException')) and
             not ownuid(param, param:getArgument(0)) then
         param:setResult(luajava.newInstance('java.lang.SecurityException', "Don't have permission to query app standby bucket"))

@@ -261,9 +261,8 @@ function after(hook, param)
         return removed
     end
 
-    -- Processes of the system manage the packages of all apps
     local kind = (name == 'package' and PACKAGE_ACTIONS[action] or nil)
-    if name == 'package' and (kind == nil or param:isSystem()) then
+    if name == 'package' and kind == nil then
         return false
     end
 

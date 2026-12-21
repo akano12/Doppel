@@ -23,8 +23,7 @@
 -- READ_PRIVILEGED_PHONE_STATE (TelephonyPermissions.checkReadPhoneState), whose code does not catch the exception:
 -- for these three methods they get the answer of a device without a SIM, false or no list, next to the lists of a
 -- failed check of the other methods, which on Android 9 are empty where such a device gives null, and the ids of
--- their subscriptions, which stay. The phone process, Settings and the system UI, which keep the SIMs for the whole
--- device, are not hooked (see hooks.json).
+-- their subscriptions, which stay.
 -- shortcut: Android makes the exception in Parcel.readException under the proxy of the service, so its first frames
 -- differ, and it can carry the trace of the service as its cause; and a device without the subscription service
 -- answers false or null instead; upgrade when apps are seen comparing the frames or such a device restricts the app.
@@ -55,13 +54,10 @@ function after(hook, param)
     return true
 end
 
--- Whether Android skips the check for the app: the system (see XParam.isSystem) or READ_PRIVILEGED_PHONE_STATE, asked
+-- Whether Android skips the check for the app: READ_PRIVILEGED_PHONE_STATE, which the system has too, asked
 -- without the hooks of the app, which could else answer for the script; an error of the check counts as privileged,
 -- since an exception would break such an app
 function privileged(param)
-    if param:isSystem() then
-        return true
-    end
     local ok, result = pcall(param.unhooked, param, function()
         return param:getApplicationContext():checkSelfPermission('android.permission.READ_PRIVILEGED_PHONE_STATE')
     end)

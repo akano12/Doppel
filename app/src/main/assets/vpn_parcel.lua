@@ -320,7 +320,7 @@ function before(hook, param)
     local method = hook:getMethodName()
     local class = hook:getClassName()
     local object = param:getThis()
-    if method == 'CREATOR:createFromParcel' or param:isSystem() or param:getValue('vpn.parcel', object) then
+    if method == 'CREATOR:createFromParcel' or param:getValue('vpn.parcel', object) then
         return false
     end
 
@@ -368,7 +368,7 @@ function after(hook, param)
     local class = hook:getClassName()
     local object = param:getResult()
     -- The object read from its parcel, not the result of hashCode or equals
-    if hook:getMethodName() ~= 'CREATOR:createFromParcel' or object == nil or param:getException() ~= nil or param:isSystem() or agent() or
+    if hook:getMethodName() ~= 'CREATOR:createFromParcel' or object == nil or param:getException() ~= nil or agent() or
             not isvpn(param, class, object) then
         return false
     end

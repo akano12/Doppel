@@ -39,9 +39,9 @@ public class IntentScriptTest {
             // The values scripts keep per scope, like XParam.putValue, which a test can share with another script
             "context = { getContentResolver = function(self) return 'resolver' end }",
             "store = {}",
-            // The packages which stay visible besides the app itself, and whether the process is of the system;
+            // The packages which stay visible besides the app itself;
             // the result is the intent, or another value, which setResult replaces
-            "function paramof(intent, visible, system, settings)",
+            "function paramof(intent, visible, settings)",
             "  return { getResult = function(self) return intent end,",
             "    setResult = function(self, value) self.replaced = { value = value } end,",
             "    getApplicationContext = function(self) return context end,",
@@ -51,7 +51,6 @@ public class IntentScriptTest {
             "    getUid = function(self) return 10001 end,",
             "    isPackageVisible = function(self, name)",
             "      return name == 'com.example.app' or (visible ~= nil and visible[name] == true) end,",
-            "    isSystem = function(self) return system == true end,",
             "    getSetting = function(self, name) return settings and settings[name] end,",
             // XParam.isAllowedPackage, of names of the setting packages.visible
             "    isAllowedPackage = function(self, name) local value = settings and settings['packages.visible']",
@@ -206,32 +205,6 @@ public class IntentScriptTest {
         assertEquals(10050, system.arg(3).toint());
     }
 
-    // Processes of the system get the broadcasts about packages as they are, the other variants apply
-    @Test
-    public void systemProcessesGetPackages() {
-        Varargs added = run(
-                "local intent = intentof('android.intent.action.PACKAGE_ADDED',\n" +
-                        "  { ['android.intent.extra.UID'] = 10060 }, 'com.example.bank')\n" +
-                        "return after(hookof('Intent.createFromParcel/package'), paramof(intent, nil, true)),\n" +
-                        "  intent.data:getSchemeSpecificPart(), intent.extras['android.intent.extra.UID']");
-        assertFalse(added.arg(1).toboolean());
-        assertEquals("com.example.bank", added.arg(2).tojstring());
-        assertEquals(10060, added.arg(3).toint());
-
-        Varargs suspended = run(
-                "local intent = intentof('android.intent.action.PACKAGES_SUSPENDED', {\n" +
-                        "  ['android.intent.extra.changed_package_list'] = { length = 1, 'com.example.bank' } })\n" +
-                        "return after(hookof('Intent.createFromParcel/package'), paramof(intent, nil, true)),\n" +
-                        "  intent.extras['android.intent.extra.changed_package_list'].length");
-        assertFalse(suspended.arg(1).toboolean());
-        assertEquals(1, suspended.arg(2).toint());
-
-        Varargs usb = run(
-                "local intent = intentof('android.hardware.usb.action.USB_STATE', { adb = true })\n" +
-                        "return after(hookof('Intent.createFromParcel/debugging'), paramof(intent, nil, true))");
-        assertTrue(usb.arg(1).toboolean());
-    }
-
     // Android 15 tells registered receivers which app is started after it was stopped
     @Test
     public void unstoppedPackageIsOwnPackage() {
@@ -265,7 +238,7 @@ public class IntentScriptTest {
     // receivers (see receiver_skip), like on a device without the app: a receiver of the manifest is finished first, a
     // registered one of an ordered broadcast after, by the PendingResult Android makes for it; so are the removal of another user id, also without its package, and a list without the app
     // itself, also of hidden packages only; broadcasts about the app itself and packages of its user id, lists with the
-    // app itself and broadcasts of processes of the system are not marked
+    // app itself are not marked
     @Test
     public void hiddenPackageBroadcastsAreNotDelivered() throws Exception {
         Varargs marks = run("removed = intentof('android.intent.action.PACKAGE_REMOVED',\n" +
@@ -275,7 +248,6 @@ public class IntentScriptTest {
                 "sibling = intentof('android.intent.action.PACKAGE_REPLACED', { ['android.intent.extra.UID'] = 10001 },\n" +
                 "  'com.example.app.plugin')\n" +
                 "webview = intentof('android.intent.action.PACKAGE_REPLACED', {}, 'com.google.android.webview')\n" +
-                "system = intentof('android.intent.action.PACKAGE_ADDED', {}, 'com.example.bank')\n" +
                 "suspended = intentof('android.intent.action.PACKAGES_SUSPENDED',\n" +
                 "  { ['android.intent.extra.changed_package_list'] = { length = 1, 'com.example.bank' } })\n" +
                 "focus = intentof('android.intent.action.PACKAGES_SUSPENDED',\n" +
@@ -289,11 +261,10 @@ public class IntentScriptTest {
                 "after(hook, paramof(own))\n" +
                 "after(hook, paramof(sibling))\n" +
                 "after(hook, paramof(webview, { ['com.google.android.webview'] = true }))\n" +
-                "after(hook, paramof(system, nil, true))\n" +
                 "after(hook, paramof(suspended))\n" +
                 "after(hook, paramof(mine))\n" +
                 "return store[removed]['package.hidden'], store[cleared]['package.hidden'], removed.data, cleared.data,\n" +
-                "  store[own] == nil and store[sibling] == nil and store[system] == nil and store[mine] == nil,\n" +
+                "  store[own] == nil and store[sibling] == nil and store[mine] == nil,\n" +
                 "  store[webview]['package.hidden'], webview.data:getSchemeSpecificPart(), store[suspended]['package.hidden'],\n" +
                 "  after(hook, paramof(focus, { ['com.google.android.youtube'] = true })), store[focus]['package.hidden'],\n" +
                 "  focus.extras['android.intent.extra.changed_package_list'].length, after(hook, paramof(uninstalled)),\n" +
@@ -350,8 +321,8 @@ public class IntentScriptTest {
                 "other = intentof('android.intent.action.PACKAGE_ADDED', {}, 'com.example.bank')\n" +
                 "hook = hookof('Intent.createFromParcel/package')\n" +
                 "local settings = { ['packages.visible'] = 'com.example.module' }\n" +
-                "after(hook, paramof(added, nil, nil, settings))\n" +
-                "after(hook, paramof(other, nil, nil, settings))\n" +
+                "after(hook, paramof(added, nil, settings))\n" +
+                "after(hook, paramof(other, nil, settings))\n" +
                 "return store[added] == nil, added.data:getSchemeSpecificPart(), store[other]['package.hidden']");
         assertTrue("Not marked", result.arg1().toboolean());
         assertEquals("com.example.module", result.arg(2).tojstring());
@@ -891,10 +862,10 @@ public class IntentScriptTest {
                         "  voltage = 4321, temperature = 287, seq = 4817 })\n" +
                         "local low = intentof('android.intent.action.BATTERY_CHANGED', { level = 20, scale = 100, voltage = 3700,\n" +
                         "  seq = 4818 })\n" +
-                        "after(hookof('Intent.createFromParcel/battery'), paramof(full, nil, false, settings))\n" +
-                        "after(hookof('Intent.createFromParcel/battery'), paramof(low, nil, false, settings))\n" +
+                        "after(hookof('Intent.createFromParcel/battery'), paramof(full, nil, settings))\n" +
+                        "after(hookof('Intent.createFromParcel/battery'), paramof(low, nil, settings))\n" +
                         "local warning = intentof('android.intent.action.BATTERY_LOW', { seq = 4818 })\n" +
-                        "local restricted = after(hookof('Intent.createFromParcel/battery'), paramof(warning, nil, false, settings))\n" +
+                        "local restricted = after(hookof('Intent.createFromParcel/battery'), paramof(warning, nil, settings))\n" +
                         "local plug = intentof('android.intent.action.ACTION_POWER_CONNECTED', { seq = 4819 })\n" +
                         "local keyless = after(hookof('Intent.createFromParcel/battery'), paramof(plug))\n" +
                         "return full.extras.voltage, low.extras.voltage, full.extras.temperature, full.extras.seq,\n" +
@@ -994,7 +965,7 @@ public class IntentScriptTest {
         Varargs fake = run(
                 "local intent = intentof('android.intent.action.TIMEZONE_CHANGED', { ['time-zone'] = 'Europe/Amsterdam' })\n" +
                         "local restricted, old, new = after(hookof('Intent.createFromParcel/timezone'),\n" +
-                        "  paramof(intent, nil, false, { ['value.timezone'] = 'America/New_York' }))\n" +
+                        "  paramof(intent, nil, { ['value.timezone'] = 'America/New_York' }))\n" +
                         "return restricted, old, new, intent.extras['time-zone']");
         assertTrue(fake.arg(1).toboolean());
         assertEquals("Europe/Amsterdam", fake.arg(2).tojstring());

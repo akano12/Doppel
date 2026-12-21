@@ -90,9 +90,8 @@ public class NetworkStatsScriptTest {
             "  end }",
             // The values the engine keeps per object
             "VALUES = {}",
-            "function paramof(stats, bucket, visible, system)",
+            "function paramof(stats, bucket, visible)",
             "  return { result = false, stats = stats, bucket = bucket,",
-            "    isSystem = function(self) return system == true end,",
             "    getUid = function(self) return 10200 end,",
             "    getResult = function(self) return self.result end,",
             "    setResult = function(self, value) self.result = value end,",
@@ -128,8 +127,8 @@ public class NetworkStatsScriptTest {
             "  checkSelfPermission = function(self, name) return PERMISSION end }",
             // A query of the app on NetworkStatsManager, after Android answered with the result or the exception; a hidden
             // method of NetworkStats gets the NetworkStats
-            "function ask(method, args, result, exception, system, this)",
-            "  local param = paramof(nil, nil, {}, system)",
+            "function ask(method, args, result, exception, this)",
+            "  local param = paramof(nil, nil, {})",
             "  param.result = result",
             "  param.getArgument = function(self, index) return args[index + 1] end",
             "  param.getException = function(self) return exception end",
@@ -145,8 +144,8 @@ public class NetworkStatsScriptTest {
             // skips the real method, the real method, then the hooks after; OFF lists the methods of which the user
             // switched the hook off for the app
             "OFF = {}",
-            "function call(stats, method, bucket, visible, system)",
-            "  local param = paramof(stats, bucket, visible, system)",
+            "function call(stats, method, bucket, visible)",
+            "  local param = paramof(stats, bucket, visible)",
             "  local h = { getMethodName = function(self) return method end }",
             "  local on = not OFF[method]",
             "  param.result = nil",
@@ -161,21 +160,21 @@ public class NetworkStatsScriptTest {
             // returned, or on hasNextBucket, reading each bucket and noting when getNextBucket returned none; there
             // are never more buckets than uids, so a loop which does not end shows as one more
             "function appbucket() return bucketof() end",
-            "function seen(uids, visible, system)",
+            "function seen(uids, visible)",
             "  local stats = statsof(uids)",
             "  local bucket = appbucket()",
             "  local list = {}",
-            "  while call(stats, 'getNextBucket', bucket, visible, system) do",
+            "  while call(stats, 'getNextBucket', bucket, visible) do",
             "    list[#list + 1] = bucket:getUid()",
             "  end",
             "  return table.concat(list, ',')",
             "end",
-            "function looped(uids, visible, system)",
+            "function looped(uids, visible)",
             "  local stats = statsof(uids)",
             "  local bucket = appbucket()",
             "  local list = {}",
-            "  while #list <= #uids and call(stats, 'hasNextBucket', nil, visible, system) do",
-            "    list[#list + 1] = call(stats, 'getNextBucket', bucket, visible, system) and bucket:getUid() or 'false'",
+            "  while #list <= #uids and call(stats, 'hasNextBucket', nil, visible) do",
+            "    list[#list + 1] = call(stats, 'getNextBucket', bucket, visible) and bucket:getUid() or 'false'",
             "  end",
             "  return table.concat(list, ',')",
             "end",
@@ -192,7 +191,7 @@ public class NetworkStatsScriptTest {
     }
 
     private String seen(String uids) {
-        return Scripts.run(globals, "return seen(" + uids + ", VISIBLE, false)").arg1().tojstring();
+        return Scripts.run(globals, "return seen(" + uids + ", VISIBLE)").arg1().tojstring();
     }
 
     // Without usage access the summary and details of all uids have only the app's own uid, not the system's, removed
@@ -217,16 +216,8 @@ public class NetworkStatsScriptTest {
         assertEquals("", seen("{ 1000, -1 }"));
     }
 
-    @Test
-    public void systemSeesAll() {
-        assertEquals("10300,10200", Scripts.run(globals,
-                "return seen({ 10300, 10200 }, VISIBLE, true)").arg1().tojstring());
-        assertEquals("10300,10200", Scripts.run(globals,
-                "return looped({ 10300, 10200 }, VISIBLE, true)").arg1().tojstring());
-    }
-
     private String looped(String uids) {
-        return Scripts.run(globals, "return looped(" + uids + ", VISIBLE, false)").arg1().tojstring();
+        return Scripts.run(globals, "return looped(" + uids + ", VISIBLE)").arg1().tojstring();
     }
 
     // On Android hasNextBucket is true when getNextBucket returns a bucket, so a loop on hasNextBucket sees the same
@@ -317,7 +308,7 @@ public class NetworkStatsScriptTest {
     }
 
     // Without usage access the device summary throws the SecurityException of NetworkStatsCollection for UID_ALL; a
-    // null of an unknown network type, an exception of Android and the system stay
+    // null of an unknown network type and an exception of Android stay
     @Test
     public void deviceSummaryForbidden() {
         assertEquals("java.lang.SecurityException,Network stats history of uid -1 is forbidden for caller 10200", join(
@@ -327,8 +318,6 @@ public class NetworkStatsScriptTest {
                 "return tostring(ask('querySummaryForDevice', { 99, nil, 0, 100 }, nil))").arg1().tojstring());
         assertEquals("true", Scripts.run(globals, "local b = bucketof()\n" +
                 "return ask('querySummaryForDevice', { 1, nil, 0, 100 }, b, 'RemoteException') == b").arg1().tojstring());
-        assertEquals("true", Scripts.run(globals, "local b = bucketof()\n" +
-                "return ask('querySummaryForDevice', { 1, nil, 0, 100 }, b, nil, true) == b").arg1().tojstring());
     }
 
     // The history of another uid, the system's and the device's too, throws the same, by each of the queries of a uid;
@@ -357,27 +346,27 @@ public class NetworkStatsScriptTest {
         Varargs total = Scripts.run(globals, "MODE = 0\n" +
                 "local b = bucketof()\n" +
                 "b.mUid, b.mRxBytes, b.mTxBytes, b.mRxPackets, b.mBeginTimeStamp = -1, 999, 999, 9, 50\n" +
-                "local r = ask('getSummaryAggregate', {}, b, nil, false, statsof({ 10200, 1000, 10200, -4, 10300 }))\n" +
+                "local r = ask('getSummaryAggregate', {}, b, nil, statsof({ 10200, 1000, 10200, -4, 10300 }))\n" +
                 "local u = ask('querySummaryForUser', { 1, nil, 0, 100 }, b)\n" +
                 "return r == b, u == b, b.mUid, b.mRxBytes, b.mTxBytes, b.mRxPackets, b.mTxPackets, b.mBeginTimeStamp, QUERIED");
         assertEquals("true,true,-1,40800,81600,0,0,50,0", join(total));
         assertEquals("999,999,999,999", join(Scripts.run(globals, "local b, d = bucketof(), bucketof()\n" +
                 "b.mRxBytes, b.mTxBytes, d.mRxBytes, d.mTxBytes = 999, 999, 999, 999\n" +
-                "ask('getSummaryAggregate', {}, b, nil, false, statsof({ 10200, 10200 }))\n" +
+                "ask('getSummaryAggregate', {}, b, nil, statsof({ 10200, 10200 }))\n" +
                 "local device = statsof({ 10300, 10200 })\n" +
                 "device.pos = 2\n" +
-                "ask('getSummaryAggregate', {}, d, nil, false, device)\n" +
+                "ask('getSummaryAggregate', {}, d, nil, device)\n" +
                 "return b.mRxBytes, b.mTxBytes, d.mRxBytes, d.mTxBytes")));
         assertEquals("0,0", join(Scripts.run(globals, "local b = bucketof()\n" +
                 "b.mRxBytes, b.mTxBytes = 999, 999\n" +
-                "ask('getSummaryAggregate', {}, b, nil, false, { getNextBucket = function() error('DeadObjectException') end })\n" +
+                "ask('getSummaryAggregate', {}, b, nil, { getNextBucket = function() error('DeadObjectException') end })\n" +
                 "return b.mRxBytes, b.mTxBytes")));
         // The null of an unknown network type stays, and so does the bucket where reflection does not reach the fields
         assertFalse(Scripts.run(globals, "return ask('querySummaryForUser', { 99, nil, 0, 100 }, nil)").arg1().toboolean());
         assertEquals("999,999", join(Scripts.run(globals, "REFUSED = true\n" +
                 "local b = bucketof()\n" +
                 "b.mRxBytes, b.mTxBytes = 999, 999\n" +
-                "ask('getSummaryAggregate', {}, b, nil, false, statsof({ 10200, 10300 }))\n" +
+                "ask('getSummaryAggregate', {}, b, nil, statsof({ 10200, 10300 }))\n" +
                 "return b.mRxBytes, b.mTxBytes")));
     }
 

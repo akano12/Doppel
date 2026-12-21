@@ -427,7 +427,6 @@ public class FileScriptsTest {
             "  return { result = result,",
             "    getArgument = function(self, index) return (args or {})[index + 1] end,",
             "    getApplicationContext = function(self) return CONTEXT end,",
-            "    isSystem = function(self) return false end,",
             "    unhooked = function(self, f) return f() end,",
             "    getSetting = function(self, name) return 'abcd' end,",
             "    uuidOf = function(self, seed) return (string.find(seed, '^abcd') and 'fffffff0' or '00000000') .. '-0000' end,",

@@ -19,10 +19,6 @@
 -- app asking (see package_probe), there is no live wallpaper, like a still image is set: the info is nil.
 
 function after(hook, param)
-    -- Processes of the system see all apps
-    if param:isSystem() then
-        return false
-    end
     local info = param:getResult()
     if info == nil then
         return false

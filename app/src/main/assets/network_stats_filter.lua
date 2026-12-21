@@ -169,7 +169,7 @@ end
 -- getNextBucket leaves the bucket as it is when it returns false, so before it fills a bucket of another uid, after
 -- which there may be no bucket of the app's uid, the bucket is kept as it was
 function before(h, param)
-    if h:getMethodName() ~= 'getNextBucket' or param:isSystem() then
+    if h:getMethodName() ~= 'getNextBucket' then
         return false
     end
     local stats = param:getThis()
@@ -204,10 +204,6 @@ function handOut(when, param)
 end
 
 function after(h, param)
-    -- Processes of the system see all apps
-    if param:isSystem() then
-        return false
-    end
     local method = h:getMethodName()
     if method ~= 'getNextBucket' and method ~= 'hasNextBucket' then
         return query(param, method)

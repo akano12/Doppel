@@ -338,17 +338,13 @@ function webviewclass(class, param)
     return WEBVIEW[class]
 end
 
-function framework(class, param)
+function framework(class)
     -- The support library is part of apps, like androidx
     if string.sub(class, 1, 16) == 'android.support.' then
         return false
     end
     for _, prefix in ipairs(FRAMEWORK) do
         if string.sub(class, 1, string.len(prefix)) == prefix then
-            -- The services of the system server are not of the boot class path, but only it has them
-            if prefix == 'com.android.server.' and param:getPackageName() == 'android' then
-                return true
-            end
             if BOOT[class] == nil then
                 BOOT[class] = finds(class, nil)
             end
@@ -367,7 +363,7 @@ function calledbyframework(method, param)
         if frames[index]:getMethodName() == method then
             local class = frames[index]:getClassName()
             if index > 1 and frames[index - 1]:getMethodName() == method and
-                    not framework(class, param) and not webviewclass(class, param) then
+                    not framework(class) and not webviewclass(class, param) then
                 return false
             end
             local next = index + 1
@@ -378,7 +374,7 @@ function calledbyframework(method, param)
             caller = frames[next]:getClassName()
         end
     end
-    return (caller ~= nil and (framework(caller, param) or webviewclass(caller, param)))
+    return (caller ~= nil and (framework(caller) or webviewclass(caller, param)))
 end
 
 -- Whether a feature is hidden from the app, see hides

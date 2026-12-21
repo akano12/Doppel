@@ -638,16 +638,14 @@ public class XParamTest {
         assertTrue("Root", param.isUidVisible(0));
     }
 
-    // Processes with a system uid, like system server, see all apps; without lookups, which need a package manager
+    // Processes with a system uid, like system server, see the apps any other app sees
     @Test
     public void systemProcess() throws NoSuchFieldException {
         assertFalse(param().isSystem());
         for (int uid : new int[]{1000, 1001, 1001000}) {
             XParam param = param(uid);
             assertTrue(param.isSystem());
-            assertTrue("Other app", param.isVisible(app(10124, ApplicationInfo.FLAG_INSTALLED)));
-            assertTrue("Other package", param.isPackageVisible("other.app"));
-            assertTrue("Other uid", param.isUidVisible(10124));
+            assertFalse("Other app", param.isVisible(app(10124, ApplicationInfo.FLAG_INSTALLED)));
         }
     }
 
@@ -658,7 +656,6 @@ public class XParamTest {
         assertFalse("No package", param.isInstalledVisible(null));
         assertTrue("Own package in a list", param.isOwnPackage("test.app"));
         assertTrue("No package in a list", param.isOwnPackage(null));
-        assertTrue("Other package for the system", param(1000).isOwnPackage("other.app"));
     }
 
     // Packages the user lets an app see (packages.visible) stay visible like the app itself, by name, by a name ending

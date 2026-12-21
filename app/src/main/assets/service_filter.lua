@@ -51,13 +51,13 @@ function visible(hook, param, item)
 end
 
 -- Whether an accessibility service is of the app itself, the only ones the app sees: those of system apps tell how the
--- user uses the device too, like a preinstalled screen reader. Processes of the system see all, like for
--- XParam.isVisible. The same function as in settingssecure_getstring; a test compares them.
+-- user uses the device too, like a preinstalled screen reader.
+-- The same function as in settingssecure_getstring; a test compares them.
 -- shortcut: this hides the service of "android" which autofill reports in its compatibility mode too, which tells that
 -- the user has a password manager, so a browser the password manager fills in that mode may no longer be filled; keep
 -- that one service if users want autofill there more than hiding it
 function ownservice(param, ai)
-    return (ai == nil or param:isSystem() or ai.uid == param:getUid())
+    return (ai == nil or ai.uid == param:getUid())
 end
 
 -- Whether accessibility, or touch exploration for touch, is on only for services of hidden apps, so it would be off on a

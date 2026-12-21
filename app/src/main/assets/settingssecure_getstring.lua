@@ -152,10 +152,10 @@ function systemservices(param, source)
 end
 
 -- Whether an accessibility service is of the app itself, the only ones the app sees: those of system apps tell how the
--- user uses the device too, like a preinstalled screen reader. Processes of the system see all, like for
--- XParam.isVisible. The same function as in service_filter; a test compares them.
+-- user uses the device too, like a preinstalled screen reader.
+-- The same function as in service_filter; a test compares them.
 function ownservice(param, ai)
-    return (ai == nil or param:isSystem() or ai.uid == param:getUid())
+    return (ai == nil or ai.uid == param:getUid())
 end
 
 -- Whether accessibility, or touch exploration for touch, is on only for services of hidden apps, so it would be off on a
@@ -353,12 +353,8 @@ function spellchecker(param)
     end)
 end
 
--- Whether the app can change secure settings: the system (see XParam.isSystem), like the system server,
--- Settings and Phone, and apps given the permission, like with adb
+-- Whether the app can change secure settings: Android's own, like Settings, and apps given the permission, like with adb
 function writer(param)
-    if param:isSystem() then
-        return true
-    end
     local context = param:getApplicationContext()
     return (context:checkSelfPermission('android.permission.WRITE_SECURE_SETTINGS') == 0)
 end

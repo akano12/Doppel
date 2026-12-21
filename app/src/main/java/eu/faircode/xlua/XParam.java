@@ -222,7 +222,7 @@ public class XParam {
         return fake;
     }
 
-    // Processes of the system, like system server and system apps with the system uid, see all apps
+    // Whether the app runs with a uid of the system, for the scripts of users, see DEFINE.md; no built-in script asks
     @SuppressWarnings("unused")
     public boolean isSystem() {
         return (Util.getAppId(getUid()) < Process.FIRST_APPLICATION_UID);
@@ -230,10 +230,10 @@ public class XParam {
 
     // Packages which stay visible to an app: its own package, packages sharing its user id, system packages, which the
     // Android framework, like WebView, looks up in the app process, and the packages the user lets it see (see
-    // isAllowedPackage); null has no package to hide. All packages are visible to processes of the system, see isSystem.
+    // isAllowedPackage); null has no package to hide.
     @SuppressWarnings("unused")
     public boolean isVisible(ApplicationInfo ai) {
-        return (ai == null || isSystem() || ai.uid == getUid() ||
+        return (ai == null || ai.uid == getUid() ||
                 (ai.flags & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0 ||
                 isAllowedPackage(ai.packageName));
     }
@@ -297,7 +297,7 @@ public class XParam {
     // also the package of WebView, which the framework looks up in the app process, whichever app it is
     @SuppressWarnings("unused")
     public boolean isPackageVisible(String packageName) {
-        if (packageName == null || isSystem() || packageName.equals(this.context.getPackageName()) ||
+        if (packageName == null || packageName.equals(this.context.getPackageName()) ||
                 isAllowedPackage(packageName))
             return true;
 
@@ -349,7 +349,7 @@ public class XParam {
     // uid would else contradict, when XParam.isVisible is split (see generic_filter_by_uid)
     @SuppressWarnings("unused")
     public boolean isUidVisible(int uid) {
-        if (isSystem() || uid == getUid() || Util.getAppId(uid) < Process.FIRST_APPLICATION_UID)
+        if (uid == getUid() || Util.getAppId(uid) < Process.FIRST_APPLICATION_UID)
             return true;
 
         Boolean visible = visibleUids.get(uid);
@@ -390,7 +390,7 @@ public class XParam {
     // the user lets the app see (see isAllowedPackage) is kept like the app's own
     @SuppressWarnings("unused")
     public boolean isOwnPackage(String packageName) {
-        if (packageName == null || isSystem() || packageName.equals(this.context.getPackageName()) ||
+        if (packageName == null || packageName.equals(this.context.getPackageName()) ||
                 isAllowedPackage(packageName))
             return true;
         // The lookup calls hooked methods, see isPackageVisible

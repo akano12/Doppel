@@ -1048,9 +1048,6 @@ public class ValueScriptsTest {
                 "  bindClass = function(name)\n" +
                 "    assert(name == 'java.util.Collections', name)\n" +
                 "    return { emptyList = function(self) return EMPTY end } end }\n" +
-                "system = false\n" +
-                "local plain = paramof\n" +
-                "function paramof(...) local param = plain(...) param.isSystem = function() return system end return param end\n" +
                 "function query(...)\n" +
                 "  local param = paramof(nil, { [0] = select(1, ...), [1] = select(2, ...) })\n" +
                 "  return before(hookof('queryEvents'), param), param.set, param.args[0], param.args[1]\n" +
@@ -1085,20 +1082,10 @@ public class ValueScriptsTest {
             assertEquals(method, 2000, stats.arg(4).toint());
         }
         assertTrue(Scripts.run(globals, "return after == nil").arg1().toboolean());
-
-        // Processes of the system see all apps, like the other app lists
-        Varargs system = Scripts.run(globals, "system = true\nreturn query(1000, 2000)");
-        assertFalse(system.arg(1).toboolean());
-        assertFalse(system.arg(2).toboolean());
-        assertEquals(1000, system.arg(3).toint());
-        Varargs systemStats = Scripts.run(globals, "return stats('queryUsageStats')");
-        assertFalse(systemStats.arg(1).toboolean());
-        assertFalse(systemStats.arg(2).toboolean());
     }
 
     // With usage access, by the app op or by the permission, the app's own events name the apps in whose tasks it ran,
-    // so they ask for the time in the future too; without usage access they have no task roots and stay, as for
-    // processes of the system
+    // so they ask for the time in the future too; without usage access they have no task roots and stay
     @Test
     public void ownEventsWithUsageAccessAreEmpty() throws Exception {
         Globals globals = load("usageevents_query");
@@ -1114,9 +1101,8 @@ public class ValueScriptsTest {
                 "  getOpPackageName = function(self) return 'com.example' end,\n" +
                 "  checkSelfPermission = function(self, name)\n" +
                 "    assert(name == 'android.permission.PACKAGE_USAGE_STATS', name) return permission end }\n" +
-                "function forself(system)\n" +
+                "function forself()\n" +
                 "  local param = paramof(nil, { [0] = 1000, [1] = 2000 })\n" +
-                "  param.isSystem = function() return system == true end\n" +
                 "  param.getApplicationContext = function() return context end\n" +
                 "  return before(hookof('queryEventsForSelf'), param), param.args[0], param.args[1]\n" +
                 "end");
@@ -1125,8 +1111,7 @@ public class ValueScriptsTest {
         assertEquals(1e18, granted.arg(2).todouble(), 0);
         assertEquals(2e18, granted.arg(3).todouble(), 0);
         assertEquals("android:get_usage_stats 10001 com.example true", Scripts.run(globals, "return asked").arg1().tojstring());
-        for (String lua : new String[]{"mode = 3\nreturn forself()", "mode = 1\npermission = 0\nreturn forself()",
-                "mode = 0\nreturn forself(true)"}) {
+        for (String lua : new String[]{"mode = 3\nreturn forself()", "mode = 1\npermission = 0\nreturn forself()"}) {
             Varargs kept = Scripts.run(globals, lua);
             assertFalse(lua, kept.arg(1).toboolean());
             assertEquals(lua, 1000, kept.arg(2).toint());

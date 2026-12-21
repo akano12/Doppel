@@ -132,11 +132,10 @@ function after(hook, param)
         end
         param:setResult(fake)
         return true, tostring(result['length']), tostring(#kept)
-    elseif method == '#defaultTimeZone' and param:getPackageName() ~= 'android' then
+    elseif method == '#defaultTimeZone' then
         -- Once, at the start: native code, like localtime of bionic, which SQLite, Flutter and JNI libraries use, takes
         -- the zone from TZ before the property of the zone, which Java hooks cannot change. A TZ the app set itself
-        -- stays. System.getenv() keeps the environment of the start, so it is read before. Not in system server, where
-        -- other threads could read the environment while setenv changes it.
+        -- stays. System.getenv() keeps the environment of the start, so it is read before.
         -- shortcut: an app setting TZ itself without overwriting, or to the fake zone, reads no TZ back; Os.unsetenv is
         -- hooked, which keeps the fake TZ here, but native code of the app (JNI) can still change or remove TZ itself
         luajava.bindClass('java.lang.System'):getenv()

@@ -254,13 +254,13 @@ public class GenericScriptsTest {
     }
 
     // The subscription methods for which the service throws at a caller who fails the phone state check throw its
-    // SecurityException, with the message of each; a call which Android refused keeps its exception. The system and
-    // apps with READ_PRIVILEGED_PHONE_STATE, which Android never refuses, get the answer of a device without a SIM.
+    // SecurityException, with the message of each; a call which Android refused keeps its exception. Apps
+    // with READ_PRIVILEGED_PHONE_STATE, which Android never refuses, get the answer of a device without a SIM.
     @Test
     public void subscriptionChecksThrowLikeAFailedPhoneStateCheck() throws Exception {
-        Globals globals = Scripts.load("subscription_denied", "function paramof(exception, system, granted, result)\n" +
+        Globals globals = Scripts.load("subscription_denied", "function paramof(exception, granted, result)\n" +
                 "  return { result = result, getException = function(self) return exception end,\n" +
-                "    getResult = function(self) return self.result end, isSystem = function(self) return system end,\n" +
+                "    getResult = function(self) return self.result end,\n" +
                 "    unhooked = function(self, f) unhooked = true local value = f() unhooked = false return value end,\n" +
                 "    getApplicationContext = function(self) return { checkSelfPermission = function(self, name)\n" +
                 "      assert(unhooked) if granted == nil then error('dead') end\n" +
@@ -268,7 +268,7 @@ public class GenericScriptsTest {
                 "    setResult = function(self, value) self.set = true self.result = value end }\n" +
                 "end\n" +
                 "function hookof(method) return { getMethodName = function(self) return method end } end");
-        for (String caller : new String[]{"true, false", "false, true", "false, nil"})
+        for (String caller : new String[]{"true", "nil"})
             for (String[] method : new String[][]{{"isActiveSubId", "true", "false"},
                     {"isActiveSubscriptionId", "false", "false"},
                     {"getAvailableSubscriptionInfoList", "{}", "nil"}, {"getAvailableSubscriptionInfoList", "nil", "nil"}}) {
@@ -282,7 +282,7 @@ public class GenericScriptsTest {
         for (String[] method : new String[][]{{"isActiveSubscriptionId", "Requires READ_PHONE_STATE permission."},
                 {"isActiveSubId", "Requires READ_PHONE_STATE permission."},
                 {"getAvailableSubscriptionInfoList", "Need READ_PHONE_STATE to call  getAvailableSubscriptionInfoList"}}) {
-            Varargs result = Scripts.run(globals, "local param = paramof(nil, false, false, true)\n" +
+            Varargs result = Scripts.run(globals, "local param = paramof(nil, false, true)\n" +
                     "return after(hookof('" + method[0] + "'), param), param.result");
             assertTrue(method[0], result.arg(1).toboolean());
             Object fake = result.arg(2).checkuserdata();

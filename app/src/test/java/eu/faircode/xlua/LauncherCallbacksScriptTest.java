@@ -42,7 +42,6 @@ public class LauncherCallbacksScriptTest {
             "  return name",
             "end }",
             // The app has user id 10123, which com.app.shared shares, and user 0 has serial number 0
-            "SYSTEM = false",
             // The packages of the setting packages.visible, see XParam.isAllowedPackage
             "ALLOWED = {}",
             "context = {",
@@ -55,7 +54,6 @@ public class LauncherCallbacksScriptTest {
             "function post(types, ...)",
             "  local args = { ... }",
             "  local p = { set = false,",
-            "    isSystem = function(self) return SYSTEM end,",
             "    isAllowedPackage = function(self, name) return ALLOWED[name] == true end,",
             "    getUid = function(self) return 10123 end,",
             "    getApplicationContext = function(self) return context end,",
@@ -120,19 +118,6 @@ public class LauncherCallbacksScriptTest {
         result = Scripts.run(globals, "return post(LIST, arrayof('com.app.shared'), userof(0), false)");
         assertFalse(result.arg1().toboolean());
         assertEquals("com.app.shared", result.arg(3).tojstring());
-    }
-
-    // Processes of the system manage the packages of all apps, like the lookups of the group let them
-    @Test
-    public void systemHearsOfEveryPackage() {
-        Varargs result = Scripts.run(globals, "SYSTEM = true return post(ONE, 'com.other', userof(10))");
-        assertFalse(result.arg1().toboolean());
-        assertFalse(result.arg(2).toboolean());
-        result = Scripts.run(globals, "return post(LIST, arrayof('com.other', 'android'), userof(10), false)");
-        assertFalse(result.arg(2).toboolean());
-        assertEquals("com.other,android", result.arg(3).tojstring());
-        result = Scripts.run(globals, "return post(CONFIG, infoof(11))");
-        assertFalse(result.arg(2).toboolean());
     }
 
     // The app itself in a work profile is another app of another user, which tells the profile is there

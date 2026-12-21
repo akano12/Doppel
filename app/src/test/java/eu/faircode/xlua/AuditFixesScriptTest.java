@@ -371,7 +371,7 @@ public class AuditFixesScriptTest {
     }
 
     // The standby buckets of all apps need usage access, which reads as not granted, so a map Android gave becomes the
-    // SecurityException of UsageStatsService, which Android throws without usage access; processes of the system keep it
+    // SecurityException of UsageStatsService, which Android throws without usage access
     @Test
     public void standbyBucketsAreRefused() throws Exception {
         Globals globals = Scripts.load("generic_filter_by_uid", PARAM);
@@ -380,20 +380,14 @@ public class AuditFixesScriptTest {
                         "local map = luajava.newInstance('java.util.HashMap')\n" +
                         "map:put('com.example', 10)\n" +
                         "local param = paramof(map, nil, 'com.example')\n" +
-                        "param.isSystem = function() return false end\n" +
-                        "local system = paramof(map, nil, 'com.example')\n" +
-                        "system.isSystem = function() return true end\n" +
                         "local thrown = paramof(nil, nil, 'com.example')\n" +
-                        "thrown.isSystem = function() return false end\n" +
                         "return after(hook, param), param.result:toString(), param.result:getMessage(),\n" +
-                        "  after(hook, system), system.result == map, after(hook, thrown), thrown.set == true");
+                        "  after(hook, thrown), thrown.set == true");
         assertTrue(result.arg(1).toboolean());
         assertEquals("java.lang.SecurityException: Don't have permission to query app standby bucket", result.arg(2).tojstring());
         assertEquals("Don't have permission to query app standby bucket", result.arg(3).tojstring());
         assertFalse(result.arg(4).toboolean());
-        assertTrue(result.arg(5).toboolean());
-        assertFalse(result.arg(6).toboolean());
-        assertFalse(result.arg(7).toboolean());
+        assertFalse(result.arg(5).toboolean());
     }
 
     // Only the built-in devices without a microphone stay, like Android lists them on a phone without one: the speakers,

@@ -52,10 +52,6 @@ function granted(param)
 end
 
 function before(hook, param)
-    -- Processes of the system see all apps
-    if param:isSystem() then
-        return false
-    end
     local method = hook:getMethodName()
     -- Without usage access there are no task roots, so the events stay as they are
     if method == 'queryEventsForSelf' then

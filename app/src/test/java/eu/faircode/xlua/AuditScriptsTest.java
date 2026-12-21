@@ -44,7 +44,6 @@ public class AuditScriptsTest {
             "    getArgument = function(self, index) return self.args[index] end,",
             "    getThis = function(self) return this end,",
             "    getException = function(self) return nil end,",
-            "    isSystem = function(self) return false end,",
             "    unhooked = function(self, fn) unhooked = true local value = fn() unhooked = false return value end,",
             "    opens = function(self, file) return self.path == file end,",
             "    getFileText = function(self) return self.text end,",

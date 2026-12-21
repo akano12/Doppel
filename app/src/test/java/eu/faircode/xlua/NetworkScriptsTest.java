@@ -1010,17 +1010,15 @@ public class NetworkScriptsTest {
 
     // A link is parcelled, compared and hashed as a copy with what its getters show: the interface as the getter gives
     // it, the MTU and the proxy. The copy is written without the hooks in place of the link, whose write is skipped;
-    // links which differ only in what the getters hide are the same, also by the hidden comparisons. The processes of
-    // Android itself, which send their links to system server, leave all of them to the link
+    // links which differ only in what the getters hide are the same, also by the hidden comparisons.
     @Test
     public void linkPropertiesParcelledAndComparedAsShown() throws Exception {
         Globals globals = load("network_address");
         Varargs result = Scripts.run(globals,
                 "local real = luajava\n" +
-                        "sdk, uid = 34, 10123\n" +
+                        "sdk = 34\n" +
                         "luajava = setmetatable({ bindClass = function(name)\n" +
                         "  if name == 'android.os.Build$VERSION' then return { SDK_INT = sdk } end\n" +
-                        "  if name == 'android.os.Process' then return { myUid = function() return uid end } end\n" +
                         "  return real.bindClass(name) end,\n" +
                         "  newInstance = function(name, ...)\n" +
                         "  if name ~= 'android.net.LinkProperties' then return real.newInstance(name, ...) end\n" +
@@ -1060,13 +1058,7 @@ public class NetworkScriptsTest {
                         "    call('equals', wifi, false, 'text'), call('isIdenticalAddresses', wifi, false, other),\n" +
                         "    call('isIdenticalRoutes', wifi, true, other), call('isIdenticalDnses', wifi, nil, nil)\n" +
                         "end\n" +
-                        "local now = { all() }\n" +
-                        // A process of Android itself, like phone, which sends its links to system server
-                        "sdk, uid = 34, 1001\n" +
-                        "parcel = {}\n" +
-                        "written = call('writeToParcel', wifi, nil, parcel, 1)\n" +
-                        "local system = { all() }\n" +
-                        "return table.concat(now, '|'), table.concat(system, '|')");
+                        "return table.concat({ all() }, '|')");
         assertEquals(String.join("|", "true true nil", "fake-wlan0 1500 nil 1", "1", "false false nil",
                 // The hash of the copy, 10 * 31 + 1500
                 "true true 1810",
@@ -1074,10 +1066,6 @@ public class NetworkScriptsTest {
                 // Android's comparisons of what the getters show none of; a missing link fails like in Android
                 "true true true", "false false true", "false false nil"),
                 result.arg(1).tojstring());
-        String real = String.join("|", "false false nil", "nil", "0", "false false nil", "false false 12345",
-                "false false false", "false false false", "false false true", "false false false",
-                "false false false", "false false true", "false false nil");
-        assertEquals(real, result.arg(2).tojstring());
     }
 
     // A parcel and the parameters of the parcel hooks, for the scripts which write an object to a parcel and read it back
@@ -1805,12 +1793,10 @@ public class NetworkScriptsTest {
             "    return { obtain = function(self) local p = parcelof() obtained[#obtained + 1] = p return p end } end",
             "  return { CREATOR = { createFromParcel = function(self, parcel) return (creators[name] or read)(name, parcel) end } } end }",
             // The object written by the hook to a parcel with a value of the app before it, and the object read back
-            // in a process of an app, or of the system with system set
             "function paramfor(object, args)",
             "  local param = paramof('none', args, object)",
             "  param.unhooked = function(self, call) local was = hooked hooked = false local ok, r = pcall(call) hooked = was",
             "    if not ok then error(r, 0) end return r end",
-            "  param.isSystem = function() return system == true end",
             "  param.isInstance = function(self, other, name) return type(other) == 'table' and other.class == name end",
             "  return param",
             "end",
@@ -2005,10 +1991,6 @@ public class NetworkScriptsTest {
                 "local nc = 'android.net.NetworkCapabilities'\n" +
                         "local object = objectof(nc, { values = bitsof(12), forbidden = 0, transports = bitsof(1, 4), up = 0,\n" +
                         "  down = 0, info = 'VpnTransportInfo', signal = 0, uids = -1 }, { transports = bitsof(1), info = 'WifiInfo' })\n" +
-                        "system = true\n" +
-                        "local parcel = parcelled(object)\n" +
-                        "local hash = compared('hashCode', object)\n" +
-                        "system = nil\n" +
                         "stack = { 'java.lang.Thread', 'android.net.NetworkCapabilities', 'android.net.NetworkAgent$1' }\n" +
                         "local inner = parcelled(object)\n" +
                         "stack = { 'java.lang.Thread', 'android.net.NetworkAgent' }\n" +
@@ -2016,17 +1998,14 @@ public class NetworkScriptsTest {
                         "stack = { 'java.lang.Thread', 'android.net.NetworkAgentInfo', 'com.example.App' }\n" +
                         "local app = parcelled(object)\n" +
                         "stack = {}\n" +
-                        "return parcel, hash, inner, agent, app");
+                        "return inner, agent, app");
         assertFalse(kept.arg(1).toboolean());
         assertFalse(kept.arg(2).toboolean());
-        assertFalse(kept.arg(3).toboolean());
-        assertFalse(kept.arg(4).toboolean());
-        assertTrue(kept.arg(5).toboolean());
+        assertTrue(kept.arg(3).toboolean());
     }
 
     // The capabilities and link properties of a VPN which the app reads from their parcel, like those Android gives it,
-    // are the copy of their fake parcel, so their hidden fields have the fakes too; others, and those of the system,
-    // stay
+    // are the copy of their fake parcel, so their hidden fields have the fakes too; others stay
     @Test
     public void vpnReadFromParcelIsTheFakeCopy() throws Exception {
         Globals globals = load("vpn_parcel");
@@ -2055,19 +2034,14 @@ public class NetworkScriptsTest {
                         "local restricted, copy = read(object)\n" +
                         "local wifi = objectof(nc, copy.fields)\n" +
                         "local plain, same = read(wifi)\n" +
-                        "system = true\n" +
-                        "local sys, kept = read(vpn())\n" +
-                        "system = nil\n" +
                         "return restricted, copy ~= object, copy.fields.transports == bitsof(1), copy.fields.info,\n" +
-                        "  plain, same == wifi, sys, kept.fields.transports == bitsof(1, 4)");
+                        "  plain, same == wifi");
         assertTrue(result.arg(1).toboolean());
         assertTrue(result.arg(2).toboolean());
         assertTrue(result.arg(3).toboolean());
         assertEquals("WifiInfo", result.arg(4).tojstring());
         assertFalse(result.arg(5).toboolean());
         assertTrue(result.arg(6).toboolean());
-        assertFalse(result.arg(7).toboolean());
-        assertTrue(result.arg(8).toboolean());
     }
 
     // The network info of the type VPN stays, not connected, like on a device without a VPN, by its type or in the

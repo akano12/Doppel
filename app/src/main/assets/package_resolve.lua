@@ -85,7 +85,7 @@ function after(hook, param)
         -- visible apps once (see visibleof), so the time does not tell a hidden app is there
         -- shortcut: Android still parcels the screen of the hidden app, in both calls, which takes up to half again
         -- (Android 13: 513 vs 350 µs); upgrade when apps are seen timing resolveActivity
-        if (method == 'resolveActivity' or method == 'resolveActivityAsUser') and not param:isSystem() and
+        if (method == 'resolveActivity' or method == 'resolveActivityAsUser') and
                 implicit(param:getArgument(0)) then
             pcall(function()
                 local intent = param:plainIntent(param:getArgument(0))
@@ -386,7 +386,7 @@ end
 function otheraccessibility(param, info)
     local ai = info.applicationInfo
     return info.permission == 'android.permission.BIND_ACCESSIBILITY_SERVICE' and
-            not (ai == nil or param:isSystem() or ai.uid == param:getUid())
+            not (ai == nil or ai.uid == param:getUid())
 end
 
 -- The app which defines a permission, nil when none does; asked without the hooks of the app, once per process,
