@@ -642,6 +642,69 @@ public class AuditFixesScriptTest {
         assertFalse(result.arg(17).toboolean());
     }
 
+    // The listener of the position of a started record is told on the handler of the listener like Android tells it:
+    // each period of frames and the marker once, at the pace of the silence, until the record stops
+    @Test
+    public void startedRecordTellsItsPosition() throws Exception {
+        Globals globals = Scripts.load("audio_record", PARAM);
+        Varargs result = Scripts.run(globals,
+                // The proxy as Lua sees it, see cellInfoRequestIsAnswered
+                "luajava = setmetatable({ createProxy = function(name, object) return object end }, { __index = luajava })\n" +
+                        "now = 1000\n" +
+                        "function clock() return now end\n" +
+                        "local values = {}\n" +
+                        "local sent, posted, waits = {}, nil, {}\n" +
+                        "local handler = { obtainMessage = function(self, what) return what end,\n" +
+                        "  sendMessage = function(self, what) table.insert(sent, what) end,\n" +
+                        "  post = function(self, r) posted = r end,\n" +
+                        "  postDelayed = function(self, r, wait) posted = r; table.insert(waits, wait) end }\n" +
+                        "function eventfield() return { get = function(self, record) return handler end } end\n" +
+                        "local record = { getState = function() return 1 end, getAudioFormat = function() return 2 end,\n" +
+                        "  getChannelCount = function() return 1 end, getSampleRate = function() return 16000 end,\n" +
+                        "  getPositionNotificationPeriod = function() return 1600 end,\n" +
+                        "  getNotificationMarkerPosition = function() return 8000 end }\n" +
+                        "local function call(name)\n" +
+                        "  local param = paramof(nil, {})\n" +
+                        "  param.getThis = function() return record end\n" +
+                        "  param.putValue = function(self, key, value, scope) values[key] = value end\n" +
+                        "  param.getValue = function(self, key, scope) return values[key] end\n" +
+                        "  local hook = { getMethodName = function() return name end, getName = function() return name end,\n" +
+                        "    getParameterTypes = function() return { length = 0 } end }\n" +
+                        "  return before(hook, param) end\n" +
+                        "local function tick() local r = posted; posted = nil; r:run() end\n" +
+                        "call('startRecording')\n" +
+                        // The looper runs the first tick late: the periods count from the start all the same
+                        "now = 1250\n" +
+                        "tick()\n" +
+                        "local period = table.concat(sent, ',')\n" +
+                        "now = 1550\n" +
+                        "tick()\n" +
+                        "local marker = table.concat(sent, ',')\n" +
+                        // The stop tells the period due before it, also when the looper did not run the tick yet
+                        "now = 1700\n" +
+                        "call('stop')\n" +
+                        "local tellsdue = #sent\n" +
+                        "now = 1900\n" +
+                        "tick()\n" +
+                        "local stopped = (posted == nil) and #sent\n" +
+                        // A new period counts from where it is seen; no period and no marker wait the most
+                        "local state = {}\n" +
+                        "due(state, 0, 1600, 0, 16000)\n" +
+                        "local _, renewed = due(state, 1000, 800, 0, 16000)\n" +
+                        "local none, idle = due({}, 500, 0, 0, 16000)\n" +
+                        "return period, marker, stopped, table.concat(waits, ','), renewed, #none, idle, tellsdue");
+        assertEquals("3,3", result.arg(1).tojstring()); // At 4000 frames the periods at 1600 and 3200
+        // At 8800 frames the marker of 8000, then the periods at 4800, 6400 and 8000
+        assertEquals("3,3,2,3,3,3", result.arg(2).tojstring());
+        assertEquals(8, result.arg(3).toint()); // Nothing after the stop, and no next tick
+        // To the next period, of 1600 frames at 16 kHz (100 ms); the tick of the stop posts one more, which ends at once
+        assertEquals("50,50,100", result.arg(4).tojstring());
+        assertEquals(50, result.arg(5).toint());
+        assertEquals(0, result.arg(6).toint());
+        assertEquals(100, result.arg(7).toint());
+        assertEquals(8, result.arg(8).toint()); // The periods at 9600 and 11200 frames
+    }
+
     // A Visualizer gives the silence of Android without audio: a waveform of 0x80 and an FFT of zeros up to the capture
     // size, a peak and RMS of -96 dB, and the listener a silent array of its own instead of Android's, into which Android
     // copies the next capture: like Android's one per Visualizer and kind of capture, refilled each time and replaced
