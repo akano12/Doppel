@@ -2501,6 +2501,29 @@ public class NetworkScriptsTest {
         }
     }
 
+    // A recording the hooks started has no audio route, where Android's recorder, not started, would throw
+    // (getRoutedDeviceId failed.): no device and no microphones; a recorder not started goes to Android
+    @Test
+    public void fakeRecordingHasNoRoute() throws Exception {
+        Globals globals = load("mediarecorder_setsource");
+        globals.set("control", load("mediarecorder_startstop"));
+        Scripts.run(globals, RECORDER);
+        Varargs result = Scripts.run(globals,
+                "local recorder, idle, audio = {}, {}, { 'Record.Audio' }\n" +
+                        "source(recorder, 'setAudioSource', 'Record.Audio', 1)\n" +
+                        "source(idle, 'setAudioSource', 'Record.Audio', 1)\n" +
+                        "prepare(recorder, audio) prepare(idle, audio)\n" +
+                        "call(recorder, 'start', audio)\n" +
+                        "local device = { call(recorder, 'getRoutedDevice', audio) }\n" +
+                        "local mics = { call(recorder, 'getActiveMicrophones', audio) }\n" +
+                        "return device[2], device[3], mics[2], mics[3], call(idle, 'getActiveMicrophones', audio)");
+        assertTrue(result.arg(1).toboolean());
+        assertTrue(result.arg(2).isnil());
+        assertTrue(result.arg(3).toboolean());
+        assertEquals(new java.util.ArrayList<>(), result.arg(4).touserdata());
+        assertTrue(result.arg(5).isnil());
+    }
+
     // The native _prepare beneath prepare, which apps for Android 9 may call, prepares the recorder for the hooks too,
     // so a start after it acts like after prepare, not like a start of a recorder which is not prepared
     @Test

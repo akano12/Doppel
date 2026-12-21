@@ -90,6 +90,12 @@ function before(hook, param)
     if state ~= 'recording' then
         return false
     end
+    -- Android's recorder, never started, has no audio route yet and would throw (getRoutedDeviceId failed.); a
+    -- recording one without a route gives no device (getRoutedDevice null, see AudioRouting) and so no microphones
+    if method == 'getActiveMicrophones' then
+        param:setResult(luajava.newInstance('java.util.ArrayList'))
+        return true
+    end
     -- shortcut: the output file stays empty, where Android's writers leave their header in it (like #!AMR or the
     -- ftyp box of MPEG-4), write the header if apps are seen to read the file of a failed recording
     if method == 'stop' then

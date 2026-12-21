@@ -24625,6 +24625,30 @@
     "minSdk": 28,
     "luaScript": "@mediarecorder_startstop"
   },
+  {
+    "collection": "Privacy",
+    "group": "Record.Audio",
+    "name": "MediaRecorder.getRoutedDevice.Audio",
+    "author": "akano12",
+    "className": "android.media.MediaRecorder",
+    "methodName": "getRoutedDevice",
+    "parameterTypes": [],
+    "returnType": "android.media.AudioDeviceInfo",
+    "minSdk": 28,
+    "luaScript": "@mediarecorder_startstop"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Record.Audio",
+    "name": "MediaRecorder.getActiveMicrophones.Audio",
+    "author": "akano12",
+    "className": "android.media.MediaRecorder",
+    "methodName": "getActiveMicrophones",
+    "parameterTypes": [],
+    "returnType": "java.util.List",
+    "minSdk": 28,
+    "luaScript": "@mediarecorder_startstop"
+  },
   // https://developer.android.com/reference/android/speech/SpeechRecognizer
   {
     "collection": "Privacy",

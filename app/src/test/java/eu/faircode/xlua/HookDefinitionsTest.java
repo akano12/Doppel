@@ -4235,6 +4235,10 @@ public class HookDefinitionsTest {
             check("MediaRecorder.setOutputFormat." + group,
                     "android.media.MediaRecorder setOutputFormat(int) @mediarecorder_startstop 28-");
         }
+        // A recording the hooks started has no audio route, see mediarecorder_startstop
+        check("MediaRecorder.getRoutedDevice.Audio", "android.media.MediaRecorder getRoutedDevice() @mediarecorder_startstop 28-");
+        check("MediaRecorder.getActiveMicrophones.Audio",
+                "android.media.MediaRecorder getActiveMicrophones() @mediarecorder_startstop 28-");
         // Screen capture gets the result of a declined consent, by the dispatcher of each version, and no projection
         // from a consent which reaches the app otherwise (see mediaprojection_result)
         String result = "android.app.Activity dispatchActivityResult(java.lang.String,int,int,android.content.Intent";
