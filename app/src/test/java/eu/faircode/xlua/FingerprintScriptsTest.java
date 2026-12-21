@@ -2026,9 +2026,8 @@ public class FingerprintScriptsTest {
     @Test
     public void lastAuthenticationOfNoAuthenticatorsIsNoneWithoutALock() throws Exception {
         Varargs result = Scripts.run(load("device_details"),
-                "local function ask(class, exception, settings)\n" +
+                "local function ask(class, exception)\n" +
                         "  local p = paramof(nil, { [0] = 0, [1] = 0 })\n" +
-                        "  p.settings = settings\n" +
                         "  p.getException = function(self) return exception end\n" +
                         "  p.isInstance = function(self, object, name)\n" +
                         "    return object == 'IllegalArgumentException' and name == 'java.lang.IllegalArgumentException' end\n" +
@@ -2039,15 +2038,13 @@ public class FingerprintScriptsTest {
                         "local a, b = ask(service, 'IllegalArgumentException')\n" +
                         "local c = ask('android.hardware.biometrics.BiometricManager', 'IllegalArgumentException')\n" +
                         "local d = ask(service, 'SecurityException')\n" +
-                        "local e = ask(service, 'IllegalArgumentException', { ['lock.type'] = 'secure' })\n" +
-                        "return a, b, c, d, e");
+                        "return a, b, c, d");
         assertTrue(result.arg(1).toboolean());
         assertEquals(-1, result.arg(2).tolong());
         // The manager checks the authenticators in the app, also without a lock
         assertFalse(result.arg(3).toboolean());
-        // Other errors, like of a missing permission, and a faked secure lock keep the exception
+        // Other errors, like of a missing permission, keep the exception
         assertFalse(result.arg(4).toboolean());
-        assertFalse(result.arg(5).toboolean());
     }
 
     // No thermal thresholds: the empty ArrayMap of Android (probe of the hooks audit, API 35)
@@ -2985,79 +2982,6 @@ public class FingerprintScriptsTest {
         assertTrue(result.arg(7).isnil());
         assertTrue(result.arg(8).toboolean());
         assertEquals(12, result.arg(9).toint());
-    }
-
-    // A secure screen lock by the setting lock.type: the checks of the lock and of the policy of an admin pass, with the
-    // highest complexity, which a real HIGH one keeps; the other details of a lock stay, and the time to lock of the
-    // admin is not set. Without the setting the checks of the admin answer themselves and the time to lock is set
-    @Test
-    public void secureScreenLockBySetting() throws Exception {
-        Varargs result = Scripts.run(load("device_details"),
-                "local function ask(setting, method, result, ...)\n" +
-                        "  local param = paramof(result, { [0] = ... })\n" +
-                        "  param.settings = { ['lock.type'] = setting }\n" +
-                        "  local restricted, old, new = after(hookof(method), param)\n" +
-                        "  return param.result, restricted, old, new\n" +
-                        "end\n" +
-                        "local function timeout(setting)\n" +
-                        "  local param = paramof(nil, { [0] = 'admin', [1] = 600000 })\n" +
-                        "  param.settings = { ['lock.type'] = setting }\n" +
-                        "  local restricted, old = before(hookof('setMaximumTimeToLock'), param)\n" +
-                        "  return param.set, restricted, old\n" +
-                        "end\n" +
-                        "local a, b, c, d = ask('secure', 'isDeviceSecure', false)\n" +
-                        "local e = ask('secure', 'isKeyguardSecure', false)\n" +
-                        "local f = ask('secure', 'isDeviceSecure', false, 10)\n" +
-                        "local g, h, i, j = ask('secure', 'getPasswordComplexity', 0)\n" +
-                        "local k = ask('secure', 'getPasswordComplexity', 65536)\n" +
-                        "local l, m = ask('secure', 'getPasswordComplexity', 327680)\n" +
-                        "local n = ask('secure', 'isActivePasswordSufficient', false)\n" +
-                        "local o = ask('secure', 'isActivePasswordSufficientForDeviceRequirement', false)\n" +
-                        "local _, p = ask('secure', 'isDeviceSecure', true)\n" +
-                        "local q, r = ask('secure', 'canAuthenticate', 0, 15)\n" +
-                        "local s, t = ask('secure', 'getSecureUserId', 1234567890123)\n" +
-                        "local u, v = ask('secure', 'isDeviceLocked', true)\n" +
-                        "local w, x = ask(nil, 'isActivePasswordSufficient', false)\n" +
-                        "local y = ask(nil, 'isDeviceSecure', true)\n" +
-                        "local z = ask('other', 'getPasswordComplexity', 196608)\n" +
-                        "local skipped, restricted, old = timeout('secure')\n" +
-                        "local kept, unrestricted = timeout(nil)\n" +
-                        "return a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y, z,\n" +
-                        "  skipped, restricted, old, kept, unrestricted");
-        assertTrue(result.arg(1).toboolean());
-        assertTrue(result.arg(2).toboolean());
-        assertEquals("false", result.arg(3).tojstring());
-        assertEquals("true", result.arg(4).tojstring());
-        assertTrue(result.arg(5).toboolean());
-        // Of a user too
-        assertTrue(result.arg(6).toboolean());
-        assertEquals(327680, result.arg(7).toint());
-        assertTrue(result.arg(8).toboolean());
-        assertEquals("0", result.arg(9).tojstring());
-        assertEquals("327680", result.arg(10).tojstring());
-        assertEquals(327680, result.arg(11).toint());
-        assertEquals(327680, result.arg(12).toint());
-        assertFalse(result.arg(13).toboolean());
-        assertTrue(result.arg(14).toboolean());
-        assertTrue(result.arg(15).toboolean());
-        // A real lock stays, with its details
-        assertFalse(result.arg(16).toboolean());
-        assertEquals(0, result.arg(17).toint());
-        assertFalse(result.arg(18).toboolean());
-        assertEquals(1234567890123L, result.arg(19).tolong());
-        assertFalse(result.arg(20).toboolean());
-        assertTrue(result.arg(21).toboolean());
-        assertFalse(result.arg(22).toboolean());
-        // Without the setting, or with another value, the lock is hidden and the admin answers itself
-        assertFalse(result.arg(23).toboolean());
-        assertFalse(result.arg(24).toboolean());
-        assertFalse(result.arg(25).toboolean());
-        assertEquals(0, result.arg(26).toint());
-        assertTrue(result.arg(27).toboolean());
-        assertTrue(result.arg(28).toboolean());
-        assertEquals("600000", result.arg(29).tojstring());
-        assertFalse(result.arg(30).toboolean());
-        assertFalse(result.arg(31).toboolean());
     }
 
     // No screen lock, like a device without one: not secure, no intent to confirm it, no way to authenticate by it and

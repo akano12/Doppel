@@ -36,7 +36,6 @@
     <string name="title_value_longitude">Längengrad</string>
     <string name="title_value_accuracy">Grobe Genauigkeit (Meter)</string>
     <string name="title_value_contacts">Kontakte</string>
-    <string name="title_value_lock">Displaysperre</string>
     <string name="title_value_operator">Mobilfunkanbieter</string>
     <string name="title_operator_default">Standard (Testnetz)</string>
     <string name="title_operator_country">Land</string>
@@ -53,10 +52,6 @@
         <item>Standard (alle verbergen)</item>
         <item>Nur markierte Kontakte</item>
         <item>Nur nicht markierte Kontakte</item>
-    </string-array>
-    <string-array name="lock_types">
-        <item>Standard (keine)</item>
-        <item>Sichere Sperre</item>
     </string-array>
 
     <string name="msg_saved">Gespeichert</string>

@@ -388,7 +388,10 @@ class XDatabase {
             "AlarmManager.setWindow/executor", "AlarmManager.setWindow/listener", "BlockGuardOs.open/boot_time",
             "Location.getElapsedRealtimeMillis", "Location.getElapsedRealtimeNanos", "Location.setElapsedRealtimeNanos",
             "Process.getStartElapsedRealtime", "Process.getStartRequestedElapsedRealtime", "SystemClock.elapsedRealtime",
-            "SystemClock.elapsedRealtimeNanos", "UnixNativeDispatcher.open/boot_time"
+            "SystemClock.elapsedRealtimeNanos", "UnixNativeDispatcher.open/boot_time",
+            // Only the fake secure screen lock used them, see REMOVED_SETTINGS
+            "DevicePolicyManager.isActivePasswordSufficient",
+            "DevicePolicyManager.isActivePasswordSufficientForDeviceRequirement", "DevicePolicyManager.setMaximumTimeToLock"
     };
 
     // Definitions of Downloads which are built-in definitions of the same id now: name and the last version of Downloads.
@@ -413,7 +416,9 @@ class XDatabase {
     static final String[] REMOVED_SETTINGS = new String[]{
             // Restricted apps run only programs of their native library folder, so there are no allowed commands, see
             // commands_blocked.lua
-            "commands.allowed", "commands.regex"
+            "commands.allowed", "commands.regex",
+            // The fake secure screen lock: Use.Tracking always hides the lock, see device_details.lua
+            "lock.type"
     };
 
     private final SQLiteDatabase db;

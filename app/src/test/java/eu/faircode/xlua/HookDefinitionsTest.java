@@ -4064,23 +4064,14 @@ public class HookDefinitionsTest {
         check("TelephonyManager.getNetworkCountryIso.30", tm + "getNetworkCountryIso(int) @test_network 28-");
         check("TelephonyManager.getNetworkCountryIsoForPhone",
                 tm + "getNetworkCountryIsoForPhone(int) @test_network 28-29 optional");
-        // A secure lock by the setting lock.type: the checks of the lock and of the policy of an admin, and the time to
-        // lock which the admin sets (oreo-mr1 to main, android12-release for the requirement of the device)
-        String admin = "android.app.admin.DevicePolicyManager ";
-        check("DevicePolicyManager.isActivePasswordSufficient", admin + "isActivePasswordSufficient() @device_details 28-");
-        check("DevicePolicyManager.isActivePasswordSufficientForDeviceRequirement",
-                admin + "isActivePasswordSufficientForDeviceRequirement() @device_details 31-");
-        check("DevicePolicyManager.setMaximumTimeToLock",
-                admin + "setMaximumTimeToLock(android.content.ComponentName,long) @device_details 28-");
+        // The checks of the lock, which is always hidden, by no setting
         for (String name : new String[]{"KeyguardManager.isDeviceSecure", "KeyguardManager.isKeyguardSecure",
                 "KeyguardManager.isDeviceSecure/user", "KeyguardManager.isDeviceSecure/device",
                 "DevicePolicyManager.getPasswordComplexity", "ITrustManager.isDeviceSecure/lock",
                 "ITrustManager.isDeviceSecure/device/lock", "IWindowManager.isKeyguardSecure/lock", "IWindowManager.isKeyguardSecure.28/lock",
-                "IDevicePolicyManager.getPasswordComplexity/lock", "IDevicePolicyManager.getPasswordComplexity/parent/lock",
-                "DevicePolicyManager.isActivePasswordSufficient", "DevicePolicyManager.isActivePasswordSufficientForDeviceRequirement",
-                "DevicePolicyManager.setMaximumTimeToLock"}) {
+                "IDevicePolicyManager.getPasswordComplexity/lock", "IDevicePolicyManager.getPasswordComplexity/parent/lock"}) {
             assertEquals(name, "Use.Tracking", hook(name).getString("group"));
-            assertEquals(name, "[\"lock.type\"]", hook(name).getJSONArray("settings").toString());
+            assertFalse(name, hook(name).has("settings"));
         }
         // The texts of a request of the lock and biometrics, which name the lock only with a lock (android12 to main)
         String strings = "android.hardware.biometrics.BiometricManager$Strings ";

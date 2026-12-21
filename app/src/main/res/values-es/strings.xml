@@ -36,7 +36,6 @@
     <string name="title_value_longitude">Longitud</string>
     <string name="title_value_accuracy">Precisión aproximada (metros)</string>
     <string name="title_value_contacts">Contactos</string>
-    <string name="title_value_lock">Bloqueo de pantalla</string>
     <string name="title_value_operator">Operador móvil</string>
     <string name="title_operator_default">Predeterminado (red de prueba)</string>
     <string name="title_operator_country">País</string>
@@ -53,10 +52,6 @@
         <item>Predeterminado (ocultar todos)</item>
         <item>Solo contactos destacados</item>
         <item>Solo contactos no destacados</item>
-    </string-array>
-    <string-array name="lock_types">
-        <item>Predeterminado (ninguno)</item>
-        <item>Bloqueo seguro</item>
     </string-array>
 
     <string name="msg_saved">Guardado</string>

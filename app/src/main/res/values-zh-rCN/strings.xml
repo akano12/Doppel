@@ -36,7 +36,6 @@
     <string name="title_value_longitude">经度</string>
     <string name="title_value_accuracy">粗略精度（米）</string>
     <string name="title_value_contacts">联系人</string>
-    <string name="title_value_lock">屏幕锁定</string>
     <string name="title_value_operator">移动运营商</string>
     <string name="title_operator_default">默认（测试网络）</string>
     <string name="title_operator_country">国家/地区</string>
@@ -53,10 +52,6 @@
         <item>默认（全部隐藏）</item>
         <item>仅已加星标的联系人</item>
         <item>仅未加星标的联系人</item>
-    </string-array>
-    <string-array name="lock_types">
-        <item>默认（无）</item>
-        <item>安全锁定</item>
     </string-array>
 
     <string name="msg_saved">已保存</string>

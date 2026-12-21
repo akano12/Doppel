@@ -36,7 +36,6 @@
     <string name="title_value_longitude">Longitude</string>
     <string name="title_value_accuracy">Précision approximative (mètres)</string>
     <string name="title_value_contacts">Contacts</string>
-    <string name="title_value_lock">Verrouillage de l’écran</string>
     <string name="title_value_operator">Opérateur mobile</string>
     <string name="title_operator_default">Par défaut (réseau de test)</string>
     <string name="title_operator_country">Pays</string>
@@ -53,10 +52,6 @@
         <item>Par défaut (tout masquer)</item>
         <item>Contacts favoris uniquement</item>
         <item>Contacts non favoris uniquement</item>
-    </string-array>
-    <string-array name="lock_types">
-        <item>Par défaut (aucun)</item>
-        <item>Verrouillage sécurisé</item>
     </string-array>
 
     <string name="msg_saved">Enregistré</string>

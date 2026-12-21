@@ -36,7 +36,6 @@
     <string name="title_value_longitude">Longitude</string>
     <string name="title_value_accuracy">Precisão aproximada (metros)</string>
     <string name="title_value_contacts">Contatos</string>
-    <string name="title_value_lock">Bloqueio de tela</string>
     <string name="title_value_operator">Operadora móvel</string>
     <string name="title_operator_default">Padrão (rede de teste)</string>
     <string name="title_operator_country">País</string>
@@ -53,10 +52,6 @@
         <item>Padrão (ocultar todos)</item>
         <item>Somente contatos com estrela</item>
         <item>Somente contatos sem estrela</item>
-    </string-array>
-    <string-array name="lock_types">
-        <item>Padrão (nenhum)</item>
-        <item>Bloqueio seguro</item>
     </string-array>
 
     <string name="msg_saved">Salvo</string>

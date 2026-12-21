@@ -154,8 +154,7 @@ class ActivityValues : ActivityBase() {
         private const val TYPE_TIMEZONE = 2
         private const val TYPE_LOCATION = 3
         private const val TYPE_CONTACTS = 4
-        private const val TYPE_LOCK = 5
-        private const val TYPE_OPERATOR = 6
+        private const val TYPE_OPERATOR = 5
 
         // The country of the editor of the mobile operator, which is not a setting of its own
         private val OPERATOR_COUNTRY by lazy {
@@ -181,7 +180,6 @@ class ActivityValues : ActivityBase() {
         // Dropdown positions to setting values; the first item is no value, which for an app means the value of all apps
         private val LOCATION_VALUES = arrayOf<String?>(null, "set", "coarse")
         private val CONTACTS_VALUES = arrayOf<String?>(null, "1", "0")
-        private val LOCK_VALUES = arrayOf<String?>(null, "secure")
 
         private data class Field(
             val key: String,
@@ -214,7 +212,6 @@ class ActivityValues : ActivityBase() {
             Section(R.string.section_device),
             Field("features.keep", R.string.title_value_features, TYPE_TEXT, null),
             Field("contacts.starred", R.string.title_value_contacts, TYPE_CONTACTS, null),
-            Field("lock.type", R.string.title_value_lock, TYPE_LOCK, null),
             Field(XParam.VISIBLE_PACKAGES, R.string.title_value_packages, TYPE_TEXT, null)
         )
 
@@ -306,8 +303,7 @@ class ActivityValues : ActivityBase() {
         }
 
         private fun isDropdown(field: Field): Boolean =
-            field.type == TYPE_LOCATION || field.type == TYPE_CONTACTS || field.type == TYPE_LOCK ||
-                    field.type == TYPE_OPERATOR
+            field.type == TYPE_LOCATION || field.type == TYPE_CONTACTS || field.type == TYPE_OPERATOR
 
         // The location type which the script uses the value for, null when it is always used
         private fun locationTypeOf(key: String): String? = when (key) {
@@ -584,7 +580,6 @@ class ActivityValues : ActivityBase() {
     private fun dropdownValues(field: Field): List<String?> =
         when (field.type) {
             TYPE_LOCATION -> LOCATION_VALUES
-            TYPE_LOCK -> LOCK_VALUES
             else -> CONTACTS_VALUES
         }.toList()
 
@@ -595,7 +590,6 @@ class ActivityValues : ActivityBase() {
         val names = resources.getStringArray(
             when (field.type) {
                 TYPE_LOCATION -> R.array.location_types
-                TYPE_LOCK -> R.array.lock_types
                 else -> R.array.contacts_types
             }
         )
