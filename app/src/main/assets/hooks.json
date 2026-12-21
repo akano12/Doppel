@@ -28771,6 +28771,103 @@
     "optional": true,
     "luaScript": "@analytics_start"
   },
+  // ironSource Ads of version 9, which starts without LevelPlay and keeps its own consent (see analytics_start)
+  {
+    "collection": "Privacy",
+    "group": "Use.Analytics",
+    "name": "IronSourceAds.init",
+    "author": "akano12",
+    "className": "com.unity3d.ironsourceads.IronSourceAds",
+    "methodName": "init",
+    "parameterTypes": [
+      "android.content.Context",
+      "com.unity3d.ironsourceads.InitRequest",
+      "com.unity3d.ironsourceads.InitListener"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "optional": true,
+    "luaScript": "@analytics_start"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Analytics",
+    "name": "IronSourceAds.setConsent",
+    "author": "akano12",
+    "className": "com.unity3d.ironsourceads.IronSourceAds",
+    "methodName": "setConsent",
+    "parameterTypes": [
+      "boolean"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "optional": true,
+    "luaScript": "@generic_false_argument"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Analytics",
+    "name": "IronSourceAds.setMetaData",
+    "author": "akano12",
+    "className": "com.unity3d.ironsourceads.IronSourceAds",
+    "methodName": "setMetaData",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "optional": true,
+    "luaScript": "@analytics_start"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Analytics",
+    "name": "IronSourceAds.setMetaData/list",
+    "author": "akano12",
+    "className": "com.unity3d.ironsourceads.IronSourceAds",
+    "methodName": "setMetaData",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.util.List"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "optional": true,
+    "luaScript": "@analytics_start"
+  },
+  // The privacy settings of LevelPlay 9: no consent, and do not sell, which setCCPA stores as do_not_sell (9.8.0).
+  // shortcut: the consents per network (setGDPRConsents) stay; replace them when apps are seen to give them
+  {
+    "collection": "Privacy",
+    "group": "Use.Analytics",
+    "name": "LevelPlayPrivacySettings.setGDPRConsent",
+    "author": "akano12",
+    "className": "com.unity3d.mediation.LevelPlayPrivacySettings",
+    "methodName": "setGDPRConsent",
+    "parameterTypes": [
+      "boolean"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "optional": true,
+    "luaScript": "@generic_false_argument"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Analytics",
+    "name": "LevelPlayPrivacySettings.setCCPA",
+    "author": "akano12",
+    "className": "com.unity3d.mediation.LevelPlayPrivacySettings",
+    "methodName": "setCCPA",
+    "parameterTypes": [
+      "boolean"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "optional": true,
+    "luaScript": "@generic_true_argument"
+  },
   {
     "collection": "Privacy",
     "group": "Use.Analytics",

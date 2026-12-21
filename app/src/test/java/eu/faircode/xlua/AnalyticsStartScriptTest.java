@@ -91,6 +91,23 @@ public class AnalyticsStartScriptTest {
         assertFalse(Scripts.run(load(), "return before(hookof('init', '" + IRONSOURCE + "'), paramof())").arg1().toboolean());
     }
 
+    // ironSource Ads of version 9 by its own setters, once per process, apart from LevelPlay
+    @Test
+    public void ironSourceAdsIsDeclinedOnce() throws Exception {
+        String ads = "com.unity3d.ironsourceads.IronSourceAds";
+        Varargs result = Scripts.run(load(), "classes['" + ads + "'] = sdkof('IronSourceAds', { 'setConsent', 'setMetaData' })\n" +
+                "classes['" + LEVELPLAY + "'] = sdkof('LevelPlay', { 'setConsent', 'setMetaData' })\n" +
+                "local first = before(hookof('init', '" + ads + "'), paramof())\n" +
+                "local again = before(hookof('init', '" + ads + "'), paramof())\n" +
+                "local level = before(hookof('init', '" + LEVELPLAY + "'), paramof())\n" +
+                "return first, again, level, table.concat(calls, ' ')");
+        assertTrue(result.arg(1).toboolean());
+        assertFalse(result.arg(2).toboolean());
+        assertTrue(result.arg(3).toboolean());
+        assertEquals("IronSourceAds.setConsent=false IronSourceAds.setMetaData=do_not_sell,true " +
+                "LevelPlay.setConsent=false LevelPlay.setMetaData=do_not_sell,true", result.arg(4).tojstring());
+    }
+
     // The app's do not sell flag is true, by a key and value of any case; other keys stay
     @Test
     public void doNotSellOfTheAppIsTrue() throws Exception {

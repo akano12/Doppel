@@ -48,6 +48,18 @@ function levelplay(param)
     return false
 end
 
+-- ironSource Ads of version 9 (IronSourceAds, the bidding SDK which replaced initISDemandOnly), which starts without
+-- LevelPlay and keeps its own consent and do not sell flag
+function ironsourceads(param)
+    if not once(param, 'ironsourceads.declined') then
+        return false
+    end
+    local sdk = param:findClass('com.unity3d.ironsourceads.IronSourceAds')
+    sdk:setConsent(false)
+    sdk:setMetaData('do_not_sell', 'true')
+    return true
+end
+
 -- OneSignal holds back its requests other than GET while consent is required and not given, which it says to require
 -- before it starts: version 5, else version 4 by its former names; its GET requests are held back by the hooks of its
 -- HTTP clients (see unsent)
@@ -135,6 +147,7 @@ end
 local START = {
     ['com.unity3d.mediation.LevelPlay'] = levelplay,
     ['com.ironsource.mediationsdk.IronSource'] = levelplay,
+    ['com.unity3d.ironsourceads.IronSourceAds'] = ironsourceads,
     ['com.onesignal.OneSignal'] = onesignal,
     ['com.bugsnag.android.Client'] = bugsnag,
     ['com.onesignal.core.internal.http.impl.HttpClient'] = unsent,

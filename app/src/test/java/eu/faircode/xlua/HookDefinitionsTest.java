@@ -1305,6 +1305,15 @@ public class HookDefinitionsTest {
                 "com.ironsource.mediationsdk.sdk.InitializationListener," + units + ") @analytics_start 28- optional");
         check("IronSource.initISDemandOnly", iron + "initISDemandOnly(android.content.Context,java.lang.String," + units + ") " +
                 "@analytics_start 28- optional");
+        String ads = "com.unity3d.ironsourceads.IronSourceAds ";
+        check("IronSourceAds.init", ads + "init(android.content.Context,com.unity3d.ironsourceads.InitRequest," +
+                "com.unity3d.ironsourceads.InitListener) @analytics_start 28- optional");
+        check("IronSourceAds.setConsent", ads + "setConsent(boolean) @generic_false_argument 28- optional");
+        check("IronSourceAds.setMetaData", ads + "setMetaData(java.lang.String,java.lang.String) @analytics_start 28- optional");
+        check("IronSourceAds.setMetaData/list", ads + "setMetaData(java.lang.String,java.util.List) @analytics_start 28- optional");
+        String settings = "com.unity3d.mediation.LevelPlayPrivacySettings ";
+        check("LevelPlayPrivacySettings.setGDPRConsent", settings + "setGDPRConsent(boolean) @generic_false_argument 28- optional");
+        check("LevelPlayPrivacySettings.setCCPA", settings + "setCCPA(boolean) @generic_true_argument 28- optional");
         for (String c : new String[]{level, iron}) {
             String name = c.substring(c.lastIndexOf('.') + 1).trim();
             check(name + ".setConsent", c + "setConsent(boolean) @generic_false_argument 28- optional");
