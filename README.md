@@ -308,8 +308,8 @@ The details are in [hooks.json](app/src/main/assets/hooks.json).
 <details>
 <summary>What Doppel cannot do</summary>
 
-* Xposed cannot hook native code: audio recorded with OpenSL ES, like WhatsApp does, and files read natively
-  are not restricted. Native code also sees the real system properties, languages, codecs, GPU, processors, fonts and
+* Xposed cannot hook native code: audio recorded with OpenSL ES or AAudio, like WhatsApp does, the camera opened by
+  native code (the NDK camera API) and files read natively are not restricted. Native code also sees the real system properties, languages, codecs, GPU, processors, fonts and
   sensors, and can start processes itself, like `getprop`, which are not refused and see the real values too. Apps
   reading the bytes of photos themselves still find their location. *Read time zone* gives native code the fake zone by
   the variable `TZ`, which Java does not see; native code can still read `TZ`, which a device without Doppel does not
