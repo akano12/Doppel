@@ -1,0 +1,12 @@
+* Android 9 or later, LSPosed or Vector
+* Back up first: going back to 2.3 loses restrictions
+* Android ID stays the same by default, no IMEI unless set
+* Use tracking hides the screen lock, which some apps need
+* New group Detect screen sharing
+* Choose the mobile operator and the visible apps
+* Over 3000 hooks, far fewer ways around them
+* Automatic backups
+* Eight languages
+* New Fake values screen, groups for several apps at once
+* Hooked apps start faster
+* Reboot after updating

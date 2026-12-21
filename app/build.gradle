@@ -58,8 +58,8 @@ android {
         applicationId = 'sk.akano12.doppel'
         minSdk = 28
         targetSdk = 36
-        versionCode = 203
-        versionName = '2.3'
+        versionCode = 204
+        versionName = '2.4'
         // Tests on a device of what needs Android itself: SQLite and the service, see src/androidTest
         testInstrumentationRunner = 'androidx.test.runner.AndroidJUnitRunner'
     }
