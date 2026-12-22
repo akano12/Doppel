@@ -205,7 +205,7 @@ final class FakeIds {
             case LOCATION_KEY:
                 return digits(bits, 16, 32);
             case IMEI:
-                // The reporting body of most phones, 12 digits and a Luhn check digit
+                // 35 is the code of a reporting body of real phones, then 12 digits and a Luhn check digit
                 // shortcut: the 6 digits after the reporting body are random, so the type allocation code is
                 // of no model, upgrade if a fake IMEI which is set or new each boot must pass a lookup of its model
                 String imei = "35" + digits(bits, 10, 12);
