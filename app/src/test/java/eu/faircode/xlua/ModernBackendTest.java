@@ -42,7 +42,7 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-// The modern backend must provide the before/after semantics of the legacy Xposed API
+// The before and after of a hook, on the chain of the libxposed API
 public class ModernBackendTest {
     private XposedInterface.Hooker hooker;
     private int hookers; // How many the framework got
@@ -156,7 +156,7 @@ public class ModernBackendTest {
 
             @Override
             void after(XCall call) {
-                // Like legacy Xposed, after is called with the early result
+                // After is also called with a result set before the method
                 events.add("after " + call.getResult());
             }
         });

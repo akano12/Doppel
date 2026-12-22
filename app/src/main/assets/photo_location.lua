@@ -754,9 +754,8 @@ end
 -- original photo and is hidden with it, else such tags without a location would tell that the location was removed.
 -- The latitude of AndroidX and the support library is read with the hooks, which mark a real one when they hide it.
 -- shortcut: a subclass which overrides getAttribute gets hasAttribute false and no value of the other getters for a
--- zeroed tag which its super.getAttribute keeps as 0/0, since the hook backends of Doppel cannot call the method of the
--- hooked class past an override; upgrade with invokeSpecial of the libxposed API, and for the legacy API with its
--- invokeOriginalMethod once that is shown not to dispatch to the override
+-- zeroed tag which its super.getAttribute keeps as 0/0, since Doppel cannot call the method of the hooked class
+-- past an override; upgrade with invokeSpecial of the libxposed API
 function zeroed(hook, param, tag, value)
     if value == nil then
         value = readtag(hook, param, tag)

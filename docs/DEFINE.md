@@ -25,7 +25,7 @@ The *where to hook* is described as:
 * Which [method](https://developer.android.com/reference/java/lang/reflect/Method.html)
 
 In the well documented [Android API](https://developer.android.com/reference/packages.html) you can find class and method names.
-For more advanced hooks, see [here](https://github.com/rovo89/XposedBridge/wiki/Development-tutorial#exploring-your-target-and-finding-a-way-to-modify-it).
+Methods which are not documented are in the [source code of Android](https://cs.android.com/).
 
 The *what to do* is described in the form of a [Lua](https://www.lua.org/pil/contents.html) script.
 

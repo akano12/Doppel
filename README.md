@@ -86,7 +86,7 @@ Installation
 ------------
 
 Doppel needs Android 9 or later and a rooted device with LSPosed or Vector, with the
-[modern libxposed API](https://github.com/libxposed/api) 101 or later.
+[modern libxposed API](https://github.com/libxposed/api) 101 or later: LSPosed 2.0.1 or Vector 2.1, or later.
 
 1. Root the device, like with [Magisk](https://topjohnwu.github.io/Magisk/install.html)
 2. Install and activate LSPosed or Vector, with the modern libxposed API
@@ -107,6 +107,8 @@ Doppel needs Android 9 or later and a rooted device with LSPosed or Vector, with
 >
 > * **LSPosed:** long press Doppel under *Modules* in the manager and tap *Reset scope request setting*.
 > * **Vector 2.2:** there is no reset. Open Doppel under *Modules* in the manager, tick the apps you want to restrict and tap *Apply*.
+>
+> On Android 9, Vector 2.2 does not connect to Doppel, so *In framework scope* is not shown: add the apps in the manager too.
 
 ### Work profiles and other users
 
