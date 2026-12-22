@@ -2077,7 +2077,13 @@ class XCore {
                     XBackend.Callback callback = callback(fun, xargs);
                     for (Method method : methods)
                         try {
-                            backend.hook(method, callback);
+                            // Like for the hooks of definitions, see installMethod
+                            enterService();
+                            try {
+                                backend.hook(method, callback);
+                            } finally {
+                                leaveService();
+                            }
                             dynamicHooks(method.getDeclaringClass()).add(hook.getId() + "/" + method);
                         } catch (Throwable ex) {
                             throw new LuaError(ex);

@@ -1429,6 +1429,24 @@ public class XCoreTest {
         assertEquals(2, members.size());
     }
 
+    // Like for the hooks of definitions, the calls the framework makes to install a dynamic hook are no calls of the app
+    @Test
+    public void notForTheFrameworkHookingDynamically() throws Throwable {
+        Method get = Target.class.getMethod("get");
+        install("notForTheFrameworkHookingDynamically",
+                "function after(h, param) hook(param:getThis(), 'inherited', function(when, p) end) return false end", get);
+        boolean[] inService = {false};
+        gate = () -> inService[0] = XCore.inService();
+        try {
+            callbacks.get(0).after(new XCall(get, new First(), new Object[0]));
+        } finally {
+            gate = null;
+        }
+        assertEquals(2, members.size());
+        assertTrue(inService[0]);
+        assertFalse(XCore.inService());
+    }
+
     // What the scripts of the tests below call to meet other threads
     public static class Gate {
         public static volatile CountDownLatch inside = new CountDownLatch(1);
