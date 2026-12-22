@@ -29,6 +29,13 @@ local GETTERS = {
     LIST_secure = true, LIST_system = true, LIST_global = true,
 }
 
+-- Each group which fakes settings has the same hooks of this script, which act the same whatever their group, so only one
+-- hook of each method is installed (see XCore.installMethod): each reading of a setting by Android which no cache answers
+-- passes here, and walking the stack (see internal) once for each restricted group took most of its time
+function shared(hook)
+    return true
+end
+
 function before(hook, param)
     local types = hook:getParameterTypes()
     local count = types['length']

@@ -23,6 +23,7 @@ import org.junit.Test;
 import org.luaj.vm2.Globals;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 // Reads of the settings provider by its binder are asked again through ContentResolver, see settings_direct
 public class SettingsDirectTest {
@@ -89,6 +90,13 @@ public class SettingsDirectTest {
         // A class of the app named like Settings is not Settings
         assertEquals("true:bundle:call content://settings GET_secure android_id", run(globals,
                 "'call', { 'source', 'settings', 'GET_secure', 'android_id', 'extras' }, { 'android.provider.SettingsSpy' }"));
+    }
+
+    // Each group has the same hooks, so one of each method is enough: Android reads settings through them all the time
+    @Test
+    public void oneHookOfAMethodActsForAllGroups() throws Exception {
+        Globals globals = Scripts.load("settings_direct", STUBS);
+        assertTrue(Scripts.run(globals, "return shared(nil)").arg1().toboolean());
     }
 
     private static String run(Globals globals, String args) {
