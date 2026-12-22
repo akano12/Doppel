@@ -38,12 +38,15 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 // The modern backend must provide the before/after semantics of the legacy Xposed API
 public class ModernBackendTest {
     private XposedInterface.Hooker hooker;
+    private int hookers; // How many the framework got
+    private RuntimeException refuses; // What the framework throws instead of hooking
     private Object exceptionMode; // Of the hook, see throwableBefore
     private Object deoptimized; // The method given to the framework, see deoptimizeCaller
     private ModernBackend backend;
@@ -71,6 +74,9 @@ public class ModernBackendTest {
                 getClass().getClassLoader(), new Class<?>[]{XposedInterface.HookBuilder.class},
                 (proxy, m, args) -> {
                     if ("intercept".equals(m.getName())) {
+                        if (refuses != null)
+                            throw refuses;
+                        hookers++;
                         hooker = (XposedInterface.Hooker) args[0];
                         return null;
                     }
@@ -82,7 +88,7 @@ public class ModernBackendTest {
                 getClass().getClassLoader(), new Class<?>[]{XposedInterface.class},
                 (proxy, m, args) -> {
                     if ("hook".equals(m.getName())) {
-                        assertSame(method, args[0]);
+                        assertEquals(method, args[0]);
                         return builder;
                     }
                     if ("deoptimize".equals(m.getName())) {
@@ -280,9 +286,7 @@ public class ModernBackendTest {
     private static final StackTraceElement PROCEED_ORIGINAL = new StackTraceElement("m", "proceed", "r8-map-id-5f3c", 82);
     private static final StackTraceElement PROCEED_HOOKER = new StackTraceElement("m", "proceed", "r8-map-id-5f3c", 149);
     private static final StackTraceElement DOPPEL = new StackTraceElement(
-            "eu.faircode.xlua.ModernBackend", "lambda$hook$0", "ModernBackend.java", 63);
-    private static final StackTraceElement DOPPEL_INTERCEPT = new StackTraceElement(
-            "eu.faircode.xlua.ModernBackend$$ExternalSyntheticLambda0", "intercept", "D8$$SyntheticClass", 0);
+            "eu.faircode.xlua.ModernBackend$Hooks", "intercept", "ModernBackend.java", 63);
     private static final StackTraceElement PROCEED_CHAIN = new StackTraceElement("m", "proceed", "r8-map-id-5f3c", 35);
     private static final StackTraceElement CALLBACK = new StackTraceElement("r0", "callback", "r8-map-id-5f3c", 24);
     private static final StackTraceElement[] CALLER = {
@@ -319,21 +323,18 @@ public class ModernBackendTest {
                 new StackTraceElement("java.io.UnixFileSystem", "canonicalize", "UnixFileSystem.java", 151),
                 new StackTraceElement("java.io.File", "getCanonicalPath", "File.java", 618),
         };
-        StackTraceElement[] trace = frames(top, HOOK_BRIDGE, PROCEED_ORIGINAL, PROCEED_HOOKER, DOPPEL, DOPPEL_INTERCEPT,
+        StackTraceElement[] trace = frames(top, HOOK_BRIDGE, PROCEED_ORIGINAL, PROCEED_HOOKER, DOPPEL,
                 PROCEED_CHAIN, CALLBACK, stub("getCanonicalPath"), CALLER);
         Method member = File.class.getMethod("getCanonicalPath");
         assertArrayEquals(frames(top, CALLER), ModernBackend.unhooked(trace, here(trace, DOPPEL), member));
 
-        // A release build renames the synthetic frames of Doppel, to the bridge a and the class a1
-        StackTraceElement release = new StackTraceElement("eu.faircode.xlua.ModernBackend", "lambda$hook$0", "SourceFile", 63);
-        trace = frames(top, HOOK_BRIDGE, PROCEED_ORIGINAL, PROCEED_HOOKER, release,
-                new StackTraceElement("eu.faircode.xlua.ModernBackend", "a", "SourceFile", 0),
-                new StackTraceElement("eu.faircode.xlua.a1", "intercept", "R8$$SyntheticClass", 0),
-                PROCEED_CHAIN, CALLBACK, stub("getCanonicalPath"), CALLER);
+        // A release build can rename the class, not the method of the interface of the framework
+        StackTraceElement release = new StackTraceElement("eu.faircode.xlua.a1", "intercept", "SourceFile", 63);
+        trace = frames(top, HOOK_BRIDGE, PROCEED_ORIGINAL, PROCEED_HOOKER, release, PROCEED_CHAIN, CALLBACK, stub("getCanonicalPath"), CALLER);
         assertArrayEquals(frames(top, CALLER), ModernBackend.unhooked(trace, here(trace, release), member));
 
         // Without the stub only the frames of Doppel go
-        trace = frames(top, HOOK_BRIDGE, PROCEED_ORIGINAL, PROCEED_HOOKER, DOPPEL, DOPPEL_INTERCEPT,
+        trace = frames(top, HOOK_BRIDGE, PROCEED_ORIGINAL, PROCEED_HOOKER, DOPPEL,
                 PROCEED_CHAIN, CALLBACK, stub("other"), CALLER);
         assertArrayEquals(frames(top, PROCEED_CHAIN, CALLBACK, stub("other"), CALLER),
                 ModernBackend.unhooked(trace, here(trace, DOPPEL), member));
@@ -345,7 +346,7 @@ public class ModernBackendTest {
                 new StackTraceElement("libcore.io.IoBridge", "open", "IoBridge.java", 574),
                 new StackTraceElement("java.io.FileInputStream", "<init>", "FileInputStream.java", 160),
         };
-        StackTraceElement[] trace = frames(top, HOOK_BRIDGE, PROCEED_ORIGINAL, PROCEED_HOOKER, DOPPEL, DOPPEL_INTERCEPT,
+        StackTraceElement[] trace = frames(top, HOOK_BRIDGE, PROCEED_ORIGINAL, PROCEED_HOOKER, DOPPEL,
                 PROCEED_CHAIN, CALLBACK, stub("constructor"), CALLER);
         assertArrayEquals(frames(top, CALLER),
                 ModernBackend.unhooked(trace, here(trace, DOPPEL), FileInputStream.class.getConstructor(File.class)));
@@ -360,62 +361,16 @@ public class ModernBackendTest {
         };
         StackTraceElement outer = new StackTraceElement("java.io.File", "getCanonicalFile", "File.java", 643);
         StackTraceElement inner = new StackTraceElement(
-                "eu.faircode.xlua.ModernBackend", "lambda$hook$0", "ModernBackend.java", 64); // Told apart by the line
-        StackTraceElement[] trace = frames(top, HOOK_BRIDGE, PROCEED_ORIGINAL, PROCEED_HOOKER, inner, DOPPEL_INTERCEPT,
+                "eu.faircode.xlua.ModernBackend$Hooks", "intercept", "ModernBackend.java", 64); // Told apart by the line
+        StackTraceElement[] trace = frames(top, HOOK_BRIDGE, PROCEED_ORIGINAL, PROCEED_HOOKER, inner,
                 PROCEED_CHAIN, CALLBACK, stub("getCanonicalPath"),
-                outer, HOOK_BRIDGE, PROCEED_ORIGINAL, PROCEED_HOOKER, DOPPEL, DOPPEL_INTERCEPT,
+                outer, HOOK_BRIDGE, PROCEED_ORIGINAL, PROCEED_HOOKER, DOPPEL,
                 PROCEED_CHAIN, CALLBACK, stub("getCanonicalFile"), CALLER);
         StackTraceElement[] once = ModernBackend.unhooked(trace, here(trace, inner), File.class.getMethod("getCanonicalPath"));
-        assertArrayEquals(frames(top, outer, HOOK_BRIDGE, PROCEED_ORIGINAL, PROCEED_HOOKER, DOPPEL, DOPPEL_INTERCEPT,
+        assertArrayEquals(frames(top, outer, HOOK_BRIDGE, PROCEED_ORIGINAL, PROCEED_HOOKER, DOPPEL,
                 PROCEED_CHAIN, CALLBACK, stub("getCanonicalFile"), CALLER), once);
         assertArrayEquals(frames(top, outer, CALLER),
                 ModernBackend.unhooked(once, here(trace, DOPPEL), File.class.getMethod("getCanonicalFile")));
-    }
-
-    // Several hooks of one method: the innermost takes the frames of all of them out, and tells how many others there are
-    @Test
-    public void hookFramesOfSeveralHooksOfAMethod() throws Throwable {
-        StackTraceElement[] top = {
-                new StackTraceElement("java.io.UnixFileSystem", "canonicalize0", null, -2),
-                new StackTraceElement("java.io.File", "getCanonicalPath", "File.java", 618),
-        };
-        StackTraceElement inner = new StackTraceElement(
-                "eu.faircode.xlua.ModernBackend", "lambda$hook$0", "ModernBackend.java", 64); // Told apart by the line
-        StackTraceElement[] trace = frames(top, HOOK_BRIDGE, PROCEED_ORIGINAL, PROCEED_HOOKER, inner, DOPPEL_INTERCEPT,
-                PROCEED_CHAIN, PROCEED_HOOKER, DOPPEL, DOPPEL_INTERCEPT,
-                PROCEED_CHAIN, PROCEED_HOOKER, DOPPEL, DOPPEL_INTERCEPT,
-                PROCEED_CHAIN, CALLBACK, stub("getCanonicalPath"), CALLER);
-        Method member = File.class.getMethod("getCanonicalPath");
-        Throwable ex = new IllegalStateException();
-        ex.setStackTrace(trace);
-        assertEquals(2, ModernBackend.hideHook(ex, member, here(trace, inner)));
-        assertArrayEquals(frames(top, CALLER), ex.getStackTrace());
-
-        // A trace the framework took the frames of the hooks out of already stays as it is, the others need not look
-        ex.setStackTrace(frames(top, CALLER));
-        assertEquals(2, ModernBackend.hideHook(ex, member, here(trace, inner)));
-        assertArrayEquals(frames(top, CALLER), ex.getStackTrace());
-
-        // Without the stub there is nothing to tell
-        trace = frames(top, HOOK_BRIDGE, PROCEED_ORIGINAL, PROCEED_HOOKER, inner, DOPPEL_INTERCEPT,
-                PROCEED_CHAIN, PROCEED_HOOKER, DOPPEL, DOPPEL_INTERCEPT, PROCEED_CHAIN, CALLBACK, stub("other"), CALLER);
-        ex.setStackTrace(trace);
-        assertEquals(0, ModernBackend.hideHook(ex, member, here(trace, inner)));
-    }
-
-    // The other hooks of the call skip the walk for that exception and method only, as many times as there are of them
-    @Test
-    public void otherHooksSkipTheWalk() throws Throwable {
-        Method other = File.class.getMethod("exists");
-        Throwable ex = new IllegalStateException();
-        ModernBackend.Hidden.mark(ex, method, 2);
-        assertFalse(ModernBackend.Hidden.skip(new IllegalStateException(), method));
-        assertFalse(ModernBackend.Hidden.skip(ex, other));
-        assertTrue(ModernBackend.Hidden.skip(ex, getClass().getMethod("target", String.class, int.class)));
-        assertTrue(ModernBackend.Hidden.skip(ex, method));
-        assertFalse(ModernBackend.Hidden.skip(ex, method)); // A hook of an outer call of the method
-        ModernBackend.Hidden.mark(ex, method, 0);
-        assertFalse(ModernBackend.Hidden.skip(ex, method));
     }
 
     // An exception made by a script has no frame of the method, one made under an earlier call of the hook from
@@ -426,14 +381,14 @@ public class ModernBackendTest {
         StackTraceElement[] script = frames(
                 new StackTraceElement("org.luaj.vm2.lib.jse.LuajavaLib", "invoke", "LuajavaLib.java", 200),
                 new StackTraceElement("eu.faircode.xlua.XCore$5", "before", "XCore.java", 563),
-                DOPPEL, DOPPEL_INTERCEPT, PROCEED_CHAIN, CALLBACK, stub("getCanonicalPath"), CALLER);
+                DOPPEL, PROCEED_CHAIN, CALLBACK, stub("getCanonicalPath"), CALLER);
         assertNull(ModernBackend.unhooked(script, here(script, DOPPEL), member));
 
         StackTraceElement[] trace = frames(new StackTraceElement("java.io.File", "getCanonicalPath", "File.java", 618),
-                HOOK_BRIDGE, PROCEED_ORIGINAL, PROCEED_HOOKER, DOPPEL, DOPPEL_INTERCEPT,
+                HOOK_BRIDGE, PROCEED_ORIGINAL, PROCEED_HOOKER, DOPPEL,
                 PROCEED_CHAIN, CALLBACK, stub("getCanonicalPath"), CALLER);
         StackTraceElement[] other = frames(new StackTraceElement("java.io.File", "getCanonicalPath", "File.java", 618),
-                HOOK_BRIDGE, PROCEED_ORIGINAL, PROCEED_HOOKER, DOPPEL, DOPPEL_INTERCEPT, PROCEED_CHAIN, CALLBACK,
+                HOOK_BRIDGE, PROCEED_ORIGINAL, PROCEED_HOOKER, DOPPEL, PROCEED_CHAIN, CALLBACK,
                 stub("getCanonicalPath"), new StackTraceElement("com.example.probe.MainActivity", "onCreate", "MainActivity.java", 30),
                 CALLER[1]);
         assertNull(ModernBackend.unhooked(other, here(trace, DOPPEL), member));
@@ -454,6 +409,199 @@ public class ModernBackendTest {
         assertSame(this, seen.get(0));
     }
 
+    // The hooks of a method are one of the framework, since each of its interceptors would make the stack deeper
+    @Test
+    public void hooksOfAMethodAreOneOfTheFramework() throws Throwable {
+        List<String> events = new ArrayList<>();
+        for (String name : new String[]{"1", "2", "3"})
+            backend.hook(getClass().getMethod("target", String.class, int.class), new XBackend.Callback() {
+                @Override
+                void before(XCall call) {
+                    events.add("before " + name + " " + call.args[0]);
+                    call.args[0] = call.args[0] + name;
+                }
+
+                @Override
+                void after(XCall call) {
+                    events.add("after " + name + " " + call.args[0]);
+                    call.setResult(call.getResult() + name);
+                }
+            });
+        assertEquals(1, hookers);
+        // Each has its own arguments, so the first one does not see what the later ones changed
+        assertEquals("original321", invoke("a", 1));
+        assertArrayEquals(new Object[]{"a123", 1}, originalArgs);
+        assertEquals(Arrays.asList("before 1 a", "before 2 a1", "before 3 a12", "after 3 a123", "after 2 a12", "after 1 a1"), events);
+    }
+
+    // A script can hook the method which is called: the call goes on with the hooks it began with
+    @Test
+    public void hookedWhileCalled() throws Throwable {
+        List<String> events = new ArrayList<>();
+        backend.hook(method, new XBackend.Callback() {
+            @Override
+            void before(XCall call) {
+                events.add("first");
+                if (events.size() == 1)
+                    backend.hook(method, new XBackend.Callback() {
+                        @Override
+                        void before(XCall call) {
+                            events.add("second");
+                        }
+                    });
+            }
+        });
+        invoke("a", 1);
+        assertEquals(Arrays.asList("first"), events);
+        invoke("a", 1);
+        assertEquals(Arrays.asList("first", "first", "second"), events);
+    }
+
+    // A method the framework could not hook is not taken for hooked by the next hook
+    @Test
+    public void refusedByTheFramework() throws Throwable {
+        refuses = new IllegalArgumentException("refused");
+        XBackend.Callback callback = new XBackend.Callback() {
+            @Override
+            void after(XCall call) {
+                call.setResult(call.getResult() + "+");
+            }
+        };
+        assertSame(refuses, assertThrows(IllegalArgumentException.class, () -> backend.hook(method, callback)));
+        refuses = null;
+        backend.hook(method, callback);
+        assertEquals(1, hookers);
+        assertEquals("original+", invoke("a", 1));
+    }
+
+    // The frames of the hooks go once for all of them, also those of the exception a script replaces it with
+    @Test
+    public void exceptionWithoutHookFramesOfSeveralHooks() throws Throwable {
+        targetThrows = true;
+        List<StackTraceElement[]> seen = new ArrayList<>();
+        for (int i = 0; i < 3; i++)
+            backend.hook(method, new XBackend.Callback() {
+                @Override
+                void after(XCall call) {
+                    seen.add(call.getThrowable().getStackTrace());
+                    Throwable copy = new IllegalStateException("copy", call.getThrowable().getCause());
+                    copy.setStackTrace(call.getThrowable().getStackTrace());
+                    call.setThrowable(copy);
+                }
+            });
+        StackTraceElement[] direct = new Throwable().getStackTrace();
+        try {
+            new Stub().target("a", 1);
+            fail("No exception");
+        } catch (IllegalStateException thrown) {
+            assertEquals("copy", thrown.getMessage());
+            seen.add(thrown.getStackTrace());
+            seen.add(thrown.getCause().getStackTrace());
+        }
+        assertEquals(5, seen.size());
+        for (StackTraceElement[] trace : seen)
+            assertArrayEquals(Arrays.copyOfRange(direct, 1, direct.length), Arrays.copyOfRange(trace, 2, trace.length));
+    }
+
+    private enum Act {
+        NOTHING, ARGUMENT_BEFORE, RESULT_BEFORE, EXCEPTION_BEFORE, FAILS_BEFORE, RESULT_AFTER, EXCEPTION_AFTER, FAILS_AFTER
+    }
+
+    // A hook which does one thing and tells what it sees
+    private static XBackend.Callback acting(Act act, int id, List<String> events) {
+        return new XBackend.Callback() {
+            @Override
+            void before(XCall call) {
+                events.add("before " + id + Arrays.toString(call.args) + call.getResult() + call.getThrowable());
+                if (act == Act.ARGUMENT_BEFORE)
+                    call.args[0] = "changed " + id;
+                else if (act == Act.RESULT_BEFORE)
+                    call.setResult("before " + id);
+                else if (act == Act.EXCEPTION_BEFORE)
+                    call.setThrowable(new IllegalStateException("before " + id));
+                else if (act == Act.FAILS_BEFORE)
+                    throw new IllegalArgumentException("before " + id);
+            }
+
+            @Override
+            void after(XCall call) {
+                events.add("after " + id + Arrays.toString(call.args) + call.getResult() + call.getThrowable());
+                if (act == Act.RESULT_AFTER)
+                    call.setResult("after " + id);
+                else if (act == Act.EXCEPTION_AFTER)
+                    call.setThrowable(new IllegalStateException("after " + id));
+                else if (act == Act.FAILS_AFTER)
+                    throw new IllegalArgumentException("after " + id);
+            }
+        };
+    }
+
+    // The reference: each hook as an interceptor of its own, inside the one before it, like the framework runs them
+    private Object nested(List<XBackend.Callback> callbacks, int index, Object[] args) throws Throwable {
+        if (index == callbacks.size())
+            return new FakeChain(this, args).proceed(args);
+        XCall call = new XCall(method, this, args.clone());
+        callbacks.get(index).before(call);
+        if (!call.isReturnEarly()) {
+            Object result = null;
+            Throwable thrown = null;
+            try {
+                result = nested(callbacks, index + 1, call.args);
+            } catch (Throwable ex) {
+                thrown = ex;
+            }
+            call.setOutcome(result, thrown);
+        }
+        callbacks.get(index).after(call);
+        if (call.hasThrowable())
+            throw call.getThrowable();
+        return call.getResult();
+    }
+
+    private interface Run {
+        Object run() throws Throwable;
+    }
+
+    private static String outcome(Run run) {
+        try {
+            return "result " + run.run();
+        } catch (Throwable ex) {
+            return "exception " + ex;
+        }
+    }
+
+    // Whatever up to three hooks of a method do, they and the caller see the same as with an interceptor for each of them
+    @Test
+    public void hooksRunLikeInterceptorsInsideEachOther() throws Exception {
+        List<List<Act>> all = new ArrayList<>();
+        for (Act a : Act.values()) {
+            all.add(Arrays.asList(a));
+            for (Act b : Act.values()) {
+                all.add(Arrays.asList(a, b));
+                for (Act c : Act.values())
+                    all.add(Arrays.asList(a, b, c));
+            }
+        }
+        for (Throwable original : new Throwable[]{null, new IllegalStateException("original")})
+            for (List<Act> acts : all) {
+                originalThrowable = original;
+                setUp();
+                List<String> expected = new ArrayList<>(), events = new ArrayList<>();
+                List<XBackend.Callback> reference = new ArrayList<>();
+                for (int i = 0; i < acts.size(); i++) {
+                    reference.add(acting(acts.get(i), i, expected));
+                    backend.hook(method, acting(acts.get(i), i, events));
+                }
+                originalArgs = null;
+                expected.add(outcome(() -> nested(reference, 0, new Object[]{"a", 1})));
+                expected.add(Arrays.toString(originalArgs));
+                originalArgs = null;
+                events.add(outcome(() -> invoke("a", 1)));
+                events.add(Arrays.toString(originalArgs));
+                assertEquals(acts + " " + original, expected, events);
+            }
+    }
+
     // Stands in for the stub LSPlant names after the hooked method
     private class Stub {
         @SuppressWarnings("UnusedReturnValue")
@@ -462,7 +610,7 @@ public class ModernBackendTest {
         }
     }
 
-    // Stands in for the frame of the class D8 makes for the lambda of the interceptor, which the JVM hides
+    // Stands in for the frames of the framework which call the interceptor
     private Object intercept(Object... args) throws Throwable {
         return invoke(args);
     }

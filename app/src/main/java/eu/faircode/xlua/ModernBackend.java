@@ -21,15 +21,17 @@ package eu.faircode.xlua;
 
 import android.util.Log;
 
-import java.lang.ref.WeakReference;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Executable;
 import java.lang.reflect.Member;
 import java.util.ArrayDeque;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.IdentityHashMap;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import io.github.libxposed.api.XposedInterface;
 
@@ -39,6 +41,8 @@ class ModernBackend implements XBackend {
     private static final String TAG = "XLua.Modern";
 
     private final XposedInterface xposed;
+    // The hooks of each method, of which the framework has one, see Hooks
+    private final Map<Member, Hooks> hooked = new ConcurrentHashMap<>();
 
     ModernBackend(XposedInterface xposed) {
         this.xposed = xposed;
@@ -50,53 +54,113 @@ class ModernBackend implements XBackend {
     }
 
     @Override
-    public void hook(Member member, final Callback callback) {
-        // Callbacks handle and report their own errors, so exceptions thrown here are intended:
-        // exceptions of scripts, like for a blocked camera, and exceptions of the original method.
-        // The protective mode would swallow them and call the original method instead.
-        xposed.hook((Executable) member)
-                .setExceptionMode(XposedInterface.ExceptionMode.PASSTHROUGH)
-                .intercept(chain -> {
-                    XCall call = new XCall(member, chain.getThisObject(), chain.getArgs().toArray());
+    public void hook(Member member, Callback callback) {
+        hooked.computeIfAbsent(member, Hooks::new).add(callback);
+    }
 
-                    callback.before(call);
+    // All hooks of a method, as one interceptor of the framework: each restricted group hooks the same methods, and an
+    // interceptor for each of them would put its frames on the stack one inside the other, so the walk of the stack for an
+    // exception, like of a file which does not exist, or by a script took most of a call of a method with many hooks. They
+    // run like interceptors inside each other, the first one hooked outermost: before in this order until one of them
+    // answers, the method unless one did, and after in the reverse order for those whose before ran.
+    private final class Hooks implements XposedInterface.Hooker {
+        private final Member member;
+        // Replaced as a whole, so a call runs the hooks there were when it began
+        private volatile Callback[] callbacks = new Callback[0];
 
-                    // A result set before skips the original method, but the after callback is still called
-                    Throwable original = null;
-                    if (!call.isReturnEarly()) {
-                        Object result = null;
-                        try {
-                            result = chain.proceed(call.args);
-                        } catch (Throwable ex) {
-                            original = ex;
-                            // Before after, so a copy a script makes of it, like with another message, has none either:
-                            // setResult takes the frames of Doppel out of the copy by their names, after which the others
-                            // are no longer found by their place. The stack is walked on the way out of an exception only,
-                            // which costs about as much as making it; an exception of the app's own class which refuses,
-                            // or a stack too deep to walk, is thrown as it is.
-                            if (!Hidden.skip(ex, member))
-                                try {
-                                    Hidden.mark(ex, member, hideHook(ex, member, new Throwable().getStackTrace()));
-                                } catch (Throwable ignored) {
-                                }
-                        }
-                        call.setOutcome(result, original);
+        Hooks(Member member) {
+            this.member = member;
+        }
+
+        synchronized void add(Callback callback) {
+            Callback[] before = callbacks;
+            Callback[] added = Arrays.copyOf(before, before.length + 1);
+            added[before.length] = callback;
+            // First, as the method can be called as soon as it is hooked
+            callbacks = added;
+            if (before.length == 0)
+                try {
+                    // Callbacks handle and report their own errors, so exceptions thrown here are intended:
+                    // exceptions of scripts, like for a blocked camera, and exceptions of the original method.
+                    // The protective mode would swallow them and call the original method instead.
+                    xposed.hook((Executable) member)
+                            .setExceptionMode(XposedInterface.ExceptionMode.PASSTHROUGH)
+                            .intercept(this);
+                } catch (Throwable ex) {
+                    callbacks = before;
+                    throw ex;
+                }
+        }
+
+        @Override
+        public Object intercept(XposedInterface.Chain chain) throws Throwable {
+            Callback[] callbacks = this.callbacks;
+            XCall[] calls = new XCall[callbacks.length];
+            Object[] args = chain.getArgs().toArray();
+            Object result = null;
+            Throwable thrown = null;
+
+            // A result set before skips the hooks after this one and the original method, but its after is still called
+            boolean answered = false;
+            int last = -1;
+            while (!answered && ++last < callbacks.length) {
+                // Its own arguments, so a hook does not see what a later one changes
+                XCall call = new XCall(member, chain.getThisObject(), last == 0 ? args : args.clone());
+                try {
+                    callbacks[last].before(call);
+                    calls[last] = call;
+                    answered = call.isReturnEarly();
+                } catch (Throwable ex) {
+                    thrown = ex;
+                    answered = true;
+                }
+                args = call.args;
+            }
+            if (!answered)
+                try {
+                    result = chain.proceed(args);
+                } catch (Throwable ex) {
+                    thrown = ex;
+                }
+
+            Throwable hidden = null;
+            StackTraceElement[] here = null;
+            for (int i = Math.min(last, callbacks.length - 1); ; i--) {
+                // Before after, so a copy a script makes of it, like with another message, has none either: setResult takes
+                // the frames of Doppel out of the copy by their names, after which the others are no longer found by their
+                // place. The stack is walked on the way out of an exception only, which costs about as much as making it,
+                // and once for all hooks; an exception of the app's own class which refuses, or a stack too deep to walk,
+                // is thrown as it is.
+                if (thrown != null && thrown != hidden) {
+                    hidden = thrown;
+                    try {
+                        if (here == null)
+                            here = new Throwable().getStackTrace();
+                        hideHook(thrown, member, here);
+                    } catch (Throwable ignored) {
                     }
+                }
+                if (i < 0)
+                    break;
 
-                    callback.after(call);
-
-                    if (call.hasThrowable()) {
-                        // Another exception, which a script set, made under this call too
-                        if (call.getThrowable() != original && !Hidden.skip(call.getThrowable(), member))
-                            try {
-                                Hidden.mark(call.getThrowable(), member,
-                                        hideHook(call.getThrowable(), member, new Throwable().getStackTrace()));
-                            } catch (Throwable ignored) {
-                            }
-                        throw call.getThrowable();
-                    }
-                    return call.getResult();
-                });
+                XCall call = calls[i];
+                if (call == null) // Its before failed
+                    continue;
+                if (!call.isReturnEarly())
+                    call.setOutcome(result, thrown);
+                try {
+                    callbacks[i].after(call);
+                    result = call.getResult();
+                    thrown = call.getThrowable();
+                } catch (Throwable ex) {
+                    result = null;
+                    thrown = ex;
+                }
+            }
+            if (thrown != null)
+                throw thrown;
+            return result;
+        }
     }
 
     @Override
@@ -110,9 +174,7 @@ class ModernBackend implements XBackend {
     // under this call, so its trace ends with the frames below here, loses them, and so do its causes and suppressed ones.
     // shortcut: an exception a script makes has no frame of the method to keep and keeps its frames, and so does a trace
     // taken inside the method, like by a callback of the app it calls, upgrade when an app is seen looking at them
-    // Returns the number of the other hooks of the method in this call, which would find the same: the frames of all of
-    // them went from the traces, or none were there, like when the framework took them out already (LSPosed)
-    static int hideHook(Throwable ex, Member member, StackTraceElement[] here) {
+    static void hideHook(Throwable ex, Member member, StackTraceElement[] here) {
         Set<Throwable> seen = Collections.newSetFromMap(new IdentityHashMap<>());
         Deque<Throwable> todo = new ArrayDeque<>();
         todo.add(ex);
@@ -126,46 +188,6 @@ class ModernBackend implements XBackend {
             if (next.getCause() != null)
                 todo.add(next.getCause());
             Collections.addAll(todo, next.getSuppressed());
-        }
-        return otherHooks(here, member);
-    }
-
-    // The interceptors of the other hooks of the method between this one and the stub, which call this one in turn
-    static int otherHooks(StackTraceElement[] here, Member member) {
-        int others = 0;
-        for (int i = 1; i < stub(here, member); i++)
-            if (here[i].getClassName().equals(here[0].getClassName()) && here[i].getMethodName().equals(here[0].getMethodName()))
-                others++;
-        return others;
-    }
-
-    // An exception passes the interceptors of all the hooks of a method on its way out, and the innermost one did the
-    // work for all of them: the others skip the walk of the stack, which costs most in a deep stack of an app with many
-    // hooks on a method. A hook of an outer call of the method, which recursion or a script makes, comes
-    // after them and walks the stack again; without the stub in the stack no hook skips.
-    static final class Hidden {
-        private static final ThreadLocal<Hidden> last = new ThreadLocal<>();
-
-        private final WeakReference<Throwable> ex;
-        private final Member member;
-        private int others;
-
-        private Hidden(Throwable ex, Member member, int others) {
-            this.ex = new WeakReference<>(ex);
-            this.member = member;
-            this.others = others;
-        }
-
-        static boolean skip(Throwable ex, Member member) {
-            Hidden hidden = last.get();
-            if (hidden == null || hidden.others == 0 || hidden.ex.get() != ex || !hidden.member.equals(member))
-                return false;
-            hidden.others--;
-            return true;
-        }
-
-        static void mark(Throwable ex, Member member, int others) {
-            last.set(others > 0 ? new Hidden(ex, member, others) : null);
         }
     }
 
@@ -204,7 +226,7 @@ class ModernBackend implements XBackend {
     // The stub is the first frame below the interceptor of Doppel, whose name the interface of the framework fixes,
     // with the name LSPlant gives it, the one of the method or "constructor"; without it only Doppel's frames go
     private static int stub(StackTraceElement[] here, Member member) {
-        int intercept = indexOf(here, 1, "intercept");
+        int intercept = indexOf(here, 0, "intercept");
         if (intercept < 0)
             return -1;
         int stub = indexOf(here, intercept + 1, member instanceof Constructor ? "constructor" : member.getName());
