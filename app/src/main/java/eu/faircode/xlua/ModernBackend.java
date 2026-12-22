@@ -141,7 +141,7 @@ class ModernBackend implements XBackend {
 
     // An exception passes the interceptors of all the hooks of a method on its way out, and the innermost one did the
     // work for all of them: the others skip the walk of the stack, which costs most in a deep stack of an app with many
-    // hooks on a method (DOP-ENG-006). A hook of an outer call of the method, which recursion or a script makes, comes
+    // hooks on a method. A hook of an outer call of the method, which recursion or a script makes, comes
     // after them and walks the stack again; without the stub in the stack no hook skips.
     static final class Hidden {
         private static final ThreadLocal<Hidden> last = new ThreadLocal<>();

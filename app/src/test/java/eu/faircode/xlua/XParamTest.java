@@ -129,8 +129,7 @@ public class XParamTest {
     // A fake long is exact past 2^53, which a Lua number is not: ids which differ in the low bits only, or of which
     // the sign is set, like the id of a file system of a UUID, give their own fakes, the same for the same id and seed,
     // and fit the width of a 32-bit process. In 64 bits they have the forms of bionic, which sign extends the low int:
-    // bit 31 clear, or bit 31 set and the high half all ones; both come out. The real ids are of /data, /system and
-    // /apex/com.android.art of an emulator of Android 14 (stat -f gives d3609fe8 04970d6b and so on).
+    // bit 31 clear, or bit 31 set and the high half all ones; both come out.
     @Test
     public void fakeLong() throws Throwable {
         long one = fake((1L << 60) + 1, "id", 64);
@@ -201,7 +200,8 @@ public class XParamTest {
         assertTrue(plain == XParam.plainPath(plain));
     }
 
-    // Before Android 11 a text larger than a pipe holds needs a file of the app, else it fails, which the hook reports
+    // Before Android 11 a text goes to a file of the app; without a folder for it a text larger than a pipe surely holds
+    // fails, which the hook reports
     @Test(expected = IllegalArgumentException.class)
     public void largeTextWithoutFolder() throws Throwable {
         XParam.oldFile(null, new byte[4097], false);

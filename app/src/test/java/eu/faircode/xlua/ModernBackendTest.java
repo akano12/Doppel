@@ -273,7 +273,7 @@ public class ModernBackendTest {
         }
     }
 
-    // The frames of a hook on the rooted Android 14 emulator: LSPosed calls the original method by its obfuscated
+    // The frames of a hook under LSPosed on Android 14, which calls the original method by its obfuscated
     // HookBridge and chain, under the interceptor of Doppel, which the chain calls from the stub LSPlant made
     private static final StackTraceElement HOOK_BRIDGE = new StackTraceElement(
             "FDus.iyU.MFKg.xv.xLh.jysjwrGot.qXz.HookBridge", "invokeExactOriginalMethod", null, -2);

@@ -453,7 +453,7 @@ How the code fits together (package `eu.faircode.xlua`, kept from XPrivacyLua):
   folder in */data/system*. `XProvider.answers` decides who gets answers: system server, Doppel itself and restricted
   apps for their own data; other apps get the answers of a device without Doppel. `scripts/check-service.sh` checks this on a device.
 * In each app in the scope, `XCore` asks the service (`Data`) for the hooks assigned to the app and installs them
-  before the app's own code runs. A hook is a definition of [hooks.json](app/src/main/assets/hooks.json) with a Lua
+  before the app's own code runs, except its `AppComponentFactory`. A hook is a definition of [hooks.json](app/src/main/assets/hooks.json) with a Lua
   script of *app/src/main/assets*, run by the LuaJ copy in *org.luaj* with `XHook` and `XParam`, see
   [DEFINE.md](docs/DEFINE.md). The service compiles the built-in scripts once per boot, in the background, and sends
   apps their bytecode, which loads much faster than the text compiles; scripts of users go as text. The definitions of

@@ -313,8 +313,8 @@ class XProvider {
     }
 
     // Also the apps removed with their data kept, like archived apps on Android 15, which keep their restrictions, see
-    // ReceiverPackage.added. MATCH_UNINSTALLED_PACKAGES finds archived apps too (one was on Android 16, by this flag alone),
-    // so MATCH_ARCHIVED_PACKAGES, which names only those, adds nothing.
+    // ReceiverPackage.added. MATCH_UNINSTALLED_PACKAGES finds archived apps too, so MATCH_ARCHIVED_PACKAGES, which names
+    // only those, adds nothing.
     private static final long KNOWN_PACKAGES = PackageManager.MATCH_UNINSTALLED_PACKAGES;
 
     interface InstalledUid {
@@ -776,7 +776,6 @@ class XProvider {
         }
         return new Bundle();
     }
-
 
     // Built-in hooks added by an update are assigned to the apps which restrict their group,
     // like the screens of the app assign all hooks of a group
@@ -1326,9 +1325,9 @@ class XProvider {
     // The reports of a call, a list of Bundles; any app with assignments can call, so a list of something else, which
     // reading it whole finds, is an invalid call like the others, not an error of the service with its trace in the log.
     // The typed getter checks the class of each item and answers none for such a list from the binder, which is refused as
-    // missing, from Android 14: on Android 13, which has the getter too, XProviderDataTest.reportList ran and it gave the
-    // list of the intents back, so there the check of each item below refuses it, as an invalid report.
-    @SuppressWarnings("deprecation") // getParcelableArrayList: the getter of before Android 14
+    // missing; it is used from Android 14 only, like BundleCompat of androidx does, which finds the one of Android 13
+    // unreliable. Before, the check of each item below refuses such a list, as an invalid report.
+    @SuppressWarnings("deprecation") // getParcelableArrayList: the getter used before Android 14
     static List<Bundle> reportList(Bundle extras) {
         List<?> items;
         try {

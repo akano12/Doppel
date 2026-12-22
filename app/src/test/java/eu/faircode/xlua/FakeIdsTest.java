@@ -211,7 +211,6 @@ public class FakeIdsTest {
         assertNull(FakeIds.getOwnMode(FakeIds.MEID, app));
     }
 
-    // Only the identifiers new each boot and the default Android ID get a value, of the app or the same for all apps
     // The seed of the DRM id is not shown in Fake values; it is of the app in every mode of the Android ID and stays
     @Test
     public void drmSeedIsOfTheApp() {
@@ -289,6 +288,7 @@ public class FakeIdsTest {
         assertFalse(FakeIds.isId(FakeIds.PROBE_SUFFIX));
     }
 
+    // Only the identifiers new each boot and the default Android ID get a value, of the app or the same for all apps
     @Test
     public void bootValues() {
         Map<String, String> global = new HashMap<>();

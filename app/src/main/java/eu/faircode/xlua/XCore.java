@@ -115,10 +115,8 @@ class XCore {
     // failed (see startLater), since an app which runs without its hooks is the worse outcome.
     // shortcut: the reports of the last second before an app makes no more hooked calls wait for its next one, and are
     // lost when its process ends first; send them also when the last activity of the app stops if users miss them
-    // shortcut: the hooked call which sends the reports waits for the service: a call with one report took 0.6 to
-    // 2.3 ms (median) and up to about 10 ms on emulators (API 31 and 36), against 0.1 to 0.4 ms for a call the
-    // settings provider answers itself; measure a full batch on a phone, and send them by a call which does not wait,
-    // if apps slow down
+    // shortcut: the hooked call which sends the reports waits for the service, longer than for a call the settings
+    // provider answers itself; send them by a call which does not wait if apps slow down
     // Not final, like the next two, so tests do not wait
     static long reportDelay = TimeUnit.SECONDS.toNanos(1);
     static long mainDelay = TimeUnit.SECONDS.toNanos(30);
@@ -391,11 +389,11 @@ class XCore {
                 withoutHookFrames(call);
             }
         });
+
+        // Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs, String sortOrder)
         // A query of another process enters by the variant with a Bundle, which calls this one with the values in it. That
         // variant is not hooked: the settings provider inherits it, so the hook would be on ContentProvider and answer for
         // the other providers of system server too, whose queries hideService does not mark.
-
-        // Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs, String sortOrder)
         Method mQuery = clsSet.getMethod("query", Uri.class, String[].class, String.class, String[].class, String.class);
         backend.hook(mQuery, new XBackend.Callback() {
             @Override
@@ -459,8 +457,7 @@ class XCore {
     // The service answers the engine only: a query of its columns or a call of its method by the code of the app, outside
     // enterService, is marked on its way to the settings provider, where hookSettings leaves it to the settings provider,
     // so the app gets the error or the null of a device without Doppel. Installed in every process the engine hooks,
-    // also of an app without assignments now, since the service answers its uid once it has some. Seen to fire on
-    // Android 12 and 16.
+    // also of an app without assignments now, since the service answers its uid once it has some.
     // shortcut: a call the app sends with IBinder.transact itself, which needs no access to hidden APIs, still reaches
     // the service at any time (a query by the source too), and so does a query or call of the app's AppComponentFactory
     // (Android 9 and later), which runs before the engine and needs access to hidden APIs for a ContentProviderProxy of
@@ -544,10 +541,10 @@ class XCore {
         return (authority != null && Settings.AUTHORITY.equals(authority.substring(authority.lastIndexOf('@') + 1)));
     }
 
-    // Android 9 and later send the first five frames of any exception of system server to the caller, at most once a
-    // second (Parcel.writeException), also to apps outside the scope, where the frames of the hook would follow those of
-    // the settings provider: they are left out, so its caller, a method of ContentProvider or its Transport, follows like
-    // on a device without Doppel
+    // Android 9 and later send the first five frames of an exception of system server which a parcel can carry, like a
+    // SecurityException, to the caller, at most once a second (Parcel.writeException), also to apps outside the scope,
+    // where the frames of the hook would follow those of the settings provider: they are left out, so its caller, a method
+    // of ContentProvider or its Transport, follows like on a device without Doppel
     // In the callbacks of system server, which an error of would reach it, see ModernBackend
     private static void withoutHookFrames(XCall call) {
         try {
@@ -663,17 +660,12 @@ class XCore {
 
         // LoadedApk.makeApplication(Inner) of Android 11 and later gives the context to the network security config
         // right before Instrumentation.newApplication makes the application, so the hooks are installed by a hook there
-        // which returns before the code of the app runs. Seen to fire on API 30, 31, 35 and 36 under LSPosed 2.2.1; the
-        // boot images of 31 and 36 call it through its entry point, as it has 90 to 92 code units, over the 32 which ART
-        // inlines. Android 17 calls it through a new private method of LoadedApk, and has the class in Conscrypt, with the
-        // same name and signature. newApplication is hooked too, so a hook here which is installed but never fires does
+        // which returns before the code of the app runs. Later releases of Android 16 and Android 17 call it through a
+        // private method of LoadedApk. newApplication is hooked too, so a hook here which is installed but never fires does
         // not leave the app without any hook: the first of the two which fires installs the hooks. The constructor,
         // static initializer and attachBaseContext of the app's Application run inside the hook of newApplication, also
-        // when it does nothing, though its frames do not show in their stack traces under LSPosed 2.2.1 (API 31 and 36).
+        // when it does nothing.
         // https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android16-release/core/java/android/app/LoadedApk.java
-        // shortcut: not seen to fire under Vector (which deoptimizes makeApplication(Inner) in every process,
-        // VectorInlinedCallers.kt) or on Android 17, and whether Vector shows the frames of the hook of newApplication was
-        // not seen either; probe both on such a device
         try {
             Class<?> clsConfig = XResolver.resolveClass("android.security.net.config.NetworkSecurityConfigProvider", classLoader);
             // The hooks are installed when it returned, so the network security config is made without them, like before
@@ -690,8 +682,7 @@ class XCore {
         }
 
         // shortcut: Android 9 and 10 call nothing between createAppContext and newApplication, so with the modern API
-        // the Application is made inside the hook, though its frames do not show in the Application's stack traces under
-        // LSPosed 2.2.1 (API 31 and 36, with only this hook installing); hook the end of createAppContext if that matters
+        // the Application is made inside the hook; hook the end of createAppContext if that matters
         // Instrumentation.newApplication is called by LoadedApk.makeApplication(Inner) on all versions; on Android 11 and
         // later it does nothing once the hook of handleNewApplication fired
         // https://android.googlesource.com/platform/frameworks/base/+/169aeafb2d97b810ae123ad036d0c58336961c55%5E%21/#F1
@@ -810,9 +801,7 @@ class XCore {
     // delays, and the hooks are installed when it does, which then reports that they were late, as the service can only
     // be told once it works. An app which the service no longer has assignments for is left alone.
     // shortcut: the hooks are installed while the app runs, like those of a script which hooks a method of an object it
-    // gets (see LuaHook), see hookApplication; a method run by another thread meanwhile did not fail on a device (API 30,
-    // LSPosed 2.2.1: 1757 hooks installed late while two threads read a file every 250 ms, no exception, as LSPlant
-    // suspends all threads for each hook); an app which is still without hooks after the last try stays so, and the
+    // gets (see LuaHook), see hookApplication; an app which is still without hooks after the last try stays so, and the
     // engine reports nothing then, as the service tells the user itself when it fails
     private void startLater(final Context context, final String packageName, final int uid, final Throwable failure,
                             final int attempt) {
@@ -919,9 +908,8 @@ class XCore {
     }
 
     // The hooks of the file system last: the framework makes a class loader for each method it hooks, which looks at
-    // files (BlockGuardOs.stat, UnixFileSystem.getBooleanAttributes0; LSPosed 2.2.1, API 36), so each later hook would
-    // pass through the interceptors of those installed before it, about 66 thousand calls for all groups. The hooks of
-    // one method have the same class, so they keep their order, and run in the same order as before.
+    // files (BlockGuardOs.stat, UnixFileSystem.getBooleanAttributes0), so each later hook would pass through the
+    // interceptors of those installed before it. The hooks of one method have the same class, so they keep their order.
     static List<XHook> installOrder(List<XHook> hooks) {
         List<XHook> ordered = new ArrayList<>(hooks.size());
         List<XHook> files = new ArrayList<>();
@@ -1147,9 +1135,8 @@ class XCore {
         // The installation runs the functions filter and shared of a script, which most scripts do not have: the scripts
         // of the app which have not are compiled or loaded, and run for their functions, by the first call of the hook on a
         // thread, so only the work of the scripts of the hooks which the app never calls is deferred, which are most; each
-        // distinct hooked method still costs the framework about 0.2-0.35 ms at the start (751 methods: 260 ms on an API 30
-        // emulator with LSPosed, 787: 155-187 ms on API 31 with Vector); the scripts of users are run here, so their errors
-        // are reported at the installation
+        // distinct hooked method still costs the framework time at the start; the scripts of users are run here, so their
+        // errors are reported at the installation
         final Globals installed;
         final Filter filter;
         // The functions filter and shared of a built-in script only read the hook, so one runtime of the script answers for
@@ -1266,7 +1253,7 @@ class XCore {
 
     // A method of the object in a static field, like createFromParcel of a Parcelable.Creator, has a bridge with the erased
     // signature of the interface, which the calls through the interface take; the boot image can compile the hooked method
-    // into it, so the hook would not run (Account of Android 12 with Vector: real names until its bridge was deoptimized)
+    // into it, so the hook would not run
     private static void deoptimizeBridges(XHook hook, Member member) {
         if (hook.getMethodName() == null || !hook.getMethodName().contains(":") || !(member instanceof Method))
             return;
@@ -1406,11 +1393,9 @@ class XCore {
     // no link which leads to a value, as a link of the app itself or of the system does, like /etc or /sdcard, so only
     // the hooks of one call share the result, see Filter.resolved. A link changed between the hooks and the call is read
     // as the kernel finds it: the file system resolves the path again inside the call, so an app which swaps a link
-    // between the hooks and the call gets the real file through a call which returns a descriptor (seen on an API 30
-    // emulator: about 1 in 80 reads of boot_id), and param:opens resolves the path again after the call; the extra resolve
-    // costs about 8 us per call against about 48-54 us of a hooked stat (API 30 emulator), once per call; upgrade when apps
-    // are seen doing that: check the link of the descriptor in /proc/self/fd after the calls which return one (about 5 us
-    // per open).
+    // between the hooks and the call gets the real file through a call which returns a descriptor, and
+    // param:opens resolves the path again after the call; the extra resolve is made once per call. Upgrade when apps are
+    // seen doing that: check the link of the descriptor in /proc/self/fd after the calls which return one.
     private static Filter getFilter(Globals globals, XHook hook, Member member, String packageName) {
         LuaValue func = globals.get("filter");
         if (func.isnil())
@@ -1701,10 +1686,6 @@ class XCore {
             queued = true;
             if ("android".equals(packageName)) {
                 try {
-        // Before the clock is read: this runs twice for each hook of a call, mostly with nothing to send, and a kernel
-        // whose clock cannot be read without a system call makes that the largest part of a hooked call
-        if (!queued)
-            return;
                     schedule(() -> flush(context, packageName, uid), due - now);
                 } catch (Throwable ex) {
                     // The next report tries again, also of the hooks which wait for this queue, see reportUse
@@ -1720,6 +1701,10 @@ class XCore {
     // The reports of an app, once they are due, on the thread of the hooked call, see queue; those of the main thread wait
     // for another thread, until they are much older. Nothing here fails the hooked call, which an error would reach.
     private void sendDue(Context context) {
+        // Before the clock is read: this runs twice for each hook of a call, mostly with nothing to send, and a kernel
+        // whose clock cannot be read without a system call makes that the largest part of a hooked call
+        if (!queued)
+            return;
         try {
             long now = System.nanoTime();
             if (now - due >= 0 && !"android".equals(context.getPackageName()) &&

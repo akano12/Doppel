@@ -646,7 +646,7 @@ public class XParam {
     // the hooks of the app, which give the canonical path of a hidden file as of one which does not exist. Android
     // disables the caches of canonical paths, so it reports no disk read to StrictMode (AOSP UnixFileSystem.canonicalize of
     // Android 9 to 17), unless the system property sun.io.useCanonCaches turns them on. Each call is one real realpath;
-    // from Android 16 canonicalize0 is a Java method which asks the compatibility framework first.
+    // from Android 15 canonicalize0 is a Java method which asks the compatibility framework first.
     static String canonicalPath(String path) {
         XCore.enterService();
         try {
@@ -1200,7 +1200,7 @@ public class XParam {
     // data: the serial has the flag of a long value, and the place of the value has an error message of 56 bytes, then the
     // offset of the value from the property.
     // From Android 15 the folder appcompat_override of /dev/__properties__ has areas of this layout too, which the
-    // hooks of opening files fake like the others (checked on Android 15).
+    // hooks of opening files fake like the others.
     private static final int AREA_MAGIC = 0x504f5250;
     private static final int AREA_VERSION = 0xfc6ed0ab;
     private static final int AREA_DATA = 128;
@@ -1213,8 +1213,8 @@ public class XParam {
     // serial, without the bytes of an older, longer value after it. From Android 11 a copy of the value before the
     // last change of a property of the area follows the root (the dirty backup area), which is the fake value too
     // when there is one, so no older value is left. A long value with a fake which is not, which all fakes are, becomes
-    // a value in place, like Android keeps a value of that length, and its bytes are cleared (checked on Android 11 and
-    // 12: the real fingerprint of 92 and 97 bytes was left before). The old value, null as for setPropertyValues.
+    // a value in place, like Android keeps a value of that length, and its bytes are cleared, else the
+    // real value would be left in the file. The old value, null as for setPropertyValues.
     static String replaceProperty(byte[] area, String name, String value, boolean backup) {
         ByteBuffer buffer = ByteBuffer.wrap(area).order(ByteOrder.nativeOrder());
         byte[] fake = value.getBytes(StandardCharsets.UTF_8);

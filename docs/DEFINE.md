@@ -197,7 +197,7 @@ With Doppel you can simply get the context of the app like this:
     local context = param:getApplicationContext()
 ```
 
-The hooks are installed before the app's own code runs, so this is the base context of the app, not its *Application*:
+The hooks are installed before the *Application* of the app is made, so this is the base context of the app:
 everything like *getPackageManager*, *getSystemService* and *getContentResolver* works,
 but *getApplicationContext()* of the context itself can be *nil* while the app starts.
 
@@ -294,7 +294,7 @@ Like *filter* it is called once, when the hook is installed, so *shared* is a re
 For a hooked method which opens a file and returns its file descriptor, like *libcore.io.BlockGuardOs.open*,
 or the number of one, like *sun.nio.fs.UnixNativeDispatcher.open* for java.nio,
 *param:getFileText()* reads the file, and *param:setFileText(text)* lets the app read the text instead, from memory;
-before Android 11 a text above 4096 bytes goes to a temporary file, which is removed right away.
+before Android 11 from a temporary file in the cache folder of the app, which is removed right away.
 A filter value like */proc/meminfo* also matches other forms of the path, like *//proc/meminfo*, *proc/meminfo* or
 */proc/self/root/proc/meminfo*, and a path containing *..* always goes to the script. *param:opens(path)* tells whether
 the file opened, the first argument, is the file of the path, by any of these forms and also by a link.

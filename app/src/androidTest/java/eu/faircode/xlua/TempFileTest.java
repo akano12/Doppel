@@ -40,7 +40,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-// The faked text of a file before Android 11: in a pipe, or in a removed file when larger than a pipe holds
+// The faked text of a file before Android 11: in a removed file, or in a pipe when it is small and no file can be made
 @RunWith(AndroidJUnit4.class)
 public class TempFileTest {
     @Test
