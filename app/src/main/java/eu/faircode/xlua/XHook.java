@@ -213,7 +213,6 @@ public class XHook {
         return (this.deoptimize == null ? new String[0] : this.deoptimize);
     }
 
-    // Hooks of system services hook the implementation, which can be a subclass
     // Like resolveClassName, with the class names resolved before, by the name they resolve from (null: not resolved)
     void resolveClassName(Context context, Map<String, String> resolved) {
         if (resolved.containsKey(this.className))
@@ -224,6 +223,7 @@ public class XHook {
         }
     }
 
+    // Hooks of system services hook the implementation, which can be a subclass
     public void resolveClassName(Context context) {
         try {
             Object service;
@@ -504,8 +504,7 @@ public class XHook {
         this.notify = (in.readByte() != 0);
         this.luaScript = in.readString();
         this.settings = in.createStringArray();
-        // Last, so a parcel of the service of the version before, until the reboot after an update, reads as none
-        this.deoptimize = (in.dataAvail() > 0 ? in.createStringArray() : null);
+        this.deoptimize = in.createStringArray();
     }
 
     public static final Parcelable.Creator<XHook> CREATOR = new Parcelable.Creator<XHook>() {

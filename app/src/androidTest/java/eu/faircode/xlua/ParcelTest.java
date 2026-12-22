@@ -36,11 +36,10 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 // The parcels the service sends to the manager and the engine (XApp, XAssignment, XHook): the service keeps the module it
-// started with until a reboot, so after an update the two sides write and read different versions of them, see
-// Data.requireSameVersion. A parcel has no format, so the order and the types of the fields are the format: what is
-// written here field by field is what the manager reads, and a change of it, other than a field added at the end which is
-// read only when it is there (like deoptimize of XHook), fails these tests, which then need the version check in the engine
-// and a new service version to go with the change. Run with a device (the Parcel of the framework).
+// started with until a reboot, so after an update the two sides are of different versions, and neither the manager nor the
+// engine reads the parcels of the other one, see Data.requireSameVersion and XCore.sameVersion. A parcel has no format, so
+// the order and the types of the fields are the format: what is written here field by field is what the manager reads. Run
+// with a device (the Parcel of the framework).
 @RunWith(AndroidJUnit4.class)
 public class ParcelTest {
     private static byte[] marshall(Parcelable parcelable) {
@@ -168,20 +167,5 @@ public class ParcelTest {
             assertEquals(withLua ? hook.getLuaScript() : null, back.getLuaScript());
         }
         assertArrayEquals(new String[]{"x.Y.z", "w"}, unmarshall(hook.marshall(true), XHook.CREATOR).getDeoptimize());
-    }
-
-    // The service of the version before, until the reboot after an update, sends the parcel without deoptimize, the field
-    // added last: a parcel which ends before it reads as none, so the parcel of a definition has no field in the middle
-    @Test
-    public void hookParcelOfTheVersionBeforeReadsWithoutItsLastField() throws Exception {
-        XHook hook = hook("A");
-        byte[] data = hook.marshall(true);
-        // No deoptimize is an array of -1 elements: 4 bytes
-        byte[] before = Arrays.copyOf(data, data.length - 4);
-        XHook back = unmarshall(before, XHook.CREATOR);
-        assertEquals(hook.getId(), back.getId());
-        assertEquals(0, back.getDeoptimize().length);
-        assertEquals(hook.getLuaScript(), back.getLuaScript());
-        assertArrayEquals(new String[]{"s1", "s2"}, back.getSettings());
     }
 }
