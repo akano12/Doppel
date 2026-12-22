@@ -30,6 +30,10 @@
 -- or copy (clone), see sbnfield and notificationevent.
 
 function fakeof(param, real)
+    -- A fake is its own fake, so the getters of an object which has the fake in its field keep it
+    if faked(param, real) then
+        return real
+    end
     local made = param:getValue('fake', real)
     if made ~= nil then
         return made
@@ -93,14 +97,14 @@ function fakeof(param, real)
         fake = copy
     end
     param:putValue('fake', fake, real)
-    -- A fake is its own fake, so the getters of an object which has the fake in its field keep it
-    param:putValue('fake', fake, fake)
+    -- Only a mark, since a value which is its own scope is never released, and a listener reads notifications for days
+    param:putValue('faked', true, fake)
     return fake
 end
 
 -- Whether a notification is a fake already
 function faked(param, notification)
-    return notification ~= nil and param:getValue('fake', notification) == notification
+    return notification ~= nil and param:getValue('faked', notification) == true
 end
 
 -- A field a class declares, listed like LuaJ lists them, which Android does not report as a use of a hidden API (see

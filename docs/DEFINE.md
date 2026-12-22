@@ -317,6 +317,9 @@ If you need global caching, you can use something like this:
     local value = param:getValue(name, scope)
 ```
 
+The value is kept as long as the scope object is there, or as long as the app runs without a scope (*nil*).
+A value which is the scope object, or refers to it, keeps the object forever: use a mark like *true* or a *WeakReference* then.
+
 On the *Hooks* tab you can edit built-in definitions, which will result in making a copy of the definition.
 You could for example enable usage notifications or change returned fake values.
 *Restore built-in* in the hook editor deletes the copy.

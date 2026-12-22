@@ -88,7 +88,11 @@ public class NotificationScriptTest {
             "    getPackageName = function(self) return 'com.example' end,",
             "    setResult = function(self, value) self.result = value end,",
             "    getValue = function(self, name, scope) return values[name .. tostring(scope)] end,",
-            "    putValue = function(self, name, value, scope) values[name .. tostring(scope)] = value end,",
+            // A value which is its own scope would never be released, see XParam.putValue
+            "    putValue = function(self, name, value, scope)",
+            "      assert(value ~= scope, name .. ' keeps its scope')",
+            "      values[name .. tostring(scope)] = value",
+            "    end,",
             "    unhooked = function(self, call) return call() end,",
             "    isInstance = function(self, object, name) return type(object) == 'table' and object.class == name end,",
             "    getApplicationContext = function(self) return 'context' end }",
