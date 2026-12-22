@@ -31,6 +31,7 @@ import java.util.Collections;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -136,6 +137,17 @@ public class XResolverTest {
         @Override
         public void hold(String value) {
         }
+    }
+
+    @SuppressWarnings("unused")
+    public static class Creators {
+        public static final Object NONE = null;
+    }
+
+    // An object in a static field which is null is missing like the field, which an optional hook may be
+    @Test
+    public void methodOfAnObjectWhichIsNull() {
+        assertThrows(NoSuchFieldException.class, () -> resolve(Creators.class, "NONE:toString", new Class<?>[0], null));
     }
 
     private static Member resolve(Class<?> cls, String methodName, Class<?>[] params, Class<?> returnType) throws Throwable {

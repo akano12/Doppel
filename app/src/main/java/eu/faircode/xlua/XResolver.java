@@ -80,6 +80,8 @@ final class XResolver {
             String[] m = methodName.split(":");
             if (m.length > 1) {
                 Object obj = cls.getField(m[0]).get(null);
+                if (obj == null)
+                    throw new NoSuchFieldException(m[0] + " is null");
                 cls = obj.getClass();
             }
             methodName = m[m.length - 1];
