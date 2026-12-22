@@ -51,6 +51,7 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.RandomAccessFile;
+import java.lang.invoke.MethodType;
 import java.lang.ref.Reference;
 import java.lang.ref.ReferenceQueue;
 import java.lang.ref.WeakReference;
@@ -1405,7 +1406,9 @@ public class XParam {
 
     static Object coerceValue(Class<?> type, Object value) {
         // Lua numbers become an Integer or a Double, like 5000000000 for a long;
-        // whole numbers which fit are converted to the numeric type expected
+        // whole numbers which fit are converted to the numeric type expected, also a boxed one
+        if (Number.class.isAssignableFrom(type))
+            type = MethodType.methodType(type).unwrap().returnType();
         if (value instanceof Number && type.isPrimitive()) {
             Number number = (Number) value;
             double d = number.doubleValue();

@@ -441,6 +441,19 @@ public class XParamTest {
         assertEquals(7d, XParam.coerceValue(double.class, lua(7)));
     }
 
+    // The boxed types a method can return or take, like the java.lang.Long of ExifInterface.getGpsDateTime
+    @Test
+    public void boxedNumbers() {
+        assertEquals(7L, XParam.coerceValue(Long.class, lua(7)));
+        assertEquals(7, XParam.coerceValue(Integer.class, lua(7)));
+        assertEquals(1.5f, XParam.coerceValue(Float.class, lua(1.5)));
+        assertEquals(7d, XParam.coerceValue(Double.class, lua(7)));
+        assertEquals(42L, XParam.coerceValue(Long.class, "42"));
+        assertEquals(Integer.class, XParam.coerceValue(Object.class, lua(7)).getClass());
+        assertEquals(Integer.class, XParam.coerceValue(Number.class, lua(7)).getClass());
+        assertEquals("42", XParam.coerceValue(Object.class, "42"));
+    }
+
     // Values which do not fit are left as they are, so XParam reports the wrong type
     @Test
     public void noLossyConversion() {
