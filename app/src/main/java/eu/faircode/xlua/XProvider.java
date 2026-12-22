@@ -47,6 +47,8 @@ import android.text.TextUtils;
 import android.util.Log;
 
 import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -766,15 +768,60 @@ class XProvider {
 
         // The database and the cache are changed together, see putHook
         synchronized (lock) {
-            db.write(d -> {
-                writeSetting(d, -1, "scope", Integer.toString(userid), String.join(",", scope));
-                return null;
-            });
-            Map<Integer, Set<String>> next = new HashMap<>(scopes);
-            next.put(userid, scope);
-            scopes = next;
+            storeScope(userid, scope);
         }
-        return new Bundle();
+        Bundle result = new Bundle();
+        result.putString("key", getScopeKey(userid));
+        return result;
+    }
+
+    // Under the lock
+    private static void storeScope(int userid, Set<String> scope) throws Throwable {
+        db.write(d -> {
+            writeSetting(d, -1, "scope", Integer.toString(userid), String.join(",", scope));
+            return null;
+        });
+        Map<Integer, Set<String>> next = new HashMap<>(scopes);
+        next.put(userid, scope);
+        scopes = next;
+    }
+
+    // What proves that the framework loads the module into an app: the manager of each user leaves the key of its user with
+    // the framework, which gives it to the processes of the scope only, see Scope and ModernBackend.getScopeKey
+    private static String getScopeKey(int userid) throws Throwable {
+        return FakeIds.derive(getKeptSecret(), userid, "scope", FakeIds.SCOPE_KEY);
+    }
+
+    // Adds an app with assignments, which was refused, see answers, to the scope of its user when it knows the key: the user
+    // added it in the framework while Doppel was closed, and without its hooks it would run with the real values without a
+    // sign of it until the manager tells the scope again. Whether it was added; any other caller stays refused.
+    static boolean joinScope(Context context, String key) throws RemoteException {
+        StrictMode.ThreadPolicy originalPolicy = StrictMode.getThreadPolicy();
+        try {
+            StrictMode.allowThreadDiskReads();
+            StrictMode.allowThreadDiskWrites();
+            int cuid = Binder.getCallingUid();
+            int userid = Util.getUserId(cuid);
+            String[] packages = getPackagesForUid(context, cuid);
+            if (packages == null || packages.length == 0 || !isKey(getScopeKey(userid), key) || !hasAssignments(cuid, packages))
+                return false;
+            synchronized (lock) {
+                Set<String> scope = new TreeSet<>(scopes.getOrDefault(userid, Collections.emptySet()));
+                if (scope.addAll(Arrays.asList(packages)))
+                    storeScope(userid, scope);
+            }
+            Log.i(TAG, "Joined scope uid=" + cuid);
+            return true;
+        } catch (Throwable ex) {
+            throw failed(ex);
+        } finally {
+            StrictMode.setThreadPolicy(originalPolicy);
+        }
+    }
+
+    // In a time which does not tell how much of the key is right
+    static boolean isKey(String expected, String key) {
+        return (key != null && MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8), key.getBytes(StandardCharsets.UTF_8)));
     }
 
     // Built-in hooks added by an update are assigned to the apps which restrict their group,
@@ -2009,7 +2056,8 @@ class XProvider {
     // user with assignments are all answered, as before, else an update would leave every app of the user without hooks;
     // that includes a user whose framework has no such service. A scope the user changes in the framework instead of in
     // Doppel is told when the manager starts again or one of its screens reads the scope (see Scope): until then an app
-    // added that way runs without hooks, and one removed that way is answered.
+    // added that way is refused first and added when it asks with the key of the scope, see joinScope, and one removed that
+    // way is answered.
     // shortcut: code of theirs which gets past hideService, like their AppComponentFactory or a binder transaction of
     // their own, can still ask for their hooks, settings and fake values like the engine does at their start, which
     // the service cannot tell apart, so it can detect Doppel; answering only the first of these queries of a process

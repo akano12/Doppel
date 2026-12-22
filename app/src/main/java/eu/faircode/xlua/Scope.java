@@ -20,6 +20,7 @@
 package eu.faircode.xlua;
 
 import android.app.Application;
+import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -38,15 +39,17 @@ import io.github.libxposed.service.XposedServiceHelper;
 
 // Adds an app to Doppel's own LSPosed scope from the manager, so the user does not open the framework.
 // The framework delivers its service to this app through ScopeProvider, which replaces the provider of the libxposed
-// service library in the manifest; only a modern framework (the libxposed API) has it, so
-// without one everything here is a no-op and the toggle is hidden (see ActivityApp). inScope, getScope, add and remove
-// make binder calls, so they are not called on the main thread.
+// service library in the manifest. Without a framework, and on Android 9 with Vector 2.2, which delivers it with a call
+// Android has from version 10, everything here is a no-op and the toggle is hidden (see ActivityApp). inScope, getScope,
+// add and remove make binder calls, so they are not called on the main thread.
 // The scope is also told to the service in system server, which answers the apps with assignments only when they are in it
 // (see XProvider.answers): when the framework connects, which is when the manager starts, after each change made here,
 // and when a screen asks whether an app is in it, which catches a change made in the framework in the meantime. A scope
 // changed in the framework only, with no screen of Doppel asking, is not known to the service until the manager starts
-// again; an app added that way runs without hooks until then. A framework without the service, which has no scope to read,
-// never tells it, so the service answers all apps with assignments, unless a scope was told before, which it keeps.
+// again; an app added that way asks for its hooks with the key of the scope, which is kept in the framework, where only
+// the processes it loads Doppel into can read it, and which the service adds to the scope then (see XProvider.joinScope).
+// A framework which does not deliver its service never tells the scope, so the service answers all apps with
+// assignments, unless a scope was told before, which it keeps.
 class Scope {
     private static final String TAG = "XLua.Scope";
 
@@ -105,7 +108,7 @@ class Scope {
         onBound = r;
     }
 
-    // Whether the scope can be managed from here (a modern framework is connected)
+    // Whether the scope can be managed from here (a framework is connected)
     static boolean available() {
         return service.get() != null;
     }
@@ -116,7 +119,7 @@ class Scope {
         return (scope != null && scope.contains(packageName));
     }
 
-    // The packages in the scope, or null when it cannot be read (no modern framework); one call for many apps.
+    // The packages in the scope, or null when it cannot be read (no framework is connected); one call for many apps.
     // The service is told when it changed
     static Set<String> getScope() {
         XposedService s = service.get();
@@ -143,24 +146,32 @@ class Scope {
     // Tell the service the scope of the framework, after a change or when the framework connects; blocking
     private static void tell(XposedService s) {
         try {
-            tell(s.getScope());
+            String key = tell(s.getScope());
+            if (key == null)
+                return;
+            SharedPreferences prefs = s.getRemotePreferences(ModernBackend.SCOPE_GROUP);
+            if (!key.equals(prefs.getString(ModernBackend.SCOPE_KEY, null)))
+                Log.i(TAG, "Scope key kept=" + prefs.edit().putString(ModernBackend.SCOPE_KEY, key).commit());
         } catch (Throwable ex) {
-            Log.w(TAG, "getScope: " + ex);
+            Log.w(TAG, "tell: " + ex);
         }
     }
 
-    private static void tell(Collection<String> scope) {
+    // Returns the key of the scope, null when the service was not told
+    private static String tell(Collection<String> scope) {
         Application app = application;
         if (app == null)
-            return;
+            return null;
         try {
             Set<String> sorted = new TreeSet<>(scope);
-            Data.putScope(app, sorted);
+            String key = Data.putScope(app, sorted);
             told = sorted;
             Log.i(TAG, "Scope told packages=" + sorted.size());
+            return key;
         } catch (Throwable ex) {
             // Like without a running module, or with a service of an older version, which does not know the call
             Log.w(TAG, "Scope not told: " + ex);
+            return null;
         }
     }
 

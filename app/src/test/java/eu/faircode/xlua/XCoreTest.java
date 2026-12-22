@@ -627,6 +627,7 @@ public class XCoreTest {
     public static class Second extends Target {
     }
 
+    private String scopeKey = null;
     private long[] startDelays;
     private long[] lateDelays;
     private XCore.Fetcher fetcher;
@@ -667,6 +668,11 @@ public class XCoreTest {
             @Override
             public String getName() {
                 return "test";
+            }
+
+            @Override
+            public String getScopeKey() {
+                return scopeKey;
             }
 
             @Override
@@ -1713,7 +1719,7 @@ public class XCoreTest {
     private static XCore.Probe probe(Callable<Integer> version, Runnable settings) {
         return new XCore.Probe() {
             @Override
-            public int version(Context context) throws Exception {
+            public int version(Context context, String scopeKey) throws Exception {
                 return version.call();
             }
 
@@ -1778,6 +1784,47 @@ public class XCoreTest {
             fail("Hooks without a service");
         } catch (Throwable expected) {
             assertFalse(expected.toString(), expected instanceof XCore.ServiceVersionException);
+        }
+    }
+
+    // An app the service refuses, like one added to the scope in the framework while Doppel was closed, asks once more with
+    // the key the framework gives it; without a key, or when it is refused again, it has no assigned hooks
+    @Test
+    public void refusedAppAsksWithTheKeyOfTheScope() throws Throwable {
+        List<String> asked = new ArrayList<>();
+        int[] version = {BuildConfig.VERSION_CODE};
+        XCore.probe = new XCore.Probe() {
+            @Override
+            public int version(Context context, String key) {
+                asked.add(key);
+                if (!"right".equals(key))
+                    throw new IllegalArgumentException("Supported SQL");
+                return version[0];
+            }
+
+            @Override
+            public void settings(Context context) {
+                throw new IllegalArgumentException("Supported SQL");
+            }
+        };
+
+        scopeKey = null;
+        assertFalse(XCore.sameVersion(context));
+        assertEquals(Collections.singletonList(null), asked);
+        asked.clear();
+        scopeKey = "wrong";
+        assertFalse(XCore.sameVersion(context));
+        assertEquals(Arrays.asList(null, "wrong"), asked);
+        asked.clear();
+        scopeKey = "right";
+        assertTrue(XCore.sameVersion(context));
+        assertEquals(Arrays.asList(null, "right"), asked);
+
+        version[0]--;
+        try {
+            XCore.sameVersion(context);
+            fail("Service of another version");
+        } catch (XCore.ServiceVersionException expected) {
         }
     }
 

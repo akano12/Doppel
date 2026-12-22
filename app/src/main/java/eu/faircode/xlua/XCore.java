@@ -419,6 +419,9 @@ class XCore {
             private void query(XCall call, Context context, String column, String[] selection) throws Throwable {
                 // Other apps get the answer of the settings provider, an error for these columns
                 int caller = answers(call, context);
+                if (caller == XProvider.CALLER_NONE && (XProvider.COLUMN + "getServiceVersion").equals(column) &&
+                        selection != null && selection.length == 1)
+                    caller = joined(context, selection[0]);
                 if (caller == XProvider.CALLER_NONE)
                     return;
 
@@ -587,6 +590,16 @@ class XCore {
         }
     }
 
+    // An app the framework loads the module into, but which is not in the scope the service was told, see XProvider.joinScope
+    private static int joined(Context context, String key) {
+        try {
+            return answered(Binder.getCallingUid(),
+                    XProvider.joinScope(context, key) ? XProvider.CALLER_ASSIGNED : XProvider.CALLER_NONE);
+        } catch (RemoteException ignored) {
+            return XProvider.CALLER_NONE;
+        }
+    }
+
     // The callers the service last answered as apps with assignments, by uid, see answers
     private static final Set<Integer> assignedCallers = ConcurrentHashMap.newKeySet();
 
@@ -609,8 +622,8 @@ class XCore {
 
     // First package of an app process
     // shortcut: the app's own AppComponentFactory (Android 9 and later) is made, and makes the class loader, before the
-    // entry point runs, so a Build field the factory copies keeps the real value; install the field hooks from the
-    // modern API's onPackageLoaded (Android 10 and later only) once the assigned hooks can be got there without a context
+    // entry point runs, so a Build field the factory copies keeps the real value; install the field hooks from
+    // onPackageLoaded of the libxposed API (Android 10 and later only) once the assigned hooks can be got there without a context
     void hookApplication(final String packageName, ClassLoader classLoader) throws Throwable {
         final int uid = Process.myUid();
 
@@ -643,8 +656,8 @@ class XCore {
                         return;
                     made = true;
 
-                    // Isolated processes (including app zygote) cannot access the provider; LSPosed does not load
-                    // modules there either, so an isolated service of the app reads the real Build fields
+                    // Isolated processes (including app zygote) cannot access the provider; LSPosed and Vector do not
+                    // load modules there either, so an isolated service of the app reads the real Build fields
                     // (README Limits).
                     if (Process.isIsolated()) {
                         XLog.i(TAG, "Skipping isolated " + packageName + ":" + uid);
@@ -681,8 +694,8 @@ class XCore {
             log(ex);
         }
 
-        // shortcut: Android 9 and 10 call nothing between createAppContext and newApplication, so with the modern API
-        // the Application is made inside the hook; hook the end of createAppContext if that matters
+        // shortcut: Android 9 and 10 call nothing between createAppContext and newApplication, so the Application is
+        // made inside the hook; hook the end of createAppContext if that matters
         // Instrumentation.newApplication is called by LoadedApk.makeApplication(Inner) on all versions; on Android 11 and
         // later it does nothing once the hook of handleNewApplication fired
         // https://android.googlesource.com/platform/frameworks/base/+/169aeafb2d97b810ae123ad036d0c58336961c55%5E%21/#F1
@@ -732,7 +745,8 @@ class XCore {
     // What the engine asks the service to tell its version, and an app without assignments from a service of before that
     // query, which both get the error of the settings provider; not final, so tests answer
     interface Probe {
-        int version(Context context) throws Throwable;
+        // With the key of the scope, or null, see XProvider.joinScope
+        int version(Context context, String scopeKey) throws Throwable;
 
         // A query only an app with assignments gets answered, by any version of the service
         void settings(Context context) throws Throwable;
@@ -740,8 +754,8 @@ class XCore {
 
     static Probe probe = new Probe() {
         @Override
-        public int version(Context context) {
-            return Data.getServiceVersion(context);
+        public int version(Context context, String scopeKey) {
+            return Data.getServiceVersion(context, scopeKey);
         }
 
         @Override
@@ -929,19 +943,34 @@ class XCore {
     // without, which the settings provider refuses, like a service of before the question, which only the settings of all
     // apps tell apart: an app with assignments gets those. A service of another version is an error, since the engine
     // would not read its parcels, see ServiceVersionException.
+    // An app the service refuses can have assignments, but not be in the scope it was told, like after the user added it in
+    // the framework while Doppel was closed: it asks once more with the key of the scope, see XProvider.joinScope.
     static boolean sameVersion(Context context) throws Throwable {
         int service;
         try {
-            service = probe.version(context);
+            service = probe.version(context, null);
         } catch (IllegalArgumentException | SecurityException ex) {
             try {
                 probe.settings(context);
             } catch (IllegalArgumentException | SecurityException refused) {
-                XLog.i(TAG, "No assigned hooks: " + refused.getMessage());
-                return false;
+                String key = backend.getScopeKey();
+                if (key == null) {
+                    XLog.i(TAG, "No assigned hooks: " + refused.getMessage());
+                    return false;
+                }
+                try {
+                    return sameVersion(probe.version(context, key));
+                } catch (IllegalArgumentException | SecurityException again) {
+                    XLog.i(TAG, "No assigned hooks, also with the key of the scope: " + again.getMessage());
+                    return false;
+                }
             }
             throw new ServiceVersionException("The service is of a version before the question of its version", ex);
         }
+        return sameVersion(service);
+    }
+
+    private static boolean sameVersion(int service) {
         if (!Data.isAvailable(service))
             throw new ServiceVersionException("The service is of version " + service + ", the module of version " +
                     BuildConfig.VERSION_CODE, null);

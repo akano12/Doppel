@@ -35,6 +35,12 @@ interface XBackend {
         return false;
     }
 
+    // The key which the manager left with the framework for the processes the framework loads the module into, which no
+    // other app can read, see XProvider.joinScope; null when there is none
+    default String getScopeKey() {
+        return null;
+    }
+
     void log(String message);
 
     void log(Throwable ex);

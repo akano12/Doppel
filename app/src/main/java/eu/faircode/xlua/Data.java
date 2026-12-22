@@ -89,8 +89,9 @@ final class Data {
     // of a started app is of another version than the service, which sends parcels of its own layout; a service of before
     // this query refuses it (the error of the settings provider, or a SecurityException).
     // The engine compares it with isAvailable(version), see XCore.sameVersion.
-    static int getServiceVersion(Context context) {
-        try (Cursor cursor = query(context, "getServiceVersion", null)) {
+    // With the key of the scope an app which is not in the scope the service knows is added to it, see XProvider.joinScope.
+    static int getServiceVersion(Context context, String scopeKey) {
+        try (Cursor cursor = query(context, "getServiceVersion", scopeKey == null ? null : new String[]{scopeKey})) {
             return (cursor.moveToFirst() ? cursor.getInt(0) : -1);
         }
     }
@@ -449,12 +450,13 @@ final class Data {
         call(context, "putSettings", args);
     }
 
-    // The LSPosed scope of the current user, which the framework tells the manager, see Scope and XProvider.answers
-    static void putScope(Context context, Collection<String> scope) {
+    // The scope of the current user, which the framework tells the manager, see Scope and XProvider.answers; returns the key
+    // of the scope, see XProvider.joinScope
+    static String putScope(Context context, Collection<String> scope) {
         Bundle args = new Bundle();
         args.putInt("user", Util.getUserId(Process.myUid()));
         args.putStringArrayList("scope", new ArrayList<>(scope));
-        call(context, "putScope", args);
+        return call(context, "putScope", args).getString("key");
     }
 
     // Settings of a category (global or a package name) of the current user

@@ -53,6 +53,8 @@ final class FakeIds {
     // new each boot, so every process of the app uses the same names, like for a PendingIntent another process or a
     // later start of the app looks up again
     static final String PROBE_SUFFIX = "package_probe.suffix";
+    // No value of an app, see XProvider.getScopeKey
+    static final String SCOPE_KEY = "scope_key";
 
     // The setting of the mode of a value is its name with this suffix
     static final String MODE = ".mode";
@@ -203,6 +205,7 @@ final class FakeIds {
                 return digits(bits, 16, 16);
             case DRM_ID:
             case LOCATION_KEY:
+            case SCOPE_KEY:
                 return digits(bits, 16, 32);
             case IMEI:
                 // 35 is the code of a reporting body of real phones, then 12 digits and a Luhn check digit

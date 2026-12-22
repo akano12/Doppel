@@ -196,6 +196,19 @@ public class XProviderTest {
         assertFalse(XProvider.inScope(Collections.singletonMap(0, new HashSet<>()), 0, packages));
     }
 
+    // The key of the scope is of the service and the user, and nothing else passes for it
+    @Test
+    public void keyOfTheScope() {
+        byte[] secret = new byte[32];
+        String key = FakeIds.derive(secret, 0, "scope", FakeIds.SCOPE_KEY);
+        assertTrue(key, key.matches("[0-9a-f]{32}"));
+        assertTrue(XProvider.isKey(key, key));
+        assertFalse(XProvider.isKey(key, FakeIds.derive(secret, 10, "scope", FakeIds.SCOPE_KEY)));
+        assertFalse(XProvider.isKey(key, null));
+        assertFalse(XProvider.isKey(key, ""));
+        assertFalse(XProvider.isKey(key, key.substring(1)));
+    }
+
     // An app with assignments asks about itself: its own uid and packages, nobody else's, also not of its other users
     @Test
     public void appsAskAboutThemselvesOnly() {

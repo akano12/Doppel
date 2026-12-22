@@ -168,6 +168,21 @@ class ModernBackend implements XBackend {
         return xposed.deoptimize((Executable) member);
     }
 
+    // Preferences of the module which the framework keeps: the manager writes them, see Scope, a hooked process reads them
+    static final String SCOPE_GROUP = "scope";
+    static final String SCOPE_KEY = "key";
+
+    @Override
+    public String getScopeKey() {
+        try {
+            return xposed.getRemotePreferences(SCOPE_GROUP).getString(SCOPE_KEY, null);
+        } catch (Throwable ex) {
+            // Like a framework which keeps no preferences: the scope the manager told counts then
+            XCore.log(ex);
+            return null;
+        }
+    }
+
     // On a device without Doppel the stack trace of an exception of a method goes from the method straight to its caller.
     // The frames in between are those of the hook: the call of the original method by the framework, the interceptors,
     // of which this one names Doppel, and the stub which LSPlant made to stand in for the method. An exception made
