@@ -491,8 +491,8 @@ class XProvider {
         return answer(context, () -> {
             Policy policy = policy(true, method, permitted, callingUid);
             // The cursor of an app stays open in system server, with its rows and window, until the app closes it
-            if (!permitted && !openCursors.acquire(callingUid))
-                throw new SecurityException("Too many open cursors cuid=" + callingUid);
+            if (!permitted)
+                openCursors.acquire(callingUid);
             Cursor cursor;
             try {
                 cursor = policy.query.run(context, selection, permitted);
@@ -525,12 +525,13 @@ class XProvider {
             this.max = max;
         }
 
-        synchronized boolean acquire(int uid) {
+        // An error of the service, not a refusal, which the engine of a new process of the app would take for having no
+        // assigned hooks, and not ask again
+        synchronized void acquire(int uid) throws RemoteException {
             int count = open.getOrDefault(uid, 0);
             if (count >= max)
-                return false;
+                throw new RemoteException("Too many open cursors cuid=" + uid);
             open.put(uid, count + 1);
-            return true;
         }
 
         synchronized void release(int uid) {

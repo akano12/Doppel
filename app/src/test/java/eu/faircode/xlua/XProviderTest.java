@@ -25,6 +25,7 @@ import android.content.pm.ComponentInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.ProviderInfo;
 import android.content.pm.ServiceInfo;
+import android.os.RemoteException;
 
 import org.junit.Test;
 
@@ -41,6 +42,7 @@ import java.util.function.Function;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -299,25 +301,28 @@ public class XProviderTest {
 
     // The cursors an app has open are limited, and counted again when it closes them, once each
     @Test
-    public void openCursorsOfAnAppAreLimited() {
+    public void openCursorsOfAnAppAreLimited() throws RemoteException {
         XProvider.OpenCursors open = new XProvider.OpenCursors(2);
-        assertTrue(open.acquire(10123));
-        assertTrue(open.acquire(10123));
-        assertFalse(open.acquire(10123));
-        assertTrue(open.acquire(10124));
+        open.acquire(10123);
+        open.acquire(10123);
+        // An error, for which the engine asks again: a refusal would tell it that the app has no assigned hooks
+        assertThrows(RemoteException.class, () -> open.acquire(10123));
+        open.acquire(10124);
 
         android.database.Cursor first = open.track(10123, null);
         first.close();
         first.close();
-        assertTrue(open.acquire(10123));
-        assertFalse(open.acquire(10123));
+        open.acquire(10123);
+        assertThrows(RemoteException.class, () -> open.acquire(10123));
         open.release(10123);
         open.release(10123);
-        assertTrue(open.acquire(10123));
+        open.acquire(10123);
         // More releases than acquires keep none negative
         open.release(10125);
         open.release(10125);
-        assertTrue(open.acquire(10125));
+        open.acquire(10125);
+        open.acquire(10125);
+        assertThrows(RemoteException.class, () -> open.acquire(10125));
     }
 
     // Hooked apps read the settings for all apps and the settings and fake values of their own packages only
