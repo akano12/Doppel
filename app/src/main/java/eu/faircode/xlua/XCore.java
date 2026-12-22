@@ -1701,6 +1701,10 @@ class XCore {
             queued = true;
             if ("android".equals(packageName)) {
                 try {
+        // Before the clock is read: this runs twice for each hook of a call, mostly with nothing to send, and a kernel
+        // whose clock cannot be read without a system call makes that the largest part of a hooked call
+        if (!queued)
+            return;
                     schedule(() -> flush(context, packageName, uid), due - now);
                 } catch (Throwable ex) {
                     // The next report tries again, also of the hooks which wait for this queue, see reportUse
@@ -1718,7 +1722,7 @@ class XCore {
     private void sendDue(Context context) {
         try {
             long now = System.nanoTime();
-            if (queued && now - due >= 0 && !"android".equals(context.getPackageName()) &&
+            if (now - due >= 0 && !"android".equals(context.getPackageName()) &&
                     (now - due >= mainDelay || !onMainThread.getAsBoolean()))
                 flush(context, context.getPackageName(), context.getApplicationInfo().uid);
         } catch (Throwable ex) {
