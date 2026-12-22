@@ -267,6 +267,30 @@ public class XCoreTest {
         assertEquals(own, frames(ex));
     }
 
+    // Other providers run in system server too, like the one of the icons of the text classifier, and share the methods of
+    // ContentProvider: a hook of one would let an app reach the service by their authority, which hideService leaves alone
+    @Test
+    public void onlyTheSettingsProviderIsHooked() throws Throwable {
+        core.hookSettings(getClass().getClassLoader());
+        assertFalse(members.isEmpty());
+        for (Member member : members)
+            assertEquals(member.toString(), SettingsProvider.class, member.getDeclaringClass());
+    }
+
+    // The settings provider answers a call for the version by an app without permission itself, since it reads the extras
+    // first and fails for the ones it cannot read, which an answer of the hook would hide
+    @Test
+    public void versionIsLeftToTheSettingsProvider() throws Throwable {
+        core.hookSettings(getClass().getClassLoader());
+        XCall refused = new XCall(members.get(0), new SettingsProvider(), new Object[]{XProvider.METHOD, "getVersion", null});
+        XCore.serveVersion(refused, false);
+        assertFalse(refused.isReturnEarly());
+        XCall permitted = new XCall(members.get(0), new SettingsProvider(), new Object[]{XProvider.METHOD, "getVersion", null});
+        XCore.serveVersion(permitted, true);
+        assertTrue(permitted.isReturnEarly());
+        assertNotNull(permitted.getResult());
+    }
+
     // When the service fails, an app it did not answer as one with assignments gets the answer of the settings provider,
     // like without Doppel (an error for these columns); an app it did gets no answer, which its hooks report as an error
     @Test

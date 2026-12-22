@@ -32,7 +32,6 @@ import android.net.Uri;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.IInterface;
@@ -373,14 +372,8 @@ class XCore {
             }
 
             private void call(XCall call, Context context, String arg, Bundle extras) throws Throwable {
-                // Other apps get no result, like without Doppel, so they cannot detect it this way
                 if ("getVersion".equals(arg)) {
-                    Bundle result = null;
-                    if (XProvider.hasPermission(context)) {
-                        result = new Bundle();
-                        result.putInt("version", version);
-                    }
-                    call.setResult(result);
+                    serveVersion(call, XProvider.hasPermission(context));
                     return;
                 }
 
@@ -398,6 +391,9 @@ class XCore {
                 withoutHookFrames(call);
             }
         });
+        // A query of another process enters by the variant with a Bundle, which calls this one with the values in it. That
+        // variant is not hooked: the settings provider inherits it, so the hook would be on ContentProvider and answer for
+        // the other providers of system server too, whose queries hideService does not mark.
 
         // Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs, String sortOrder)
         Method mQuery = clsSet.getMethod("query", Uri.class, String[].class, String.class, String[].class, String.class);
@@ -423,7 +419,15 @@ class XCore {
             }
 
             private void query(XCall call, Context context, String column, String[] selection) throws Throwable {
-                serveQuery(call, context, column, selection);
+                // Other apps get the answer of the settings provider, an error for these columns
+                int caller = answers(call, context);
+                if (caller == XProvider.CALLER_NONE)
+                    return;
+
+                // A column without a method, like xlua., gets no result too
+                String method = column.substring(XProvider.COLUMN.length());
+                boolean permitted = (caller == XProvider.CALLER_PERMITTED);
+                serve(call, "Query " + column, permitted, () -> XProvider.query(context, method, selection, permitted));
             }
 
             @Override
@@ -431,58 +435,16 @@ class XCore {
                 withoutHookFrames(call);
             }
         });
-
-        // Android 10 and later send a query of another process to this variant, which the settings provider overrides,
-        // so the variant above does not run for a query of an app: without this hook the service refuses its probe
-        Method mQueryArgs = null;
-        try {
-            mQueryArgs = clsSet.getMethod("query", Uri.class, String[].class, Bundle.class,
-                    CancellationSignal.class);
-        } catch (NoSuchMethodException ignored) {
-        }
-        if (mQueryArgs != null)
-            backend.hook(mQueryArgs, new XBackend.Callback() {
-                @Override
-                void before(XCall call) {
-                    try {
-                        String[] projection = (String[]) call.args[1];
-                        Bundle queryArgs = (Bundle) call.args[2];
-                        String[] selection = (queryArgs == null ? null :
-                                queryArgs.getStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS));
-                        String sortOrder = (queryArgs == null ? null :
-                                queryArgs.getString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER));
-                        // A query of the app's own code is the settings provider's, see hideService
-                        if (!isColumn(projection) || OWN.equals(sortOrder))
-                            return;
-
-                        enterService();
-                        try {
-                            serveQuery(call, getContext(call.thisObject), projection[0], selection);
-                        } finally {
-                            leaveService();
-                        }
-                    } catch (Throwable ex) {
-                        log(ex);
-                    }
-                }
-
-                @Override
-                void after(XCall call) {
-                    withoutHookFrames(call);
-                }
-            });
     }
 
-    // Other apps get the answer of the settings provider, an error for these columns
-    private void serveQuery(XCall call, Context context, String column, String[] selection) throws Throwable {
-        int caller = answers(call, context);
-        if (caller == XProvider.CALLER_NONE)
+    // The version for system server and the app; others get the answer of the settings provider: no result, or an error for
+    // extras it cannot read, which it reads before it looks at the method
+    static void serveVersion(XCall call, boolean permitted) {
+        if (!permitted)
             return;
-
-        // A column without a method, like xlua., gets no result too
-        String method = column.substring(XProvider.COLUMN.length());
-        boolean permitted = (caller == XProvider.CALLER_PERMITTED);
-        serve(call, "Query " + column, permitted, () -> XProvider.query(context, method, selection, permitted));
+        Bundle result = new Bundle();
+        result.putInt("version", version);
+        call.setResult(result);
     }
 
     // A query of the service has its column first, see Data.query

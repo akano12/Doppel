@@ -26,7 +26,7 @@ import android.os.Bundle;
 
 // Stand-in for the settings provider in system server, of which XCore.hookSettings hooks call and query
 @SuppressWarnings("unused")
-public class SettingsProvider {
+public class SettingsProvider extends Provider {
     // The context of ContentProvider, which the service is called with
     public Context context;
 
