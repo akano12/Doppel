@@ -36,7 +36,8 @@ import javax.crypto.spec.SecretKeySpec;
 // its own for each developer, like Android gives the Android ID of the signing key, or the same for all apps, which
 // the service derives from a secret of its own which is new on each boot (see XProvider.getBootValues), so apps
 // cannot compute the values of other developers. The default Android ID, which every device has, is of each developer
-// too, from a secret the service keeps, so it stays the same like the one Android keeps until a factory reset.
+// too, from a secret the service keeps, so it stays the same like the one Android keeps until a factory reset or until
+// the user is removed.
 final class FakeIds {
     static final String SERIAL = "value.serial";
     static final String ANDROID_ID = "value.android_id";

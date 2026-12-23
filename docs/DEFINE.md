@@ -68,14 +68,14 @@ and a restore names the definitions of the backup first.
 <br>
 
 * Required are *collection*, *group*, *name*, *author*, *className*, *parameterTypes*, *minSdk* and *luaScript*; the others are optional
-* The *collection* and *name* attributes are used to uniquely identify a hook
+* The *collection* and *name* attributes are used to uniquely identify a hook; the name of a collection cannot have a comma
 * For convenience Doppel applies hooks by *group*; a group of Doppel, like *Read.Telephony*, is shown by its title,
   like *Read telephony data*, another group by its name
 * The *version* is a number which *Downloads* uses to offer updates of an installed definition
 * The *description* is optional and is shown in the hook editor and in *Downloads*
 * The attributes *minSdk* and *maxSdk* determine for which [Android versions](https://source.android.com/docs/setup/reference/build-numbers) (API level) the hook should be used (*maxSdk* is optional, default 999: all later versions)
 * The optional attributes *minApk* and *maxApk* limit the hook to a range of version codes of the app
-* The optional attribute *excludePackages* is a comma separated list of [regular expressions](https://developer.android.com/reference/java/util/regex/Pattern) of package names the hook should not be applied to, like `com\.google\..*`
+* The optional attribute *excludePackages* is a comma separated list of [regular expressions](https://developer.android.com/reference/java/util/regex/Pattern) of package names the hook should not be applied to, like `com\.google\..*`; an expression has to match the whole name and cannot have a comma
 * Setting *enabled* to *false* will switch the hook off (default *true*)
 * Setting *optional* to *true* will suppress error messages about the class or method not being found (default *false*)
 * The optional attribute *deoptimize* lists methods which call the hooked method, as class and method name,
@@ -86,7 +86,8 @@ and a restore names the definitions of the backup first.
   showed to skip the hook. The hook editor keeps the attribute but does not show it
 * The attribute *builtin* tells a definition of the app from a custom or downloaded one; the app sets it, exported definitions leave it out
 * Setting *usage* to *false* means that executing the hook will not be reported (default *true*)
-* Setting *notify* to *true* will result in showing notifications when the hook is applied (default *false*)
+* Setting *notify* to *true* will result in showing notifications when the hook is applied (default *false*),
+  at most every 5 seconds for each group; it needs *usage*
 * Settings (custom values) can be set with *Fake values* in the settings (for all apps) or on the screen of an app (for that app),
   and read using *param:getSetting('setting_name1')*; an app setting takes precedence over the setting for all apps.
   List the names of the settings a script reads in *settings*, so that *Fake values* offers a field for each of them
@@ -133,10 +134,12 @@ The functions of *hook* ([all](../app/src/main/java/eu/faircode/xlua/XHook.java)
 
 The functions of *param* ([all](../app/src/main/java/eu/faircode/xlua/XParam.java)):
 
-* *getThis()*: the current object instance or *nil* if the method is static
-* *getArgument(index)* and *setArgument(index, value)*: the arguments, zero based
+* *getThis()*: the current object instance or *nil* if the method is static, and for a field
+* *getArgument(index)* and *setArgument(index, value)*: the arguments, zero based; a field has none
 * *getResult()* and *setResult(value)*: the result, available after the hooked method has been executed;
-  setting it *before* skips the method; a throwable is thrown instead of returned
+  setting it *before* skips the method, but not the *after* function; a throwable is thrown instead of returned.
+  A result or argument of a type the method does not have is an error. A whole number becomes the type of number the method has,
+  or, where it takes or returns any object, the type of the number it replaces
 * *getException()*: the exception the hooked method threw, in *after*
 * *getSetting(name)*: a setting (fake value) of the app, else of all apps; the *settings* of the definition only tell
   which values *Fake values* shows, see above
@@ -144,10 +147,12 @@ The functions of *param* ([all](../app/src/main/java/eu/faircode/xlua/XParam.jav
 * *getPackageName()*, *getUid()* and *isSystem()*: the app and whether it runs with a system uid (below 10000),
   like system server and Settings; preinstalled apps like Google Play services do not
 * *findClass(name)* and *isInstance(object, className)*: classes of the app, see remarks below
-* *copyFields(className, from, to)*: copies the fields the class declares from one object to another, also into an
-  object of a subclass, in Java, so a long stays exact, which through a Lua number (a double) it is not past 2^53
+* *setMessage(throwable, message)*: changes the message of an exception, like to take a name out of it
+* *copyFields(className, from, to)*: copies the fields the class declares, also private ones, from one object to another,
+  also into an object of a subclass, of which Lua does not see these fields
 * *isPackageVisible(packageName)*, *isUidVisible(uid)*, *isVisible(applicationInfo)* and *isInstalledVisible(packageName)*:
   whether another app is visible to the app, see the group *Get applications*
+* *isOwnPackage(packageName)*: whether a package is the app itself or one the user lets it see, for lists of whole apps
 * *withoutHiddenOwners(cursor)*: the cursor of the media provider with *owner_package_name* null for the apps which
   are not visible, else as it is, *nil* for a cursor without the column
 * *getValue(name, scope)* and *putValue(name, value, scope)*: values kept with an object, see remarks below
@@ -157,6 +162,11 @@ The functions of *param* ([all](../app/src/main/java/eu/faircode/xlua/XParam.jav
 * *plainQueryArgs(bundle)*: a copy of a query Bundle of the app for such a lookup, with only the strings, string arrays
   and ints of its *android:query-arg-* keys (*null* for other values), so no value of the app is parcelled there
 * *opens(path)*, *getFileText()*, *setFileText(text)*, *readFile(path)* and *uuidOf(seed)*: see remarks below
+* *getProperties()* and *setPropertyValues(names, values)*: the names and values, one after the other, of a file of
+  */dev/\_\_properties\_\_* the hooked method opened, and fake values for them, like *setFileText*; the real values which were replaced
+  are returned, *nil* for the others. A property without a value stays without one
+
+The other public functions of *XParam* and *XHook* are for the built-in scripts and can change.
 
 The before/after function **must** return *true* when something was done and **must** return *false* otherwise.
 Doppel shows when *true* was returned last.
@@ -171,7 +181,7 @@ You can hook into a constructor by omitting the method name.
 A hook of a system service class, *ContentResolver* or *PackageManager* hooks the class of the actual service object,
 which can be a subclass; *hook:getClassName()* still returns the class of the definition.
 
-You can modify the value of a static field by prefixing the method name with a # character;
+You can modify the value of a static field, also a private one, by prefixing the method name with a # character;
 the *after* function runs once, when the hook is installed, for example:
 
 ```JSON
@@ -181,7 +191,7 @@ the *after* function runs once, when the hook is installed, for example:
 Note that *final static* fields (constants) might be optimized 'away' at compile time,
 so setting such a field might not work because it doesn't exist at run time anymore.
 
-Another special case is hooking a method of a field using the syntax *[field name]:[method name]*, for example:
+Another special case is hooking a method of the object in a public static field using the syntax *[field name]:[method name]*, for example:
 
 ```JSON
   "methodName": "CREATOR:createFromParcel"
@@ -225,7 +235,8 @@ with the *hook* function:
     end)
 ```
 
-This hooks the methods with that name which the class of the object declares or inherits, once per definition.
+This hooks the methods with that name which the class of the object declares or inherits, once per definition,
+but not the default methods of an interface, nor those of *java.lang.Object*.
 The function is called before and after each execution of them with *when* (*before* or *after*),
 a *param* like the one of the *before*/*after* functions, and the arguments given to *hook* after the function, if any.
 Like the *before* and *after* functions of the definition it returns *true* when it restricted something, which counts as a use of the hook;
@@ -242,7 +253,7 @@ and compare *param:getThis()*, like [telephonymanager_listen](../app/src/main/as
 Inside a *before*/*after* function whose first parameter is named *hook* the global *hook* is hidden by that parameter,
 so name the parameter differently there, like [webview_constructor](../app/src/main/assets/webview_constructor.lua) does.
 
-An error in the definition, like class or method not found, or a compile time or run time error of/in the Lua script will result in a status bar notification.
+The first error in the definition, like class or method not found, or a compile time or run time error of/in the Lua script will result in a status bar notification.
 Tapping the error notification opens the screen of the app, where the failed group has an error icon which shows the details of the error.
 
 *luajava.bindClass* and *luajava.newInstance* load classes with the context class loader of the current thread,
@@ -294,9 +305,10 @@ Like *filter* it is called once, when the hook is installed, so *shared* is a re
 For a hooked method which opens a file and returns its file descriptor, like *libcore.io.BlockGuardOs.open*,
 or the number of one, like *sun.nio.fs.UnixNativeDispatcher.open* for java.nio,
 *param:getFileText()* reads the file, and *param:setFileText(text)* lets the app read the text instead, from memory;
-before Android 11 from a temporary file in the cache folder of the app, which is removed right away.
+before Android 11 from a temporary file in the cache folder of the app, which is removed right away, or from a pipe when there is no such folder.
+Both are an error when no file was opened, so check that *param:getException()* is *nil* and *param:getResult()* is not first.
 A filter value like */proc/meminfo* also matches other forms of the path, like *//proc/meminfo*, *proc/meminfo* or
-*/proc/self/root/proc/meminfo*, and a path containing *..* always goes to the script. *param:opens(path)* tells whether
+*/proc/self/root/proc/meminfo*, and a path with a folder *..* always goes to the script. *param:opens(path)* tells whether
 the file opened, the first argument, is the file of the path, by any of these forms and also by a link.
 *param:readFile(path)* reads a file like the app does, with its hooks,
 and *param:uuidOf(seed)* gives a random looking UUID, which is the same for the same seed.
@@ -308,6 +320,16 @@ Lua libraries available to scripts: the basic functions (without *dofile* and *l
 *table*, *os* with only *time*, *date*, *clock* and *difftime*, and *luajava* to use Java classes.
 There are no *io*, *coroutine* and *package* (*require*) libraries, and *debug* is only there in debug builds.
 
+The language is Lua 5.2, with some differences to watch for:
+
+* Lua has numbers of one kind, with 53 bits. A Java *long* stays exact as long as a script only passes it on or makes a text of it,
+  but not after a calculation, and two large ones which are close compare as equal.
+* *tostring* and *..* make a text of a number with decimals with about 7 digits, so use *string.format*, like
+  `string.format('%.6f', latitude)`.
+* The last argument of a Java method with a variable number of arguments (*String...*) has to be a table, like `{ 'a', 'b' }`.
+* *nil* for a Java *int*, *boolean* or another primitive type, also in its form as an object, becomes 0 or *false*.
+* A pattern with several `-` or `*` can take very long on a long text, while the app waits.
+
 [LuaJ](https://luaj.sourceforge.net/) globals are not thread safe.
 If you need global caching, you can use something like this:
 
@@ -318,7 +340,9 @@ If you need global caching, you can use something like this:
 ```
 
 The value is kept as long as the scope object is there, or as long as the app runs without a scope (*nil*).
+The scope is an object of the app or of Android, not a text or a number, of which Java can make a new object each time.
 A value which is the scope object, or refers to it, keeps the object forever: use a mark like *true* or a *WeakReference* then.
+So does a function which uses *param*, like one of a proxy, since *param* has the object, the arguments and the result of the call.
 
 On the *Hooks* tab you can edit built-in definitions, which will result in making a copy of the definition.
 You could for example enable usage notifications or change returned fake values.

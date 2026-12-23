@@ -47,7 +47,7 @@ class XApp implements Parcelable {
         return "android".equals(this.packageName);
     }
 
-    // Stopped when its restrictions or values change; persistent apps restart with the device only. forceStop is the
+    // Stopped when its restrictions or values change; persistent apps are not stopped with a package. forceStop is the
     // setting of the user, else the default for the app, see XProvider.getApps
     boolean stopsAutomatically() {
         return (!this.persistent && this.forceStop);
