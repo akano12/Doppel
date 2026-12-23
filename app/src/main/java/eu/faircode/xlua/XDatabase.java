@@ -24,6 +24,7 @@ import android.database.Cursor;
 import android.database.DatabaseErrorHandler;
 import android.database.DefaultDatabaseErrorHandler;
 import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteDatabaseCorruptException;
 import android.os.Environment;
 import android.os.Process;
 import android.util.Log;
@@ -41,8 +42,10 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 // Database of the service in system server: hook assignments, settings and custom hook definitions
@@ -55,19 +58,24 @@ class XDatabase {
     // A corrupt database is deleted by Android and a new one made, with a copy of the corrupt one kept for the user to have
     // looked at or repaired, the last few of them
     private static final DatabaseErrorHandler ON_CORRUPTION = db -> {
-        Log.e(TAG, "Database corrupt, deleted: " + db.getPath());
-        lost = true;
-        keepCorrupt(new File(db.getPath()), System.currentTimeMillis());
+        corrupt(new File(db.getPath()));
         new DefaultDatabaseErrorHandler().onCorruption(db);
     };
+
+    // Before a corrupt database is deleted
+    private static void corrupt(File file) {
+        Log.e(TAG, "Database corrupt, deleted: " + file);
+        lost = true;
+        keepCorrupt(file, System.currentTimeMillis());
+    }
 
     // How many copies of corrupt databases stay
     static final int KEPT_CORRUPT = 2;
     private static final String CORRUPT = ".corrupt-";
 
     // A copy of a database file and its write-ahead log, which can hold rows still, next to it, named with the time, before
-    // Android deletes them; the older copies beyond KEPT_CORRUPT go. A copy which fails is logged, it does not keep the new
-    // database from being made.
+    // they are deleted; the older copies beyond KEPT_CORRUPT go, never the one just made, also after the clock was set back.
+    // A copy which fails is logged, it does not keep the new database from being made.
     static void keepCorrupt(File file, long time) {
         try {
             File copy = new File(file.getPath() + CORRUPT + time);
@@ -77,12 +85,12 @@ class XDatabase {
                 Files.copy(wal.toPath(), new File(copy.getPath() + "-wal").toPath(), StandardCopyOption.REPLACE_EXISTING);
             Log.i(TAG, "Corrupt database kept: " + copy);
 
-            // The newest first, by the time in the name
+            // The others, the newest first, by the time in the name
             File[] kept = file.getParentFile().listFiles((dir, name) ->
-                    name.startsWith(file.getName() + CORRUPT) && !name.endsWith("-wal"));
+                    name.startsWith(file.getName() + CORRUPT) && !name.endsWith("-wal") && !name.equals(copy.getName()));
             if (kept != null) {
                 Arrays.sort(kept, (a, b) -> Long.compare(corruptTime(b, file), corruptTime(a, file)));
-                for (int i = KEPT_CORRUPT; i < kept.length; i++) {
+                for (int i = KEPT_CORRUPT - 1; i < kept.length; i++) {
                     kept[i].delete();
                     new File(kept[i].getPath() + "-wal").delete();
                 }
@@ -406,10 +414,16 @@ class XDatabase {
     // Whether a definition is an installed copy of Downloads of one which is built in now, see ADOPTED
     static boolean isAdopted(JSONObject jhook) {
         for (Object[] adopted : ADOPTED)
-            if (Util.COLLECTION_DEFAULT.equals(jhook.optString("collection")) &&
+            if (isDownloaded(jhook.optString("collection"), jhook.optInt("version", 0)) &&
                     adopted[0].equals(jhook.optString("name")) && jhook.optInt("version", 0) <= (int) adopted[1])
                 return true;
         return false;
+    }
+
+    // Whether a definition with the id of a built-in one was installed from Downloads, where each has a version; a built-in
+    // one has none, so one the user edited has 0, see ActivityHookEdit
+    static boolean isDownloaded(String collection, int version) {
+        return (Util.COLLECTION_DEFAULT.equals(collection) && version > 0);
     }
 
     // Settings of all users and apps which no script reads anymore, removed on each start, see upgrade
@@ -418,7 +432,9 @@ class XDatabase {
             // commands_blocked.lua
             "commands.allowed", "commands.regex",
             // The fake secure screen lock: Use.Tracking always hides the lock, see device_details.lua
-            "lock.type"
+            "lock.type",
+            // The fake boot time of 2.2, see REMOVED
+            "value.boot_offset"
     };
 
     private final SQLiteDatabase db;
@@ -493,8 +509,35 @@ class XDatabase {
         dir.delete();
     }
 
-    // A database file upgraded to the current version; also for the test of the migrations, see XDatabaseTest
+    // A database file upgraded to the current version, a new one when it is corrupt; also for the test of the migrations,
+    // see XDatabaseTest
     static XDatabase open(File file) throws Throwable {
+        try {
+            XDatabase database = openOnce(file);
+            // Closed when the maintenance of the start found the corruption, see upgrade
+            if (database.isOpen())
+                return database;
+        } catch (Throwable ex) {
+            if (!isCorruption(ex))
+                throw ex;
+        }
+        // Android 9 calls the handler only for the exception itself, not for one which has it as its cause, like of a damaged
+        // android_metadata, which is read while opening, so the file is still there and would fail every start
+        if (file.exists()) {
+            corrupt(file);
+            SQLiteDatabase.deleteDatabase(file);
+        }
+        return openOnce(file);
+    }
+
+    private static boolean isCorruption(Throwable ex) {
+        for (Throwable cause = ex; cause != null; cause = cause.getCause())
+            if (cause instanceof SQLiteDatabaseCorruptException)
+                return true;
+        return false;
+    }
+
+    private static XDatabase openOnce(File file) throws Throwable {
         SQLiteDatabase db = SQLiteDatabase.openOrCreateDatabase(file.getPath(), null, ON_CORRUPTION);
         // Write-ahead logging gives a connection pool, so reads (on every app start) do not wait for each other
         db.enableWriteAheadLogging();
@@ -510,7 +553,7 @@ class XDatabase {
         return database;
     }
 
-    // A corrupt database is closed by Android when it is found, also while it is in use
+    // A corrupt database is closed by Android when a query or a statement finds it, also while it is in use
     boolean isOpen() {
         return db.isOpen();
     }
@@ -535,9 +578,24 @@ class XDatabase {
         // start without hooks
         try {
             write(db -> {
+                // A built-in definition the user edited under its former name keeps its apps, which would lose what the
+                // user changed else; an installed copy of Downloads does not, the built-in one of now is better
+                Set<String> edited = new HashSet<>();
+                try (Cursor cursor = db.query("hook", new String[]{"id", "definition"}, null, null, null, null, null)) {
+                    while (cursor.moveToNext())
+                        try {
+                            JSONObject jhook = new JSONObject(cursor.getString(1));
+                            if (!isDownloaded(jhook.optString("collection"), jhook.optInt("version", 0)))
+                                edited.add(cursor.getString(0));
+                        } catch (JSONException ignored) {
+                        }
+                }
+
                 // An assignment with the new id can exist already, then the one with the old id is removed
                 for (String[] renamed : RENAMED) {
                     String[] from = new String[]{XHook.builtinId(renamed[0])};
+                    if (edited.contains(from[0]))
+                        continue;
                     ContentValues cv = new ContentValues();
                     cv.put("hook", XHook.builtinId(renamed[1]));
                     long rows = db.updateWithOnConflict("assignment", cv, "hook = ?", from, SQLiteDatabase.CONFLICT_IGNORE);
@@ -566,6 +624,8 @@ class XDatabase {
                     if (rows > 0)
                         Log.i(TAG, "Removed setting " + name + " rows=" + rows);
                 }
+                // The reasons why apps ran without their hooks, which 2.4 stored and nothing read
+                db.delete("setting", "user = -1 AND category = 'engine'", null);
 
                 // Hooks are installed again and errors reported again after a restart; only the rows which changed
                 // are written, else every boot would write all assignments of all apps
@@ -603,8 +663,7 @@ class XDatabase {
     // never sees a write in progress. What read adds is one state for all statements of the read and for all windows of a
     // cursor, which Android fills by running the statement again (a row which moved meanwhile would show twice and another
     // not); so a lookup is one statement of which the rows fit the first window (2 MB), read into memory before returning.
-    // The calls of apps which start (settings, the assignments of one app) are lookups: behind a write they waited some
-    // milliseconds, and tens of them when the disk stalls.
+    // The calls of apps which start (settings, the assignments of one app) are lookups, so none waits for a write.
     <T> T lookup(Operation<T> operation) throws Throwable {
         return operation.run(db);
     }

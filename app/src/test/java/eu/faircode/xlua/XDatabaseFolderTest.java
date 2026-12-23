@@ -158,6 +158,11 @@ public class XDatabaseFolderTest {
             assertFalse(new File(old, "xlua.db.corrupt-" + time).exists());
             assertFalse(new File(old, "xlua.db.corrupt-" + time + "-wal").exists());
         }
+        // The one just made stays, also after the clock was set back
+        XDatabase.keepCorrupt(db, 500);
+        assertTrue(new File(old, "xlua.db.corrupt-500").exists());
+        assertTrue(new File(old, "xlua.db.corrupt-10000").exists());
+        assertFalse(new File(old, "xlua.db.corrupt-4000").exists());
         assertEquals(XDatabase.KEPT_CORRUPT,
                 old.listFiles((dir, name) -> name.startsWith("xlua.db.corrupt-") && !name.endsWith("-wal")).length);
         assertEquals("other", read(new File(old, "other.txt")));

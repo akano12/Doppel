@@ -270,7 +270,7 @@ public class OperatorChoiceTest {
     }
 
     // An installed copy of Downloads of the definition of the configuration, which is built in now, is no definition of
-    // its own anymore; one its user made of a higher version is, and so are others
+    // its own anymore; the built-in one as its user edited it, which has no version, is, and so are others
     @Test
     public void copyOfDownloadsIsAdopted() throws Exception {
         org.json.JSONObject copy = new org.json.JSONObject()
@@ -278,6 +278,7 @@ public class OperatorChoiceTest {
         assertTrue(XDatabase.isAdopted(copy));
         assertTrue(XDatabase.isAdopted(new org.json.JSONObject(copy.toString()).put("version", 1)));
         assertFalse(XDatabase.isAdopted(new org.json.JSONObject(copy.toString()).put("version", 6)));
+        assertFalse(XDatabase.isAdopted(new org.json.JSONObject(copy.toString()).put("version", 0)));
         assertFalse(XDatabase.isAdopted(new org.json.JSONObject(copy.toString()).put("collection", "Mine")));
         assertFalse(XDatabase.isAdopted(new org.json.JSONObject(copy.toString()).put("name", "Intent.createFromParcel")));
     }
