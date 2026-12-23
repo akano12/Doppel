@@ -2291,17 +2291,29 @@ public class XCoreTest {
             assertEquals(ActivityManagerService.class.getMethod("systemReady", Runnable.class, Object.class), hooked.get(0));
 
             hooked.clear();
+            module.onPackageReady(ready("test.app", true));
+            assertTrue(hooked.isEmpty());
             module.onPackageReady(ready(XCore.SETTINGS_PACKAGE, true));
             assertEquals(Arrays.asList(
                     SettingsProvider.class.getMethod("call", String.class, String.class, Bundle.class),
                     SettingsProvider.class.getMethod("query", Uri.class, String[].class, String.class, String[].class,
                             String.class)), hooked);
-
-            hooked.clear();
-            module.onPackageReady(ready("test.app", true));
-            assertTrue(hooked.isEmpty());
         } finally {
             inSystemServer(false);
         }
+    }
+
+    // The framework tells that a package is ready again after each change of an overlay, which adds no hooks once more
+    @Test
+    public void modernEntryHooksAppOnce() {
+        List<Consumer<Context>> bound = new ArrayList<>();
+        XCore.afterBind = bound::add;
+        XLuaModule module = module(false);
+        module.onPackageReady(ready("test.library", false));
+        assertTrue(bound.isEmpty());
+        module.onPackageReady(ready("test.app", true));
+        assertEquals(1, bound.size());
+        module.onPackageReady(ready("test.app", true));
+        assertEquals(1, bound.size());
     }
 }

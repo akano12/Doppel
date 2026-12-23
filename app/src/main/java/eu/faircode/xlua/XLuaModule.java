@@ -31,6 +31,7 @@ import io.github.libxposed.api.XposedModule;
 public class XLuaModule extends XposedModule {
     private boolean systemServer = false;
     private XCore core = null;
+    private boolean hooked = false;
 
     @Override
     public void onModuleLoaded(@NonNull ModuleLoadedParam param) {
@@ -58,12 +59,19 @@ public class XLuaModule extends XposedModule {
         if (core == null)
             return;
         String packageName = param.getPackageName();
+        // The settings provider is loaded into system server, which has the scope 'system'
+        if (hooked || !(systemServer
+                ? XCore.SETTINGS_PACKAGE.equals(packageName)
+                : XCore.isApp(packageName, param.isFirstPackage())))
+            return;
+        // Once: the framework calls this each time the class loader of a package is updated (LoadedApk
+        // .updateApplicationInfo), like after each change of an overlay of Android, as for the colors of a wallpaper, and
+        // each call would add the same hooks again
+        hooked = true;
         try {
-            if (systemServer) {
-                // The settings provider is loaded into system server, which has the scope 'system'
-                if (XCore.SETTINGS_PACKAGE.equals(packageName))
-                    core.hookSettings(param.getClassLoader());
-            } else if (XCore.isApp(packageName, param.isFirstPackage()))
+            if (systemServer)
+                core.hookSettings(param.getClassLoader());
+            else
                 core.hookApplication(packageName, param.getClassLoader());
         } catch (Throwable ex) {
             XCore.log(ex);
