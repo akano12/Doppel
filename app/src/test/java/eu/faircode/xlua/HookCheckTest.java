@@ -28,6 +28,8 @@ import org.luaj.vm2.LuaError;
 import java.util.regex.PatternSyntaxException;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.fail;
 
 // The check of a custom definition before the hook editor saves it or Import stores it, see ActivityHookEdit.check
@@ -48,6 +50,19 @@ public class HookCheckTest {
     @Test
     public void validDefinitionPasses() throws Exception {
         ActivityHookEdit.check(definition());
+    }
+
+    // A field which is null in the file is one which is not there
+    @Test
+    public void nullFieldsAreMissingFields() throws Exception {
+        JSONObject jhook = definition();
+        for (String name : new String[]{"description", "methodName", "returnType", "excludePackages", "settings", "deoptimize"})
+            jhook.put(name, JSONObject.NULL);
+        XHook hook = XHook.fromJSONObject(jhook);
+        assertNull(hook.getMethodName());
+        JSONObject exported = hook.toJSONObject();
+        for (String name : new String[]{"description", "methodName", "returnType", "excludePackages", "settings", "deoptimize"})
+            assertFalse(name, exported.has(name));
     }
 
     // Only built-in definitions resolve '@name', a custom one would compile the text itself in each app

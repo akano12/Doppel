@@ -96,6 +96,7 @@
     <plurals name="title_restore_hooks_failed">
         <item quantity="other">%1$d 个此版本无法读取的自定义 Hook，已跳过</item>
     </plurals>
+    <string name="title_restore_owner">已跳过自定义 Hook 和对 Android 本身的限制：只有设备的主用户才能恢复它们</string>
     <plurals name="title_restore_failed">
         <item quantity="other">%1$d 项无法读取的设置或应用，已跳过</item>
     </plurals>

@@ -106,6 +106,7 @@
         <item quantity="many">%1$d hooks personalizados que esta versão não consegue ler, deixados de fora</item>
         <item quantity="other">%1$d hooks personalizados que esta versão não consegue ler, deixados de fora</item>
     </plurals>
+    <string name="title_restore_owner">Os hooks personalizados e as restrições do próprio Android foram deixados de fora: somente o usuário principal do dispositivo pode restaurá-los</string>
     <plurals name="title_restore_failed">
         <item quantity="one">%1$d configuração ou app que não pode ser lido, deixado de fora</item>
         <item quantity="many">%1$d configurações ou apps que não podem ser lidos, deixados de fora</item>

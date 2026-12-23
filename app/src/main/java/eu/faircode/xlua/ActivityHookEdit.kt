@@ -617,7 +617,7 @@ class ActivityHookEdit : ActivityBase() {
         val jhook = getDefinitionOrShowError() ?: return
         val context = applicationContext
         run(TAG, Ui.Task {
-            Util.writeJson(context, uri, jhook.toString(2))
+            Util.writeText(context, uri, Util.jsonText(jhook))
             Ui.message(this, resources.getQuantityString(R.plurals.msg_hooks_exported, 1, 1))
         })
     }

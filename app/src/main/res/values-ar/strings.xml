@@ -121,6 +121,7 @@
         <item quantity="many">خطافات مخصصة لا يستطيع هذا الإصدار قراءتها، تم تخطيها: %1$d</item>
         <item quantity="other">خطافات مخصصة لا يستطيع هذا الإصدار قراءتها، تم تخطيها: %1$d</item>
     </plurals>
+    <string name="title_restore_owner">تم تخطي الخطافات المخصصة وقيود Android نفسه: لا يستطيع استعادتها إلا المستخدم الرئيسي للجهاز</string>
     <plurals name="title_restore_failed">
         <item quantity="zero">إعدادات أو تطبيقات تتعذر قراءتها، تم تخطيها: %1$d</item>
         <item quantity="one">إعدادات أو تطبيقات تتعذر قراءتها، تم تخطيها: %1$d</item>

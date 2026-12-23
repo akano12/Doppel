@@ -101,6 +101,7 @@
         <item quantity="one">%1$d benutzerdefinierter Hook, den diese Version nicht lesen kann, ausgelassen</item>
         <item quantity="other">%1$d benutzerdefinierte Hooks, die diese Version nicht lesen kann, ausgelassen</item>
     </plurals>
+    <string name="title_restore_owner">Benutzerdefinierte Hooks und Einschränkungen von Android selbst wurden ausgelassen: Nur der Hauptnutzer des Geräts kann sie wiederherstellen</string>
     <plurals name="title_restore_failed">
         <item quantity="one">%1$d nicht lesbare Einstellung oder App ausgelassen</item>
         <item quantity="other">%1$d nicht lesbare Einstellungen oder Apps ausgelassen</item>

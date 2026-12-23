@@ -56,14 +56,18 @@ internal object AutoBackup {
     private const val PREF_HASH = "auto_backup_hash"
     private const val PREF_NAME = "auto_backup_name"
     private const val PREF_NEXT = "auto_backup_next" // The time of the alarm, see schedule
+    private const val PREF_WRITING = "auto_backup_writing" // The name of a backup which is being written, see store
 
     // The days of the week, a bit each, of Calendar.DAY_OF_WEEK - 1: Sunday is 1
     private const val DEFAULT_DAYS = 1
     private const val DEFAULT_TIME = 3 * 60 // Minutes of the day
 
-    // The alarm is not exact, which needs a permission the user grants (Android 12 and later), so it comes within
-    // this window, or, when the device sleeps (Doze), at its next maintenance window
+    // The alarm is not exact, which needs a permission from Android 12 on, which Android 14 and later do not give before
+    // the user allows it, so it comes within this window, or, when the device sleeps (Doze), at its next maintenance window
     private const val WINDOW = 10L * 60 * 1000
+
+    // The names of automatic backups, not a copy the user gave a name of their own, which Keep would delete
+    private val AUTOMATIC = Regex("$PREFIX\\d{4}-\\d{2}-\\d{2}-\\d{6}\\$SUFFIX")
 
     // The automatic backups kept, 0 for all
     val KEEPS = intArrayOf(3, 5, 10, 0)
@@ -110,6 +114,7 @@ internal object AutoBackup {
             remove(PREF_LAST)
             remove(PREF_HASH)
             remove(PREF_NAME)
+            remove(PREF_WRITING)
         }
         schedule(context, true)
     }
@@ -157,12 +162,22 @@ internal object AutoBackup {
             prefs.edit { remove(PREF_NEXT) }
             return
         }
-        var at = if (again) 0 else state.next
-        if (at == 0L) {
-            at = next(System.currentTimeMillis(), state.days, state.time)
-            prefs.edit { putLong(PREF_NEXT, at) }
-        }
+        val at = at(if (again) 0 else state.next, System.currentTimeMillis(), state.days, state.time)
+        prefs.edit { putLong(PREF_NEXT, at) }
         alarms.setWindow(AlarmManager.RTC_WAKEUP, at, WINDOW, intent)
+    }
+
+    // The time of the alarm: the kept one, 0 for none, unless it is after the next time, like when the clock was wrong as
+    // it was kept, which would stop the backups until then
+    fun at(kept: Long, now: Long, days: Int, minutes: Int, zone: TimeZone = TimeZone.getDefault()): Long {
+        val next = next(now, days, minutes, zone)
+        return if (kept == 0L) next else minOf(kept, next)
+    }
+
+    // The alarm came while a restore runs, of which a backup would have a part: a while later
+    fun postpone(context: Context) {
+        ApplicationEx.getPreferences(context).edit { putLong(PREF_NEXT, System.currentTimeMillis() + WINDOW) }
+        schedule(context)
     }
 
     // The first time of day of one of the days after now, in the time zone of the device; a time which a change to
@@ -190,40 +205,108 @@ internal object AutoBackup {
     fun run(context: Context, automatic: Boolean = true): IntArray? {
         val prefs = ApplicationEx.getPreferences(context)
         val folder = prefs.getString(PREF_FOLDER, null)?.toUri() ?: return null
+        val documents = Documents(context, folder)
+        // Of a process which ended while it wrote, like when the device was switched off
+        prefs.getString(PREF_WRITING, null)?.let {
+            if (discard(documents, it))
+                prefs.edit { remove(PREF_WRITING) }
+        }
+
         val jroot = Backup.build(context)
-        val json = jroot.toString(2)
+        val json = Backup.text(jroot)
         val hash = sha256(json)
-        val backups = backups(context, folder)
-        if (hash == prefs.getString(PREF_HASH, null) && backups.any { it.name == prefs.getString(PREF_NAME, null) })
+        if (hash == prefs.getString(PREF_HASH, null) && documents.names().contains(prefs.getString(PREF_NAME, null)))
             return null
 
         val name = (if (automatic) PREFIX else MANUAL_PREFIX) +
                 SimpleDateFormat("yyyy-MM-dd-HHmmss", Locale.ROOT).format(Date()) + SUFFIX
-        val resolver = context.contentResolver
-        val parent = DocumentsContract.buildDocumentUriUsingTree(folder, DocumentsContract.getTreeDocumentId(folder))
-        val file = DocumentsContract.createDocument(resolver, parent, "application/json", name)
-            ?: throw IOException("Cannot create $name")
-        Util.writeJson(context, file, json)
+        prefs.edit(commit = true) { putString(PREF_WRITING, name) }
+        val written = store(documents, name, json, prefs.getInt(PREF_KEEP, DEFAULT_KEEP)) {
+            prefs.edit { remove(PREF_WRITING) }
+        }
         prefs.edit {
-            putLong(PREF_LAST, System.currentTimeMillis())
+            putLong(PREF_LAST, written)
             putString(PREF_HASH, hash)
             putString(PREF_NAME, name)
         }
-
-        val names = backups.map { it.name } + name
-        for (old in outdated(names, prefs.getInt(PREF_KEEP, DEFAULT_KEEP)))
-            try {
-                DocumentsContract.deleteDocument(resolver, backups.first { it.name == old }.uri)
-            } catch (ex: Throwable) {
-                Log.w(TAG, "Delete $old: $ex")
-            }
         Log.i(TAG, "Backup written $name")
         return Backup.counts(jroot)
     }
 
-    // The automatic backups beyond the newest ones kept; the names sort by their time
-    fun outdated(names: List<String>, keep: Int): List<String> =
-        if (keep <= 0) emptyList() else names.filter { it.startsWith(PREFIX) }.sortedDescending().drop(keep)
+    // The files in the folder by their names, in one place, so a backup which fails is tested with a folder which fails
+    interface Files {
+        fun names(): List<String>
+        fun write(name: String, text: String)
+        fun read(name: String): String
+        fun delete(name: String)
+    }
+
+    private class Documents(private val context: Context, private val folder: Uri) : Files {
+        private val resolver = context.contentResolver
+        private val uris = HashMap<String, Uri>()
+
+        override fun names(): List<String> {
+            uris.clear()
+            backups(context, folder).associateTo(uris) { it.name to it.uri }
+            return uris.keys.toList()
+        }
+
+        override fun write(name: String, text: String) {
+            val parent = DocumentsContract.buildDocumentUriUsingTree(folder, DocumentsContract.getTreeDocumentId(folder))
+            val file = DocumentsContract.createDocument(resolver, parent, "application/json", name)
+                ?: throw IOException("Cannot create $name")
+            uris[name] = file
+            Util.writeText(context, file, text)
+        }
+
+        override fun read(name: String): String = Util.readText(context, uris.getValue(name))
+
+        override fun delete(name: String) {
+            uris[name]?.let { DocumentsContract.deleteDocument(resolver, it) }
+        }
+    }
+
+    // Writes a backup and then deletes the automatic ones beyond those kept, and returns its time. A file which was not
+    // written in full, which some providers do not tell, like when the storage is full, does not stay: it would be
+    // listed like a backup, and Keep would delete a good one for it. gone: called when no such file can be left.
+    fun store(files: Files, name: String, text: String, keep: Int, gone: () -> Unit): Long {
+        val backups = files.names()
+        try {
+            files.write(name, text)
+            if (files.read(name) != text)
+                throw IOException("Not written in full: $name")
+        } catch (ex: Throwable) {
+            if (discard(files, name))
+                gone()
+            throw ex
+        }
+        gone()
+        for (old in outdated(backups + name, keep, name))
+            try {
+                files.delete(old)
+            } catch (ex: Throwable) {
+                Log.w(TAG, "Delete $old: $ex")
+            }
+        return System.currentTimeMillis()
+    }
+
+    // Deletes a file which was not written in full, whether it is there or not; false when that failed
+    private fun discard(files: Files, name: String): Boolean = try {
+        if (files.names().contains(name))
+            files.delete(name)
+        true
+    } catch (ex: Throwable) {
+        Log.w(TAG, "Discard $name: $ex")
+        false
+    }
+
+    // The automatic backups beyond the newest ones kept; the names sort by their time. Not the ones of a time after the
+    // backup which was just written, also by hand: the clock was wrong when they were.
+    fun outdated(names: List<String>, keep: Int, written: String): List<String> {
+        val newest = written.replaceFirst(MANUAL_PREFIX, PREFIX)
+        return if (keep <= 0) emptyList()
+        else names.filter { AUTOMATIC.matches(it) && it <= newest }.sortedDescending().drop(keep)
+    }
 
     fun delete(context: Context, backup: Uri) {
         if (!DocumentsContract.deleteDocument(context.contentResolver, backup))
@@ -289,14 +372,18 @@ class AutoBackupReceiver : BroadcastReceiver() {
             AutoBackup.schedule(app, intent.action == Intent.ACTION_TIMEZONE_CHANGED)
             return
         }
+        if (BackupState.working) {
+            AutoBackup.postpone(app)
+            return
+        }
         val pending = goAsync()
         Thread({
             try {
                 AutoBackup.run(app)
             } catch (ex: Throwable) {
                 Log.e("XLua.AutoBackup", Log.getStackTraceString(ex))
-                // Like when the folder was deleted; not when the service does not run, which cannot post it either
-                // The folder was deleted, or its permission taken back
+                // The folder was deleted, its permission taken back, or its app cannot reach it now. When the service does
+                // not run, it cannot post this either
                 val reason = if (ex is FileNotFoundException || ex is SecurityException)
                     app.getString(R.string.msg_auto_no_folder)
                 else Ui.describe(app, ex)

@@ -22,6 +22,7 @@ package eu.faircode.xlua;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.net.Uri;
+import android.os.Process;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -57,6 +58,7 @@ public class BackupRestoreTest {
     public void leavesOutWhatItCannotRead() throws Throwable {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         assumeTrue("Module not running", Data.isAvailable(context));
+        assumeTrue("Only the owner restores definitions", Util.getUserId(Process.myUid()) == 0);
         // The test deletes the custom definition it restores, which would delete one of the user
         for (XHook hook : Data.getAllHooks(context, null))
             assumeFalse("Custom definition " + REPLACED, REPLACED.equals(hook.getId()) && !hook.isBuiltin());
@@ -146,7 +148,7 @@ public class BackupRestoreTest {
                     copy.getJSONArray("restrictions").put(restrictions.getJSONObject(i));
             assertEquals(1, copy.getJSONArray("settings").length());
             assertEquals(1, copy.getJSONArray("restrictions").length());
-            Util.writeJson(context, uri, copy.toString());
+            Util.writeText(context, uri, Util.jsonText(copy));
 
             Backup.Result result = Backup.restore(context, uri);
             assertEquals(1, result.settings);

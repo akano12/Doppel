@@ -26,7 +26,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.text.Html;
-import android.text.TextUtils;
 import android.text.format.DateUtils;
 import android.text.method.LinkMovementMethod;
 import android.util.Log;
@@ -337,9 +336,17 @@ final class Ui {
         }
     }
 
-    // Names below a question, each on a line of its own
+    // Names below a question, each on a line of its own, and how many more there are, so the rest of the question and its
+    // buttons stay in sight. The names can be of a file of someone else, which could write lines of its own with them.
+    static final int MAX_BULLETS = 20;
+
     static String bullets(List<String> names) {
-        return "\n• " + TextUtils.join("\n• ", names);
+        StringBuilder result = new StringBuilder();
+        for (String name : names.subList(0, Math.min(names.size(), MAX_BULLETS)))
+            result.append("\n• ").append(name.replaceAll("[\\s\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]+", " "));
+        if (names.size() > MAX_BULLETS)
+            result.append("\n• … (+").append(names.size() - MAX_BULLETS).append(')');
+        return result.toString();
     }
 
     // The button names the action, like Delete, so an action which cannot be undone is not confirmed with OK

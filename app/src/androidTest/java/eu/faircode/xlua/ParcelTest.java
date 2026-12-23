@@ -24,6 +24,7 @@ import android.os.Parcelable;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import org.json.JSONObject;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -32,6 +33,7 @@ import java.util.Arrays;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -152,6 +154,17 @@ public class ParcelTest {
         assertEquals(2, back.assignments.size());
         assertEquals(app.assignments.get(0).id, back.assignments.get(0).id);
         assertEquals("Error", back.assignments.get(1).exception);
+    }
+
+    // The JSON parser of Android gives a field which is null as the text "null", unlike the one of the unit tests
+    @Test
+    public void nullFieldsOfADefinitionAreMissing() throws Exception {
+        JSONObject jhook = new JSONObject("{\"collection\": \"Custom\", \"group\": \"One\", \"name\": \"Name\", \"author\": \"A\", " +
+                "\"className\": \"android.os.Build\", \"parameterTypes\": [], \"minSdk\": 28, \"luaScript\": \"-- none\", " +
+                "\"description\": null, \"methodName\": null, \"returnType\": null, \"excludePackages\": null, \"settings\": null}");
+        JSONObject exported = XHook.fromJSONObject(jhook).toJSONObject();
+        for (String name : new String[]{"description", "methodName", "returnType", "excludePackages", "settings"})
+            assertFalse(name, exported.has(name));
     }
 
     @Test

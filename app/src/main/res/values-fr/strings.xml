@@ -106,6 +106,7 @@
         <item quantity="many">%1$d hooks personnalisés illisibles par cette version, ignorés</item>
         <item quantity="other">%1$d hooks personnalisés illisibles par cette version, ignorés</item>
     </plurals>
+    <string name="title_restore_owner">Les hooks personnalisés et les restrictions d’Android lui-même ont été ignorés : seul l’utilisateur principal de l’appareil peut les restaurer</string>
     <plurals name="title_restore_failed">
         <item quantity="one">%1$d paramètre ou appli illisible, ignoré</item>
         <item quantity="many">%1$d paramètres ou applis illisibles, ignorés</item>

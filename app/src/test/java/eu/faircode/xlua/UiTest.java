@@ -37,6 +37,18 @@ import static org.junit.Assert.assertTrue;
 
 // The helpers of the screens: the shared background thread and the search
 public class UiTest {
+    // The names of a file of someone else cannot write lines of their own into a question, nor push it off the screen
+    @Test
+    public void namesInAQuestionAreOneLineEachAndNotTooMany() {
+        assertEquals("\n• One\n• Two Restore only this", Ui.bullets(Arrays.asList("One", "Two\n\u202e\u2028Restore\tonly this")));
+        List<String> names = new ArrayList<>();
+        for (int i = 0; i < Ui.MAX_BULLETS + 7; i++)
+            names.add("n" + i);
+        String[] lines = Ui.bullets(names).split("\n");
+        assertEquals(1 + Ui.MAX_BULLETS + 1, lines.length);
+        assertTrue(lines[lines.length - 1], lines[lines.length - 1].contains("7"));
+    }
+
     // The write of a screen which closes comes before the load of the screen which opens, whichever screen queued it,
     // also when the write is slow
     @Test

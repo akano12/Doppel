@@ -182,17 +182,69 @@ public class BackupTest {
         Backup.Preview preview = Backup.preview(new JSONObject("{\"hooks\": [" +
                 "{\"collection\": \"" + Util.COLLECTION_DEFAULT + "\", \"name\": \"Build.MODEL\"}," +
                 "{\"collection\": \"Custom\", \"name\": \"Build.MODEL\"}, 1]," +
-                "\"restrictions\": [{\"package\": \"com.example\"}, {\"package\": \"android\"}, 2]}"), builtins);
+                "\"restrictions\": [{\"package\": \"com.example\"}, {\"package\": \"android\"}, 2]}"), builtins,
+                Collections.singleton("Custom.Other"));
         assertEquals(Collections.singletonList(PREFIX + "Build.MODEL"), preview.replaced);
         // A definition with a new id can run its script in the apps the backup restricts with it
         assertEquals(Collections.singletonList("Custom.Build.MODEL"), preview.added);
         assertTrue(preview.android);
 
-        preview = Backup.preview(new JSONObject("{\"restrictions\": [{\"package\": \"com.example\"}]}"), builtins);
+        preview = Backup.preview(new JSONObject("{\"restrictions\": [{\"package\": \"com.example\"}]}"), builtins,
+                Collections.emptySet());
         assertTrue(preview.replaced.isEmpty());
         assertTrue(preview.added.isEmpty());
         assertFalse(preview.android);
-        assertTrue(Backup.preview(new JSONObject("{}"), builtins).replaced.isEmpty());
+        assertTrue(Backup.preview(new JSONObject("{}"), builtins, Collections.emptySet()).replaced.isEmpty());
+
+        // A custom definition of the user which the backup replaces is no new one
+        preview = Backup.preview(new JSONObject("{\"hooks\": [{\"collection\": \"Custom\", \"name\": \"Mine\"}]}"), builtins,
+                Collections.singleton("Custom.Mine"));
+        assertEquals(Collections.singletonList("Custom.Mine"), preview.existing);
+        assertTrue(preview.added.isEmpty());
+    }
+
+    // The backup of a user who restricted all apps, system apps too, with all hooks can be read again: more than a file may
+    // have when each app lists its hooks
+    @Test
+    public void backupOfAllAppsWithAllHooksCanBeRead() throws Exception {
+        Context context = new ContextWrapper(null);
+        String[] ids = new String[2600];
+        for (int i = 0; i < ids.length; i++)
+            ids[i] = PREFIX + "ConnectivityManager.registerNetworkCallback/" + i;
+        for (int apps : new int[]{2, 600}) {
+            JSONArray jrestrictions = new JSONArray();
+            for (int i = 0; i < apps; i++) {
+                JSONArray jids = new JSONArray();
+                for (int j = (i == 0 ? 1 : 0); j < ids.length; j++) // The first app without one
+                    jids.put(ids[j]);
+                jrestrictions.put(new JSONObject().put("package", "com.example.app" + i).put("hooks", jids));
+            }
+            JSONObject jroot = new JSONObject().put("format", 1).put("version", 204)
+                    .put("settings", new JSONArray()).put("hooks", new JSONArray()).put("restrictions", jrestrictions);
+            byte[] file = Backup.text(jroot).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            JSONObject jread = Backup.parse(context,
+                    Util.readText(new java.io.ByteArrayInputStream(file), Util.MAX_FILE));
+            // The size decides, so a backup which older versions can read stays as they know it
+            assertEquals(apps == 2 ? 1 : 2, jread.getInt("format"));
+            assertEquals(1, jroot.getInt("format"));
+
+            Backup.Result result = new Backup.Result();
+            Backup.Plan plan = Backup.plan(jread, result);
+            assertEquals(0, result.failed);
+            assertEquals(apps, plan.restrictions.size());
+            for (int i = 0; i < apps; i++) {
+                assertEquals("com.example.app" + i, plan.restrictions.get(i).packageName);
+                assertEquals(i == 0 ? 2599 : 2600, plan.restrictions.get(i).ids.size());
+            }
+            assertEquals(ids[1], plan.restrictions.get(0).ids.get(0));
+        }
+
+        // An app whose list is missing is left out and told, like other entries which cannot be read
+        Backup.Result result = new Backup.Result();
+        Backup.Plan plan = Backup.plan(Backup.parse(context, "{\"format\": 2, \"lists\": [[\"Privacy.One\"]], \"restrictions\": [" +
+                "{\"package\": \"a.app\", \"list\": 0}, {\"package\": \"b.app\", \"list\": 1}, {\"package\": \"c.app\"}]}"), result);
+        assertEquals(1, plan.restrictions.size());
+        assertEquals(2, result.failed);
     }
 
     // An import asks about a custom definition it would replace, also one which replaces a built-in definition itself
@@ -220,7 +272,7 @@ public class BackupTest {
                 valid.substring(0, valid.length() - 1), // Truncated
                 valid.substring(0, 30),
                 "", "not json", "[1, 2]", "{}", "{\"settings\": []}", // No format: exported definitions have a similar name
-                "{\"format\": 2}", "{\"format\": \"x\"}",
+                "{\"format\": 3}", "{\"format\": \"x\"}",
                 "{\"format\": 1, \"x\": " + "[".repeat(100000), // Nested deeper than the parser reads
         };
         for (String text : refused)
@@ -285,6 +337,8 @@ public class BackupTest {
         String failAssign = null; // The package which cannot be assigned
         boolean failPutBack = false; // Deleting a definition and an assignment fails, as the service does when it is gone
         final Set<String> unavailable = new HashSet<>(); // Hooks which the listed apps leave out
+        boolean owner = true;
+        Set<String> scope = null; // Not known
 
         FakeService() throws Exception {
             for (XHook hook : Arrays.asList(hook("Get.Location", "One", null, true), hook("Get.Location", "Two", null, true),
@@ -305,6 +359,16 @@ public class BackupTest {
                 definitions.put(entry.getKey(), fields);
             }
             return definitions + "|" + settings + "|" + assignments;
+        }
+
+        @Override
+        public boolean isOwner() {
+            return owner;
+        }
+
+        @Override
+        public Set<String> scope() {
+            return scope;
         }
 
         @Override
@@ -379,7 +443,10 @@ public class BackupTest {
         }
 
         @Override
-        public XApp app(String packageName, int uid) {
+        public XApp app(String packageName, int uid) throws Exception {
+            Map<String, XHook> all = new HashMap<>();
+            for (XHook hook : allHooks())
+                all.put(hook.getId(), hook);
             XApp app = new XApp();
             app.packageName = packageName;
             app.uid = uid;
@@ -387,7 +454,7 @@ public class BackupTest {
             app.assignments = new ArrayList<>();
             for (String id : assignments.getOrDefault(packageName, Collections.emptySet()))
                 if (!unavailable.contains(id))
-                    app.assignments.add(new XAssignment(builtins.get(id)));
+                    app.assignments.add(new XAssignment(all.get(id)));
             return app;
         }
 
@@ -410,7 +477,7 @@ public class BackupTest {
             Set<String> have = assignments.computeIfAbsent(packageName, p -> new TreeSet<>());
             int changed = 0;
             for (String id : ids)
-                if (delete ? have.remove(id) : (builtins.containsKey(id) && have.add(id)))
+                if (delete ? have.remove(id) : ((builtins.containsKey(id) || custom.containsKey(id)) && have.add(id)))
                     changed++;
             if (have.isEmpty())
                 assignments.remove(packageName);
@@ -456,6 +523,77 @@ public class BackupTest {
         assertEquals(new TreeSet<>(Collections.singletonList("Privacy.Three")), service.assignments.get("b.app"));
         assertEquals(new TreeSet<>(Arrays.asList(CUSTOM + "Mine", CUSTOM + "Was")), service.custom.keySet());
         assertTrue(service.custom.get(CUSTOM + "Was").toString().contains("return true"));
+    }
+
+    // The scope of the framework is in no backup: the restored apps outside it are told, since nothing is applied to them
+    @Test
+    public void restoreTellsTheAppsOutsideTheScope() throws Throwable {
+        Context context = new ContextWrapper(null);
+        FakeService service = service();
+        service.scope = Collections.singleton("b.app");
+        Backup.Result result = Backup.restore(context, service, Backup.parse(context, BACKUP));
+        assertEquals(1, result.unscoped.size());
+        assertEquals("a.app", result.unscoped.get(0).packageName);
+
+        assertTrue(Backup.restore(context, service(), Backup.parse(context, BACKUP)).unscoped.isEmpty()); // Not known
+    }
+
+    // Only the owner can store definitions and restrict system server: for another user both are left out before any call,
+    // and told as that, not as something which cannot be read or is not installed
+    @Test
+    public void restoreOfAnotherUserLeavesOutWhatOnlyTheOwnerCanStore() throws Throwable {
+        Context context = new ContextWrapper(null);
+        String backup = BACKUP.replace("{\"package\": \"gone.app\"", "{\"package\": \"android\"");
+        FakeService service = service();
+        service.owner = false;
+        Set<String> custom = new HashSet<>(service.custom.keySet());
+        Backup.Result result = Backup.restore(context, service, Backup.parse(context, backup));
+        assertTrue(result.ownerOnly);
+        assertEquals(0, result.hooks);
+        assertEquals(0, result.hooksFailed);
+        assertTrue(result.missing.isEmpty());
+        assertEquals(2, result.apps);
+        assertEquals(custom, service.custom.keySet());
+
+        assertFalse(Backup.restore(context, service(), Backup.parse(context, backup)).ownerOnly);
+    }
+
+    // The built-in definitions which a backup of 2.1 or 2.2 lists are those of all Android versions, so it does not tell which
+    // hooks of the device are new to it: the groups which are restricted in part are told, like after one of 2.0
+    @Test
+    public void partialGroupsAreToldWhenTheBackupDoesNotTellWhatIsNew() throws Throwable {
+        Context context = new ContextWrapper(null);
+        String backup = "{\"format\": 1, \"version\": %d, \"builtins\": [\"Privacy.One\", \"Privacy.Two\", \"Privacy.Three\"," +
+                " \"Privacy.Four\"], \"restrictions\": [{\"package\": \"b.app\", \"hooks\": [\"Privacy.One\", \"Privacy.Two\"]}]}";
+        for (int version : new int[]{201, 202, 203, 204})
+            assertEquals("Version " + version, version < 203 ? 1 : 0,
+                    Backup.restore(context, service(), Backup.parse(context, String.format(backup, version))).partial);
+    }
+
+    // A custom definition under a name which a built-in one had before is what its user restricted the app with
+    @Test
+    public void customDefinitionKeepsARenamedName() throws Throwable {
+        Context context = new ContextWrapper(null);
+        String was = XDatabase.RENAMED[0][0], now = Backup.renamed(PREFIX + was);
+        FakeService service = service();
+        service.builtins.put(now, hook("Get.Location", now.substring(PREFIX.length()), null, true));
+        String restriction = "\"restrictions\": [{\"package\": \"b.app\", \"hooks\": [\"" + PREFIX + was + "\"]}]}";
+        String definition = jhook(was, "function after(hook, param) return false end")
+                .replace("\"collection\": \"Custom\"", "\"collection\": \"" + Util.COLLECTION_DEFAULT + "\"");
+        Backup.restore(context, service, Backup.parse(context, "{\"format\": 1, \"hooks\": [" + definition + "], " + restriction));
+        assertEquals(Collections.singleton(PREFIX + was), service.assignments.get("b.app"));
+
+        // Not one installed from Downloads, where each has a version, see XDatabase.upgrade
+        service = service();
+        service.builtins.put(now, hook("Get.Location", now.substring(PREFIX.length()), null, true));
+        Backup.restore(context, service, Backup.parse(context, "{\"format\": 1, \"hooks\": [" +
+                definition.replaceFirst("\\{", "{\"version\": 1, ") + "], " + restriction));
+        assertEquals(Collections.singleton(now), service.assignments.get("b.app"));
+
+        service = service();
+        service.builtins.put(now, hook("Get.Location", now.substring(PREFIX.length()), null, true));
+        Backup.restore(context, service, Backup.parse(context, "{\"format\": 1, " + restriction));
+        assertEquals(Collections.singleton(now), service.assignments.get("b.app"));
     }
 
     // The screen shows each app a restore is at, also one which is not installed, of all apps of the backup

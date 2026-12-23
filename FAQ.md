@@ -33,8 +33,13 @@ which has all restrictions, settings and custom hook definitions:
 * A backup which is the same as the last one is not written again.
 * *Keep* deletes the oldest automatic backups (*doppel-auto-…*) after a new one, never the ones of *Back up now* (*doppel-backup-…*).
 * *Restore* reads a backup file from anywhere. Or swipe a backup in the list to the right to restore it, to the left to delete it.
+  It replaces the settings and custom definitions with the same names and adds the restrictions to the present ones.
+* When you force stop Doppel, Android stops the automatic backups too, until you open Doppel again or the device restarts.
+* Give each device and each profile a folder of its own: they do not tell their automatic backups apart, so *Keep* deletes those of the others too.
 
 Restrictions of hook definitions which the device does not have, like custom definitions which are not in the backup, are not restored.
+A backup has neither the scope of the framework, to which Doppel offers to add the restored apps,
+nor the secret of the default fake Android IDs, so on another device, or after a factory reset, apps get another one.
 
 <a name="faq3"></a>
 **(3) How can I fix 'Module not running or updated'?**

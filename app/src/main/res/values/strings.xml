@@ -103,7 +103,7 @@
 
     <!-- Backup, errors and notifications -->
     <string name="msg_backup_done">Backup saved · settings: %1$d · custom hooks: %2$d · apps: %3$d</string>
-    <!-- The summary of a restore, one line each, the lines without anything to say are left out, see FragmentSettings -->
+    <!-- The summary of a restore, one line each, the lines without anything to say are left out, see ActivityBackup -->
     <string name="title_restore_done">Backup restored</string>
     <string name="title_restore_version">Made with build %1$d, this is build %2$d</string>
     <plurals name="msg_groups_restricted">
@@ -126,6 +126,7 @@
         <item quantity="one">%1$d custom hook this version cannot read, left out</item>
         <item quantity="other">%1$d custom hooks this version cannot read, left out</item>
     </plurals>
+    <string name="title_restore_owner">Custom hooks and restrictions of Android itself were left out: only the main user of the device can restore them</string>
     <plurals name="title_restore_failed">
         <item quantity="one">%1$d setting or app which cannot be read, left out</item>
         <item quantity="other">%1$d settings or apps which cannot be read, left out</item>

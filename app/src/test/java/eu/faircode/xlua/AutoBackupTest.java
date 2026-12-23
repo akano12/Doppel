@@ -21,16 +21,21 @@ package eu.faircode.xlua;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
+import java.io.IOException;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.TimeZone;
+import java.util.TreeMap;
 
 public class AutoBackupTest {
     private static final AutoBackup auto = AutoBackup.INSTANCE;
@@ -70,9 +75,109 @@ public class AutoBackupTest {
                 "doppel-auto-2026-01-01-000000.json",
                 "doppel-auto-2026-12-17-213535.json");
         assertEquals(Arrays.asList("doppel-auto-2026-01-02-000000.json", "doppel-auto-2026-01-01-000000.json"),
-                auto.outdated(names, 2));
-        assertEquals(Collections.emptyList(), auto.outdated(names, 4));
-        assertEquals(Collections.emptyList(), auto.outdated(names, 0)); // All
+                auto.outdated(names, 2, "doppel-auto-2026-12-17-213744.json"));
+        assertEquals(Collections.emptyList(), auto.outdated(names, 4, "doppel-auto-2026-12-17-213744.json"));
+        assertEquals(Collections.emptyList(), auto.outdated(names, 0, "doppel-auto-2026-12-17-213744.json")); // All
+    }
+
+    // What the user keeps under a name of their own, and what was written while the clock was wrong, neither goes nor
+    // makes others go
+    @Test
+    public void countsOnlyAutomaticBackupsOfThePast() {
+        List<String> names = Arrays.asList(
+                "doppel-auto-before-update.json",
+                "doppel-auto-2026-01-01-000000 (1).json",
+                "doppel-auto-2031-05-01-030000.json",
+                "doppel-auto-2026-01-01-000000.json",
+                "doppel-auto-2026-01-02-000000.json");
+        for (String written : new String[]{"doppel-auto-2026-01-03-000000.json", "doppel-backup-2026-01-03-000000.json"}) {
+            assertEquals(Collections.emptyList(), auto.outdated(names, 2, written));
+            assertEquals(Collections.singletonList("doppel-auto-2026-01-01-000000.json"), auto.outdated(names, 1, written));
+        }
+    }
+
+    // The kept time of the alarm, also one which passed while the device was off, but not one far away, of a wrong clock
+    @Test
+    public void keptTimeIsNeverAfterTheNextOne() throws Exception {
+        long now = at("2026-12-16 10:00:00.000"), next = at("2026-12-20 03:00:00.000");
+        assertEquals(next, auto.at(0, now, SUNDAY, 3 * 60, BERLIN));
+        assertEquals(next, auto.at(next, now, SUNDAY, 3 * 60, BERLIN));
+        assertEquals(now - 1000, auto.at(now - 1000, now, SUNDAY, 3 * 60, BERLIN));
+        assertEquals(next, auto.at(at("2031-05-04 03:00:00.000"), now, SUNDAY, 3 * 60, BERLIN));
+    }
+
+    // A folder in memory, which can fail like one on a full disk or in a cloud
+    private static class Folder implements AutoBackup.Files {
+        final Map<String, String> files = new TreeMap<>();
+        int room = Integer.MAX_VALUE; // The characters a file can have
+        boolean silent = false; // Whether a failed write is not told
+        boolean gone = false; // Nothing can be deleted
+
+        @Override
+        public List<String> names() {
+            return new ArrayList<>(files.keySet());
+        }
+
+        @Override
+        public void write(String name, String text) {
+            files.put(name, text.substring(0, Math.min(room, text.length())));
+            if (text.length() > room && !silent)
+                AutoBackupTest.<RuntimeException>fail(new IOException("No space left on device"));
+        }
+
+        @Override
+        public String read(String name) {
+            return files.get(name);
+        }
+
+        @Override
+        public void delete(String name) {
+            if (gone)
+                AutoBackupTest.<RuntimeException>fail(new IOException("Offline"));
+            files.remove(name);
+        }
+    }
+
+    // Kotlin methods declare no exceptions
+    @SuppressWarnings("unchecked")
+    private static <T extends Throwable> void fail(Throwable ex) throws T {
+        throw (T) ex;
+    }
+
+    // A backup which cannot be written in full leaves no file, which would be listed like a backup, and deletes no good one
+    @Test
+    public void failedBackupLeavesTheGoodOnes() {
+        for (boolean silent : new boolean[]{false, true}) {
+            Folder folder = new Folder();
+            for (int i = 1; i <= 3; i++)
+                folder.files.put("doppel-auto-2026-01-0" + i + "-000000.json", "good");
+            Map<String, String> before = new TreeMap<>(folder.files);
+            folder.silent = silent;
+            folder.room = 2;
+            int[] gone = {0};
+            for (int i = 4; i <= 6; i++) {
+                String name = "doppel-auto-2026-01-0" + i + "-000000.json";
+                assertThrows(IOException.class, () -> auto.store(folder, name, "backup", 3, () -> {
+                    gone[0]++;
+                    return null;
+                }));
+            }
+            assertEquals(before, folder.files);
+            assertEquals(3, gone[0]);
+
+            // Once there is room, the oldest goes
+            folder.room = 6;
+            auto.store(folder, "doppel-auto-2026-01-07-000000.json", "backup", 3, () -> null);
+            assertEquals(Arrays.asList("doppel-auto-2026-01-02-000000.json", "doppel-auto-2026-01-03-000000.json",
+                    "doppel-auto-2026-01-07-000000.json"), folder.names());
+
+            // One which cannot be deleted now is not forgotten, so the next backup deletes it
+            folder.room = 2;
+            folder.gone = true;
+            assertThrows(IOException.class, () -> auto.store(folder, "doppel-auto-2026-01-08-000000.json", "backup", 3, () -> {
+                throw new AssertionError("Still there");
+            }));
+        }
     }
 
     @Test

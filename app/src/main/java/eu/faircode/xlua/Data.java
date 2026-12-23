@@ -233,6 +233,15 @@ final class Data {
         return ids;
     }
 
+    // Ids of the custom definitions, also of those which replace a built-in one
+    static Set<String> getCustomIds(Context context) {
+        Set<String> ids = new HashSet<>();
+        for (XHook hook : getAllHooks(context, null))
+            if (!hook.isBuiltin())
+                ids.add(hook.getId());
+        return ids;
+    }
+
     // Custom definitions as users edit them, for exports and backups
     static JSONArray getCustomHooks(Context context) throws JSONException {
         JSONArray jhooks = new JSONArray();

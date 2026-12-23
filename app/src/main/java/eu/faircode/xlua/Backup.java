@@ -19,6 +19,7 @@
 
 package eu.faircode.xlua;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -36,6 +37,7 @@ import java.util.Collections;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -46,14 +48,22 @@ import java.util.Set;
 // A backup of an older version restores into the definitions of this version: renamed definitions
 // get the restrictions of their former name, removed ones are left out, and the definitions added since
 // the backup complete the groups it restricted, like an update does for the groups restricted already,
-// for backups which list the built-in definitions they were made with, like the ones of this version;
+// for backups which list the built-in definitions they were made with, see LISTS_OWN_SDK;
 // the definitions moved to another group or leaving out fewer packages since the backup (see XDatabase.MOVED)
 // complete them also for backups without that list.
-// Older versions, which do not know the list, restore the backups of this version too.
+// Older versions restore the backups of this version too, without the hooks added or renamed since, except the ones
+// which are too large for them, see text.
 class Backup {
     private static final String TAG = "XLua.Backup";
 
     private static final int FORMAT = 1;
+
+    // The format of a large backup, see text
+    private static final int FORMAT_SHARED = 2;
+
+    // From this version code on a backup lists the built-in definitions of its own Android version only; versions 2.1 and
+    // 2.2 listed those of all versions, so hooks which only a newer Android version has count as known to such a backup
+    private static final int LISTS_OWN_SDK = 203;
 
     // A file which is not a backup of this version, like exported definitions, which have a similar name;
     // the message is for the user (see Ui.describe), the cause for the log
@@ -95,7 +105,7 @@ class Backup {
         }
     }
 
-    // What a restore did, see restore and FragmentSettings
+    // What a restore did, see restore and showRestored in ActivityBackup.kt
     static class Result {
         int version; // The version code of the app which made the backup, 0 when unknown
         int settings;
@@ -109,16 +119,74 @@ class Backup {
         int renamed; // Restrictions added of definitions which have another name now
         int removed; // Restrictions of definitions which do not exist anymore
         int completed; // Restrictions added of definitions added, moved or leaving out fewer packages since the backup
-        int partial; // Groups partially restricted after a backup without its built-in definitions, like of 2.0
+        int partial; // Groups partially restricted after a backup which does not tell what is new, like of 2.0 to 2.2
+        boolean ownerOnly; // Definitions and restrictions of system server were left out, which only the owner can store
         final List<String> stopped = new ArrayList<>(); // Apps stopped to apply the restrictions
         final List<String> reboot = new ArrayList<>(); // Persistent apps, which apply them after a restart
+        final List<XApp> unscoped = new ArrayList<>(); // Restricted apps outside the scope of the framework, which no backup has
     }
 
     // Counts of settings, custom definitions and restricted apps
     static int[] save(Context context, Uri uri) throws Throwable {
         JSONObject jroot = build(context);
-        Util.writeJson(context, uri, jroot.toString(2));
+        Util.writeText(context, uri, text(jroot));
         return counts(jroot);
+    }
+
+    // The text of a backup file. Each app lists its hooks, which is 145 KB for an app restricted with all of them, so a few
+    // hundred of these are more than a restore reads (Util.MAX_FILE). Above half of that each different list is written once,
+    // as another format, which versions up to 2.4 refuse with a message, as they do a file which is too large.
+    static String text(JSONObject jroot) throws JSONException {
+        long length = 0;
+        JSONArray jrestrictions = jroot.getJSONArray("restrictions");
+        for (int i = 0; i < jrestrictions.length(); i++) {
+            JSONArray jids = jrestrictions.getJSONObject(i).getJSONArray("hooks");
+            for (int j = 0; j < jids.length(); j++)
+                length += jids.getString(j).length() + ID_SPACE;
+        }
+        return Util.jsonText(length > Util.MAX_FILE / 2 ? shared(jroot) : jroot);
+    }
+
+    private static final int ID_SPACE = 12; // The indent, quotes, comma and line break of an id
+
+    private static JSONObject shared(JSONObject jroot) throws JSONException {
+        JSONObject jshared = new JSONObject();
+        for (Iterator<String> it = jroot.keys(); it.hasNext(); ) {
+            String key = it.next();
+            jshared.put(key, jroot.get(key));
+        }
+        JSONArray jlists = new JSONArray();
+        Map<String, Integer> known = new HashMap<>();
+        JSONArray jrestrictions = new JSONArray();
+        for (int i = 0; i < jroot.getJSONArray("restrictions").length(); i++) {
+            JSONObject jrestriction = jroot.getJSONArray("restrictions").getJSONObject(i);
+            JSONArray jids = jrestriction.getJSONArray("hooks");
+            String list = jids.toString();
+            Integer index = known.get(list);
+            if (index == null) {
+                index = jlists.length();
+                known.put(list, index);
+                jlists.put(jids);
+            }
+            jrestrictions.put(new JSONObject().put("package", jrestriction.getString("package")).put("list", index.intValue()));
+        }
+        return jshared.put("format", FORMAT_SHARED).put("lists", jlists).put("restrictions", jrestrictions);
+    }
+
+    // The hooks of each app again, as the other format has them; a restriction without a list is left out later, see plan
+    private static void unshare(JSONObject jroot) {
+        JSONArray jlists = jroot.optJSONArray("lists");
+        JSONArray jrestrictions = jroot.optJSONArray("restrictions");
+        for (int i = 0; jlists != null && jrestrictions != null && i < jrestrictions.length(); i++) {
+            JSONObject jrestriction = jrestrictions.optJSONObject(i);
+            JSONArray jids = (jrestriction == null ? null : jlists.optJSONArray(jrestriction.optInt("list", -1)));
+            if (jids != null)
+                try {
+                    jrestriction.put("hooks", jids);
+                } catch (JSONException ignored) {
+                    // Only of a name which is null
+                }
+        }
     }
 
     static int[] counts(JSONObject jroot) throws JSONException {
@@ -187,8 +255,11 @@ class Backup {
         }
         if (!jroot.has("format"))
             throw new FileException(context.getString(R.string.msg_not_backup), null);
-        if (jroot.optInt("format", 0) != FORMAT)
+        int format = jroot.optInt("format", 0);
+        if (format != FORMAT && format != FORMAT_SHARED)
             throw new FileException(context.getString(R.string.msg_backup_format, jroot.optString("format")), null);
+        if (format == FORMAT_SHARED)
+            unshare(jroot);
         return jroot;
     }
 
@@ -197,11 +268,11 @@ class Backup {
     // the other definitions run theirs in the apps restricted with them,
     // and restrictions of android apply to all of system server, like restricting it by hand
     static Preview preview(Context context, JSONObject jroot) {
-        return preview(jroot, Data.getBuiltinIds(context));
+        return preview(jroot, Data.getBuiltinIds(context), Data.getCustomIds(context));
     }
 
-    static Preview preview(JSONObject jroot, Set<String> builtins) {
-        Preview preview = preview(jroot.optJSONArray("hooks"), builtins, Collections.emptySet());
+    static Preview preview(JSONObject jroot, Set<String> builtins, Set<String> custom) {
+        Preview preview = preview(jroot.optJSONArray("hooks"), builtins, custom);
         JSONArray jrestrictions = jroot.optJSONArray("restrictions");
         for (int i = 0; jrestrictions != null && i < jrestrictions.length(); i++) {
             JSONObject jrestriction = jrestrictions.optJSONObject(i);
@@ -212,7 +283,7 @@ class Backup {
     }
 
     // What the definitions of a backup or an imported file replace, a custom definition, also of a built-in one, first:
-    // it is gone with its script, which an import asks about, see FragmentHooks.importHooks
+    // it is gone with its script, which a restore and an import ask about
     static Preview preview(JSONArray jhooks, Set<String> builtins, Set<String> custom) {
         Preview preview = new Preview();
         for (int i = 0; jhooks != null && i < jhooks.length(); i++) {
@@ -230,14 +301,21 @@ class Backup {
         return preview;
     }
 
-    // The longest category and name, and the longest value of a setting, which a restore applies: a value of a megabyte, which
-    // no setting of Doppel is, would not go through the binder to the service
+    // The longest category and name, and the longest value of a setting, which a restore applies: a long value, like a list of
+    // hosts to block, goes through the binder to the service in a call of its own (see chunks), which takes less than a
+    // megabyte, of which a character is two bytes
     static final int MAX_NAME = 1024;
-    static final int MAX_VALUE = 100 * 1000;
+    static final int MAX_VALUE = 400 * 1000;
 
     // What the service does for a restore, and what it is asked to put back: in one place, so a restore which fails halfway
     // is tested with a service which fails
     interface Service {
+        // Whether the user is the owner of the device, who alone can store definitions and restrict system server
+        boolean isOwner();
+
+        // The apps in the scope of the framework, null when it is not known
+        Set<String> scope();
+
         Set<String> builtinIds() throws Throwable;
 
         // The custom definitions as users edit them, and all settings of the user, which a failed restore puts back
@@ -276,6 +354,16 @@ class Backup {
 
         Live(Context context) {
             this.context = context;
+        }
+
+        @Override
+        public boolean isOwner() {
+            return Util.getUserId(Process.myUid()) == 0;
+        }
+
+        @Override
+        public Set<String> scope() {
+            return Scope.getScope();
         }
 
         @Override
@@ -489,8 +577,9 @@ class Backup {
     // part of the backup applied; restoring it again completes it, see ActivityMain
     private static final String PREF_RESTORING = "restoring";
 
+    // ApplySharedPref: stored now, not later, since the process can die right after
+    @SuppressLint("ApplySharedPref")
     static void started(Context context) {
-        // Stored now, not later: the process can die right after
         ApplicationEx.getPreferences(context).edit().putInt(PREF_RESTORING, Process.myPid()).commit();
     }
 
@@ -512,6 +601,11 @@ class Backup {
         Result result = new Result();
         result.version = jroot.optInt("version", 0);
         Plan plan = plan(jroot, result);
+        if (!service.isOwner()) {
+            boolean android = plan.restrictions.removeIf(restriction -> "android".equals(restriction.packageName));
+            result.ownerOnly = (android || !plan.hooks.isEmpty());
+            plan.hooks.clear();
+        }
 
         Deque<Undo> undo = new ArrayDeque<>();
         try {
@@ -595,6 +689,11 @@ class Backup {
                     newer.add(id);
         }
         List<String> collection = service.collection();
+        Set<String> scope = service.scope();
+
+        // Which hooks are new since the backup is not known: without its built-in definitions, or with the ones of all
+        // Android versions, see LISTS_OWN_SDK
+        boolean unknown = (plan.builtins == null || result.version < LISTS_OWN_SDK);
 
         for (int i = 0; i < plan.restrictions.size(); i++) {
             Restriction restriction = plan.restrictions.get(i);
@@ -617,10 +716,13 @@ class Backup {
             // did not have yet
             Set<String> existing = service.assigned(packageName, uid);
 
-            // Renamed definitions get the restrictions of their former name, removed ones are left out
+            // Renamed definitions get the restrictions of their former name, except of a definition the user edited which
+            // has that name, whose script the app would not run else, see XDatabase.upgrade; removed ones are left out
             Set<String> ids = new LinkedHashSet<>();
             for (String id : restriction.ids) {
-                String current = renamed(id);
+                XHook hook = hooks.get(id);
+                String current = (hook != null && !hook.isBuiltin() &&
+                        !XDatabase.isDownloaded(hook.getCollection(), hook.getVersion()) ? id : renamed(id));
                 if (!hooks.containsKey(current)) {
                     result.removed++;
                     continue;
@@ -650,6 +752,8 @@ class Backup {
             int changed = service.assign(new ArrayList<>(ids), packageName, uid, false, app.stopsAutomatically());
             result.apps++;
             result.added += changed;
+            if (!ids.isEmpty() && Scope.isMissing(app, scope))
+                result.unscoped.add(app);
             if (changed > 0) {
                 if (app.persistent)
                     result.reboot.add(app.getLabel());
@@ -657,9 +761,9 @@ class Backup {
                     result.stopped.add(app.getLabel());
             }
 
-            // Without the definitions of the backup, the ones added since cannot be told from the ones
-            // the user did not want; the groups which are partially restricted now are worth a look
-            XApp restored = (plan.builtins == null ? service.app(packageName, uid) : null);
+            // The definitions added since the backup cannot be told from the ones the user did not want then; the groups
+            // which are partially restricted now are worth a look
+            XApp restored = (unknown ? service.app(packageName, uid) : null);
             if (restored != null)
                 for (String group : groups)
                     if (restored.getAssignments(group).size() <

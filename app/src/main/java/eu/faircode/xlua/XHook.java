@@ -352,14 +352,14 @@ public class XHook {
         hook.name = jroot.getString("name");
         hook.author = jroot.getString("author");
         hook.version = jroot.optInt("version", 0);
-        hook.description = jroot.optString("description", null);
+        hook.description = text(jroot, "description");
 
         hook.className = jroot.getString("className");
-        hook.methodName = jroot.optString("methodName", null);
+        hook.methodName = text(jroot, "methodName");
 
         hook.parameterTypes = strings(jroot.getJSONArray("parameterTypes"));
 
-        hook.returnType = jroot.optString("returnType", null);
+        hook.returnType = text(jroot, "returnType");
 
         hook.minSdk = jroot.getInt("minSdk");
         hook.maxSdk = jroot.optInt("maxSdk", 999);
@@ -368,10 +368,8 @@ public class XHook {
         hook.maxApk = jroot.optInt("maxApk", Integer.MAX_VALUE);
 
         // Patterns separated by commas, spaces around them do not count
-        if (jroot.has("excludePackages"))
-            hook.excludePackages = Util.split(jroot.getString("excludePackages")).toArray(new String[0]);
-        else
-            hook.excludePackages = null;
+        String exclude = text(jroot, "excludePackages");
+        hook.excludePackages = (exclude == null ? null : Util.split(exclude).toArray(new String[0]));
 
         hook.enabled = jroot.optBoolean("enabled", true);
         hook.optional = jroot.optBoolean("optional", false);
@@ -380,12 +378,17 @@ public class XHook {
 
         hook.luaScript = jroot.getString("luaScript");
 
-        hook.settings = (jroot.has("settings") ? strings(jroot.getJSONArray("settings")) : null);
+        hook.settings = (jroot.isNull("settings") ? null : strings(jroot.getJSONArray("settings")));
 
         JSONArray jdeoptimize = jroot.optJSONArray("deoptimize");
         hook.deoptimize = (jdeoptimize == null ? null : strings(jdeoptimize));
 
         return hook;
+    }
+
+    // An optional text; one which is null in the file is not there, while Android's parser gives it as the text "null"
+    private static String text(JSONObject jroot, String name) {
+        return (jroot.isNull(name) ? null : jroot.optString(name, null));
     }
 
     private static String[] strings(JSONArray jarray) throws JSONException {

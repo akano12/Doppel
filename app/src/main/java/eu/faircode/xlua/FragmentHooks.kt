@@ -311,11 +311,7 @@ class FragmentHooks : FragmentBase() {
             }
             // A definition with the id of a built-in one replaces it in all apps, which Downloads tells too,
             // and one with the id of a custom one replaces its script, which the editor asks about too
-            val custom = HashSet<String>()
-            for (hook in Data.getAllHooks(context, null))
-                if (!hook.isBuiltin)
-                    custom.add(hook.id)
-            val preview = Backup.preview(jarray, Data.getBuiltinIds(context), custom)
+            val preview = Backup.preview(jarray, Data.getBuiltinIds(context), Data.getCustomIds(context))
             if (preview.replaced.isEmpty() && preview.existing.isEmpty())
                 putImported(activity, jarray)
             else
@@ -373,7 +369,7 @@ class FragmentHooks : FragmentBase() {
         val context = activity.applicationContext
         run(TAG, Ui.Task {
             val jarray = Data.getCustomHooks(context)
-            Util.writeJson(context, uri, jarray.toString(2))
+            Util.writeText(context, uri, Util.jsonText(jarray))
             Ui.message(
                 activity,
                 activity.resources.getQuantityString(

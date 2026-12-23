@@ -30,6 +30,10 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -109,7 +113,8 @@ class Util {
         return readText(is, Long.MAX_VALUE);
     }
 
-    // The largest file chosen by the user which is read: a backup is some hundreds of KB, even with all custom definitions
+    // The largest file chosen by the user which is read, and written: a backup has up to 145 KB for each restricted app, see
+    // Backup.text
     static final long MAX_FILE = 32L * 1024 * 1024;
 
     // The file is larger than what is read; the message is for the user, see Ui.error
@@ -160,13 +165,25 @@ class Util {
         }
     }
 
-    // JSON into a file chosen by the user; Android escapes slashes, which is valid, but hard to read in scripts.
+    // The text of a JSON file; Android escapes slashes, which is valid, but hard to read in scripts
+    static String jsonText(JSONObject json) throws JSONException {
+        return json.toString(2).replace("\\/", "/");
+    }
+
+    static String jsonText(JSONArray json) throws JSONException {
+        return json.toString(2).replace("\\/", "/");
+    }
+
+    // Text into a file chosen by the user, which is not touched when the text is more than what is read again.
     // Truncated, because the mode "w" of some providers keeps the end of a longer file which is replaced.
-    static void writeJson(Context context, Uri uri, String json) throws IOException {
+    static void writeText(Context context, Uri uri, String text) throws IOException {
+        byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
+        if (bytes.length > MAX_FILE)
+            throw new FileTooLargeException(context.getString(R.string.msg_file_too_large, MAX_FILE / (1024 * 1024)));
         try (OutputStream os = context.getContentResolver().openOutputStream(uri, "wt")) {
             if (os == null)
                 throw new IOException("Cannot open " + uri);
-            os.write(json.replace("\\/", "/").getBytes(StandardCharsets.UTF_8));
+            os.write(bytes);
         }
     }
 

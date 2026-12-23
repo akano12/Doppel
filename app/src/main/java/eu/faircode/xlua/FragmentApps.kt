@@ -427,20 +427,10 @@ class FragmentApps : FragmentBase() {
             }
             var adding = false
             val dialog = MaterialAlertDialogBuilder(activity)
-                .setMessage(activity.resources.getQuantityString(R.plurals.msg_scope_offer, missing.size, missing.first().getLabel(), missing.size))
+                .setMessage(scopeOffer(activity, missing))
                 .setPositiveButton(R.string.title_add_to_scope) { _, _ ->
                     adding = true
-                    Ui.message(activity, activity.getString(R.string.msg_scope_requested))
-                    run(TAG) {
-                        // The framework answers when it likes, also when the tab is gone: not through the fragment
-                        Scope.add(missing.map { it.packageName }) { added, failure ->
-                            missing.filter { it.packageName in added && it.stopsAutomatically() }.forEach {
-                                runCatching { Data.forceStop(activity.applicationContext, it) }.onFailure { ex -> error(TAG, ex) }
-                            }
-                            if (failure != null) Ui.message(activity, activity.getString(R.string.msg_scope_failed, failure))
-                            post { load() }
-                        }
-                    }
+                    addToScope(activity, missing) { post { load() } }
                 }
                 .setNegativeButton(R.string.title_not_now, null)
                 .show()

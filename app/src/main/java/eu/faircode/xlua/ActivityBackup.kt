@@ -291,15 +291,19 @@ class ActivityBackup : ActivityBase() {
             val jroot = Backup.read(this, uri)
             val preview = Backup.preview(this, jroot)
             postUnlessGone {
+                // What matters most first: the lists below it can be longer than the screen
                 val question = StringBuilder(getString(R.string.msg_restore_sure))
+                if (preview.android)
+                    question.append("\n\n").append(getString(R.string.msg_restore_android))
                 if (!preview.replaced.isEmpty())
                     question.append("\n\n")
                         .append(getString(R.string.msg_import_replaces, Ui.bullets(preview.replaced)))
+                if (!preview.existing.isEmpty())
+                    question.append("\n\n")
+                        .append(getString(R.string.msg_import_existing, Ui.bullets(preview.existing)))
                 if (!preview.added.isEmpty())
                     question.append("\n\n")
                         .append(getString(R.string.msg_restore_scripts, Ui.bullets(preview.added)))
-                if (preview.android)
-                    question.append("\n\n").append(getString(R.string.msg_restore_android))
                 restoring = uri
                 track(
                     Ui.areYouSure(this, question, R.string.title_restore) { restore(jroot) },
@@ -311,14 +315,18 @@ class ActivityBackup : ActivityBase() {
 
     private fun restore(jroot: JSONObject) {
         BackupState.work(this, TAG, Ui.Task {
-            Backup.started(this)
-            try {
-                BackupState.restored = Backup.restore(this, jroot) { done, total, app ->
-                    BackupState.progress = Triple(done, total, app)
+            // After an automatic backup which runs now, which would have a part of what is restored; one which starts
+            // meanwhile waits, see AutoBackupReceiver
+            synchronized(AutoBackup) {
+                Backup.started(this)
+                try {
+                    BackupState.restored = Backup.restore(this, jroot) { done, total, app ->
+                        BackupState.progress = Triple(done, total, app)
+                    }
+                } finally {
+                    BackupState.progress = null
+                    Backup.ended(this)
                 }
-            } finally {
-                BackupState.progress = null
-                Backup.ended(this)
             }
         })
     }
@@ -706,7 +714,8 @@ private fun BackupSwipeBackground(direction: SwipeToDismissBoxValue) {
 
 // What the last restore did, a line each, without those with nothing to say; null without a restore, and while the
 // screen is about to be recreated for the theme, which shows it then. Kept until it is closed, see BackupState.restored
-internal fun showRestored(context: Context, theme: String?): AlertDialog? {
+internal fun showRestored(activity: Activity, theme: String?): AlertDialog? {
+    val context: Context = activity
     val r = BackupState.restored
     if (r == null || ApplicationEx.changesNight(context, theme))
         return null
@@ -723,6 +732,8 @@ internal fun showRestored(context: Context, theme: String?): AlertDialog? {
                 r.hooksFailed
             )
         )
+    if (r.ownerOnly)
+        lines.add(context.getString(R.string.title_restore_owner))
     if (r.replaced.isNotEmpty())
         lines.add(context.getString(R.string.title_restore_replaced, names(context, r.replaced)))
     if (r.failed > 0)
@@ -757,11 +768,38 @@ internal fun showRestored(context: Context, theme: String?): AlertDialog? {
     if (r.reboot.isNotEmpty())
         lines.add(context.getString(R.string.title_restore_reboot, names(context, r.reboot)))
 
-    return MaterialAlertDialogBuilder(context)
-        .setTitle(R.string.title_restore_done)
-        .setMessage(lines.joinToString("\n\n"))
-        .setPositiveButton(android.R.string.ok, null)
-        .show()
+    val builder = MaterialAlertDialogBuilder(context).setTitle(R.string.title_restore_done)
+    if (r.unscoped.isEmpty())
+        builder.setPositiveButton(android.R.string.ok, null)
+    else {
+        // The scope of the framework is in no backup, so on another device nothing is applied yet
+        lines.add(scopeOffer(context, r.unscoped))
+        builder.setPositiveButton(R.string.title_add_to_scope) { _, _ -> addToScope(activity, r.unscoped) {} }
+            .setNegativeButton(R.string.title_not_now, null)
+    }
+    return builder.setMessage(lines.joinToString("\n\n")).show()
+}
+
+// The question to add restricted apps to the scope of the framework
+internal fun scopeOffer(context: Context, apps: List<XApp>): String = context.resources.getQuantityString(
+    R.plurals.msg_scope_offer, apps.size, apps.first().getLabel(), apps.size
+)
+
+// Asks the framework to add the apps to its scope, which asks the user, and stops the added ones, so they start in it.
+// The framework answers when it likes, also when the screen is gone
+internal fun addToScope(activity: Activity, apps: List<XApp>, answered: () -> Unit) {
+    val context = activity.applicationContext
+    Ui.message(activity, activity.getString(R.string.msg_scope_requested))
+    Ui.submit(Ui.Task {
+        Scope.add(apps.map { it.packageName }) { added, failure ->
+            apps.filter { it.packageName in added && it.stopsAutomatically() }.forEach { app ->
+                runCatching { Data.forceStop(context, app) }.onFailure { ex -> Ui.error(activity, "XLua.Scope", ex) }
+            }
+            if (failure != null)
+                Ui.message(activity, activity.getString(R.string.msg_scope_failed, failure))
+            answered()
+        }
+    }) { ex -> Ui.error(activity, "XLua.Scope", ex) }
 }
 
 // At most a few names, which can be many, like the apps of another device
