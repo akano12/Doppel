@@ -112,6 +112,32 @@ public class LuaJavaMembersTest {
         }
     }
 
+    public static class Truth {
+        public String over(boolean value) {
+            return "boolean " + value;
+        }
+
+        public String over(Object value) {
+            return "object " + value;
+        }
+
+        public String only(boolean value) {
+            return "boolean " + value;
+        }
+    }
+
+    // A value which is no boolean goes to the overload for objects, like nil to put(String, String) of a ContentValues;
+    // a method of its own still takes the truth value
+    @Test
+    public void booleanIsTheLastChoice() {
+        Globals globals = JsePlatform.standardGlobals();
+        globals.set("object", CoerceJavaToLua.coerce(new Truth()));
+        assertEquals("object null", globals.load("return object:over(nil)").call().tojstring());
+        assertEquals("object []", globals.load("return object:over(luajava.newInstance('java.util.ArrayList'))").call().tojstring());
+        assertEquals("boolean true", globals.load("return object:over(true)").call().tojstring());
+        assertEquals("boolean false", globals.load("return object:only(nil)").call().tojstring());
+    }
+
     // A call without arguments runs the method without varargs, which a varargs method ties with, in either order
     // of the methods of the class, like ProcessBuilder.command() and command(String...)
     @Test

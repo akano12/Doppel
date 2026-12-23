@@ -21,6 +21,9 @@
 ******************************************************************************/
 package org.luaj.vm2.lib.jse;
 
+import java.lang.reflect.InvocationTargetException;
+
+import org.luaj.vm2.LuaError;
 import org.luaj.vm2.Varargs;
 import org.luaj.vm2.lib.VarArgFunction;
 import org.luaj.vm2.lib.jse.CoerceLuaToJava.Coercion;
@@ -69,6 +72,12 @@ class JavaMember extends VarArgFunction {
 		return s;
 	}
 	
+	/** The error of a script function which the Java method called stays the error it is, like without the method between */
+	static LuaError errorOf(InvocationTargetException e) {
+		Throwable target = e.getTargetException();
+		return target instanceof LuaError? (LuaError) target: new LuaError(target);
+	}
+
 	protected Object[] convertArgs(Varargs args) {
 		Object[] a;
 		if ( varargs == null ) {

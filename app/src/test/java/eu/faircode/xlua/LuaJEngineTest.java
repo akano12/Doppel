@@ -32,6 +32,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -51,6 +52,8 @@ public class LuaJEngineTest {
         void run() throws IOException;
 
         void quiet();
+
+        String words(String... words);
     }
 
     public static class Java {
@@ -64,6 +67,11 @@ public class LuaJEngineTest {
 
         public static String type(Object value) {
             return value.getClass().getSimpleName();
+        }
+
+        // Like XParam.unhooked
+        public static LuaValue run(LuaValue function) {
+            return function.call();
         }
     }
 
@@ -101,6 +109,35 @@ public class LuaJEngineTest {
         assertEquals(0, callback.count());
         assertFalse(callback.ok());
         callback.quiet();
+    }
+
+    // Also when a Java method is between, like param:unhooked, which passes a Java exception on as itself
+    @Test
+    public void proxyErrorThroughJavaGivesDefaults() {
+        Callback callback = proxy("value = function() return " + JAVA + ":run(function() error('bug') end) end, " +
+                "run = function() " + JAVA + ":run(function() " + JAVA + ":io() end) end");
+        assertNull(callback.value());
+        try {
+            callback.run();
+            fail("IOException");
+        } catch (IOException expected) {
+            assertEquals("from java", expected.getMessage());
+        }
+        // The error itself, not a text of it
+        Varargs result = run(globals(), "local ok, error = pcall(function() " +
+                JAVA + ":run(function() error({ code = 7 }) end) end) return error.code");
+        assertEquals(7, result.arg1().toint());
+    }
+
+    // An error of the table of the functions, and null for the values of a method which takes any number of them
+    @Test
+    public void proxyOfAnyTableGivesDefaults() {
+        Callback failing = (Callback) run(globals(), "return luajava.createProxy('" + Callback.class.getName() +
+                "', setmetatable({}, { __index = function() error('bug') end }))").arg1().touserdata();
+        assertEquals(0, failing.count());
+        Callback callback = proxy("words = function(...) return table.concat({ ... }, ' ') end");
+        assertEquals("a b", callback.words("a", "b"));
+        assertEquals("", callback.words((String[]) null));
     }
 
     @Test
@@ -155,6 +192,57 @@ public class LuaJEngineTest {
         assertEquals("-1099511627776", result.arg(3).tojstring());
         assertEquals("   42|42   |00042", result.arg(4).tojstring());
         assertEquals("9007199254740992", result.arg(5).tojstring());
+    }
+
+    // Like printf of C, whatever the language of the phone
+    @Test
+    public void formatOfNumbers() {
+        Locale locale = Locale.getDefault();
+        Locale.setDefault(Locale.forLanguageTag("ar-EG-u-nu-arab"));
+        try {
+            String[][] formats = {{"%.2f", "3.14159", "3.14"}, {"%5.1f", "2.5", "  2.5"}, {"%-6.1f|", "2.5", "2.5   |"},
+                    {"%06.1f", "-2.5", "-002.5"}, {"%+.0f", "7", "+7"}, {"%f", "0.5", "0.500000"},
+                    {"%.3e", "12345.678", "1.235e+04"}, {"%.1E", "0.00025", "2.5E-04"},
+                    {"%g", "0.1", "0.1"}, {"%g", "100000", "100000"}, {"%g", "1000000", "1e+06"},
+                    {"%g", "0.0001", "0.0001"}, {"%g", "0.00001", "1e-05"}, {"%.10g", "52.379189", "52.379189"},
+                    {"%g", "0", "0"}, {"%.3g", "1234", "1.23e+03"}, {"%5.1f", "1/0", "  inf"}, {"%05.1f", "-1/0", " -inf"}};
+            for (String[] format : formats)
+                assertEquals(format[0] + " " + format[1], format[2],
+                        run(globals(), "return string.format('" + format[0] + "', " + format[1] + ")").tojstring());
+        } finally {
+            Locale.setDefault(locale);
+        }
+    }
+
+    // Patterns of Lua which can match nothing, the frontier of a set, and mistakes, which are told as such
+    @Test
+    public void patterns() {
+        String count = "local n = 0 for x in (%s):gmatch('%s') do n = n + 1 if n > 20 then break end end return n";
+        assertEquals(3, run(globals(), String.format(count, "'abc'", "x*")).toint(1));
+        assertEquals(4, run(globals(), String.format(count, "'a,,b'", "[^,]*")).toint(1));
+        Varargs result = run(globals(), "return ('THE (quick) fox'):find('%f[%a]%a+%f[%A]', 2), ('fox'):find('%f[%z]'),\n" +
+                "  ('a'):match(''), ('x'):gsub('x', '%%'), math.log(8, 2) == 3, math.log(1000, 10), math.log(1)");
+        assertEquals(6, result.toint(1));
+        assertEquals(4, result.toint(2));
+        assertEquals("", result.tojstring(3));
+        assertEquals("%", result.tojstring(4));
+        assertTrue(result.toboolean(5));
+        assertEquals(3, result.toint(6));
+        assertEquals(0, result.toint(7));
+        String[][] mistakes = {{"('x'):find('[a')", "malformed pattern"}, {"('x'):find('[')", "malformed pattern"},
+                {"('x'):find('[^')", "malformed pattern"}, {"('x'):find('[%')", "malformed pattern"},
+                {"('x'):find('%f')", "Missing ["}, {"('x'):gsub('x', '%')", "invalid use"}};
+        for (String[] mistake : mistakes) {
+            result = run(globals(), "return pcall(function() return " + mistake[0] + " end)");
+            assertFalse(mistake[0], result.toboolean(1));
+            assertTrue(result.tojstring(2), result.tojstring(2).contains(mistake[1]));
+        }
+    }
+
+    // A goto back over a local, in a function without functions of its own
+    @Test
+    public void gotoOverALocal() {
+        assertEquals(3, run(globals(), "local i = 0 ::top:: local x = i i = i + 1 if i < 3 then goto top end return i").toint(1));
     }
 
     @Test
@@ -352,5 +440,11 @@ public class LuaJEngineTest {
         String[] expected = {"Long", "Integer", "Long", "Long", "Double", "Integer", "Double", "Double", "Double"};
         for (int i = 0; i < expected.length; i++)
             assertEquals("argument " + (i + 1), expected[i], result.arg(i + 1).tojstring());
+
+        // As text too, where a double would be another number
+        result = run(globals(), "local long = luajava.newInstance('java.lang.Long', '9007199254740993')\n" +
+                "return tostring(long), long .. '', string.format('%d', long)");
+        for (int i = 1; i <= 3; i++)
+            assertEquals("9007199254740993", result.tojstring(i));
     }
 }

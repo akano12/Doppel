@@ -163,7 +163,7 @@ public class CoerceJavaToLua {
 	 * Integral types {@code boolean}, {@code byte},  {@code char}, and {@code int} 
 	 * will become {@link LuaInteger};
 	 * {@code long}, {@code float}, and {@code double} will become {@link LuaDouble};
-	 * {@code String} and {@code byte[]} will become {@link LuaString}; 
+	 * {@code String} will become {@link LuaString};
 	 * types inheriting from {@link LuaValue} will be returned without coercion;
 	 * other types will become {@link LuaUserdata}.
 	 * @param o Java object needing conversion

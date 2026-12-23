@@ -24,6 +24,7 @@ package org.luaj.vm2.lib.jse;
 import org.luaj.vm2.Globals;
 import org.luaj.vm2.LuaValue;
 import org.luaj.vm2.lib.LibFunction;
+import org.luaj.vm2.lib.TwoArgFunction;
 
 /** 
  * Subclass of {@link LibFunction} which implements the lua standard {@code math} 
@@ -91,7 +92,15 @@ public class JseMathLib extends org.luaj.vm2.lib.MathLib {
 	static final class atan2 extends BinaryOp { protected double call(double y, double x) { return Math.atan2(y, x); } }
 	static final class cosh extends UnaryOp { protected double call(double d) { return Math.cosh(d); } }
 	static final class exp extends UnaryOp { protected double call(double d) { return Math.exp(d); } }
-	static final class log extends UnaryOp { protected double call(double d) { return Math.log(d); } }
+	static final class log extends TwoArgFunction {
+		public LuaValue call(LuaValue x, LuaValue base) {
+			double d = x.checkdouble();
+			if ( base.isnil() )
+				return valueOf(Math.log(d));
+			double b = base.checkdouble();
+			return valueOf(b == 10? Math.log10(d): Math.log(d) / Math.log(b));
+		}
+	}
 	static final class pow extends BinaryOp { protected double call(double x, double y) { return Math.pow(x, y); } }
 	static final class sinh extends UnaryOp { protected double call(double d) { return Math.sinh(d); } }
 	static final class tanh extends UnaryOp { protected double call(double d) { return Math.tanh(d); } }

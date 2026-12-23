@@ -24,7 +24,6 @@ package org.luaj.vm2.lib.jse;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
-import org.luaj.vm2.LuaError;
 import org.luaj.vm2.LuaFunction;
 import org.luaj.vm2.LuaValue;
 import org.luaj.vm2.Varargs;
@@ -92,7 +91,7 @@ class JavaMethod extends JavaMember {
 		try {
 			return CoerceJavaToLua.coerce( method.invoke(instance, a) );
 		} catch (InvocationTargetException e) {
-			throw new LuaError(e.getTargetException());
+			throw errorOf(e);
 		} catch (Exception e) {
 			return LuaValue.error("coercion error "+e);
 		}

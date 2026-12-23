@@ -442,8 +442,47 @@ public class StringLib extends TwoArgFunction {
 		}
 		
 		public void format(Buffer buf, double x) {
-			// TODO
-			buf.append( String.valueOf( x ) );
+			String sign = x < 0? "-": explicitPlus? "+": space? " ": "";
+			boolean finite = !Double.isNaN( x ) && !Double.isInfinite( x );
+			String digits = finite? digits( Math.abs( x ) ): Double.isNaN( x )? "nan": "inf";
+			if ( Character.isUpperCase( (char) conversion ) )
+				digits = digits.toUpperCase(java.util.Locale.ROOT);
+			int missing = width - sign.length() - digits.length();
+			if ( !leftAdjust && !( zeroPad && finite ) )
+				pad( buf, ' ', missing );
+			buf.append( sign );
+			if ( zeroPad && finite )
+				pad( buf, '0', missing );
+			buf.append( digits );
+			if ( leftAdjust )
+				pad( buf, ' ', missing );
+		}
+
+		private String digits(double x) {
+			int digits = precision == -1? 6: precision;
+			if ( conversion == 'f' )
+				return decimal( x, digits, 'f' );
+			if ( conversion == 'e' || conversion == 'E' )
+				return decimal( x, digits, 'e' );
+			// %g like C, not like Java: the shorter form, without zeros at the end
+			digits = Math.max( digits, 1 );
+			String text = decimal( x, digits - 1, 'e' );
+			int exponent = Integer.parseInt( text.substring( text.indexOf( 'e' ) + 1 ) );
+			String suffix = "";
+			if ( exponent >= -4 && exponent < digits )
+				text = decimal( x, digits - 1 - exponent, 'f' );
+			else {
+				suffix = text.substring( text.indexOf( 'e' ) );
+				text = text.substring( 0, text.indexOf( 'e' ) );
+			}
+			if ( !alternateForm && text.indexOf( '.' ) >= 0 )
+				text = text.replaceAll( "\\.?0+$", "" );
+			return text + suffix;
+		}
+
+		private static String decimal(double x, int digits, char form) {
+			// not in the language of the phone, which can have other digits and a comma
+			return String.format( java.util.Locale.ROOT, "%." + digits + form, x );
 		}
 		
 		public void format(Buffer buf, LuaString s) {
@@ -507,7 +546,8 @@ public class StringLib extends TwoArgFunction {
 				int res = ms.match(soffset, 0);
 				if ( res >=0 ) {
 					int soff = soffset;
-					soffset = res;
+					// an empty match at the same place would come back forever
+					soffset = (res == soff? res + 1: res);
 					return ms.push_captures( true, soff, res );
 				}
 			}
@@ -745,7 +785,7 @@ public class StringLib extends TwoArgFunction {
 			
 			boolean anchor = false;
 			int poff = 0;
-			if ( pat.luaByte( 0 ) == '^' ) {
+			if ( pat.length() > 0 && pat.luaByte( 0 ) == '^' ) {
 				anchor = true;
 				poff = 1;
 			}
@@ -847,6 +887,8 @@ public class StringLib extends TwoArgFunction {
 					lbuf.append( (byte) b );
 				} else {
 					++i; // skip ESC
+					if ( i == l )
+						error( "invalid use of '%' in replacement string" );
 					b = (byte) news.luaByte( i );
 					if ( !Character.isDigit( (char) b ) ) {
 						lbuf.append( b );
@@ -947,14 +989,14 @@ public class StringLib extends TwoArgFunction {
 				return poffset + 1;
 				
 			case '[':
-				if ( p.luaByte( poffset ) == '^' ) poffset++;
+				if ( poffset != p.length() && p.luaByte( poffset ) == '^' ) poffset++;
 				do {
 					if ( poffset == p.length() ) {
 						error( "malformed pattern (missing ])" );
 					}
 					if ( p.luaByte( poffset++ ) == L_ESC && poffset != p.length() )
 						poffset++;
-				} while ( p.luaByte( poffset ) != ']' );
+				} while ( poffset == p.length() || p.luaByte( poffset ) != ']' );
 				return poffset + 1;
 			default:
 				return poffset;
@@ -1043,13 +1085,15 @@ public class StringLib extends TwoArgFunction {
 						continue;
 					case 'f': {
 						poffset += 2;
-						if ( p.luaByte( poffset ) != '[' ) {
+						if ( poffset == p.length() || p.luaByte( poffset ) != '[' ) {
 							error("Missing [ after %f in pattern");
 						}
 						int ep = classend( poffset );
-						int previous = ( soffset == 0 ) ? -1 : s.luaByte( soffset - 1 );
+						// the text starts and ends with a 0 for this
+						int previous = ( soffset == 0 ) ? 0 : s.luaByte( soffset - 1 );
+						int next = ( soffset == s.length() ) ? 0 : s.luaByte( soffset );
 						if ( matchbracketclass( previous, poffset, ep - 1 ) ||
-							 matchbracketclass( s.luaByte( soffset ), poffset, ep - 1 ) )
+							 !matchbracketclass( next, poffset, ep - 1 ) )
 							return -1;
 						poffset = ep;
 						continue;

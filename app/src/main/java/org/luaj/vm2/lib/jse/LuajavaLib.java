@@ -142,10 +142,11 @@ public class LuajavaLib extends VarArgFunction {
 				InvocationHandler handler = new ProxyInvocationHandler(lobj);
 				
 				// create the proxy object
-				// loader of the interfaces, which may be private to the app; boot interfaces have none
+				// loader of the interfaces, which may be private to the app; the boot loader, which Android returns
+				// for its own interfaces where desktop Java returns null, does not know those of the app
 				ClassLoader loader = getClass().getClassLoader();
 				for ( int i=niface-1; i>=0; i-- )
-					if ( ifaces[i].getClassLoader() != null )
+					if ( ifaces[i].getClassLoader() != Object.class.getClassLoader() )
 						loader = ifaces[i].getClassLoader();
 				Object proxy = Proxy.newProxyInstance(loader, ifaces, handler);
 				
@@ -210,34 +211,35 @@ public class LuajavaLib extends VarArgFunction {
 
 		public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
 			String name = method.getName();
-			LuaValue func = lobj.get(name);
-			if ( func.isnil() ) {
-				Class[] types = method.getParameterTypes();
-				if ( name.equals("equals") && types.length == 1 && types[0] == Object.class )
-					return Boolean.valueOf(proxy == args[0]);
-				if ( name.equals("hashCode") && types.length == 0 )
-					return Integer.valueOf(System.identityHashCode(proxy));
-				if ( name.equals("toString") && types.length == 0 )
-					return "Proxy@" + Integer.toHexString(System.identityHashCode(proxy));
-				return defaultValue(method.getReturnType());
-			}
-			boolean isvarargs = ((method.getModifiers() & METHOD_MODIFIERS_VARARGS) != 0);
-			int n = args!=null? args.length: 0; 
-			LuaValue[] v;
-			if ( isvarargs ) {								
-				Object o = args[--n];
-				int m = Array.getLength( o );
-				v = new LuaValue[n+m];
-				for ( int i=0; i<n; i++ )
-					v[i] = CoerceJavaToLua.coerce(args[i]);
-				for ( int i=0; i<m; i++ )
-					v[i+n] = CoerceJavaToLua.coerce(Array.get(o,i));								
-			} else {
-				v = new LuaValue[n];
-				for ( int i=0; i<n; i++ )
-					v[i] = CoerceJavaToLua.coerce(args[i]);
-			}
 			try {
+				LuaValue func = lobj.get(name);
+				if ( func.isnil() ) {
+					Class[] types = method.getParameterTypes();
+					if ( name.equals("equals") && types.length == 1 && types[0] == Object.class )
+						return Boolean.valueOf(proxy == args[0]);
+					if ( name.equals("hashCode") && types.length == 0 )
+						return Integer.valueOf(System.identityHashCode(proxy));
+					if ( name.equals("toString") && types.length == 0 )
+						return "Proxy@" + Integer.toHexString(System.identityHashCode(proxy));
+					return defaultValue(method.getReturnType());
+				}
+				boolean isvarargs = ((method.getModifiers() & METHOD_MODIFIERS_VARARGS) != 0);
+				int n = args!=null? args.length: 0; 
+				LuaValue[] v;
+				if ( isvarargs ) {								
+					Object o = args[--n];
+					// a caller can pass null for the array
+					int m = o!=null? Array.getLength( o ): 0;
+					v = new LuaValue[n+m];
+					for ( int i=0; i<n; i++ )
+						v[i] = CoerceJavaToLua.coerce(args[i]);
+					for ( int i=0; i<m; i++ )
+						v[i+n] = CoerceJavaToLua.coerce(Array.get(o,i));								
+				} else {
+					v = new LuaValue[n];
+					for ( int i=0; i<n; i++ )
+						v[i] = CoerceJavaToLua.coerce(args[i]);
+				}
 				LuaValue result = func.invoke(v).arg1();
 				return CoerceLuaToJava.coerce(result, method.getReturnType());
 			} catch ( LuaError e ) {

@@ -84,7 +84,7 @@ public class LuaDouble extends LuaNumber {
 		this.v = d;
 	}
 
-	/** A Java long a double cannot hold, which keeps its low bits for Java when a script passes it on unchanged */
+	/** A Java long beyond int, which stays a long, with its low bits, for Java and as text when a script passes it on unchanged */
 	public static final class ExactLong extends LuaDouble {
 		public final long l;
 
@@ -92,6 +92,11 @@ public class LuaDouble extends LuaNumber {
 			super(l);
 			this.l = l;
 		}
+
+		public long   tolong()              { return l; }
+		public long   checklong()           { return l; }
+		public long   optlong(long defval)  { return l; }
+		public String tojstring()           { return Long.toString(l); }
 	}
 
 	public int hashCode() {

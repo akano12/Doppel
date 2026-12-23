@@ -763,7 +763,7 @@ public class LuaTable extends LuaValue implements Metatable {
 	protected static Entry defaultEntry(LuaValue key, LuaValue value) {
 		if ( key.isinttype() ) {
 			return new IntKeyEntry( key.toint(), value );
-		// A long a double cannot hold stays itself, which an entry of a double would not keep
+		// A long beyond int stays itself, which an entry of a double would not keep
 		} else if (value.type() == TNUMBER && !(value instanceof LuaDouble.ExactLong)) {
 			return new NumberValueEntry( key, value.todouble() );
 		} else {

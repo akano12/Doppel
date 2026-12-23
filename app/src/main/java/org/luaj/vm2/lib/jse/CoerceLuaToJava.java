@@ -92,7 +92,8 @@ public class CoerceLuaToJava {
 			case LuaValue.TBOOLEAN:
 				return 0;
 			}
-			return 1;
+			// any value has a truth value, but a method which takes the value itself fits better
+			return SCORE_WRONG_TYPE;
 		}
 
 		public Object coerce(LuaValue value) {

@@ -316,7 +316,8 @@ public class LuaClosure extends LuaFunction {
 					
 				case Lua.OP_JMP: /*	sBx	pc+=sBx					*/
 					pc  += (i>>>14)-0x1ffff;
-					if (a > 0) {
+					// a function without inner functions has none, also with a goto back over its locals
+					if (a > 0 && openups != null) {
 						for (--a, b = openups.length; --b>=0; )
 							if (openups[b] != null && openups[b].index >= a) {
 								openups[b].close();

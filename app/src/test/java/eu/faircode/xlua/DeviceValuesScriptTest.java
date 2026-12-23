@@ -871,7 +871,7 @@ public class DeviceValuesScriptTest {
                 "    for _, value in ipairs({ width, height, ratio, rotation, x, y, scale, extra }) do p:writeInt(value) end",
                 "  end }",
                 "  local text = string.format('DisplayShape{ spec=%s displayWidth=%d displayHeight=%d '",
-                "    .. 'physicalPixelDisplaySizeRatio=%g rotation=%d offsetX=%d offsetY=%d scale=%g}',",
+                "    .. 'physicalPixelDisplaySizeRatio=%.1f rotation=%d offsetX=%d offsetY=%d scale=%.1f}',",
                 "    spec, width, height, ratio, rotation, x, y, scale)",
                 "  return setmetatable(shape, { __tostring = function() return text end })",
                 "end",
