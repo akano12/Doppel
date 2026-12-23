@@ -72,6 +72,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.io.File;
 
 import io.github.libxposed.api.XposedInterface;
@@ -136,8 +137,8 @@ public class XCoreTest {
                 });
     }
 
-    // The hooks are installed by the hook of Android 11 and later, which returns before the application is made;
-    // newApplication is hooked too, which installs them before Android 11 and when the hook of Android 11 does not fire
+    // The hooks are installed by the hook of Android 11 and later, which returns before the application is made:
+    // newApplication, inside which the code of the app runs, is hooked only where that hook cannot be
     @Test
     public void applicationIsMadeOutsideTheHook() throws Throwable {
         List<Context> fetched = new ArrayList<>();
@@ -145,51 +146,47 @@ public class XCoreTest {
             fetched.add(c);
             return null;
         };
+        List<Consumer<Context>> bound = new ArrayList<>();
+        XCore.afterBind = bound::add;
         core.hookApplication("test.app", getClass().getClassLoader());
-        assertEquals(NetworkSecurityConfigProvider.class.getDeclaredMethod("handleNewApplication", Context.class),
-                members.get(0));
-        assertTrue(members.size() > 1);
-        for (Member member : members.subList(1, members.size()))
-            assertEquals("newApplication", member.getName());
-        int hooks = members.size();
+        assertEquals(Collections.singletonList(NetworkSecurityConfigProvider.class.getDeclaredMethod(
+                "handleNewApplication", Context.class)), members);
 
         // Installed when the network security config was made, with the context of the application
         XCall made = new XCall(members.get(0), null, new Object[]{context});
         callbacks.get(0).before(made);
+        assertTrue(fetched.isEmpty());
         callbacks.get(0).after(made);
         assertEquals(Collections.singletonList(context), fetched);
 
-        // newApplication then does nothing: no install, no log
+        // Once the application is made there is nothing left to do: no install, no log
         int installed = members.size();
         int logs = logged.size();
-        XCall application = new XCall(members.get(1), null, new Object[]{null, "test.App", context});
-        callbacks.get(1).before(application);
-        callbacks.get(1).after(application);
+        bound.get(0).accept(context);
         assertEquals(1, fetched.size());
         assertEquals(installed, members.size());
         assertEquals(logs, logged.size());
 
-        // Without the hook of Android 11 firing, newApplication installs them
+        // On a system which does not call the hooked method the hooks are installed then
         members.clear();
         callbacks.clear();
         fetched.clear();
         core.hookApplication("test.app", getClass().getClassLoader());
-        assertEquals(hooks, members.size());
-        callbacks.get(1).before(new XCall(members.get(1), null, new Object[]{null, "test.App", context}));
+        bound.get(1).accept(context);
         assertEquals(Collections.singletonList(context), fetched);
 
+        // Before Android 11 newApplication installs them
         members.clear();
-        core.hookApplication("test.app", new ClassLoader(getClass().getClassLoader()) {
-            @Override
-            protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
-                if (NetworkSecurityConfigProvider.class.getName().equals(name))
-                    throw new ClassNotFoundException(name);
-                return super.loadClass(name, resolve);
-            }
-        });
+        callbacks.clear();
+        fetched.clear();
+        bound.clear();
+        core.hookApplication("test.app", withoutSecurityConfig());
+        assertTrue(bound.isEmpty());
         assertFalse(members.isEmpty());
         for (Member member : members)
             assertEquals("newApplication", member.getName());
+        callbacks.get(0).before(new XCall(members.get(0), null, new Object[]{null, "test.App", context}));
+        assertEquals(Collections.singletonList(context), fetched);
 
         // Also when the framework cannot hook the method of Android 11, else the app would run without any hook
         List<String> names = new ArrayList<>();
@@ -217,6 +214,18 @@ public class XCoreTest {
         assertFalse(names.isEmpty());
         for (String name : names)
             assertEquals("newApplication", name);
+    }
+
+    // The class loader of an app before Android 11
+    private ClassLoader withoutSecurityConfig() {
+        return new ClassLoader(getClass().getClassLoader()) {
+            @Override
+            protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
+                if (NetworkSecurityConfigProvider.class.getName().equals(name))
+                    throw new ClassNotFoundException(name);
+                return super.loadClass(name, resolve);
+            }
+        };
     }
 
     private static StackTraceElement frame(String cls, String method) {
@@ -631,6 +640,7 @@ public class XCoreTest {
     private long[] startDelays;
     private long[] lateDelays;
     private XCore.Fetcher fetcher;
+    private Consumer<Consumer<Context>> afterBind;
     private long reportDelay;
     private XCore.Sender sender;
     private XCore.Probe probe;
@@ -643,6 +653,7 @@ public class XCoreTest {
         XCore.startDelays = startDelays;
         XCore.lateDelays = lateDelays;
         XCore.fetcher = fetcher;
+        XCore.afterBind = afterBind;
         XCore.reportDelay = reportDelay;
         XCore.sender = sender;
         XCore.probe = probe;
@@ -656,6 +667,7 @@ public class XCoreTest {
         startDelays = XCore.startDelays;
         lateDelays = XCore.lateDelays;
         fetcher = XCore.fetcher;
+        afterBind = XCore.afterBind;
         reportDelay = XCore.reportDelay;
         sender = XCore.sender;
         probe = XCore.probe;

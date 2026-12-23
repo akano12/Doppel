@@ -93,6 +93,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 
 // Hook engine, independent of the hooking framework
 class XCore {
@@ -620,6 +621,18 @@ class XCore {
         return (Context) provider.getClass().getMethod("getContext").invoke(provider);
     }
 
+    // Gives the application of the process once the main thread handled the message in which it makes and starts it; not
+    // final, so tests can give one
+    static Consumer<Consumer<Context>> afterBind = installer ->
+            new Handler(Looper.getMainLooper()).postAtFrontOfQueue(() -> {
+                try {
+                    // public static Application currentApplication()
+                    installer.accept((Context) Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null));
+                } catch (Throwable ex) {
+                    log(ex);
+                }
+            });
+
     // First package of an app process
     // shortcut: the app's own AppComponentFactory (Android 9 and later) is made, and makes the class loader, before the
     // entry point runs, so a Build field the factory copies keeps the real value; install the field hooks from
@@ -630,7 +643,7 @@ class XCore {
         // The hooks are installed before the application is made, with the context it gets: making it runs
         // attachBaseContext of the app, where apps can start threads, like Facebook does, and hooking methods
         // which other threads run meanwhile can make them fail, like with arguments which are null
-        XBackend.Callback callback = new XBackend.Callback() {
+        class Installer extends XBackend.Callback {
             private boolean made = false;
 
             @Override
@@ -648,6 +661,14 @@ class XCore {
             void after(XCall call) {
                 if (call.getResult() instanceof Application)
                     install((Application) call.getResult());
+            }
+
+            // With the application made, when the hook before it did not run
+            void late(Context application) {
+                if (!made) {
+                    log("Hooks of " + packageName + ":" + uid + " are installed late");
+                    install(application);
+                }
             }
 
             private void install(Context context) {
@@ -669,25 +690,28 @@ class XCore {
                     log(ex);
                 }
             }
-        };
+        }
+        Installer installer = new Installer();
 
         // LoadedApk.makeApplication(Inner) of Android 11 and later gives the context to the network security config
-        // right before Instrumentation.newApplication makes the application, so the hooks are installed by a hook there
-        // which returns before the code of the app runs. Later releases of Android 16 and Android 17 call it through a
-        // private method of LoadedApk. newApplication is hooked too, so a hook here which is installed but never fires does
-        // not leave the app without any hook: the first of the two which fires installs the hooks. The constructor,
-        // static initializer and attachBaseContext of the app's Application run inside the hook of newApplication, also
-        // when it does nothing.
+        // right before Instrumentation.newApplication makes the application, so the hooks are installed by a hook there,
+        // which returns before the code of the app runs. newApplication is not hooked then: the constructor, static
+        // initializer and attachBaseContext of the app's Application run inside it, so each app in the scope, also without
+        // restrictions, would find the frames of the hook, which name Doppel, in a stack trace it takes there. Should a
+        // system not call the hooked method, the hooks are installed by the next message of the main thread, so late, but
+        // not never: the application, its providers and its onCreate run in the message which is handled now.
         // https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android16-release/core/java/android/app/LoadedApk.java
         try {
             Class<?> clsConfig = XResolver.resolveClass("android.security.net.config.NetworkSecurityConfigProvider", classLoader);
-            // The hooks are installed when it returned, so the network security config is made without them, like before
+            // The hooks are installed when it returned, so the network security config is made without them
             backend.hook(clsConfig.getDeclaredMethod("handleNewApplication", Context.class), new XBackend.Callback() {
                 @Override
-                void after(XCall call) throws Throwable {
-                    callback.before(call);
+                void after(XCall call) {
+                    installer.before(call);
                 }
             });
+            afterBind.accept(installer::late);
+            return;
         } catch (ClassNotFoundException | NoSuchMethodException ignored) {
         } catch (Throwable ex) {
             // Logged; the hook of newApplication below installs the hooks then, else the app would run without any hook
@@ -695,12 +719,12 @@ class XCore {
         }
 
         // shortcut: Android 9 and 10 call nothing between createAppContext and newApplication, so the Application is
-        // made inside the hook; hook the end of createAppContext if that matters
-        // Instrumentation.newApplication is called by LoadedApk.makeApplication(Inner) on all versions; on Android 11 and
-        // later it does nothing once the hook of handleNewApplication fired
-        // https://android.googlesource.com/platform/frameworks/base/+/169aeafb2d97b810ae123ad036d0c58336961c55%5E%21/#F1
+        // made inside the hook, whose frames it can find where the framework does not hide them. createAppContext is so
+        // small that the compiler may have put it into makeApplication, which runs already when this is called, so a hook
+        // there could be passed by and the hooks come late; upgrade when an app is seen looking at the frames
+        // https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-10.0.0_r47/core/java/android/app/LoadedApk.java
         Class<?> clsInstrumentation = XResolver.resolveClass("android.app.Instrumentation", classLoader);
-        backend.hookAll(clsInstrumentation, "newApplication", callback);
+        backend.hookAll(clsInstrumentation, "newApplication", installer);
     }
 
     // The hooks assigned to an app, the settings they run with, and the version of the app, see assigned
