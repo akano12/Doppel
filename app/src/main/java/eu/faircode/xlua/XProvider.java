@@ -64,14 +64,13 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.IntFunction;
 import java.util.function.Supplier;
 
 // The service in system server, called through the settings provider (see XCore.hookSettings).
-// Apps can report usage and read their own restrictions and settings, everything else
-// is limited to system server and the app.
+// Apps can report usage and read their own restrictions, settings and fake values, the settings for all apps and the
+// version of the service, everything else is limited to system server and the app.
 class XProvider {
     private static final String TAG = "XLua.Provider";
 
@@ -99,8 +98,9 @@ class XProvider {
     private static volatile boolean reload = false; // A database which was opened again needs its definitions and scopes again
     // The LSPosed scope the manager of each user told the service, see putScope; a user without an entry never did
     private static volatile Map<Integer, Set<String>> scopes = null;
+    private static volatile Set<Integer> assigned = null; // See mayAnswer
     private static byte[] bootSecret = null; // See getBootSecret
-    private static byte[] keptSecret = null; // See getKeptSecret
+    private static volatile byte[] keptSecret = null; // See getKeptSecret
     private static volatile boolean failureNotified = false; // See loadData
 
     // Callers the service answers, see answers
@@ -132,6 +132,10 @@ class XProvider {
                     if (db == null || !db.isOpen()) {
                         reload = true;
                         db = XDatabase.open();
+                        // The one the apps have identifiers of since the start, else they get others after a restart
+                        byte[] known = keptSecret;
+                        if (known != null)
+                            db.write(d -> keptSecret(d, known));
                     }
                     if (hooks == null || reload) {
                         loadHooks(context);
@@ -162,16 +166,20 @@ class XProvider {
             XDatabase.lost = !notifyData(context, true);
         }
 
-        // Without holding the lock; restrictions keep working without the new assignments
+        // Without holding the lock; restrictions keep working without the new assignments, and a step which fails, like on
+        // a full disk, keeps none of the others from running
         if (loaded)
-            try {
-                assignNewBuiltins();
-                assignMovedBuiltins();
-                removeObsoleteAssignments();
-                removeRemovedApps(context);
-            } catch (Throwable ex) {
-                Log.e(TAG, Log.getStackTraceString(ex));
-            }
+            for (Step step : new Step[]{XProvider::assignNewBuiltins, XProvider::assignMovedBuiltins,
+                    XProvider::removeObsoleteAssignments, () -> removeRemovedApps(context)})
+                try {
+                    step.run();
+                } catch (Throwable ex) {
+                    Log.e(TAG, Log.getStackTraceString(ex));
+                }
+    }
+
+    private interface Step {
+        void run() throws Throwable;
     }
 
     // To each user who has Doppel, which need not be the owner: the data is of all users. False when none could be shown it,
@@ -238,9 +246,12 @@ class XProvider {
         });
     }
 
-    // Restrictions and settings of apps with restrictions, and of users with settings, removed while ReceiverPackage was
-    // not registered, like with the module off or before the boot finished, which backups would else keep; per user,
-    // as system user
+    // Restrictions and settings of apps with restrictions, and of users with settings or a scope, removed while
+    // ReceiverPackage was not registered, like with the module off or before the boot finished, which backups would else
+    // keep; per user, as system user. Settings of an app without restrictions stay, since a restore stores the settings of
+    // apps which are installed later.
+    // shortcut: an app removed for the owner only, which a work profile still has, is found for the owner too, so its
+    // restrictions stay; upgrade to ApplicationInfo.FLAG_INSTALLED once it tells these from archived apps
     private static void removeRemovedApps(Context context) throws Throwable {
         final List<String[]> apps = db.read(d -> {
             List<String[]> result = new ArrayList<>();
@@ -252,18 +263,23 @@ class XProvider {
             return result;
         });
         // The owner is never removed; the built-in hooks known to the service (user -1) are no user
-        final List<Integer> users = db.read(d -> {
-            List<Integer> result = new ArrayList<>();
+        final Set<Integer> users = new TreeSet<>();
+        for (int user : scopes.keySet())
+            if (user > 0)
+                users.add(user);
+        final Map<String, String> serials = readSettings(-1, CATEGORY_SERIAL);
+        db.read(d -> {
             try (Cursor cursor = d.query(true, "setting", new String[]{"user"},
                     "user > 0", null, null, null, null, null)) {
                 while (cursor.moveToNext())
-                    result.add(cursor.getInt(0));
+                    users.add(cursor.getInt(0));
             }
-            return result;
+            return null;
         });
 
         final List<String[]> removed;
         final List<Integer> removedUsers = new ArrayList<>();
+        final Map<Integer, String> newSerials = new HashMap<>();
         final Map<Integer, PackageManager> pms = new HashMap<>();
         long ident = Binder.clearCallingIdentity();
         try {
@@ -275,29 +291,44 @@ class XProvider {
                 }
                 return Util.getApplicationInfo(pm, packageName, KNOWN_PACKAGES).uid;
             });
-            // No serial number is no such user; a user which cannot be looked up keeps its settings
+            // No serial number is no such user, and another one than before a new user, which got the id of a removed one
+            // after a restart, since serial numbers are not used again; a user which cannot be looked up keeps its settings
             UserManager um = context.getSystemService(UserManager.class);
             for (int user : users)
                 try {
-                    if (um.getSerialNumberForUser(Util.getUserHandle(user)) < 0)
+                    String serial = Long.toString(um.getSerialNumberForUser(Util.getUserHandle(user)));
+                    if (isRemoved(serials.get(Integer.toString(user)), serial))
                         removedUsers.add(user);
+                    else if (!serial.equals(serials.get(Integer.toString(user))))
+                        newSerials.put(user, serial);
                 } catch (Throwable ex) {
                     Log.w(TAG, "Kept settings user=" + user + ": " + ex);
                 }
         } finally {
             Binder.restoreCallingIdentity(ident);
         }
-        if (removed.isEmpty() && removedUsers.isEmpty())
+        if (removed.isEmpty() && removedUsers.isEmpty() && newSerials.isEmpty())
             return;
 
         // The database and the cache are changed together, see putHook
         synchronized (lock) {
             db.write(d -> {
                 removeData(d, removed, removedUsers);
+                for (Map.Entry<Integer, String> serial : newSerials.entrySet())
+                    writeSetting(d, -1, CATEGORY_SERIAL, Integer.toString(serial.getKey()), serial.getValue());
                 return null;
             });
             forgetUsers(removedUsers);
         }
+    }
+
+    // The serial numbers of the users with data, by user, in the settings of the service (user -1)
+    private static final String CATEGORY_SERIAL = "serial";
+
+    // Whether the data of a user is of a removed one: known is the serial number stored with the data, null when none was
+    // yet, now the one of the user with its id, negative when there is no such user
+    static boolean isRemoved(String known, String now) {
+        return (now.startsWith("-") || (known != null && !known.equals(now)));
     }
 
     // What the service keeps in memory of removed users, under the lock, see removeData
@@ -314,8 +345,7 @@ class XProvider {
     // removeRemovedApps and XProviderDataTest
     static void removeData(SQLiteDatabase d, List<String[]> apps, List<Integer> users) {
         for (String[] app : apps) {
-            d.delete("setting", WHERE_SETTING,
-                    new String[]{"-1", CATEGORY_ENGINE, engineKey(Util.getUserId(Integer.parseInt(app[1])), app[0])});
+            forgetDeveloper(d, app[0]);
             d.delete("`group`", WHERE_APP, app);
             Log.i(TAG, "Removed assignments of removed app pkg=" + app[0] + " uid=" + app[1] +
                     " rows=" + d.delete("assignment", WHERE_APP, app) +
@@ -323,7 +353,7 @@ class XProvider {
                     Integer.toString(Util.getUserId(Integer.parseInt(app[1]))), app[0]}));
         }
         for (int user : users) {
-            d.delete("setting", "user = -1 AND category = ? AND name LIKE ?", new String[]{CATEGORY_ENGINE, user + ":%"});
+            d.delete("setting", WHERE_SETTING, new String[]{"-1", CATEGORY_SERIAL, Integer.toString(user)});
             String[] range = getUidRange(user);
             d.delete("assignment", WHERE_USER, range);
             d.delete("`group`", WHERE_USER, range);
@@ -336,7 +366,7 @@ class XProvider {
     // Also the apps removed with their data kept, like archived apps on Android 15, which keep their restrictions, see
     // ReceiverPackage.added. MATCH_UNINSTALLED_PACKAGES finds archived apps too, so MATCH_ARCHIVED_PACKAGES, which names
     // only those, adds nothing.
-    private static final long KNOWN_PACKAGES = PackageManager.MATCH_UNINSTALLED_PACKAGES;
+    static final long KNOWN_PACKAGES = PackageManager.MATCH_UNINSTALLED_PACKAGES;
 
     interface InstalledUid {
         int get(String packageName, int userid) throws Throwable;
@@ -512,59 +542,71 @@ class XProvider {
         return answer(context, () -> {
             Policy policy = policy(true, method, permitted, callingUid);
             // The cursor of an app stays open in system server, with its rows and window, until the app closes it
+            final int callingPid = Binder.getCallingPid();
             if (!permitted)
-                openCursors.acquire(callingUid);
+                openCursors.acquire(callingUid, callingPid);
             Cursor cursor;
             try {
                 cursor = policy.query.run(context, selection, permitted);
             } catch (Throwable ex) {
                 if (!permitted)
-                    openCursors.release(callingUid);
+                    openCursors.release(callingUid, callingPid);
                 throw ex;
             }
             if (cursor == null) {
                 if (!permitted)
-                    openCursors.release(callingUid);
+                    openCursors.release(callingUid, callingPid);
                 return null;
             }
             cursor.moveToPosition(-1);
-            return (permitted ? cursor : openCursors.track(callingUid, cursor));
+            return (permitted ? cursor : openCursors.track(callingUid, callingPid, cursor));
         });
     }
 
-    // The cursors of apps which are open, by uid: all rows of a cursor which an app got are in system server, with the 2 MB
-    // window of the transfer, until the app closes it or dies, so an app which never closes them would grow system server
-    // without limit; the engine closes each query before the next, so an app has few at a time
+    // The cursors of apps which are open, by uid and process: all rows of a cursor which an app got are in system server,
+    // with the 2 MB window of the transfer, until the app closes it or the observer it passed dies, which can be a binder
+    // of another process than its own, so an app which never closes them would grow system server without limit; the engine
+    // closes each query before the next, so a process has few at a time. A process with fewer than FREE_CURSORS is
+    // answered also when the others of its app have too many, else they could make each process which starts run without
+    // its hooks.
     static final int MAX_CURSORS = 16;
-    private static final OpenCursors openCursors = new OpenCursors(MAX_CURSORS);
+    static final int FREE_CURSORS = 2;
+    private static final OpenCursors openCursors = new OpenCursors(MAX_CURSORS, FREE_CURSORS);
 
     static final class OpenCursors {
         private final int max;
-        private final Map<Integer, Integer> open = new HashMap<>();
+        private final int free;
+        private final Map<Integer, Map<Integer, Integer>> open = new HashMap<>();
 
-        OpenCursors(int max) {
+        OpenCursors(int max, int free) {
             this.max = max;
+            this.free = free;
         }
 
         // An error of the service, not a refusal, which the engine of a new process of the app would take for having no
         // assigned hooks, and not ask again
-        synchronized void acquire(int uid) throws RemoteException {
-            int count = open.getOrDefault(uid, 0);
-            if (count >= max)
+        synchronized void acquire(int uid, int pid) throws RemoteException {
+            Map<Integer, Integer> processes = open.computeIfAbsent(uid, id -> new HashMap<>());
+            int count = processes.getOrDefault(pid, 0);
+            int all = 0;
+            for (int each : processes.values())
+                all += each;
+            if (all >= max && count >= free)
                 throw new RemoteException("Too many open cursors cuid=" + uid);
-            open.put(uid, count + 1);
+            processes.put(pid, count + 1);
         }
 
-        synchronized void release(int uid) {
-            int count = open.getOrDefault(uid, 0);
-            if (count <= 1)
+        synchronized void release(int uid, int pid) {
+            Map<Integer, Integer> processes = open.get(uid);
+            if (processes == null)
+                return;
+            processes.computeIfPresent(pid, (id, count) -> count <= 1 ? null : count - 1);
+            if (processes.isEmpty())
                 open.remove(uid);
-            else
-                open.put(uid, count - 1);
         }
 
         // A cursor of which the close counts once, also when it is closed again
-        Cursor track(int uid, Cursor cursor) {
+        Cursor track(int uid, int pid, Cursor cursor) {
             return new CursorWrapper(cursor) {
                 private boolean closed = false;
 
@@ -576,7 +618,7 @@ class XProvider {
                         closed = true;
                     }
                     if (first)
-                        release(uid);
+                        release(uid, pid);
                     super.close();
                 }
             };
@@ -731,8 +773,13 @@ class XProvider {
 
         // Custom definitions; an invalid one should not disable all others
         final Map<Integer, Set<String>> scopes = new HashMap<>();
+        final Set<Integer> uids = (assigned == null ? ConcurrentHashMap.newKeySet() : assigned);
         db.read(d -> {
             scopes.putAll(readScopes(d));
+            try (Cursor cursor = d.query(true, "assignment", new String[]{"uid"}, null, null, null, null, null, null)) {
+                while (cursor.moveToNext())
+                    uids.add(cursor.getInt(0));
+            }
             try (Cursor cursor = d.query("hook", new String[]{"id", "definition"}, null, null, null, null, null)) {
                 while (cursor.moveToNext())
                     try {
@@ -751,6 +798,7 @@ class XProvider {
         XProvider.builtins = builtins;
         XProvider.scopes = scopes;
         XProvider.hooks = hooks;
+        XProvider.assigned = uids;
     }
 
     // The scopes the managers told, in the settings of the service (user -1, like the kept secret, so no app reads them,
@@ -794,8 +842,10 @@ class XProvider {
         return result;
     }
 
-    // Under the lock
+    // Under the lock; the manager tells the scope each time it starts, mostly the one the service has
     private static void storeScope(int userid, Set<String> scope) throws Throwable {
+        if (scope.equals(scopes.get(userid)))
+            return;
         db.write(d -> {
             writeSetting(d, -1, "scope", Integer.toString(userid), String.join(",", scope));
             return null;
@@ -805,8 +855,10 @@ class XProvider {
         scopes = next;
     }
 
-    // What proves that the framework loads the module into an app: the manager of each user leaves the key of its user with
-    // the framework, which gives it to the processes of the scope only, see Scope and ModernBackend.getScopeKey
+    // What tells that the framework loads the module into an app: the manager of each user leaves the key of its user with
+    // the framework, which gives it to the processes of the scope only, see Scope and ModernBackend.getScopeKey. It is of
+    // the user, not of the app, so an app of the scope can pass it on, or keep it when it leaves the scope; an app with
+    // assignments which has it so is answered about itself only.
     private static String getScopeKey(int userid) throws Throwable {
         return FakeIds.derive(getKeptSecret(), userid, "scope", FakeIds.SCOPE_KEY);
     }
@@ -821,6 +873,8 @@ class XProvider {
             StrictMode.allowThreadDiskWrites();
             int cuid = Binder.getCallingUid();
             int userid = Util.getUserId(cuid);
+            if (!mayAnswer(cuid))
+                return false;
             String[] packages = getPackagesForUid(context, cuid);
             if (packages == null || packages.length == 0 || !isKey(getScopeKey(userid), key) || !hasAssignments(cuid, packages))
                 return false;
@@ -852,28 +906,27 @@ class XProvider {
     // Without the marker, like at the first start, the current hooks are known.
     private static void assignNewBuiltins() throws Throwable {
         final Map<String, XHook> all = hooks;
-        final Collection<XHook> builtin = builtins.values();
-        db.write(d -> {
-            List<String> enabled = enabledBuiltins(builtin);
-            String current = readSetting(d, -1, "service", "builtins_enabled");
-            Set<String> known = knownBuiltins(enabled, current);
+        List<String> enabled = enabledBuiltins(builtins.values());
+        String current = db.lookup(d -> readSetting(d, -1, "service", "builtins_enabled"));
+        Set<String> known = knownBuiltins(enabled, current);
 
-            List<String> added = new ArrayList<>();
-            for (String id : enabled)
-                if (!known.contains(id))
-                    added.add(id);
+        List<String> added = new ArrayList<>();
+        for (String id : enabled)
+            if (!known.contains(id))
+                added.add(id);
 
-            if (!added.isEmpty()) {
-                // A custom definition can replace the built-in definition
-                List<XHook> targets = loaded(all, added);
-                int[] counts = assignToRestricting(d, all, targets, null, false, false);
-                Log.i(TAG, "New built-in hooks=" + added.size() + " assigned=" + counts[0]);
-            }
+        if (!added.isEmpty()) {
+            // A custom definition can replace the built-in definition
+            int[] counts = assignToRestricting(db, all, loaded(all, added), null, false, false);
+            Log.i(TAG, "New built-in hooks=" + added.size() + " assigned=" + counts[0] + " apps=" + counts[1]);
+        }
 
-            if (current == null || !new HashSet<>(enabled).equals(known))
+        // Last, so a start which was interrupted goes on with the apps which are left
+        if (current == null || !new HashSet<>(enabled).equals(known))
+            db.write(d -> {
                 writeSetting(d, -1, "service", "builtins_enabled", TextUtils.join(",", enabled));
-            return null;
-        });
+                return null;
+            });
     }
 
     // The built-in hooks which can be assigned: enabled and for this Android version. A hook of a newer Android version
@@ -902,30 +955,26 @@ class XProvider {
     // the apps which restrict the group they are in, else a fully restricted group would show as partially restricted
     // after the update, and the hook would not restrict the apps it left out before; one leaving out fewer packages
     // only to the apps it left out before, see XDatabase.movedFor.
-    // Which groups an app restricts is told without the moved hooks: an app restricting a moved hook in its former
-    // group does not restrict the group it moved to.
     private static void assignMovedBuiltins() throws Throwable {
         final Map<String, XHook> all = hooks;
+        String marker = db.lookup(d -> readSetting(d, -1, "service", "builtins_moved"));
+        Set<String> done = new HashSet<>();
+        if (marker != null)
+            done.addAll(Util.split(marker));
+
+        List<String> ids = XDatabase.movedIds();
+        if (done.containsAll(ids))
+            return;
+
+        // A custom definition can replace the built-in definition, then its group counts
+        List<String> pending = new ArrayList<>(ids);
+        pending.removeAll(done);
+        List<XHook> targets = loaded(all, pending);
+        if (!targets.isEmpty()) {
+            int[] counts = assignToRestricting(db, all, targets, null, false, true);
+            Log.i(TAG, "Moved built-in hooks=" + targets.size() + " assigned=" + counts[0] + " apps=" + counts[1]);
+        }
         db.write(d -> {
-            String marker = readSetting(d, -1, "service", "builtins_moved");
-            Set<String> done = new HashSet<>();
-            if (marker != null)
-                done.addAll(Util.split(marker));
-
-            List<String> ids = XDatabase.movedIds();
-            Map<String, XHook> others = new HashMap<>(all);
-            others.keySet().removeAll(ids);
-            if (done.containsAll(ids))
-                return null;
-
-            // A custom definition can replace the built-in definition, then its group counts
-            List<String> pending = new ArrayList<>(ids);
-            pending.removeAll(done);
-            List<XHook> targets = loaded(all, pending);
-            if (!targets.isEmpty()) {
-                int[] counts = assignToRestricting(d, others, targets, null, false, true);
-                Log.i(TAG, "Moved built-in hooks=" + targets.size() + " assigned=" + counts[0] + " apps=" + counts[1]);
-            }
             writeSetting(d, -1, "service", "builtins_moved", TextUtils.join(",", ids));
             return null;
         });
@@ -935,23 +984,41 @@ class XProvider {
     // optionally also when the collection of a hook is not enabled (yet), of moved hooks only to the apps they go to
     // (see XDatabase.movedFor). Existing assignments are kept, replacing one would reset its usage data. Returns the
     // number of assignments and apps.
-    static int[] assignToRestricting(SQLiteDatabase d, Map<String, XHook> hooks, List<XHook> targets,
+    // Which groups an app restricts is told without the moved hooks: an app restricting a moved hook in its former
+    // group does not restrict the group it moved to.
+    // An update can add over a thousand hooks to each app, on the main thread of system server during the boot, which its
+    // Watchdog ends after a minute: each app has a transaction of its own, so the next start does not begin again, and only
+    // the rows of one app are in memory.
+    static int[] assignToRestricting(XDatabase db, Map<String, XHook> hooks, List<XHook> targets,
                                      Integer user, boolean anyCollection, boolean moved) throws Throwable {
-        List<String[]> rows = new ArrayList<>();
-        eachAssignment(d, user == null ? null : getUidRange(user), cursor ->
-                rows.add(new String[]{cursor.getString(0), Integer.toString(cursor.getInt(1)), cursor.getString(2)}));
-
+        Map<String, XHook> others = new HashMap<>(hooks);
+        others.keySet().removeAll(XDatabase.movedIds());
         Map<Integer, List<String>> collections = new HashMap<>();
-        List<String[]> added = completing(rows, hooks, targets,
-                userid -> collections.computeIfAbsent(userid, id -> readCollection(d, id)), anyCollection, moved);
-        Set<String> apps = new HashSet<>();
-        for (String[] row : added) {
-            Log.i(TAG, row[0] + ":" + row[1] + "/" + row[2] + " added (restricted group)");
-            // Completing a restricted group does not make the app restricted recently
-            insertAssignment(d, row[0], Integer.parseInt(row[1]), row[2], -1);
-            apps.add(row[1] + ":" + row[0]);
+        int assignments = 0;
+        int apps = 0;
+        for (String[] app : db.read(d -> getAssignedApps(d, user == null ? null : getUidRange(user)))) {
+            int count = db.write(d -> {
+                List<String[]> rows = new ArrayList<>();
+                try (Cursor cursor = d.query("assignment", new String[]{"hook"}, WHERE_APP, app, null, null, null)) {
+                    while (cursor.moveToNext())
+                        rows.add(new String[]{app[0], app[1], cursor.getString(0)});
+                }
+                List<String[]> added = completing(rows, others, targets,
+                        userid -> collections.computeIfAbsent(userid, id -> readCollection(d, id)), anyCollection, moved);
+                List<String> ids = new ArrayList<>();
+                for (String[] row : added)
+                    ids.add(row[2]);
+                // Completing a restricted group does not make the app restricted recently
+                insertAssignments(d, app[0], Integer.parseInt(app[1]), ids, -1);
+                return ids.size();
+            });
+            if (count > 0) {
+                Log.i(TAG, app[0] + ":" + app[1] + " added=" + count + " (restricted groups)");
+                assignments += count;
+                apps++;
+            }
         }
-        return new int[]{added.size(), apps.size()};
+        return new int[]{assignments, apps};
     }
 
     // The assignments which complete the groups apps restrict, as rows of the assignment table (package, uid, hook):
@@ -1000,7 +1067,7 @@ class XProvider {
         final int userid = Util.getUserId(Binder.getCallingUid());
         final Map<String, XHook> all = hooks;
         final List<XHook> targets = loaded(all, hookids);
-        int[] counts = db.write(d -> assignToRestricting(d, all, targets, userid, true, false));
+        int[] counts = assignToRestricting(db, all, targets, userid, true, false);
         Log.i(TAG, "Assigned hooks=" + hookids + " assignments=" + counts[0] + " apps=" + counts[1]);
 
         Bundle result = new Bundle();
@@ -1096,6 +1163,7 @@ class XProvider {
                 try (Cursor cursor = d.query("assignment",
                         new String[]{"hook", "installed", "used", "restricted", "exception", "assigned"},
                         WHERE_APP, new String[]{app.packageName, Integer.toString(app.uid)}, null, null, null)) {
+                    int errors = MAX_ERRORS;
                     while (cursor.moveToNext()) {
                         String hookid = cursor.getString(0);
                         XHook hook = all.get(hookid);
@@ -1104,7 +1172,9 @@ class XProvider {
                             assignment.installed = cursor.getLong(1);
                             assignment.used = cursor.getLong(2);
                             assignment.restricted = (cursor.getInt(3) == 1);
-                            assignment.exception = cursor.getString(4);
+                            assignment.exception = limitError(cursor.getString(4), errors);
+                            if (assignment.exception != null)
+                                errors = Math.max(0, errors - assignment.exception.length());
                             assignment.assigned = (cursor.isNull(5) ? -1 : cursor.getLong(5));
                             app.assignments.add(assignment);
                         } else if (hook == null && BuildConfig.DEBUG)
@@ -1115,10 +1185,8 @@ class XProvider {
         });
 
         MatrixCursor result = new MatrixCursor(new String[]{"blob"});
-        for (XApp app : apps.values()) {
-            limitErrors(app.assignments);
+        for (XApp app : apps.values())
             result.newRow().add(app.marshall());
-        }
         return result;
     }
 
@@ -1167,22 +1235,18 @@ class XProvider {
     }
 
     // All apps of a user are sent in rows of a CursorWindow of 2 MB (config_cursorWindowSize), each app in one row which
-    // must fit, as a parcel, which holds its strings in UTF-16. A hooked app can store an error of MAX_EXCEPTION chars in each of its over 2000
-    // assignments, see Report, so the errors of an app are cut, still as errors, which the log lists by their first line.
+    // must fit, as a parcel, which holds its strings in UTF-16. A hooked app can store an error of MAX_EXCEPTION chars in
+    // each of its over 2000 assignments, see Report, so the errors of an app are cut, still as errors, which the log lists
+    // by their first line, while they are read, so system server does not hold all of them.
     // shortcut: an error which no longer fits in MAX_ERRORS chars per app is sent as its first line, in the order of the
     // query, which sets none; upgrade to loading one assignment's full error on demand when users need full traces of
     // many failing hooks.
     static final int MAX_ERRORS = 128 * 1024;
     static final int MAX_ERROR_LINE = 100;
 
-    static void limitErrors(List<XAssignment> assignments) {
-        int left = MAX_ERRORS;
-        for (XAssignment assignment : assignments)
-            if (assignment.exception != null) {
-                if (assignment.exception.length() > left)
-                    assignment.exception = limit(assignment.exception.trim().split("\n", 2)[0], MAX_ERROR_LINE);
-                left = Math.max(0, left - assignment.exception.length());
-            }
+    // left: how many chars of errors the app still has
+    static String limitError(String error, int left) {
+        return (error == null || error.length() <= left ? error : limit(error.trim().split("\n", 2)[0], MAX_ERROR_LINE));
     }
 
     private static Bundle assignHooks(Context context, Bundle extras) throws Throwable {
@@ -1224,6 +1288,7 @@ class XProvider {
             }
 
             List<String> groups = new ArrayList<>();
+            List<String> added = new ArrayList<>();
             for (String hookid : hookids) {
                 if (existing.contains(hookid))
                     continue;
@@ -1239,16 +1304,19 @@ class XProvider {
                 if (hook != null && !groups.contains(hook.getGroup()))
                     groups.add(hook.getGroup());
 
-                if (delete) {
-                    Log.i(TAG, packageName + ":" + uid + "/" + hookid + " deleted");
+                if (BuildConfig.DEBUG)
+                    Log.d(TAG, packageName + ":" + uid + "/" + hookid + (delete ? " deleted" : " added"));
+                if (delete)
                     rows += d.delete("assignment", WHERE_ASSIGNMENT,
                             new String[]{packageName, Integer.toString(uid), hookid});
-                } else {
-                    Log.i(TAG, packageName + ":" + uid + "/" + hookid + " added");
-                    insertAssignment(d, packageName, uid, hookid, now);
+                else {
+                    added.add(hookid);
                     rows++;
                 }
             }
+            insertAssignments(d, packageName, uid, added, now);
+            if (delete)
+                rows += deleteHidden(d, packageName, uid, groups, all);
 
             // Notify about usage again
             if (!delete)
@@ -1256,6 +1324,9 @@ class XProvider {
                     d.delete("`group`", WHERE_GROUP, new String[]{packageName, Integer.toString(uid), group});
             return rows;
         });
+
+        // One line, since a line per hook of all groups would push everything else out of the system log
+        Log.i(TAG, packageName + ":" + uid + (delete ? " deleted=" : " added=") + changed + " hooks=" + hookids.size());
 
         // An app of which nothing changed, like at a second restore of a backup, keeps running
         if (kill && changed > 0)
@@ -1266,19 +1337,53 @@ class XProvider {
         return result;
     }
 
+    // The assignments of groups of which the app has no available hook anymore, like of hooks of another Android version or
+    // of a collection which is switched off: no screen shows them, but they count as restricting the group, so the next
+    // update would assign its new hooks of a group the user switched off, see completing
+    static int deleteHidden(SQLiteDatabase d, String packageName, int uid, Collection<String> groups, Map<String, XHook> all) {
+        List<String> collection = readCollection(d, Util.getUserId(uid));
+        Set<String> shown = new HashSet<>();
+        Map<String, String> hidden = new HashMap<>();
+        try (Cursor cursor = d.query("assignment", new String[]{"hook"}, WHERE_APP,
+                new String[]{packageName, Integer.toString(uid)}, null, null, null)) {
+            while (cursor.moveToNext()) {
+                XHook hook = all.get(cursor.getString(0));
+                if (hook != null && groups.contains(hook.getGroup()))
+                    if (hook.isAvailable(packageName, collection))
+                        shown.add(hook.getGroup());
+                    else
+                        hidden.put(cursor.getString(0), hook.getGroup());
+            }
+        }
+        int rows = 0;
+        for (Map.Entry<String, String> entry : hidden.entrySet())
+            if (!shown.contains(entry.getValue()))
+                rows += d.delete("assignment", WHERE_ASSIGNMENT, new String[]{packageName, Integer.toString(uid), entry.getKey()});
+        return rows;
+    }
+
     // Assigned: the time of a restriction by the user or of a new app, -1 for an automatic addition
-    private static void insertAssignment(SQLiteDatabase d, String packageName, int uid, String hookid, long assigned) throws Throwable {
-        ContentValues cv = new ContentValues();
-        cv.put("package", packageName);
-        cv.put("uid", uid);
-        cv.put("hook", hookid);
-        cv.put("assigned", assigned);
-        cv.put("installed", -1);
-        cv.put("used", -1);
-        cv.put("restricted", 0);
-        cv.putNull("exception");
-        if (d.insertWithOnConflict("assignment", null, cv, SQLiteDatabase.CONFLICT_REPLACE) < 0)
-            throw new Throwable("Error inserting assignment");
+    // Assignments of an app as if they were never used, up to 200 with a statement, SQLite takes 999 values: an update can add
+    // over a thousand hooks to each of hundreds of apps while the device starts, and a statement for each takes much longer
+    private static void insertAssignments(SQLiteDatabase d, String packageName, int uid, List<String> hookids, long assigned) {
+        if (hookids.isEmpty())
+            return;
+
+        // Before they are written, so the app is not refused once they are, see mayAnswer
+        Set<Integer> known = XProvider.assigned;
+        if (known != null)
+            known.add(uid);
+
+        for (int from = 0; from < hookids.size(); from += 200) {
+            StringBuilder rows = new StringBuilder();
+            List<Object> values = new ArrayList<>(Arrays.asList(packageName, uid, assigned));
+            for (String hookid : hookids.subList(from, Math.min(from + 200, hookids.size()))) {
+                values.add(hookid);
+                rows.append(rows.length() == 0 ? "" : ", ").append("(?1, ?2, ?").append(values.size()).append(", ?3, -1, -1, 0)");
+            }
+            d.execSQL("INSERT OR REPLACE INTO assignment (package, uid, hook, assigned, installed, used, restricted) VALUES " + rows,
+                    values.toArray());
+        }
     }
 
     // The flags of the bytecode of a script, see XCore.Script
@@ -1358,12 +1463,12 @@ class XProvider {
         if (list == null)
             throw new IllegalArgumentException("reports missing");
         // As many as the engine sends at a time: a restricted app sending more would hold the lock of the database,
-        // which the other apps wait for when they start
+        // which the reports of the other apps and the screens of the app wait for
         if (list.size() > XCore.REPORTS_PER_CALL)
             throw new IllegalArgumentException("too many reports");
         final int callingUid = Binder.getCallingUid();
-        // More than hooks use are dropped before they are checked and stored, answered like a refused call: none; system
-        // server is its own engine
+        // More than hooks use are dropped before they are checked and stored, answered like a refused call: none; not those of
+        // the system uid, which system server and apps like Settings have
         if (Util.getAppId(callingUid) != Process.SYSTEM_UID &&
                 !allowsReports(reporters, callingUid, list.size(), SystemClock.elapsedRealtime())) {
             Log.w(TAG, "Too many reports uid=" + callingUid);
@@ -1437,10 +1542,9 @@ class XProvider {
 
     // The hook id of the reports the engine sends for an app as a whole, which has no hook to tell it by: that the app ran
     // without its hooks, with the reason (the service did not answer when it started, or runs another version of the
-    // module), see XCore. It is stored in the settings of the service (user -1, category engine, name user:package), no
-    // assignment, so no screen and no backup has a hook of this name, and the user is told once per app and boot.
+    // module), see XCore. It is not stored: the user is told once per app and boot, and again after the app was installed
+    // again, and the engine logged the reason.
     static final String ENGINE_HOOK = "xlua";
-    private static final String CATEGORY_ENGINE = "engine";
 
     // The apps the user was told about since the boot, by user and package
     private static final Set<String> unhooked = ConcurrentHashMap.newKeySet();
@@ -1494,7 +1598,7 @@ class XProvider {
             packageName = extras.getString("packageName");
             uid = extras.getInt("uid");
             event = extras.getString("event");
-            time = extras.getLong("time");
+            time = timeOf(extras.getLong("time"), System.currentTimeMillis());
             data = extras.getBundle("data");
 
             if (uid != callingUid)
@@ -1515,6 +1619,15 @@ class XProvider {
                     (BuildConfig.DEBUG ? XProvider.toString(data) : ""));
         }
 
+        // The time of a report: the engine sends the last ones of an app with its next hooked call, which can be hours
+        // later, but any time else would let the app make its restrictions look as if they were never used, or keep them
+        // first in the log
+        static long timeOf(long sent, long now) {
+            return (sent > now || sent < now - MAX_AGE ? now : sent);
+        }
+
+        private static final long MAX_AGE = 24 * 60 * 60 * 1000L;
+
         // Stores the report in the assignment. used: null when the app has no such assignment, like for a package of
         // another app, else the last use of its group before this one, looked up for a restriction of an app which
         // notifies only, and -1 for the first use or when not looked up.
@@ -1523,7 +1636,7 @@ class XProvider {
         // A failing hook can fail on each call, so only its first error since the start is notified.
         void write(SQLiteDatabase d) throws Throwable {
             if (ENGINE_HOOK.equals(hookid)) {
-                writeEngine(d);
+                readEngine(d);
                 return;
             }
             notify = Boolean.parseBoolean(readSetting(d, Util.getUserId(uid), packageName, Data.NOTIFY));
@@ -1571,19 +1684,15 @@ class XProvider {
             }
         }
 
-        // The reason the app ran without its hooks, kept for the app, the last one; only for an app which has assignments,
-        // like the other reports, else any name could add rows
-        private void writeEngine(SQLiteDatabase d) throws Throwable {
+        // That the app ran without its hooks, only of an app which has assignments, like the other reports, else any name
+        // would be told
+        private void readEngine(SQLiteDatabase d) {
             try (Cursor cursor = d.query("assignment", new String[]{"uid"}, WHERE_APP,
                     new String[]{packageName, Integer.toString(uid)}, null, null, null, "1")) {
                 engine = cursor.moveToFirst();
             }
-            if (!engine) {
+            if (!engine)
                 Log.w(TAG, "No assignment " + packageName + ":" + uid);
-                return;
-            }
-            writeSetting(d, -1, CATEGORY_ENGINE, engineKey(Util.getUserId(uid), packageName),
-                    limit(data.getString("exception"), MAX_EXCEPTION));
         }
 
         // The first use of a group, or each use for hooks which notify; most reports notify nothing
@@ -1656,28 +1765,31 @@ class XProvider {
         final String[] range = getUidRange(Util.getUserId(Binder.getCallingUid()));
         return db.read(d -> {
             MatrixCursor result = new MatrixCursor(new String[]{"package", "uid", "hook"});
-            eachAssignment(d, range, cursor ->
-                    result.addRow(new Object[]{cursor.getString(0), cursor.getLong(1), cursor.getString(2)}));
+            // One object for each package, uid and hook: some hundreds of apps restricted with all hooks are 100,000s of rows,
+            // which with objects of their own take 100 MB of system server
+            Map<String, String> ids = new HashMap<>();
+            // In a query per app: the rows of all apps in one would not fit the window of the cursor, and Android steps from
+            // the first row again to fill each further window
+            for (String[] app : getAssignedApps(d, range)) {
+                Long uid = Long.valueOf(app[1]);
+                try (Cursor cursor = d.query("assignment", new String[]{"hook"}, WHERE_APP, app, null, null, "hook")) {
+                    while (cursor.moveToNext())
+                        result.addRow(new Object[]{app[0], uid, ids.computeIfAbsent(cursor.getString(0), id -> id)});
+                }
+            }
             return result;
         });
     }
 
-    // The assignments (package, uid, hook) of a uid range, or all (null), by package, uid and hook. In a query per app:
-    // the rows of all apps in one would not fit the window of the cursor, and Android steps from the first row again to
-    // fill each further window
-    private static void eachAssignment(SQLiteDatabase d, String[] range, Consumer<Cursor> row) {
+    // The apps with assignments (package, uid) of a uid range, or all (null), by package and uid
+    private static List<String[]> getAssignedApps(SQLiteDatabase d, String[] range) {
         List<String[]> apps = new ArrayList<>();
         try (Cursor cursor = d.query(true, "assignment", new String[]{"package", "uid"},
                 range == null ? null : WHERE_USER, range, null, null, "package, uid", null)) {
             while (cursor.moveToNext())
                 apps.add(new String[]{cursor.getString(0), cursor.getString(1)});
         }
-        for (String[] app : apps)
-            try (Cursor cursor = d.query("assignment", new String[]{"package", "uid", "hook"},
-                    WHERE_APP, app, null, null, "hook")) {
-                while (cursor.moveToNext())
-                    row.accept(cursor);
-            }
+        return apps;
     }
 
     // The rows of a query, all read before the read ends: a cursor of the database reads the rows after its first
@@ -1722,8 +1834,7 @@ class XProvider {
 
         final long now = System.currentTimeMillis();
         db.write(d -> {
-            for (String hookid : hookids)
-                insertAssignment(d, packageName, uid, hookid, now);
+            insertAssignments(d, packageName, uid, hookids, now);
             return null;
         });
 
@@ -1740,9 +1851,10 @@ class XProvider {
 
         final String[] where = new String[]{packageName, Integer.toString(uid)};
         long[] counts = db.write(d -> {
-            // What the engine told about the app, and that it was told to the user
-            d.delete("setting", WHERE_SETTING, new String[]{"-1", CATEGORY_ENGINE, engineKey(userid, packageName)});
+            // That it ran without its hooks is told to the user again
             unhooked.remove(engineKey(userid, packageName));
+            if (full)
+                forgetDeveloper(d, packageName);
             // Last use of the groups, so the first use is notified again
             d.delete("`group`", WHERE_APP, where);
             return new long[]{
@@ -1771,7 +1883,7 @@ class XProvider {
                 if (all) {
                     d.delete("assignment", null, null);
                     d.delete("`group`", null, null);
-                    // The built-in hooks known to the service (user -1) are not data of a user
+                    // What the service keeps for itself (user -1), like the built-in hooks it knows and the scopes, stays
                     d.delete("setting", "user >= 0", null);
                     // Custom definitions are shared by all users
                     d.delete("hook", null, null);
@@ -1970,9 +2082,8 @@ class XProvider {
     // The developer of an app (FakeIds.signer), which the service keeps (user -1, like the kept secret), so the
     // identifiers stay the same when the signatures cannot be read once; null, so of the package, only when they were
     // never read. It is written only when it changed, and a database which fails keeps the developer just read.
-    // shortcut: the developers of removed apps stay, upgrade to removing them in removeData if they become too many
     static String keptDeveloper(XDatabase db, String packageName, String developer) {
-        String name = "developer." + packageName;
+        String name = DEVELOPER + packageName;
         try {
             String kept = db.lookup(d -> readSetting(d, -1, "service", name));
             if (developer == null)
@@ -1986,6 +2097,13 @@ class XProvider {
             Log.w(TAG, "Developer of " + packageName + ": " + ex);
         }
         return developer;
+    }
+
+    private static final String DEVELOPER = "developer.";
+
+    // Of a removed app; when another user still has the app, the next start of the app there reads its signatures again
+    private static void forgetDeveloper(SQLiteDatabase d, String packageName) {
+        d.delete("setting", WHERE_SETTING, new String[]{"-1", "service", DEVELOPER + packageName});
     }
 
     private static Map<String, String> readSettings(int userid, String category) throws Throwable {
@@ -2013,17 +2131,21 @@ class XProvider {
     // Read once per start of system server, see keptSecret
     private static synchronized byte[] getKeptSecret() throws Throwable {
         if (keptSecret == null)
-            keptSecret = db.write(XProvider::keptSecret);
+            keptSecret = db.write(d -> keptSecret(d, null));
         return keptSecret;
     }
 
     // Made once and kept by the service (user -1, which is no user, so no app reads it, no backup has it and clearing
-    // the data keeps it), so the default Android ID stays the same after a restart, like Android keeps its own
-    static byte[] keptSecret(SQLiteDatabase d) throws Throwable {
+    // the data keeps it), so the default Android ID stays the same after a restart, like Android keeps its own; known is the
+    // one of before, null when there is none, which a new database after a corruption gets, see loadData
+    static byte[] keptSecret(SQLiteDatabase d, byte[] known) throws Throwable {
         String saved = readSetting(d, -1, "service", "ids_secret");
         if (saved == null) {
-            byte[] secret = new byte[32];
-            new SecureRandom().nextBytes(secret);
+            byte[] secret = known;
+            if (secret == null) {
+                secret = new byte[32];
+                new SecureRandom().nextBytes(secret);
+            }
             saved = Base64.getEncoder().encodeToString(secret);
             writeSetting(d, -1, "service", "ids_secret", saved);
         }
@@ -2065,6 +2187,21 @@ class XProvider {
         }
     }
 
+    // Whether answers has to look at a caller at all: any other gets the answer of the settings provider before anything is
+    // looked up for it, which it could tell from the time a call takes. The uids with assignments are kept from the start
+    // on, also ones which have none anymore; until they are loaded every caller is looked at.
+    static boolean mayAnswer(int uid) {
+        return mayAnswer(uid, managerAppId, assigned);
+    }
+
+    static boolean mayAnswer(int uid, int managerAppId, Set<Integer> assigned) {
+        int appId = Util.getAppId(uid);
+        return (appId == Process.SYSTEM_UID || appId == managerAppId || assigned == null || assigned.contains(uid));
+    }
+
+    // The app id of the app, which it has for all users until it is installed again after a removal, see ReceiverPackage
+    static volatile int managerAppId = -1;
+
     // The service answers system server, the app and apps with assignments which are in the LSPosed scope. Other apps get
     // the answers of a device without Doppel, so they cannot detect it nor read the values of settings.
     // Apps with assignments get the answers of a device without Doppel for everything but their start-up queries and
@@ -2082,6 +2219,9 @@ class XProvider {
     // the service cannot tell apart, so it can detect Doppel; answering only the first of these queries of a process
     // is no fix, since the AppComponentFactory of the app runs before the engine and could take the answers, leaving
     // its process without restrictions; upgrade to a token the code of the app cannot get.
+    // shortcut: a package which shares its uid with one in the scope is answered in its own processes too, where the
+    // framework does not load the engine, so its ordinary queries can detect Doppel and read the fake values of the other;
+    // upgrade to the package the settings provider knows the caller by (ContentProvider.getCallingPackage).
     // Assignments of a removed package do not count, its uid can be of another app now.
     static int answers(Context context) throws RemoteException {
         // The reads of the service are not the caller's: Binder would tell a caller which watches for them, which the
@@ -2178,6 +2318,12 @@ class XProvider {
     // again: once the module is removed, any app can take its name until the next boot
     static volatile Set<String> moduleSigners = null;
 
+    static void loadModule(Context context) throws PackageManager.NameNotFoundException {
+        moduleSigners = getModuleSigners(context);
+        managerAppId = Util.getAppId(Util.getApplicationInfo(context.getPackageManager(), BuildConfig.APPLICATION_ID,
+                ReceiverPackage.MATCH_ANY_USER).uid);
+    }
+
     private static boolean permitted(Context context, int callingUid, String[] packages) {
         return permitted(callingUid, packages, moduleSigners, () -> getModuleSigners(context));
     }
@@ -2189,8 +2335,8 @@ class XProvider {
                 (mayRead(BuildConfig.APPLICATION_ID, false, packages) && module != null && module.equals(signers.get())));
     }
 
-    // The signers of the package with the name of the app, as a set, since Android does not keep their order;
-    // null when it is not installed
+    // The signers of the package with the name of the app, as a set, since their order means nothing; null when it is
+    // not installed
     static Set<String> getModuleSigners(Context context) {
         long ident = Binder.clearCallingIdentity();
         try {

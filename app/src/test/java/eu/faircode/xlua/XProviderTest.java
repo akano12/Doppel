@@ -315,27 +315,81 @@ public class XProviderTest {
     // The cursors an app has open are limited, and counted again when it closes them, once each
     @Test
     public void openCursorsOfAnAppAreLimited() throws RemoteException {
-        XProvider.OpenCursors open = new XProvider.OpenCursors(2);
-        open.acquire(10123);
-        open.acquire(10123);
+        XProvider.OpenCursors open = new XProvider.OpenCursors(2, 1);
+        open.acquire(10123, 1);
+        open.acquire(10123, 1);
         // An error, for which the engine asks again: a refusal would tell it that the app has no assigned hooks
-        assertThrows(RemoteException.class, () -> open.acquire(10123));
-        open.acquire(10124);
+        assertThrows(RemoteException.class, () -> open.acquire(10123, 1));
+        open.acquire(10124, 1);
 
-        android.database.Cursor first = open.track(10123, null);
+        android.database.Cursor first = open.track(10123, 1, null);
         first.close();
         first.close();
-        open.acquire(10123);
-        assertThrows(RemoteException.class, () -> open.acquire(10123));
-        open.release(10123);
-        open.release(10123);
-        open.acquire(10123);
+        open.acquire(10123, 1);
+        assertThrows(RemoteException.class, () -> open.acquire(10123, 1));
+        open.release(10123, 1);
+        open.release(10123, 1);
+        open.acquire(10123, 1);
         // More releases than acquires keep none negative
-        open.release(10125);
-        open.release(10125);
-        open.acquire(10125);
-        open.acquire(10125);
-        assertThrows(RemoteException.class, () -> open.acquire(10125));
+        open.release(10125, 1);
+        open.release(10125, 1);
+        open.acquire(10125, 1);
+        open.acquire(10125, 1);
+        assertThrows(RemoteException.class, () -> open.acquire(10125, 1));
+    }
+
+    // A process which keeps its cursors open does not keep the next process of the app from its hooks
+    @Test
+    public void newProcessIsAnsweredWhenOthersHaveTooManyCursors() throws RemoteException {
+        XProvider.OpenCursors open = new XProvider.OpenCursors(XProvider.MAX_CURSORS, XProvider.FREE_CURSORS);
+        for (int i = 0; i < XProvider.MAX_CURSORS; i++)
+            open.acquire(10123, 1);
+        for (int i = 0; i < XProvider.FREE_CURSORS; i++)
+            open.acquire(10123, 2);
+        assertThrows(RemoteException.class, () -> open.acquire(10123, 2));
+        open.release(10123, 2);
+        open.acquire(10123, 2);
+        assertThrows(RemoteException.class, () -> open.acquire(10123, 1));
+    }
+
+    // A caller without assignments is left to the settings provider before anything is looked up for it, but for the app,
+    // of any user, and the system; nobody is while the assignments are not loaded
+    @Test
+    public void callersWithoutAssignmentsAreNotLookedAt() {
+        Set<Integer> assigned = Collections.singleton(10123);
+        assertTrue(XProvider.mayAnswer(10123, 10200, assigned));
+        assertFalse(XProvider.mayAnswer(10124, 10200, assigned));
+        // The same app of another user
+        assertFalse(XProvider.mayAnswer(Util.getUserUid(10, 10123), 10200, assigned));
+        assertTrue(XProvider.mayAnswer(10200, 10200, assigned));
+        assertTrue(XProvider.mayAnswer(Util.getUserUid(10, 10200), 10200, assigned));
+        assertTrue(XProvider.mayAnswer(1000, 10200, assigned));
+        assertTrue(XProvider.mayAnswer(Util.getUserUid(10, 1000), 10200, assigned));
+        assertFalse(XProvider.mayAnswer(2000, 10200, assigned));
+        assertFalse(XProvider.mayAnswer(10200, -1, assigned));
+        assertTrue(XProvider.mayAnswer(10124, 10200, null));
+    }
+
+    // An app sends the time of its reports, which must not make its restrictions look never used nor stay first in the log
+    @Test
+    public void timeOfAReportIsNearTheClock() {
+        long now = 1_700_000_000_000L;
+        long hour = 60 * 60 * 1000L;
+        assertEquals(now, XProvider.Report.timeOf(now, now));
+        // Sent with the next hooked call
+        assertEquals(now - 5 * hour, XProvider.Report.timeOf(now - 5 * hour, now));
+        for (long sent : new long[]{Long.MIN_VALUE, -1, 0, now - 25 * hour, now + 1, Long.MAX_VALUE})
+            assertEquals(now, XProvider.Report.timeOf(sent, now));
+    }
+
+    // A new user can have the id of one which was removed while the service did not run
+    @Test
+    public void userOfAnotherSerialNumberIsAnother() {
+        assertFalse(XProvider.isRemoved("10", "10"));
+        assertFalse(XProvider.isRemoved(null, "10"));
+        assertTrue(XProvider.isRemoved("10", "11"));
+        assertTrue(XProvider.isRemoved("10", "-1"));
+        assertTrue(XProvider.isRemoved(null, "-1"));
     }
 
     // Hooked apps read the settings for all apps and the settings and fake values of their own packages only
@@ -507,12 +561,14 @@ public class XProviderTest {
         String line = new String(new char[200]).replace('\0', 'y');
         String trace = line + "\n" + new String(new char[16384]).replace('\0', 'x');
         List<XAssignment> assignments = new java.util.ArrayList<>();
+        int left = XProvider.MAX_ERRORS;
         for (int i = 0; i < count; i++) {
             XAssignment assignment = new XAssignment(hook(String.format("%073d", i), 0, true));
-            assignment.exception = (i == 1 ? "short\nerror" : trace);
+            assignment.exception = XProvider.limitError(i == 1 ? "short\nerror" : trace, left);
+            left = Math.max(0, left - assignment.exception.length());
             assignments.add(assignment);
         }
-        XProvider.limitErrors(assignments);
+        assertEquals(null, XProvider.limitError(null, 0));
 
         // Parcel.writeString: a length and the UTF-16 chars with a terminator, padded to 4 bytes
         long size = 0;

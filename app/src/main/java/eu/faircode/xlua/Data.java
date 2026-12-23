@@ -380,9 +380,11 @@ final class Data {
     // Hook ids assigned to each package of the current user, including hooks which are not available
     static Map<String, List<String>> getAssignments(Context context) {
         Map<String, List<String>> result = new HashMap<>();
+        Map<String, String> ids = new HashMap<>(); // One text for each hook, not for each of its up to 100,000s of assignments
         try (Cursor cursor = query(context, "getAssignments", null)) {
             while (cursor.moveToNext())
-                result.computeIfAbsent(cursor.getString(0), p -> new ArrayList<>()).add(cursor.getString(2));
+                result.computeIfAbsent(cursor.getString(0), p -> new ArrayList<>())
+                        .add(ids.computeIfAbsent(cursor.getString(2), id -> id));
         }
         return result;
     }

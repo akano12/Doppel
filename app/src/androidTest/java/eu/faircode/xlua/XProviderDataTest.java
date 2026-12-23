@@ -170,10 +170,9 @@ public class XProviderDataTest {
     }
 
     // The engine tells that an app ran without its hooks with the hook id xlua, which has no assignment: only an app which
-    // has assignments gets it kept, in the settings of the service, never in an assignment, and the report is of the
-    // engine only: an install with a text
+    // has assignments is told about, nothing is stored of it, and the report is of the engine only: an install with a text
     @Test
-    public void engineReportsOfAnAssignedAppAreKept() throws Throwable {
+    public void engineReportsAreOfAnAssignedApp() throws Throwable {
         Map<String, XHook> hooks = hooks(hook("A", "G"));
         db.write(d -> {
             assign(d, PKG, UID, id("A"), -1);
@@ -185,22 +184,15 @@ public class XProviderDataTest {
         assertTrue(first.engine);
         assertFalse(first.firstError);
         assertFalse(first.notifiesUse());
-        assertEquals(Collections.singletonList("-1:engine:0:" + PKG + "=The app ran with its real values"),
-                rows("SELECT user || ':' || category || ':' || name || '=' || value FROM setting"));
         // No row of the hook in the assignments, which would show in backups and make the app answered
-        assertEquals(Collections.singletonList(id("A")), rows("SELECT hook FROM assignment"));
+        assertEquals(Collections.singletonList(id("A") + ":-1"), rows("SELECT hook || ':' || installed FROM assignment"));
+        assertEquals(Collections.emptyList(), rows("SELECT name FROM setting"));
 
-        // The last reason is kept, and a text is limited
-        data.putString("exception", repeat(20000));
-        write(engineReport(UID, "install", data), hooks);
-        assertEquals(Collections.singletonList(Integer.toString(16384 + 1)), rows("SELECT length(value) FROM setting"));
-
-        // An app without assignments, like another package of the uid, has nothing kept
+        // An app without assignments, like another package of the uid, is not told about
         Bundle other = engineReport(UID, "install", data);
         other.putString("packageName", "other.app");
         XProvider.Report none = write(other, hooks);
         assertFalse(none.engine);
-        assertEquals(Collections.singletonList("0:" + PKG), rows("SELECT name FROM setting"));
 
         // Only an install with a text, of the caller
         Bundle use = engineReport(UID, "use", data);
@@ -230,7 +222,7 @@ public class XProviderDataTest {
         assertEquals(-1L, (long) first.used);
         assertTrue(first.notifiesUse());
         XProvider.Report second = write(report(UID, "A", "use", data), hooks);
-        assertEquals(5L, (long) second.used);
+        assertEquals(first.time, (long) second.used);
         assertFalse(second.notifiesUse());
     }
 
@@ -241,9 +233,10 @@ public class XProviderDataTest {
         XHook a = hook("A", "G");
         XHook b = hook("B", "G");
         XHook c = hook("C", "H");
-        XHook moved = hook("M", "G");
+        // Which the app restricted in the group it was in before
+        XHook moved = hook("SubscriptionInfo.getMcc", "G");
         XHook other = XHook.fromJSON(json("Other", "O", "G"));
-        Map<String, XHook> hooks = hooks(a, b, c);
+        Map<String, XHook> hooks = hooks(a, b, c, moved);
         int profile = Util.getUserUid(10, 10200);
         db.write(d -> {
             assign(d, "app.g", UID, a.getId(), 1);
@@ -255,7 +248,7 @@ public class XProviderDataTest {
             return null;
         });
 
-        int[] counts = db.write(d -> XProvider.assignToRestricting(d, hooks, Arrays.asList(b, other), 0, false, false));
+        int[] counts = XProvider.assignToRestricting(db, hooks, Arrays.asList(b, other), 0, false, false);
         assertEquals(1, counts[0]);
         assertEquals(1, counts[1]);
         assertTrue(assigned("app.g", UID, b.getId()));
@@ -274,10 +267,83 @@ public class XProviderDataTest {
         });
 
         // Any collection, all users
-        counts = db.write(d -> XProvider.assignToRestricting(d, hooks, Collections.singletonList(other), null, true, false));
+        counts = XProvider.assignToRestricting(db, hooks, Collections.singletonList(other), null, true, false);
         assertEquals(3, counts[0]);
         assertTrue(assigned("app.profile", profile, other.getId()));
         assertFalse(assigned("app.h", UID + 1, other.getId()));
+    }
+
+    // More hooks than one statement takes
+    @Test
+    public void assignsManyHooks() throws Throwable {
+        XHook a = hook("A", "G");
+        Map<String, XHook> hooks = hooks(a);
+        List<XHook> targets = new ArrayList<>();
+        for (int i = 0; i < 450; i++)
+            targets.add(hook("Many" + i, "G"));
+        db.write(d -> {
+            assign(d, "app.g", UID, a.getId(), 1);
+            return null;
+        });
+        assertArrayEquals(new int[]{450, 1}, XProvider.assignToRestricting(db, hooks, targets, null, false, false));
+        assertTrue(assigned("app.g", UID, targets.get(449).getId()));
+        db.read(d -> {
+            try (Cursor cursor = d.rawQuery("SELECT COUNT(*) FROM assignment WHERE package = 'app.g' AND uid = " + UID +
+                    " AND assigned = -1 AND installed = -1 AND used = -1 AND restricted = 0 AND exception IS NULL", null)) {
+                assertTrue(cursor.moveToFirst());
+                assertEquals(450, cursor.getInt(0));
+            }
+            return null;
+        });
+    }
+
+    // Each app gets the new hooks in a transaction of its own, so a start which is interrupted goes on with the others
+    @Test
+    public void interruptedAssignmentGoesOn() throws Throwable {
+        XHook a = hook("A", "G");
+        XHook b = hook("B", "G");
+        Map<String, XHook> hooks = hooks(a, b);
+        db.write(d -> {
+            assign(d, "app.one", UID, a.getId(), 1);
+            assign(d, "app.two", UID + 1, a.getId(), 1);
+            d.execSQL("CREATE TRIGGER fail BEFORE INSERT ON assignment WHEN NEW.package = 'app.two' BEGIN SELECT RAISE(ABORT, 'x'); END");
+            return null;
+        });
+        assertThrows(Throwable.class,
+                () -> XProvider.assignToRestricting(db, hooks, Collections.singletonList(b), null, false, false));
+        assertTrue(assigned("app.one", UID, b.getId()));
+        assertFalse(assigned("app.two", UID + 1, b.getId()));
+
+        db.write(d -> {
+            d.execSQL("DROP TRIGGER fail");
+            return null;
+        });
+        assertArrayEquals(new int[]{1, 1},
+                XProvider.assignToRestricting(db, hooks, Collections.singletonList(b), null, false, false));
+        assertTrue(assigned("app.two", UID + 1, b.getId()));
+    }
+
+    // Switching off the last hook of a group the screens show removes the ones they do not show too, like of another
+    // Android version, else the next update would take the group for restricted; not before, and none of other groups
+    @Test
+    public void groupSwitchedOffLeavesNoHiddenHooks() throws Throwable {
+        XHook a = hook("A", "G");
+        XHook b = hook("B", "G");
+        XHook newer = XHook.fromJSON(json("Privacy", "Newer", "G").replace("\"minSdk\": 28", "\"minSdk\": 999"));
+        XHook elsewhere = XHook.fromJSON(json("Privacy", "Elsewhere", "H").replace("\"minSdk\": 28", "\"minSdk\": 999"));
+        Map<String, XHook> hooks = hooks(a, b, newer, elsewhere);
+        db.write(d -> {
+            for (XHook hook : Arrays.asList(b, newer, elsewhere))
+                assign(d, PKG, UID, hook.getId(), 1);
+            assign(d, PKG, UID, "Privacy.Unknown", 1);
+            return null;
+        });
+        assertEquals(0, (int) db.write(d -> XProvider.deleteHidden(d, PKG, UID, Collections.singletonList("G"), hooks)));
+        assertEquals(1, (int) db.write(d -> {
+            d.delete("assignment", "hook = ?", new String[]{b.getId()});
+            return XProvider.deleteHidden(d, PKG, UID, Collections.singletonList("G"), hooks);
+        }));
+        assertEquals(Arrays.asList(elsewhere.getId(), "Privacy.Unknown"), rows("SELECT hook FROM assignment ORDER BY hook"));
     }
 
     // Apps and users removed while the service did not listen lose their restrictions and settings at boot,
@@ -295,19 +361,19 @@ public class XProviderDataTest {
             setting(d, 10, PKG, "value.email", "c");
             setting(d, 10, "global", "collection", "Privacy");
             setting(d, -1, "service", "builtins_enabled", "x");
-            // What the engine told of apps, see Report
-            setting(d, -1, "engine", "0:" + PKG, "x");
-            setting(d, -1, "engine", "0:kept.app", "x");
-            setting(d, -1, "engine", "10:" + PKG, "x");
-            setting(d, -1, "engine", "1:" + PKG, "x");
+            setting(d, -1, "service", "developer." + PKG, "x");
+            setting(d, -1, "service", "developer.kept.app", "x");
+            setting(d, -1, "serial", "10", "10");
+            setting(d, -1, "serial", "11", "11");
+            setting(d, -1, "scope", "10", "x");
 
             XProvider.removeData(d, Collections.singletonList(new String[]{PKG, Integer.toString(UID)}),
                     Collections.singletonList(10));
             return null;
         });
         assertEquals(Arrays.asList("kept.app:" + (UID + 1)), rows("SELECT package || ':' || uid FROM assignment"));
-        // The app and the user are gone with what the engine told of them; the user 1 is not the user 10 nor 1x
-        assertEquals(Arrays.asList("-1:engine:0:kept.app", "-1:engine:1:" + PKG, "-1:service:builtins_enabled",
+        // The app and the user are gone with what the service keeps of them
+        assertEquals(Arrays.asList("-1:serial:11", "-1:service:builtins_enabled", "-1:service:developer.kept.app",
                         "0:global:collection", "0:kept.app:value.email"),
                 rows("SELECT user || ':' || category || ':' || name FROM setting ORDER BY user, category, name"));
     }
@@ -316,15 +382,22 @@ public class XProviderDataTest {
     // all settings of the users were cleared
     @Test
     public void keptSecretStays() throws Throwable {
-        byte[] secret = db.write(XProvider::keptSecret);
+        byte[] secret = db.write(d -> XProvider.keptSecret(d, null));
         assertEquals(32, secret.length);
         db.write(d -> {
             setting(d, 0, "global", "collection", "Privacy");
             return d.delete("setting", "user >= 0", null);
         });
-        assertArrayEquals(secret, db.write(XProvider::keptSecret));
+        assertArrayEquals(secret, db.write(d -> XProvider.keptSecret(d, null)));
+        // Not replaced by the one of before
+        assertArrayEquals(secret, db.write(d -> XProvider.keptSecret(d, new byte[32])));
         assertEquals(Collections.singletonList("-1:service:ids_secret"),
                 rows("SELECT user || ':' || category || ':' || name FROM setting"));
+
+        // A new database, like after a corruption, gets the one the apps have identifiers of
+        db.write(d -> d.delete("setting", null, null));
+        assertArrayEquals(secret, db.write(d -> XProvider.keptSecret(d, secret)));
+        assertArrayEquals(secret, db.write(d -> XProvider.keptSecret(d, null)));
     }
 
     // The developer of an app is of the signatures SettingsProvider reads, and kept, so a lookup of the signatures

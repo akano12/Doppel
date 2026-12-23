@@ -33,6 +33,7 @@ import org.junit.runner.RunWith;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -196,6 +197,8 @@ public class XDatabaseTest {
         db.write(d -> {
             d.execSQL("INSERT INTO setting VALUES (0, 'com.example', 'commands.allowed', 'getprop')");
             d.execSQL("INSERT INTO setting VALUES (10, 'global', 'commands.regex', '.*')");
+            d.execSQL("INSERT INTO setting VALUES (0, 'global', 'value.boot_offset', '1')");
+            d.execSQL("INSERT INTO setting VALUES (-1, 'engine', '0:com.example', 'x')");
             d.execSQL("INSERT INTO setting VALUES (0, 'com.example', 'value.email', 'a')");
             return null;
         });
@@ -397,6 +400,83 @@ public class XDatabaseTest {
             }
             return null;
         });
+    }
+
+    // A definition the user edited under a former name of a built-in one keeps its apps at each start, one installed from
+    // Downloads, which has a version, does not
+    @Test
+    public void editedDefinitionKeepsItsFormerName() throws Throwable {
+        String edited = XDatabase.RENAMED[0][0];
+        String installed = XDatabase.RENAMED[1][0];
+        db = XDatabase.open(file);
+        db.write(d -> {
+            for (String name : new String[]{edited, installed}) {
+                d.execSQL("INSERT INTO hook VALUES (?, ?)", new Object[]{XHook.builtinId(name), "{\"collection\": \"Privacy\"," +
+                        " \"name\": \"" + name + "\", \"version\": " + (name.equals(edited) ? 0 : 1) + "}"});
+                d.execSQL("INSERT INTO assignment (package, uid, hook) VALUES ('com.example', 10123, ?)",
+                        new Object[]{XHook.builtinId(name)});
+            }
+            return null;
+        });
+        for (int i = 0; i < 2; i++) {
+            db.close();
+            db = XDatabase.open(file);
+        }
+        db.read(d -> {
+            Set<String> hooks = new HashSet<>();
+            try (Cursor c = d.rawQuery("SELECT hook FROM assignment", null)) {
+                while (c.moveToNext())
+                    hooks.add(c.getString(0));
+            }
+            assertEquals(set(XHook.builtinId(edited), XHook.builtinId(XDatabase.RENAMED[1][1])), hooks);
+            return null;
+        });
+    }
+
+    // Damage in a page which is read only later, while opening (android_metadata, which Android 9 does not repair itself)
+    // or by the maintenance of the start (the assignments), gives a new database at once, and is known
+    @Test
+    public void damagedPagesStartEmptyAndAreKnown() throws Throwable {
+        for (String table : new String[]{"android_metadata", "assignment"}) {
+            SQLiteDatabase.deleteDatabase(file);
+            db = XDatabase.open(file);
+            db.write(d -> {
+                for (int i = 0; i < 1000; i++)
+                    d.execSQL("INSERT INTO assignment (package, uid, hook, installed) VALUES ('com.example', 10123, ?, 5)",
+                            new Object[]{"Privacy.Test." + i});
+                return null;
+            });
+            long[] place = db.read(d -> {
+                long[] result = new long[2];
+                try (Cursor c = d.rawQuery("SELECT rootpage FROM sqlite_master WHERE name = ?", new String[]{table})) {
+                    assertTrue(c.moveToFirst());
+                    result[0] = c.getLong(0);
+                }
+                result[1] = d.getPageSize();
+                return result;
+            });
+            db.close();
+            db = null;
+            byte[] garbage = new byte[(int) place[1]];
+            Arrays.fill(garbage, (byte) 0xA5);
+            try (RandomAccessFile raw = new RandomAccessFile(file, "rw")) {
+                raw.seek((place[0] - 1) * place[1]);
+                raw.write(garbage);
+            }
+
+            XDatabase.lost = false;
+            db = XDatabase.open(file);
+            assertTrue(table, XDatabase.lost);
+            XDatabase.lost = false;
+            assertTrue(table, db.isOpen());
+            assertEquals(table, 0, (int) db.read(d -> {
+                try (Cursor c = d.rawQuery("SELECT hook FROM assignment", null)) {
+                    return c.getCount();
+                }
+            }));
+            db.close();
+            db = null;
+        }
     }
 
     // The tables and indexes with their definitions, without those of SQLite and Android

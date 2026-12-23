@@ -82,21 +82,47 @@ public class ReceiverPackage extends BroadcastReceiver {
             Context ctx = Util.createContextForUser(context, userid);
 
             if (Intent.ACTION_PACKAGE_ADDED.equals(intent.getAction())) {
-                if (!replacing && !BuildConfig.APPLICATION_ID.equals(packageName) &&
-                        added(context, packageName, uid) &&
-                        Data.getSettingBoolean(context, userid, Data.GLOBAL, Data.NOTIFY_NEW_APPS))
+                // Installed again after a removal it has another uid
+                if (BuildConfig.APPLICATION_ID.equals(packageName)) {
+                    XProvider.managerAppId = Util.getAppId(uid);
+                    return;
+                }
+                boolean added = !replacing;
+                if (added)
+                    try {
+                        added = added(context, packageName, uid);
+                    } catch (Throwable ex) {
+                        // Without its restrictions, like on a full disk, the user has to hear of the app all the more
+                        XCore.log(ex);
+                    }
+                if (added && Data.getSettingBoolean(context, userid, Data.GLOBAL, Data.NOTIFY_NEW_APPS))
                     XNotify.notifyNewApp(ctx, userid, uid, packageName);
-            } else if (Intent.ACTION_PACKAGE_FULLY_REMOVED.equals(intent.getAction())) {
-                if (BuildConfig.APPLICATION_ID.equals(packageName))
+            } else if (Intent.ACTION_PACKAGE_FULLY_REMOVED.equals(intent.getAction()) ||
+                    (Intent.ACTION_PACKAGE_REMOVED.equals(intent.getAction()) && !replacing && !known(ctx, packageName))) {
+                if (BuildConfig.APPLICATION_ID.equals(packageName)) {
                     // The data of this user; of all users, like the custom definitions, when no user has the app anymore
-                    Data.clearData(context, userid, !installedForAnyUser(context));
-                else {
+                    boolean all = !installedForAnyUser(context);
+                    Data.clearData(context, userid, all);
+                    if (all)
+                        XNotify.deleteChannels(context);
+                } else {
                     Data.clearApp(context, packageName, uid, true);
                     XNotify.cancelApp(ctx, userid, uid, packageName);
                 }
             }
         } catch (Throwable ex) {
             XCore.log(ex);
+        }
+    }
+
+    // Whether the user of a context has an app, also one removed with its data kept: Android 9 to 11 send only the removal of
+    // an app which another user still has, and of a system app, not that it was fully removed
+    private static boolean known(Context context, String packageName) {
+        try {
+            Util.getApplicationInfo(context.getPackageManager(), packageName, XProvider.KNOWN_PACKAGES);
+            return true;
+        } catch (PackageManager.NameNotFoundException ignored) {
+            return false;
         }
     }
 
