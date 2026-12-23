@@ -250,8 +250,8 @@ final class XNotify {
     // bar which a vendor does not register as system loses them, the rare notification of the settings provider itself
     // after a restore of the hotspot settings on Android 11 to 14 loses its usage events too, and a listener which guesses
     // their keys or names can still mark them shown, snooze or cancel them, update Doppel's channels with a companion
-    // device or, from Android 16, make a conversation channel of them, where Android without them throws; answer that
-    // if probes use it
+    // device or, from later releases of Android 15, make a conversation channel of them, where Android without them throws
+    // or, from later releases of Android 16, answers null; answer that if probes use it
     static void hideFromListeners(XBackend backend, ClassLoader classLoader) throws Throwable {
         // AOSP frameworks/base: services/core/java/com/android/server/notification/NotificationManagerService.java
         String name = "com.android.server.notification.NotificationManagerService";

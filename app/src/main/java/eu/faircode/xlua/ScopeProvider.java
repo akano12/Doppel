@@ -49,7 +49,7 @@ import io.github.libxposed.service.XposedProvider;
 public class ScopeProvider extends ContentProvider {
     private static final String TAG = "XLua.ScopeProvider";
 
-    private static final int ROOT_UID = 0; // Process.ROOT_UID is there from Android 10
+    private static final int ROOT_UID = 0; // Process.ROOT_UID is public from Android 10
 
     // Hands the service to the library, which does not use its context for a call
     private final XposedProvider library = new XposedProvider();
