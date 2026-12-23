@@ -71,6 +71,11 @@ public class XParamTest {
     private static String field;
 
     @SuppressWarnings("unused")
+    public static Object replaced(Object value) {
+        return value;
+    }
+
+    @SuppressWarnings("unused")
     public static int count(int value, String text) {
         return value;
     }
@@ -91,7 +96,7 @@ public class XParamTest {
     private static class AppBucket extends Bucket {
     }
 
-    // The fields of a class are copied exactly, a long past 2^53 too, which a Lua number is not, also into a subclass;
+    // The fields of a class are copied exactly, a long past 2^53 too, which a Lua number is not after arithmetic, also into a subclass;
     // a class of which reflection reaches no fields fails, like the hidden API rules leave them out
     @Test
     public void copyFields() throws Exception {
@@ -126,7 +131,7 @@ public class XParamTest {
         return fake;
     }
 
-    // A fake long is exact past 2^53, which a Lua number is not: ids which differ in the low bits only, or of which
+    // A fake long is exact past 2^53, which a Lua number is not after arithmetic: ids which differ in the low bits only, or of which
     // the sign is set, like the id of a file system of a UUID, give their own fakes, the same for the same id and seed,
     // and fit the width of a 32-bit process. In 64 bits they have the forms of bionic, which sign extends the low int:
     // bit 31 clear, or bit 31 set and the high half all ones; both come out.
@@ -265,22 +270,21 @@ public class XParamTest {
         assertEquals(25000, XParam.available(25000, 0));
     }
 
-    // A fake takes the number of the file opened, with its flags by fcntl from Android 11; on Android 9 and 10, which
-    // refuse fcntl to apps, only when the open, also openat of java.nio, had no O_CLOEXEC, which dup2 clears; a method
-    // without the flags of an open keeps the number of the fake
+    // The context of system server has no cache folder, and a call which opened nothing has no file to fake
     @Test
-    public void movableFakes() {
-        int cloexec = 0x80000;
-        Object[] plain = {"/proc/cpuinfo", 0, 0};
-        Object[] closing = {"/proc/cpuinfo", cloexec, 0};
-        for (int sdk : new int[]{30, 34})
-            assertTrue(XParam.movable(sdk, closing, cloexec));
-        for (int sdk : new int[]{28, 29}) {
-            assertTrue(XParam.movable(sdk, plain, cloexec));
-            assertTrue(XParam.movable(sdk, new Object[]{-100, new byte[0], 0x20000, 0}, cloexec));
-            assertFalse(XParam.movable(sdk, closing, cloexec));
-            assertFalse(XParam.movable(sdk, new Object[]{new File("/proc/cpuinfo"), 0x10000000}, cloexec));
-            assertFalse(XParam.movable(sdk, new Object[0], cloexec));
+    public void nothingToFake() throws Exception {
+        assertNull(XParam.cacheFolder(new ContextWrapper(null) {
+            @Override
+            public File getCacheDir() {
+                throw new RuntimeException("No data directory found for package android");
+            }
+        }));
+        XParam param = param(new XCall(XParamTest.class.getMethod("replaced", Object.class), null, new Object[]{null}));
+        try {
+            param.setFileText("fake");
+            fail("No file");
+        } catch (Throwable ex) {
+            assertEquals("No file opened", ex.getMessage());
         }
     }
 
@@ -544,6 +548,46 @@ public class XParamTest {
         }
     }
 
+    // Where a method takes or gives any object, a number has the class of the one it replaces, to which the app casts it,
+    // when it fits, else its own; so does a character
+    @Test
+    public void numbersKeepTheirClass() throws Throwable {
+        Method replaced = XParamTest.class.getMethod("replaced", Object.class);
+        Object[][] cases = {{5L, 7L}, {5f, 7f}, {(short) 5, (short) 7}, {(byte) 5, (byte) 7}, {5.0, 7.0}, {5, 7}, {'a', '\u0007'},
+                {"text", 7}, {null, 7}};
+        for (Object[] each : cases) {
+            XCall call = new XCall(replaced, null, new Object[]{each[0]});
+            XParam param = param(call);
+            param.setArgument(0, lua(7));
+            assertEquals(each[1], param.getArgument(0));
+            call.setResult(each[0]);
+            param.setResult(lua(7));
+            assertEquals(each[1], param.getResult());
+        }
+        XParam param = param(new XCall(replaced, null, new Object[]{(byte) 1}));
+        param.setArgument(0, lua(1000));
+        assertEquals(1000, param.getArgument(0));
+    }
+
+    // A char is a number in Lua, which a script gives back, or a text of one character
+    @Test
+    public void characters() {
+        for (Class<?> type : new Class<?>[]{char.class, Character.class}) {
+            assertEquals('A', XParam.coerceValue(type, 65));
+            assertEquals('A', XParam.coerceValue(type, "A"));
+            assertEquals("AB", XParam.coerceValue(type, "AB"));
+            assertEquals(65536, XParam.coerceValue(type, 65536));
+        }
+    }
+
+    // The largest long is no double, so 2^63 is no long, while a long passed on is one
+    @Test
+    public void largestLong() {
+        assertEquals(Long.MAX_VALUE, XParam.coerceValue(long.class, Long.MAX_VALUE));
+        assertEquals(Long.MIN_VALUE, XParam.coerceValue(long.class, -0x1p63));
+        assertEquals(0x1p63, XParam.coerceValue(long.class, 0x1p63));
+    }
+
     // Results set by scripts must fit the return type, a throwable is thrown instead of returned
     @Test
     public void results() throws Throwable {
@@ -596,6 +640,13 @@ public class XParamTest {
         Throwable thrown = call.getThrowable();
         assertEquals("blocked", thrown.getMessage());
         assertEquals("cause", thrown.getCause().getMessage());
+        Throwable suppressed = new IOException("suppressed");
+        suppressed.setStackTrace(new StackTraceElement[]{new StackTraceElement("org.luaj.vm2.LuaClosure", "execute", null, 1),
+                new StackTraceElement("app.Main", "run", null, 1)});
+        Throwable outer = new IOException("outer");
+        outer.addSuppressed(suppressed);
+        assertEquals("app.Main", XParam.withoutHookFrames(outer).getSuppressed()[0].getStackTrace()[0].getClassName());
+        assertEquals(1, suppressed.getStackTrace().length);
         // Below this test, whose frame is of the engine's package too
         List<StackTraceElement> below = Arrays.asList(here).subList(1, here.length);
         assertEquals(below, Arrays.asList(thrown.getStackTrace()));
@@ -841,6 +892,63 @@ public class XParamTest {
         return new String(area.array(), StandardCharsets.ISO_8859_1).contains(text);
     }
 
+    private static String fakeOf(ByteBuffer area, String property) {
+        String[] properties = XParam.listProperties(area.array());
+        for (int i = 0; i < properties.length; i += 2)
+            if (properties[i].equals(property))
+                return properties[i + 1];
+        return null;
+    }
+
+    // A long fake, like the fingerprint of a build whose type has a longer name, is written over a long value, or at the
+    // end of the data like Android adds one, when it is longer or the value is not; without room for it nothing changes
+    @Test
+    public void longFakesInPropertyAreas() {
+        char[] chars = new char[110];
+        Arrays.fill(chars, 'r');
+        String real = "real/" + new String(chars);
+        String shorter = "fake/" + new String(chars, 0, 100);
+        String longer = "fake/" + new String(chars) + ":user/release-keys";
+        String[] others = {"ro.build.id=AP1A", "ro.build.zzz=last"};
+        for (String fake : new String[]{shorter, longer}) {
+            ByteBuffer area = areaOf(false, "ro.build.fingerprint=" + real, others[0], others[1]);
+            int used = area.getInt(0);
+            assertEquals(real, XParam.replaceProperty(area.array(), "ro.build.fingerprint", fake, false));
+            assertEquals(fake, fakeOf(area, "ro.build.fingerprint"));
+            assertFalse(holds(area, "real/"));
+            assertEquals(fake.length() > real.length() ? used + ((fake.length() + 4) & ~3) : used, area.getInt(0));
+            assertEquals("AP1A", fakeOf(area, "ro.build.id"));
+            assertEquals("last", fakeOf(area, "ro.build.zzz"));
+        }
+
+        // The same bytes as Android makes for the value, when it is the last one
+        ByteBuffer area = areaOf(false, "ro.build.id=AP1A", "ro.build.fingerprint=short");
+        assertEquals("short", XParam.replaceProperty(area.array(), "ro.build.fingerprint", longer, false));
+        assertArrayEquals(areaOf(false, "ro.build.id=AP1A", "ro.build.fingerprint=" + longer).array(), area.array());
+
+        area.putInt(0, area.capacity() - 128 - 8);
+        byte[] before = area.array().clone();
+        assertNull(XParam.replaceProperty(area.array(), "ro.build.id", longer, false));
+        assertArrayEquals(before, area.array());
+    }
+
+    // Android leaves the bytes of an older, longer value after a shorter one, also after an empty one, and in the backup
+    @Test
+    public void olderValuesInPropertyAreas() {
+        ByteBuffer area = areaOf(true, "ril.iccid.sim1=", "persist.sys.timezone=UTC");
+        int info = 128 + area.getInt(128 + area.getInt(128 + area.getInt(128 + area.getInt(128 + 16) + 16) + 16) + 4);
+        assertEquals(0, area.getInt(info));
+        byte[] old = "8949012".getBytes(StandardCharsets.UTF_8);
+        for (int i = 0; i < old.length; i++) {
+            area.put(info + 5 + i, old[i]);
+            area.put(128 + 20 + 1 + i, old[i]);
+        }
+        assertNull("Still empty", XParam.replaceProperty(area.array(), "ril.iccid.sim1", "1", true));
+        assertFalse(holds(area, "8949012"));
+        assertEquals("", fakeOf(area, "ril.iccid.sim1"));
+        assertEquals(0, area.get(128 + 20));
+    }
+
     // The value of a property in a property area, which apps can read as a file (/dev/__properties__), becomes the
     // fake one, without older values after it or in the backup; other properties, parts of names and files which are
     // no property area stay
@@ -870,8 +978,6 @@ public class XParamTest {
         assertEquals("1", XParam.replaceProperty(area.array(), "sys.boot_completed", "0", false));
         assertEquals("adb", XParam.replaceProperty(area.array(), "persist.sys.usb.config", "mtp", false));
         assertEquals("AP1A", XParam.replaceProperty(area.array(), "ro.build.id", "UNKNOWN", false));
-        assertNull("Too long", XParam.replaceProperty(area.array(), "ro.build.id", new String(new char[92]).replace('\0', 'x'), false));
-
         assertNull(XParam.replaceProperty(new byte[]{1, 2, 3}, "persist.sys.timezone", "UTC", false));
         assertNull(XParam.replaceProperty(new byte[128 * 1024], "persist.sys.timezone", "UTC", false));
         // A long value, of ro. properties only, which is elsewhere, becomes a value in place without the flag of a long

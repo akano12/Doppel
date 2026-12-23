@@ -155,7 +155,7 @@ public class XParam {
 
         // A copy, so only made when needed
         Class<?>[] paramTypes = ((Executable) this.param.method).getParameterTypes();
-        this.param.args[index] = checkValue(paramTypes[index], value, "argument #" + index);
+        this.param.args[index] = checkValue(paramTypes[index], value, this.param.args[index], "argument #" + index);
     }
 
     // Fields have no arguments
@@ -178,8 +178,8 @@ public class XParam {
         return (object != null && findClass(className).isInstance(object));
     }
 
-    // Copies the fields the class declares from one object to another, also into an object of a subclass, of which
-    // Lua does not see these fields; in Java, since through Lua a long becomes a double, which is not exact past 2^53
+    // Copies the fields the class declares from one object to another, also private ones and into an object of a subclass,
+    // of which Lua does not see these fields
     @SuppressWarnings("unused")
     public void copyFields(String className, Object from, Object to) throws Exception {
         copyFields(findClass(className), from, to);
@@ -199,8 +199,8 @@ public class XParam {
     }
 
     // Replaces a long field of an object, also a final one, by random looking bits of the given width in the form of the
-    // f_fsid of bionic, the same for the same seed and value, never 0; in Java, since through Lua a long becomes a
-    // double, of which a fake would never have the high bits a real value has. Returns the fake for the log.
+    // f_fsid of bionic, the same for the same seed and value, never 0; in Java, since Lua cannot make 64 random bits: its
+    // numbers are doubles. Returns the fake for the log.
     @SuppressWarnings("unused")
     public String fakeLong(Object object, String name, String seed, int bits) throws Throwable {
         return Long.toString(fakeLong(object, object.getClass().getField(name), seed, bits));
@@ -281,7 +281,7 @@ public class XParam {
 
     // The package of WebView, which can be an app of the user, like WebView Beta, null when unknown
     private static String getWebViewPackage() {
-        if (webViewPackage == null)
+        if (webViewPackage == null && !webViewKnown)
             try {
                 PackageInfo pi = WebView.getCurrentWebViewPackage();
                 if (pi != null)
@@ -333,12 +333,11 @@ public class XParam {
         return visible;
     }
 
-    // A cursor of the media provider whose owner column has no packages the app does not see, see OwnerCursor;
+    // A cursor of the media provider whose owner columns have no packages the app does not see, see OwnerCursor;
     // null for one without the column
     @SuppressWarnings("unused")
     public Cursor withoutHiddenOwners(Cursor cursor) {
-        int column = cursor.getColumnIndex(OwnerCursor.COLUMN);
-        return (column < 0 ? null : new OwnerCursor(cursor, column, this::isPackageVisible));
+        return OwnerCursor.of(cursor, this::isPackageVisible);
     }
 
     // Whether a uid stays visible to the app: its own uid, the uids of the system (app ids below 10000) and the uids
@@ -363,7 +362,9 @@ public class XParam {
         XCore.enterService();
         try {
             PackageManager pm = this.context.getPackageManager();
-            String[] packages = pm.getPackagesForUid(uid);
+            // By the app id in the user of the app: getNameForUid gives the name of an app also for its uid in another user,
+            // even one which does not exist, but Android 13 and later refuse this lookup for another user
+            String[] packages = pm.getPackagesForUid(Util.getUserUid(Util.getUserId(getUid()), Util.getAppId(uid)));
             if (packages != null)
                 for (String packageName : packages)
                     try {
@@ -467,7 +468,8 @@ public class XParam {
     // query writes its Bundle to a parcel, where values of classes of the app, also in a nested Bundle, would run their
     // writeToParcel. The copy has the keys of ContentResolver (android:query-arg-) with their strings, arrays of strings
     // and ints, and null for values of other classes, which getString, getStringArray and getInt, all the provider of
-    // Android 9 reads them with, answer for those too, while containsKey stays. Read here, with the hooks, from a
+    // Android 9 reads them with, answer for those too, while containsKey stays; later versions have arguments of other
+    // types too, like QUERY_ARG_RELATED_URI, which the copy loses. Read here, with the hooks, from a
     // copy of the Bundle, since unparcelling one runs the creators of its values and the app's own stays as it was;
     // unlike those getters, instanceof logs no warning with a stack trace for a value of another class.
     @SuppressWarnings({"unused", "deprecation"})
@@ -536,7 +538,7 @@ public class XParam {
                     " result=" + text(result) + " return=" + this.returnType);
         // A throwable is thrown instead of returned, a constructor has no return type
         if (this.returnType != null && !(result instanceof Throwable))
-            result = checkValue(this.returnType, result, "return");
+            result = checkValue(this.returnType, result, this.field == null ? this.param.getResult() : null, "return");
 
         if (this.field == null)
             if (result instanceof Throwable)
@@ -561,14 +563,13 @@ public class XParam {
     private static final String[] REFLECTION_FRAMES = {"java.lang.reflect.", "jdk.internal.reflect.", "sun.reflect."};
 
     // A throwable a script makes records the frames of the script, the engine and the hook framework when it is made,
-    // which name LuaJ and Doppel; the app gets it, also its causes, without them, like with the frames of the hooked
-    // method down, and a throwable with only frames of its own, like the copy of package_probe, as it is.
+    // which name LuaJ and Doppel; the app gets it, also its causes and suppressed ones, without them, like with the frames
+    // of the hooked method down, and a throwable with only frames of its own, like the copy of package_probe, as it is.
     // shortcut: the frames Android has above the caller, like the native libcore.io.Linux.open of an ErrnoException, stay
     // missing, the hooker frame and obfuscated frames of the framework stay, and frames of the app's own classes in the
     // packages of the frameworks go too, upgrade when apps compare them.
     static Throwable withoutHookFrames(Throwable ex) {
-        Set<Throwable> seen = Collections.newSetFromMap(new IdentityHashMap<>());
-        for (Throwable each = ex; each != null && seen.add(each); each = each.getCause()) {
+        for (Throwable each : Util.withCauses(ex)) {
             StackTraceElement[] frames = each.getStackTrace();
             StackTraceElement[] kept = withoutHookFrames(frames);
             if (kept.length != frames.length)
@@ -727,94 +728,74 @@ public class XParam {
 
     private void setFileBytes(byte[] bytes) throws Throwable {
         Object opened = this.param.getResult();
+        // Like of a call which failed, whose exception the app gets then
+        if (opened == null)
+            throw new IllegalStateException("No file opened");
         FileDescriptor fake = quietly(() -> newFile(opened, bytes));
+        boolean given = false;
         try {
-            long read = (this.fileLength < 0 ? getFileBytes().length : this.fileLength);
-            quietly(() -> addFaked(opened, fake, read, bytes.length));
-        } catch (Throwable ignored) {
-            // The app still reads the text, only the descriptor tells the fake apart, like before
-        }
-        if (quietly(() -> renumbered(opened, fake, this.param.args)))
-            return;
-        if (opened instanceof Integer) {
-            this.param.setResult(ParcelFileDescriptor.dup(fake).detachFd());
-            Os.close(fake);
-            ParcelFileDescriptor.adoptFd((Integer) opened).close();
-        } else {
-            this.param.setResult(fake);
-            Os.close((FileDescriptor) opened);
+            try {
+                long read = (this.fileLength < 0 ? getFileBytes().length : this.fileLength);
+                quietly(() -> addFaked(opened, fake, read, bytes.length));
+            } catch (Throwable ignored) {
+                // The app still reads the text, only the descriptor tells the fake apart, like before
+            }
+            if (quietly(() -> renumbered(opened, fake)))
+                return;
+            if (opened instanceof Integer) {
+                this.param.setResult(ParcelFileDescriptor.dup(fake).detachFd());
+                ParcelFileDescriptor.adoptFd((Integer) opened).close();
+            } else {
+                given = true;
+                this.param.setResult(fake);
+                Os.close((FileDescriptor) opened);
+            }
+        } finally {
+            if (!given)
+                Os.close(fake);
         }
     }
 
     // The fake in place of the file opened (dup2, which closes that), with its number and its flags, like close-on-exec,
     // which dup2 clears, so the next file the app opens gets the number it would without the fake, the next free one;
     // false when the number cannot be read or moved, then the fake keeps a number of its own, like before.
-    // shortcut: on Android 9 and 10 the fake of a file opened with O_CLOEXEC keeps a number of its own (see movable); a
-    // fake in memory is open for reading and writing (a write succeeds, and the native fcntl F_GETFL and
+    // shortcut: a fake in memory is open for reading and writing (a write succeeds, and the native fcntl F_GETFL and
     // /proc/self/fdinfo tell it, while Os.fcntlInt answers read-only, see unfaked), since reopening it read-only by
     // /proc/self/fd needs the SELinux open permission of the files in memory of apps; native code can map a fake but a
-    // pipe, and /proc/self/fdinfo tells the inode of each; upgrade when apps open files of /proc with O_CLOEXEC on
-    // Android 9 and 10 or check how a file of /proc is open natively.
-    // NewApi: Os.fcntlInt is public from Android 11, and only called there (see hasFcntl).
+    // pipe, and /proc/self/fdinfo tells the inode of each; upgrade when apps check how a file of /proc is open natively.
+    // NewApi: Os.fcntlInt is hidden on Android 9 and 10, which refuse it to apps but not to a module, whose code the
+    // frameworks make trusted; where one does not, the call fails to link before anything changed.
     @SuppressLint("NewApi")
-    private static boolean renumbered(Object opened, FileDescriptor fake, Object[] args) throws Exception {
-        int sdk = Util.SDK;
-        if (!movable(sdk, args, OsConstants.O_CLOEXEC))
-            return false;
-        boolean fcntl = hasFcntl(sdk);
-        int flags = 0;
+    private static boolean renumbered(Object opened, FileDescriptor fake) throws Exception {
+        int flags;
         FileDescriptor replaced;
         try {
             int number;
             if (opened instanceof Integer) {
                 number = (Integer) opened;
-                if (fcntl) {
-                    // A descriptor object for the number, given back without closing it
-                    ParcelFileDescriptor pfd = ParcelFileDescriptor.adoptFd(number);
-                    try {
-                        flags = Os.fcntlInt(pfd.getFileDescriptor(), OsConstants.F_GETFD, 0);
-                    } finally {
-                        pfd.detachFd();
-                    }
+                // A descriptor object for the number, given back without closing it
+                ParcelFileDescriptor pfd = ParcelFileDescriptor.adoptFd(number);
+                try {
+                    flags = Os.fcntlInt(pfd.getFileDescriptor(), OsConstants.F_GETFD, 0);
+                } finally {
+                    pfd.detachFd();
                 }
             } else {
                 Method getInt = descriptorNumber();
                 if (getInt == null)
                     return false;
                 number = (int) getInt.invoke(opened);
-                if (fcntl)
-                    flags = Os.fcntlInt((FileDescriptor) opened, OsConstants.F_GETFD, 0);
+                flags = Os.fcntlInt((FileDescriptor) opened, OsConstants.F_GETFD, 0);
             }
             replaced = Os.dup2(fake, number);
-        } catch (Exception ex) {
+        } catch (Exception | LinkageError ex) {
             // Nothing changed, the descriptors are as they were
             XLog.w(TAG, "Renumber: " + ex);
             return false;
         }
-        try {
-            if (flags != 0)
-                Os.fcntlInt(replaced, OsConstants.F_SETFD, flags);
-        } finally {
-            Os.close(fake);
-        }
+        if (flags != 0)
+            Os.fcntlInt(replaced, OsConstants.F_SETFD, flags);
         return true;
-    }
-
-    // Whether fcntl, which reads and sets the flags of a descriptor, may be called: Android 11 makes it public, and
-    // Android 9 and 10 refuse it to apps (not in the light greylist of Android 9, greylist-max-o of Android 10), which
-    // would fail to link the call (NoSuchMethodError)
-    private static boolean hasFcntl(int sdk) {
-        return (sdk >= Build.VERSION_CODES.R);
-    }
-
-    // Whether the fake can take the number of the file opened with its flags: always with fcntl; without it only when the
-    // hooked open had no O_CLOEXEC in its flags (the argument before the mode, which libcore and java.nio pass to the
-    // kernel as they are), since a descriptor just opened is close-on-exec only by that flag, and dup2 clears it
-    static boolean movable(int sdk, Object[] args, int cloexec) {
-        if (hasFcntl(sdk))
-            return true;
-        Object flags = (args.length < 2 ? null : args[args.length - 2]);
-        return (flags instanceof Integer && ((Integer) flags & cloexec) == 0);
     }
 
     // The hidden FileDescriptor.getInt$, found by listing the methods, which Android does not report as a use of a hidden
@@ -835,7 +816,7 @@ public class XParam {
     // The fake with the text: a file in memory, before Android 11 a removed file of the app or a pipe (see oldFile)
     private FileDescriptor newFile(Object opened, byte[] bytes) throws Exception {
         if (Util.SDK < Build.VERSION_CODES.R)
-            return oldFile(this.context.getCacheDir(), bytes, sameSize(opened, bytes.length));
+            return oldFile(cacheFolder(this.context), bytes, sameSize(opened, bytes.length));
         FileDescriptor fake = Os.memfd_create("file", OsConstants.MFD_CLOEXEC);
         try {
             writeAll(fake, bytes);
@@ -845,6 +826,16 @@ public class XParam {
             throw ex;
         }
         return fake;
+    }
+
+    // The cache folder of the app, null for system server, whose package has no folder of its own (RuntimeException)
+    static File cacheFolder(Context context) {
+        try {
+            return context.getCacheDir();
+        } catch (RuntimeException ex) {
+            XLog.w(TAG, "Cache folder: " + ex);
+            return null;
+        }
     }
 
     // Whether the hooked method opened a regular file as long as the text, like a feature file of the system padded to
@@ -1030,8 +1021,7 @@ public class XParam {
         if (name.equals("getLastModifiedTime"))
             return lastModified(faked.stat, (Long) result);
         if (name.equals("fcntlInt")) {
-            // Read-only, like the file replaced: the scripts fake files the app reads, of which those of the system,
-            // like /proc and /sys, cannot be opened for writing
+            // Read-only, like the file replaced: the files the scripts fake are ones apps can read, not write
             int flags = ((Integer) result & ~O_ACCMODE) | O_RDONLY;
             return (flags == (Integer) result ? null : flags);
         }
@@ -1127,13 +1117,13 @@ public class XParam {
         String[] olds = new String[names.length];
         if (this.param.getThrowable() != null || this.param.getResult() == null)
             return olds;
-        byte[] area = getFileBytes();
+        byte[] real = getFileBytes();
+        byte[] area = real.clone();
         boolean backup = (Util.SDK >= Build.VERSION_CODES.R);
-        boolean changed = false;
         for (int i = 0; i < names.length; i++)
-            if ((olds[i] = replaceProperty(area, names[i], values[i], backup)) != null)
-                changed = true;
-        if (changed)
+            olds[i] = replaceProperty(area, names[i], values[i], backup);
+        // Also when only bytes of an older value were left
+        if (!Arrays.equals(real, area))
             setFileBytes(area);
         return olds;
     }
@@ -1198,9 +1188,9 @@ public class XParam {
     // children, then the part. A property has a serial, with the length of its value in the top byte, then the value.
     // A value of 92 bytes or more, which only ro. properties have, like a long ro.build.fingerprint, is elsewhere in the
     // data: the serial has the flag of a long value, and the place of the value has an error message of 56 bytes, then the
-    // offset of the value from the property.
-    // From Android 15 the folder appcompat_override of /dev/__properties__ has areas of this layout too, which the
-    // hooks of opening files fake like the others.
+    // offset of the value from the property. The first int of the header is how much of the data is used.
+    // From later releases of Android 14 the folder appcompat_override of /dev/__properties__ has areas of this layout too,
+    // which the hooks of opening files fake like the others.
     private static final int AREA_MAGIC = 0x504f5250;
     private static final int AREA_VERSION = 0xfc6ed0ab;
     private static final int AREA_DATA = 128;
@@ -1208,18 +1198,20 @@ public class XParam {
     private static final int VALUE_MAX = 92;
     private static final int LONG_VALUE = 1 << 16;
     private static final int LONG_ERROR = 56;
+    private static final byte[] LONG_MESSAGE =
+            "Must use __system_property_read_callback() to read".getBytes(StandardCharsets.UTF_8);
 
     // Replaces the value of a property in the bytes of a property area like Android sets it, also its length in the
-    // serial, without the bytes of an older, longer value after it. From Android 11 a copy of the value before the
-    // last change of a property of the area follows the root (the dirty backup area), which is the fake value too
-    // when there is one, so no older value is left. A long value with a fake which is not, which all fakes are, becomes
-    // a value in place, like Android keeps a value of that length, and its bytes are cleared, else the
-    // real value would be left in the file. The old value, null as for setPropertyValues.
+    // serial, without the bytes of an older, longer value after it, which Android leaves there, also after a value which is
+    // empty now and stays so. From Android 11 a copy of the value before the last change of a property of the area follows
+    // the root (the dirty backup area), which is the fake value too when there is one, so no older value is left. A long
+    // value with a fake which is not becomes a value in place, like Android keeps a value of that length, a long fake is
+    // written over a long value, and one which does not fit there, like of a build whose type has a longer name, goes to the
+    // end of the data. The old value, null as for setPropertyValues, or when the area has no room left.
     static String replaceProperty(byte[] area, String name, String value, boolean backup) {
         ByteBuffer buffer = ByteBuffer.wrap(area).order(ByteOrder.nativeOrder());
-        byte[] fake = value.getBytes(StandardCharsets.UTF_8);
         try {
-            if (fake.length >= VALUE_MAX || buffer.getInt(8) != AREA_MAGIC || buffer.getInt(12) != AREA_VERSION)
+            if (buffer.getInt(8) != AREA_MAGIC || buffer.getInt(12) != AREA_VERSION)
                 return null;
             int node = 0;
             for (String part : name.split("\\.", -1)) {
@@ -1245,33 +1237,50 @@ public class XParam {
                 return null;
             int info = AREA_DATA + offset;
             int serial = buffer.getInt(info);
-            int length = serial >>> 24;
-            byte[] before = area.clone();
-            String old;
-            if ((serial & LONG_VALUE) != 0) {
-                int at = info + buffer.getInt(info + 4 + LONG_ERROR);
-                int end = at;
+            boolean isLong = ((serial & LONG_VALUE) != 0);
+            int at = info + 4 + (isLong ? buffer.getInt(info + 4 + LONG_ERROR) - 4 : 0);
+            int end = at;
+            if (!isLong)
+                end += serial >>> 24;
+            else
                 while (area[end] != 0)
                     end++;
-                if (end == at)
-                    return null;
-                old = new String(area, at, end - at, StandardCharsets.UTF_8);
-                if (old.equals(value))
+            if (!isLong && end - at >= VALUE_MAX)
+                return null;
+            String old = new String(area, at, end - at, StandardCharsets.UTF_8);
+            byte[] fake = (old.isEmpty() ? new byte[0] : value.getBytes(StandardCharsets.UTF_8));
+
+            int flags = serial & 0xffffff;
+            if (fake.length < VALUE_MAX) {
+                if (isLong)
+                    Arrays.fill(area, at, end, (byte) 0);
+                Arrays.fill(area, info + 4, info + 4 + VALUE_MAX, (byte) 0);
+                System.arraycopy(fake, 0, area, info + 4, fake.length);
+                buffer.putInt(info, (fake.length << 24) | (flags & ~LONG_VALUE));
+            } else if (isLong && fake.length <= end - at) {
+                Arrays.fill(area, at, end, (byte) 0);
+                System.arraycopy(fake, 0, area, at, fake.length);
+            } else {
+                int used = buffer.getInt(0);
+                int size = (fake.length + 1 + 3) & ~3;
+                if (used <= 0 || used > area.length - AREA_DATA - size)
                     return null;
                 Arrays.fill(area, at, end, (byte) 0);
-                serial &= ~LONG_VALUE;
-            } else {
-                if (length == 0 || length >= VALUE_MAX)
-                    return null;
-                old = new String(area, info + 4, length, StandardCharsets.UTF_8);
+                Arrays.fill(area, info + 4, info + 4 + VALUE_MAX, (byte) 0);
+                System.arraycopy(LONG_MESSAGE, 0, area, info + 4, LONG_MESSAGE.length);
+                buffer.putInt(info, (LONG_MESSAGE.length << 24) | flags | LONG_VALUE);
+                System.arraycopy(fake, 0, area, AREA_DATA + used, fake.length);
+                buffer.putInt(info + 4 + LONG_ERROR, AREA_DATA + used - info);
+                buffer.putInt(0, used + size);
             }
-            Arrays.fill(area, info + 4, info + 4 + VALUE_MAX, (byte) 0);
-            System.arraycopy(fake, 0, area, info + 4, fake.length);
-            buffer.putInt(info, (fake.length << 24) | (serial & 0xffffff));
-            int copy = AREA_DATA + NODE_PART;
-            if (backup && area[copy] != 0)
-                System.arraycopy(area, info + 4, area, copy, VALUE_MAX);
-            return (Arrays.equals(before, area) ? null : old);
+            if (backup) {
+                int copy = AREA_DATA + NODE_PART;
+                boolean dirty = (area[copy] != 0);
+                Arrays.fill(area, copy, copy + VALUE_MAX, (byte) 0);
+                if (dirty && fake.length < VALUE_MAX)
+                    System.arraycopy(fake, 0, area, copy, fake.length);
+            }
+            return (old.isEmpty() || old.equals(value) ? null : old);
         } catch (IndexOutOfBoundsException ignored) {
             return null;
         }
@@ -1371,14 +1380,17 @@ public class XParam {
     }
 
     // The value converted to the type, of which it must be an instance; null for a primitive would crash the app,
-    // a void method returns null
-    private static Object checkValue(Class<?> type, Object value, String what) {
+    // a void method returns null. Where the type tells no class of numbers, like Object, a number takes the class of the
+    // one it replaces, to which the app may cast it: Lua has numbers of one kind only.
+    private static Object checkValue(Class<?> type, Object value, Object old, String what) {
         if (value == null) {
             if (type.isPrimitive() && type != void.class)
                 throw new IllegalArgumentException("Expected " + what + " " + type + " got null");
             return null;
         }
         value = coerceValue(type, value);
+        if (value instanceof Number && (old instanceof Number || old instanceof Character))
+            value = coerceValue(old.getClass(), value);
         if (!boxType(type).isInstance(value))
             throw new IllegalArgumentException("Expected " + what + " " + type + " got " + value.getClass());
         return value;
@@ -1405,9 +1417,10 @@ public class XParam {
     }
 
     static Object coerceValue(Class<?> type, Object value) {
-        // Lua numbers become an Integer or a Double, like 5000000000 for a long;
-        // whole numbers which fit are converted to the numeric type expected, also a boxed one
-        if (Number.class.isAssignableFrom(type))
+        // Lua numbers become an Integer, a Double, like 5000000000 for a long, or a Long when they are unchanged from Java;
+        // whole numbers which fit are converted to the numeric type expected, also a boxed one, and to a char, which Lua has
+        // as a number too
+        if (Number.class.isAssignableFrom(type) || type == Character.class)
             type = MethodType.methodType(type).unwrap().returnType();
         if (value instanceof Number && type.isPrimitive()) {
             Number number = (Number) value;
@@ -1417,7 +1430,8 @@ public class XParam {
             else if (float.class.equals(type))
                 return (float) d;
             else if (d == Math.rint(d)) {
-                if (long.class.equals(type) && d >= Long.MIN_VALUE && d <= Long.MAX_VALUE)
+                // The largest long is 2^63 as a double, which a Double cannot have
+                if (long.class.equals(type) && (number instanceof Long || (d >= -0x1p63 && d < 0x1p63)))
                     return number.longValue();
                 else if (int.class.equals(type) && d >= Integer.MIN_VALUE && d <= Integer.MAX_VALUE)
                     return number.intValue();
@@ -1425,8 +1439,12 @@ public class XParam {
                     return number.shortValue();
                 else if (byte.class.equals(type) && d >= Byte.MIN_VALUE && d <= Byte.MAX_VALUE)
                     return number.byteValue();
+                else if (char.class.equals(type) && d >= Character.MIN_VALUE && d <= Character.MAX_VALUE)
+                    return (char) number.intValue();
             }
-        } else if (value instanceof String && int.class.equals(type))
+        } else if (value instanceof String && char.class.equals(type) && ((String) value).length() == 1)
+            return ((String) value).charAt(0);
+        else if (value instanceof String && int.class.equals(type))
             return Integer.parseInt((String) value);
         else if (value instanceof String && long.class.equals(type))
             return Long.parseLong((String) value);

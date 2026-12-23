@@ -40,13 +40,14 @@ public class XResolverTest {
     @SuppressWarnings("unused")
     public static class Base {
         public static final Base INSTANCE = new Sub();
-        public String name = "base";
+        public static String name = "base";
+        public String own;
 
         public Base() {
         }
 
-        public Base(String name) {
-            this.name = name;
+        public Base(String own) {
+            this.own = own;
         }
 
         public Object get(int index) {
@@ -240,6 +241,14 @@ public class XResolverTest {
             resolve(Sub.class, "#name", new Class<?>[]{int.class}, null);
             fail("Field with parameters resolved");
         } catch (NoSuchFieldException ignored) {
+        }
+
+        // The engine has no object to read a field of
+        try {
+            resolve(Sub.class, "#own", new Class<?>[0], String.class);
+            fail("Field of an object resolved");
+        } catch (NoSuchFieldException ex) {
+            assertEquals("own is not static", ex.getMessage());
         }
     }
 

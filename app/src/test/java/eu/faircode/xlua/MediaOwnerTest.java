@@ -202,11 +202,12 @@ public class MediaOwnerTest {
 
     // A row of the provider: a title and an owner; calls before a row fail like the window of a cursor does
     private static Cursor rows(String owner, boolean[] onRow) {
-        String[] row = {"title", owner};
+        // Asked for twice, like an app can
+        String[] row = {"title", owner, owner};
         return (Cursor) Proxy.newProxyInstance(Cursor.class.getClassLoader(), new Class<?>[]{Cursor.class},
                 (proxy, method, args) -> {
-                    if (method.getName().equals("getColumnIndex"))
-                        return (args[0].equals("owner_package_name") ? 1 : args[0].equals("title") ? 0 : -1);
+                    if (method.getName().equals("getColumnNames"))
+                        return new String[]{"title", "owner_package_name", "OWNER_PACKAGE_NAME"};
                     if (!onRow[0])
                         throw new IllegalStateException("before the first row");
                     int index = (int) args[0];
@@ -233,28 +234,26 @@ public class MediaOwnerTest {
 
     @Test
     public void ownersOfHiddenAppsAreNull() {
-        List<String> asked = new ArrayList<>();
         boolean[] onRow = {true};
-        Cursor hidden = new OwnerCursor(rows("com.other.hidden", onRow), 1, name -> {
-            asked.add(name);
-            return false;
-        });
-        assertNull(hidden.getString(1));
-        assertTrue(hidden.isNull(1));
-        assertEquals(Cursor.FIELD_TYPE_NULL, hidden.getType(1));
-        assertNull(hidden.getBlob(1));
-        CharArrayBuffer buffer = new CharArrayBuffer(0);
-        buffer.sizeCopied = 9;
-        hidden.copyStringToBuffer(1, buffer);
-        assertEquals(0, buffer.sizeCopied);
-        // The other column stays, and the package is looked up once for the cursor
+        Cursor hidden = OwnerCursor.of(rows("com.other.hidden", onRow), name -> false);
+        for (int column = 1; column <= 2; column++) {
+            assertNull(hidden.getString(column));
+            assertTrue(hidden.isNull(column));
+            assertEquals(Cursor.FIELD_TYPE_NULL, hidden.getType(column));
+            assertNull(hidden.getBlob(column));
+            CharArrayBuffer buffer = new CharArrayBuffer(0);
+            buffer.sizeCopied = 9;
+            hidden.copyStringToBuffer(column, buffer);
+            assertEquals(0, buffer.sizeCopied);
+        }
+        // The other column stays, and the cursor of the provider cannot be taken out
         assertEquals("title", hidden.getString(0));
         assertFalse(hidden.isNull(0));
-        assertArrayEquals(new Object[]{"com.other.hidden"}, asked.toArray());
+        assertNull(((OwnerCursor) hidden).getWrappedCursor());
 
         // Visible owners, none and the text null of the provider stay
         for (String owner : new String[]{"com.example.app", null, "null"}) {
-            Cursor shown = new OwnerCursor(rows(owner, onRow), 1, name -> name.equals("com.example.app"));
+            Cursor shown = OwnerCursor.of(rows(owner, onRow), name -> name.equals("com.example.app"));
             assertEquals(owner, shown.getString(1));
             assertEquals(owner == null, shown.isNull(1));
             assertEquals(owner == null ? Cursor.FIELD_TYPE_NULL : Cursor.FIELD_TYPE_STRING, shown.getType(1));

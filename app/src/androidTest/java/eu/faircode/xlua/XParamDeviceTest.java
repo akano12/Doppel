@@ -46,6 +46,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
 
 // The parts of XParam which need Android itself: the calling uid and the classes Intent, Bundle and ClipData,
 // which the unit tests have as stubs only
@@ -75,6 +76,15 @@ public class XParamDeviceTest {
         } finally {
             Binder.restoreCallingIdentity(identity);
         }
+    }
+
+    // The name of an app does not depend on the user of the uid, also of a user which does not exist
+    @Test
+    public void uidsOfAnotherUser() throws Exception {
+        XParam param = param();
+        int user = Util.getUserId(Process.myUid()) + 1;
+        assertTrue(param.isUidVisible(Util.getUserUid(user, Util.getAppId(Process.myUid()))));
+        assertFalse(param.isUidVisible(Util.getUserUid(user, Util.getAppId(UNUSED_UID))));
     }
 
     // Code of the app, which must not run in a lookup without the hooks

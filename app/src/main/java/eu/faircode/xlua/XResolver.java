@@ -90,7 +90,11 @@ final class XResolver {
         if (methodName != null && methodName.startsWith("#")) {
             if (paramTypes.length > 0)
                 throw new NoSuchFieldException("Field with parameters");
-            return resolveField(cls, methodName.substring(1), returnType);
+            Field field = resolveField(cls, methodName.substring(1), returnType);
+            // The engine reads and writes a field without an object
+            if (!Modifier.isStatic(field.getModifiers()))
+                throw new NoSuchFieldException(field.getName() + " is not static");
+            return field;
         }
 
         Member member = resolveMember(cls, methodName, paramTypes);
@@ -158,7 +162,8 @@ final class XResolver {
         throw new NoSuchMethodException(name == null ? cls.getName() + ".<init>" : name);
     }
 
-    // The methods with a name which objects of the class run: declared by the class or inherited from a super class.
+    // The methods with a name which objects of the class run: declared by the class or inherited from a super class, not the
+    // default methods of an interface.
     // Without methods overridden by a subclass, abstract methods, which have no code, bridge methods,
     // which call the method they bridge, and the methods of Object, which all objects share.
     // Private and static methods of a super class are not inherited by the objects of the class.

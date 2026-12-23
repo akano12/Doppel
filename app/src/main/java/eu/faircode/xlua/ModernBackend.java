@@ -24,13 +24,8 @@ import android.util.Log;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Executable;
 import java.lang.reflect.Member;
-import java.util.ArrayDeque;
 import java.util.Arrays;
-import java.util.Collections;
-import java.util.Deque;
-import java.util.IdentityHashMap;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 import io.github.libxposed.api.XposedInterface;
@@ -190,19 +185,10 @@ class ModernBackend implements XBackend {
     // shortcut: an exception a script makes has no frame of the method to keep and keeps its frames, and so does a trace
     // taken inside the method, like by a callback of the app it calls, upgrade when an app is seen looking at them
     static void hideHook(Throwable ex, Member member, StackTraceElement[] here) {
-        Set<Throwable> seen = Collections.newSetFromMap(new IdentityHashMap<>());
-        Deque<Throwable> todo = new ArrayDeque<>();
-        todo.add(ex);
-        while (!todo.isEmpty()) {
-            Throwable next = todo.pop();
-            if (!seen.add(next))
-                continue;
+        for (Throwable next : Util.withCauses(ex)) {
             StackTraceElement[] trace = unhooked(next.getStackTrace(), here, member);
             if (trace != null)
                 next.setStackTrace(trace);
-            if (next.getCause() != null)
-                todo.add(next.getCause());
-            Collections.addAll(todo, next.getSuppressed());
         }
     }
 

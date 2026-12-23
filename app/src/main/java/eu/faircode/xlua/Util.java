@@ -36,9 +36,13 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Deque;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 
 class Util {
     private static final String TAG = "XLua.Util";
@@ -73,6 +77,22 @@ class Util {
 
     static UserHandle getUserHandle(int userid) {
         return UserHandle.getUserHandleForUid(getUserUid(userid, 0));
+    }
+
+    // An exception with all its causes and suppressed exceptions, each once
+    static Set<Throwable> withCauses(Throwable ex) {
+        Set<Throwable> all = Collections.newSetFromMap(new IdentityHashMap<>());
+        Deque<Throwable> todo = new ArrayDeque<>();
+        todo.add(ex);
+        while (!todo.isEmpty()) {
+            Throwable next = todo.pop();
+            if (!all.add(next))
+                continue;
+            if (next.getCause() != null)
+                todo.add(next.getCause());
+            Collections.addAll(todo, next.getSuppressed());
+        }
+        return all;
     }
 
     // createPackageContextAsUser is @SystemApi, so it is missing from the SDK stubs and called by reflection. Context
