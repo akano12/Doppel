@@ -95,6 +95,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 // Hook engine, independent of the hooking framework
 class XCore {
@@ -168,7 +170,9 @@ class XCore {
         return (serviceCalls.get()[0] > 0);
     }
 
-    // Packages loaded into another app's process (WebView, GMS, etc.) are handled by the host app
+    // Other packages in the process of an app (WebView, Play services, one with the same shared user id) get no hooks of
+    // their own: those of the first package run. Nor does another process of the package "android", like android:ui, which
+    // shows the chooser: "android" is system server here.
     static boolean isApp(String packageName, boolean firstPackage) {
         return (firstPackage &&
                 !"android".equals(packageName) &&
@@ -202,7 +206,7 @@ class XCore {
 
     // System server
     void hookAndroid(ClassLoader classLoader) throws Throwable {
-        // https://android.googlesource.com/platform/frameworks/base/+/master/services/core/java/com/android/server/am/ActivityManagerService.java
+        // https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android16-release/services/core/java/com/android/server/am/ActivityManagerService.java
         Class<?> clsAM = Class.forName("com.android.server.am.ActivityManagerService", false, classLoader);
 
         int ready = backend.hookAll(clsAM, "systemReady", new XBackend.Callback() {
@@ -227,14 +231,15 @@ class XCore {
                     log("System ready");
                     Context context = findContext(call.thisObject);
 
-                    // Store current module version, also when the module is removed for the owner but kept for a profile
-                    PackageInfo pi = Util.getPackageInfo(context.getPackageManager(), BuildConfig.APPLICATION_ID,
-                            ReceiverPackage.MATCH_ANY_USER);
-                    version = (int) PackageInfoCompat.getLongVersionCode(pi);
+                    version = BuildConfig.VERSION_CODE;
                     XLog.i(TAG, "Module version " + version);
                     // The signers of the module which runs, so an app which takes its name after it was removed
                     // gets no answers, see XProvider.permitted
-                    XProvider.moduleSigners = XProvider.getModuleSigners(context);
+                    try {
+                        XProvider.loadModule(context);
+                    } catch (Throwable ex) {
+                        log(ex);
+                    }
 
                     // The texts of notifications of the module version which runs, also after an update
                     try {
@@ -272,32 +277,18 @@ class XCore {
                     IntentFilter ifPackageAdd = new IntentFilter();
                     ifPackageAdd.addAction(Intent.ACTION_PACKAGE_ADDED);
                     ifPackageAdd.addAction(Intent.ACTION_PACKAGE_FULLY_REMOVED);
+                    // Which Android 9 to 11 do not send for an app which another user still has, see ReceiverPackage
+                    if (Util.SDK < Build.VERSION_CODES.S)
+                        ifPackageAdd.addAction(Intent.ACTION_PACKAGE_REMOVED);
                     ifPackageAdd.addDataScheme("package");
-                    try {
-                        // Also of users and profiles which are added later
-                        // public Intent registerReceiverAsUser(BroadcastReceiver receiver, UserHandle user,
-                        //   IntentFilter filter, String broadcastPermission, Handler scheduler)
-                        UserHandle all = (UserHandle) UserHandle.class.getField("ALL").get(null);
-                        context.getClass().getMethod("registerReceiverAsUser", BroadcastReceiver.class,
-                                        UserHandle.class, IntentFilter.class, String.class, Handler.class)
-                                .invoke(context, new ReceiverPackage(), all, ifPackageAdd, null, null);
-                        XLog.i(TAG, "Registered package listener for all users");
-                    } catch (Throwable ex) {
-                        XLog.w(TAG, "Registering for all users: " + ex);
-
-                        // The existing users only; looked up here, so a change of these hidden methods
-                        // does not prevent registering for all users
-                        // public static UserManagerService getInstance()
-                        ClassLoader loader = call.thisObject.getClass().getClassLoader();
-                        Class<?> clsUM = Class.forName("com.android.server.pm.UserManagerService", false, loader);
-                        Object um = clsUM.getDeclaredMethod("getInstance").invoke(null);
-                        // public int[] getUserIds()
-                        int[] userids = (int[]) um.getClass().getDeclaredMethod("getUserIds").invoke(um);
-                        for (int userid : userids) {
-                            XLog.i(TAG, "Registering package listener user=" + userid);
-                            registerReceiver(Util.createContextForUser(context, userid), ifPackageAdd);
-                        }
-                    }
+                    // Also of users and profiles which are added later
+                    // public Intent registerReceiverAsUser(BroadcastReceiver receiver, UserHandle user,
+                    //   IntentFilter filter, String broadcastPermission, Handler scheduler)
+                    UserHandle all = (UserHandle) UserHandle.class.getField("ALL").get(null);
+                    context.getClass().getMethod("registerReceiverAsUser", BroadcastReceiver.class,
+                                    UserHandle.class, IntentFilter.class, String.class, Handler.class)
+                            .invoke(context, new ReceiverPackage(), all, ifPackageAdd, null, null);
+                    XLog.i(TAG, "Registered package listener for all users");
                 } catch (Throwable ex) {
                     log(ex);
                 } finally {
@@ -345,7 +336,7 @@ class XCore {
 
     // Settings provider in system server, which hosts the Doppel service
     void hookSettings(ClassLoader classLoader) throws Throwable {
-        // https://android.googlesource.com/platform/frameworks/base/+/master/packages/SettingsProvider/src/com/android/providers/settings/SettingsProvider.java
+        // https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android16-release/packages/SettingsProvider/src/com/android/providers/settings/SettingsProvider.java
         Class<?> clsSet = Class.forName("com.android.providers.settings.SettingsProvider", false, classLoader);
 
         // Bundle call(String method, String arg, Bundle extras)
@@ -357,7 +348,7 @@ class XCore {
                     String method = (String) call.args[0];
                     String arg = (String) call.args[1];
                     Bundle extras = (Bundle) call.args[2];
-                    if (!XProvider.METHOD.equals(method))
+                    if (!XProvider.METHOD.equals(method) || !XProvider.mayAnswer(Binder.getCallingUid()))
                         return;
 
                     enterService();
@@ -385,11 +376,6 @@ class XCore {
                 boolean permitted = (caller == XProvider.CALLER_PERMITTED);
                 serve(call, "Call " + arg, permitted, () -> XProvider.call(context, arg, extras, permitted));
             }
-
-            @Override
-            void after(XCall call) {
-                withoutHookFrames(call);
-            }
         });
 
         // Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs, String sortOrder)
@@ -404,7 +390,8 @@ class XCore {
                     String[] projection = (String[]) call.args[1];
                     String[] selection = (String[]) call.args[3];
                     // A query of the app's own code is the settings provider's, see hideService
-                    if (!isColumn(projection) || OWN.equals(call.args[4]))
+                    if (!isColumn(projection) || OWN.equals(call.args[4]) || !XProvider.mayAnswer(Binder.getCallingUid()) ||
+                            inBatch(new Throwable().getStackTrace()))
                         return;
 
                     enterService();
@@ -432,12 +419,18 @@ class XCore {
                 boolean permitted = (caller == XProvider.CALLER_PERMITTED);
                 serve(call, "Query " + column, permitted, () -> XProvider.query(context, method, selection, permitted));
             }
-
-            @Override
-            void after(XCall call) {
-                withoutHookFrames(call);
-            }
         });
+    }
+
+    // Whether a query is one of a batch (ContentResolver.applyBatch), which system server runs for the app: hideService does
+    // not see it in the process of the app, and an assert of a batch names the value it found in its error. The engine and
+    // the app of Doppel make no batches.
+    static boolean inBatch(StackTraceElement[] frames) {
+        for (StackTraceElement frame : frames)
+            if ("applyBatch".equals(frame.getMethodName()) &&
+                    frame.getClassName().startsWith("android.content.ContentProvider"))
+                return true;
+        return false;
     }
 
     // The version for system server and the app; others get the answer of the settings provider: no result, or an error for
@@ -461,8 +454,9 @@ class XCore {
 
     // The service answers the engine only: a query of its columns or a call of its method by the code of the app, outside
     // enterService, is marked on its way to the settings provider, where hookSettings leaves it to the settings provider,
-    // so the app gets the error or the null of a device without Doppel. Installed in every process the engine hooks,
-    // also of an app without assignments now, since the service answers its uid once it has some.
+    // so the app gets the error or the null of a device without Doppel. A query in a batch does not pass here, and
+    // hookSettings leaves it to the settings provider by its frames, see inBatch. Installed in every process the engine
+    // hooks, also of an app without assignments now, since the service answers its uid once it has some.
     // shortcut: a call the app sends with IBinder.transact itself, which needs no access to hidden APIs, still reaches
     // the service at any time (a query by the source too), and so does a query or call of the app's AppComponentFactory
     // (Android 9 and later), which runs before the engine and needs access to hidden APIs for a ContentProviderProxy of
@@ -546,33 +540,6 @@ class XCore {
         return (authority != null && Settings.AUTHORITY.equals(authority.substring(authority.lastIndexOf('@') + 1)));
     }
 
-    // Android 9 and later send the first five frames of an exception of system server which a parcel can carry, like a
-    // SecurityException, to the caller, at most once a second (Parcel.writeException), also to apps outside the scope,
-    // where the frames of the hook would follow those of the settings provider: they are left out, so its caller, a method
-    // of ContentProvider or its Transport, follows like on a device without Doppel
-    // In the callbacks of system server, which an error of would reach it, see ModernBackend
-    private static void withoutHookFrames(XCall call) {
-        try {
-            if (!call.hasThrowable())
-                return;
-            Throwable ex = call.getThrowable();
-            List<StackTraceElement> frames = new ArrayList<>(Arrays.asList(ex.getStackTrace()));
-            String cls = call.method.getDeclaringClass().getName();
-            for (int i = 0; i < frames.size(); i++)
-                if (cls.equals(frames.get(i).getClassName()) && call.method.getName().equals(frames.get(i).getMethodName())) {
-                    for (int j = i + 1; j < frames.size(); j++)
-                        if (frames.get(j).getClassName().startsWith("android.content.ContentProvider")) {
-                            frames.subList(i + 1, j).clear();
-                            ex.setStackTrace(frames.toArray(new StackTraceElement[0]));
-                            break;
-                        }
-                    return;
-                }
-        } catch (Throwable ex) {
-            log(ex);
-        }
-    }
-
     // Whom the service answers. When the service fails, like with a database which cannot be opened, which it logged and
     // told the user about, system server, the app and the apps the service last answered as apps with assignments get no
     // answer, which Data reports as an error, instead of the error of the settings provider, which hooked apps take for
@@ -622,22 +589,28 @@ class XCore {
         return (Context) provider.getClass().getMethod("getContext").invoke(provider);
     }
 
-    // Gives the application of the process once the main thread handled the message in which it makes and starts it; not
-    // final, so tests can give one
-    static Consumer<Consumer<Context>> afterBind = installer ->
-            new Handler(Looper.getMainLooper()).postAtFrontOfQueue(() -> {
-                try {
-                    // public static Application currentApplication()
-                    installer.accept((Context) Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null));
-                } catch (Throwable ex) {
-                    log(ex);
-                }
-            });
+    // Gives the application of the process once the main thread handled the message in which it makes and starts it, and
+    // returns what takes that back: an app can print the messages which wait for its main thread, with the class of their
+    // callback, which names Doppel. Not final, so tests can give one.
+    static Function<Consumer<Context>, Runnable> afterBind = installer -> {
+        Handler handler = new Handler(Looper.getMainLooper());
+        Runnable late = () -> {
+            try {
+                // public static Application currentApplication()
+                installer.accept((Context) Class.forName("android.app.ActivityThread").getMethod("currentApplication").invoke(null));
+            } catch (Throwable ex) {
+                log(ex);
+            }
+        };
+        handler.postAtFrontOfQueue(late);
+        return () -> handler.removeCallbacks(late);
+    };
 
     // First package of an app process
-    // shortcut: the app's own AppComponentFactory (Android 9 and later) is made, and makes the class loader, before the
-    // entry point runs, so a Build field the factory copies keeps the real value; install the field hooks from
-    // onPackageLoaded of the libxposed API (Android 10 and later only) once the assigned hooks can be got there without a context
+    // shortcut: the app's own AppComponentFactory (Android 9 and later) is made, and makes the class loader (Android 10
+    // and later), before the entry point runs, so whatever the factory reads is the real value, like a Build field it copies;
+    // install the hooks which need no context from onPackageLoaded of the libxposed API (Android 10 and later only) once
+    // the assigned hooks can be got there without one
     void hookApplication(final String packageName, ClassLoader classLoader) throws Throwable {
         final int uid = Process.myUid();
 
@@ -646,6 +619,8 @@ class XCore {
         // which other threads run meanwhile can make them fail, like with arguments which are null
         class Installer extends XBackend.Callback {
             private boolean made = false;
+            // Takes back the message which installs the hooks late, see afterBind
+            private Runnable cancel = null;
 
             @Override
             void before(XCall call) {
@@ -668,27 +643,35 @@ class XCore {
             void late(Context application) {
                 if (!made) {
                     log("Hooks of " + packageName + ":" + uid + " are installed late");
-                    install(application);
+                    if (install(application))
+                        reportStart(application, packageName, uid,
+                                new IllegalStateException("The start of the app was not hooked"),
+                                "The hooks of the app were installed late, after it was made: until then the app ran with " +
+                                        "its real values");
                 }
             }
 
-            private void install(Context context) {
+            // Whether the app has hooks, which are installed now
+            private boolean install(Context context) {
                 try {
                     if (made)
-                        return;
+                        return false;
                     made = true;
+                    if (cancel != null)
+                        cancel.run();
 
                     // Isolated processes (including app zygote) cannot access the provider; LSPosed and Vector do not
                     // load modules there either, so an isolated service of the app reads the real Build fields
                     // (README Limits).
                     if (Process.isIsolated()) {
                         XLog.i(TAG, "Skipping isolated " + packageName + ":" + uid);
-                        return;
+                        return false;
                     }
 
-                    hookPackage(packageName, uid, context);
+                    return hookPackage(packageName, uid, context);
                 } catch (Throwable ex) {
                     log(ex);
+                    return false;
                 }
             }
         }
@@ -711,11 +694,11 @@ class XCore {
                     installer.before(call);
                 }
             });
-            afterBind.accept(installer::late);
+            installer.cancel = afterBind.apply(installer::late);
             return;
         } catch (ClassNotFoundException | NoSuchMethodException ignored) {
         } catch (Throwable ex) {
-            // Logged; one of the hooks below installs the hooks then, else the app would run without any hook
+            // Logged; the hook of newApplication installs the hooks then, else the app would run without any hook
             log(ex);
         }
 
@@ -738,7 +721,7 @@ class XCore {
                             installer.install((Context) context);
                     }
                 }) > 0) {
-                    afterBind.accept(installer::late);
+                    installer.cancel = afterBind.apply(installer::late);
                     return;
                 }
             } catch (Throwable ex) {
@@ -768,7 +751,7 @@ class XCore {
     static final String ENGINE_HOOK = XProvider.ENGINE_HOOK;
 
     // The delays in milliseconds between the tries to get the hooks of an app while the service fails: the first ones keep
-    // the start of the app waiting, which they delay by their sum at most, the later ones are tried in the background.
+    // the start of the app waiting, by their sum and the time the calls take, the later ones are tried in the background.
     // Not final, so tests do not wait.
     static long[] startDelays = {100, 300};
     static long[] lateDelays = {2000, 5000, 15000, 30000};
@@ -812,7 +795,8 @@ class XCore {
         }
     };
 
-    private void hookPackage(final String packageName, int uid, final Context context) throws Throwable {
+    // Whether the app has hooks, which are installed now
+    private boolean hookPackage(final String packageName, int uid, final Context context) throws Throwable {
         // Before the first query of the engine; an app whose code cannot be kept from the service still gets its hooks.
         // System server has no code of an app, and its settings provider is its own, reached without a proxy.
         if (!"android".equals(packageName))
@@ -835,10 +819,12 @@ class XCore {
                         "the app runs with its real values until the device restarts");
             else
                 startLater(context, packageName, uid, ex, 0);
-            return;
+            return false;
         }
-        if (assigned != null)
-            installAll(context, assigned);
+        if (assigned == null)
+            return false;
+        installAll(context, assigned);
+        return true;
     }
 
     // The hooks of an app, null without assignments, tried again after the delays of the start while the service fails
@@ -863,12 +849,16 @@ class XCore {
     // delays, and the hooks are installed when it does, which then reports that they were late, as the service can only
     // be told once it works. An app which the service no longer has assignments for is left alone.
     // shortcut: the hooks are installed while the app runs, like those of a script which hooks a method of an object it
-    // gets (see LuaHook), see hookApplication; an app which is still without hooks after the last try stays so, and the
-    // engine reports nothing then, as the service tells the user itself when it fails
+    // gets (see LuaHook), see hookApplication; an app which is still without hooks after the last try stays so until it is
+    // started again, which is reported for a service which fails to give the hooks but takes reports: one which cannot load
+    // its data tells the user itself
     private void startLater(final Context context, final String packageName, final int uid, final Throwable failure,
                             final int attempt) {
-        if (attempt >= lateDelays.length)
+        if (attempt >= lateDelays.length) {
+            reportStart(context, packageName, uid, failure, "The service failed to give the hooks of the app: the app runs " +
+                    "with its real values until it is started again");
             return;
+        }
         try {
             schedule(() -> {
                 Assigned assigned;
@@ -909,9 +899,9 @@ class XCore {
     }
 
     // The hooks assigned to an app with their settings and the version of the app, null when it has no assignments, which
-    // the settings provider refuses the query of, see XProvider.answers; logged, since an illegal argument of the
-    // service would else leave the app without hooks silently. Any other error of the service is thrown, also one after
-    // the hooks, so an app never runs with a part of its settings.
+    // the settings provider refuses the query of, see XProvider.answers. An illegal argument of the service looks the same,
+    // see serve, so it leaves the app without hooks, which only debug builds log. Any other error of the service is thrown,
+    // also one after the hooks, so an app never runs with a part of its settings.
     static Assigned assigned(Context context, String packageName, int uid) throws Throwable {
         enterService();
         try {
@@ -967,6 +957,9 @@ class XCore {
         // The hooks keep their script, which would keep the runtime of its filter
         for (Script script : scripts.values())
             script.evaluation = null;
+        for (XHook hook : assigned.hooks)
+            if (hook.script != null)
+                hook.script.evaluation = null;
     }
 
     // The hooks of the file system last: the framework makes a class loader for each method it hooks, which looks at
@@ -1203,7 +1196,7 @@ class XCore {
             });
             reportUse(context, hook, "after", result);
         } catch (Throwable ex) {
-            reportError(context, hook, "after", ex, "\nField:\n" + field + "\n");
+            reportError(context, hook, "after", ex, () -> "\nField:\n" + field + "\n");
         }
     }
 
@@ -1345,16 +1338,10 @@ class XCore {
     }
 
     // An error of a script, reported, in the callbacks of hooks which an error would reach the hooked method from, see
-    // ModernBackend, so nothing here throws. Describing the call runs code of the app (toString), which must not fail the
-    // call of the app, nor run the scripts of hooked methods as if the app called them.
+    // ModernBackend, so nothing here throws
     private void failed(Context context, XHook hook, String function, Throwable ex, Member member, XCall call) {
         try {
-            enterService();
-            try {
-                reportError(context, hook, function, ex, "\nMethod:\n" + function + " " + member + "\n" + describe(call));
-            } finally {
-                leaveService();
-            }
+            reportError(context, hook, function, ex, () -> "\nMethod:\n" + function + " " + member + "\n" + describe(call));
         } catch (Throwable exex) {
             try {
                 if (XLog.enabled())
@@ -1448,7 +1435,7 @@ class XCore {
     // of the app, like the paths of files a hook of opening files restricts; the other calls do not run the script,
     // so hooks of methods which are called very often cost (almost) nothing else; null without the function.
     // A second value the function returns is the index of the argument to compare instead of the first, like the name of
-    // Settings.Secure.getStringForUser(resolver, name, user); paths and links are of the first argument only.
+    // Settings.Secure.getStringForUser(resolver, name, user); a relative path is one of the first argument only.
     // A value ending in * stands for all values starting with the text before it, like /sys/* for the files
     // of /sys, and a value starting with * too for all values containing the text between, like *sys/* for
     // the files of /sys also by relative paths or with .., for a script which tells the paths apart itself. A value
@@ -1671,10 +1658,29 @@ class XCore {
     private static String describe(Object value) {
         if (value == null)
             return "null";
-        if (value instanceof String || value instanceof Number || value instanceof Boolean || value instanceof Character)
+        // An app can have a class of numbers of its own
+        if (value instanceof String || (value instanceof Number && !isOfApp(value.getClass())) ||
+                value instanceof Boolean || value instanceof Character)
             return value + " (" + value.getClass().getName() + ")";
         return value.getClass().getName() + "@" + Integer.toHexString(System.identityHashCode(value));
     }
+
+    // Whether a class is neither of the boot class path nor of Doppel
+    private static boolean isOfApp(Class<?> cls) {
+        ClassLoader loader = cls.getClassLoader();
+        return (loader != null && loader != Object.class.getClassLoader() && loader != XCore.class.getClassLoader());
+    }
+
+    // Whether the text of an exception, which has those of its causes and suppressed exceptions, runs code of the app
+    private static boolean isOfApp(Throwable ex) {
+        for (Throwable each : Util.withCauses(ex))
+            if (isOfApp(each.getClass()))
+                return true;
+        return false;
+    }
+
+    // The text of an exception; not final, since the one of android.jar gives none in the tests
+    static Function<Throwable, String> stackTrace = Log::getStackTraceString;
 
     // Scripts return whether they restricted something, optionally with the old and new value;
     // the data is what XProvider.Report.write stores
@@ -1713,7 +1719,7 @@ class XCore {
         return (value.isnil() ? null : value.tojstring());
     }
 
-    private void reportError(Context context, XHook hook, String function, Throwable ex, String details) {
+    private void reportError(Context context, XHook hook, String function, Throwable ex, Supplier<String> details) {
         // A hook which fails on each call of a method called very often would else make all this for each call; the
         // report keeps one error per hook and function, see report, so one in each second is enough
         long now = System.nanoTime();
@@ -1723,19 +1729,30 @@ class XCore {
             return;
         errored.put(failing, now);
 
-        String message = "Exception:\n" + Log.getStackTraceString(ex) + "\n" +
-                "\nPackage:\n" + context.getPackageName() + ":" + context.getApplicationInfo().uid + "\n" +
-                details;
-        // The details have the real arguments and result, which release builds do not write to the system log,
-        // like the service (see XProvider.Report); the report stores them for the app
-        if (BuildConfig.DEBUG)
-            XLog.e(TAG, message);
-        else if (XLog.enabled())
-            XLog.e(TAG, hook.getId() + " " + function + ": " + Log.getStackTraceString(ex));
+        // The text of an exception of a class of the app, like one which an object of the app threw into the script, runs
+        // code of the app, which must find the hooks. All the rest is of the engine, whose calls must not run the scripts
+        // of hooked methods as if the app made them.
+        String text = (isOfApp(ex) ? stackTrace.apply(ex) : null);
+        enterService();
+        try {
+            if (text == null)
+                text = stackTrace.apply(ex);
+            String message = "Exception:\n" + text + "\n" +
+                    "\nPackage:\n" + context.getPackageName() + ":" + context.getApplicationInfo().uid + "\n" +
+                    details.get();
+            // The details have the real arguments and result, which release builds do not write to the system log,
+            // like the service (see XProvider.Report); the report stores them for the app
+            if (BuildConfig.DEBUG)
+                XLog.e(TAG, message);
+            else if (XLog.enabled())
+                XLog.e(TAG, hook.getId() + " " + function + ": " + text);
 
-        Bundle data = new Bundle();
-        data.putString("exception", message);
-        report(context, hook.getId(), function, "use", data);
+            Bundle data = new Bundle();
+            data.putString("exception", message);
+            report(context, hook.getId(), function, "use", data);
+        } finally {
+            leaveService();
+        }
     }
 
     private void report(final Context context, String hook, String function, String event, Bundle data) {
@@ -1804,8 +1821,8 @@ class XCore {
                         thread.setDaemon(true);
                         return thread;
                     });
-                    // Idle, the thread ends, so an app which lists its threads finds one while a task runs and in the
-                    // seconds after it only
+                    // Idle, the thread ends, so an app which lists its threads finds one while a task runs or waits, up to
+                    // the last try of startLater, and two seconds after it only
                     executor.setKeepAliveTime(2, TimeUnit.SECONDS);
                     executor.allowCoreThreadTimeOut(true);
                     background = executor;
@@ -1851,7 +1868,7 @@ class XCore {
         StrictMode.setThreadPolicy(StrictMode.ThreadPolicy.LAX);
         try {
             // Few calls, each one transaction of the service; in parts, since errors have stack traces and a call
-            // is limited in size (1 MB for all calls of the app at once)
+            // is limited in size (1 MB for all calls which system server receives from the app at once)
             for (int i = 0; i < work.size(); i += REPORTS_PER_CALL)
                 try {
                     sender.send(context, new ArrayList<>(work.subList(i, Math.min(work.size(), i + REPORTS_PER_CALL))));
@@ -2059,6 +2076,8 @@ class XCore {
                 } catch (Exception e) {
                     String message = e.getMessage();
                     return varargsOf(FALSE, valueOf(message != null ? message : e.toString()));
+                } catch (StackOverflowError e) {
+                    return varargsOf(FALSE, valueOf("stack overflow"));
                 } finally {
                     if (globals.debuglib != null)
                         globals.debuglib.onReturn();
@@ -2089,7 +2108,8 @@ class XCore {
 
     // The dynamic hooks of a class, by hook id and method name or method; locked by itself. Installed on classes, so
     // install each one only once, also when objects of several subclasses inherit the method; by class, not name, since
-    // another class loader can have a class of the same name, and weakly, so the set keeps no class the app drops
+    // another class loader can have a class of the same name, and weakly, for the classes which only inherit the methods:
+    // the backend and the framework keep those whose methods are hooked
     private static final Map<Class<?>, Set<String>> dynamicHooks = new WeakHashMap<>();
 
     private static Set<String> dynamicHooks(Class<?> cls) {
@@ -2162,6 +2182,9 @@ class XCore {
 
         private XBackend.Callback callback(final LuaValue fun, final List<LuaValue> xargs) {
             return new XBackend.Callback() {
+                // Like that of a hook of a definition, see installMethod
+                private final long[] used = new long[2];
+
                 @Override
                 void before(XCall call) {
                     execute(call, "before");
@@ -2177,6 +2200,7 @@ class XCore {
                 private void execute(XCall call, String when) {
                     if (inService())
                         return;
+                    sendDue(context);
                     try {
                         if (BuildConfig.DEBUG)
                             XLog.i(TAG, "Dynamic invoke " + call.method);
@@ -2188,7 +2212,7 @@ class XCore {
                         // locals are not thread safe for the other threads, nor for the functions of the script there
                         Varargs result = run(runtime, fun, values.toArray(new LuaValue[0]));
                         if (result.arg1().isboolean())
-                            reportUse(context, hook, when, result);
+                            reportUse(context, hook, when, result, used);
                     } catch (Throwable ex) {
                         // The runtime is shared by all threads, so it is kept, unlike that of a thread of a hook
                         failed(context, hook, when, ex, call.method, call);

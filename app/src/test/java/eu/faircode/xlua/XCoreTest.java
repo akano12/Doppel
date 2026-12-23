@@ -73,7 +73,11 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import java.io.File;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 
 import io.github.libxposed.api.XposedInterface;
 import io.github.libxposed.api.XposedModuleInterface;
@@ -150,7 +154,11 @@ public class XCoreTest {
             return null;
         };
         List<Consumer<Context>> bound = new ArrayList<>();
-        XCore.afterBind = bound::add;
+        AtomicInteger cancelled = new AtomicInteger();
+        XCore.afterBind = installer -> {
+            bound.add(installer);
+            return cancelled::incrementAndGet;
+        };
         core.hookApplication("test.app", getClass().getClassLoader());
         assertEquals(Collections.singletonList(NetworkSecurityConfigProvider.class.getDeclaredMethod(
                 "handleNewApplication", Context.class)), members);
@@ -159,8 +167,11 @@ public class XCoreTest {
         XCall made = new XCall(members.get(0), null, new Object[]{context});
         callbacks.get(0).before(made);
         assertTrue(fetched.isEmpty());
+        assertEquals(0, cancelled.get());
         callbacks.get(0).after(made);
         assertEquals(Collections.singletonList(context), fetched);
+        // The app can print the messages which wait for its main thread: the one for the late hooks is gone before its code
+        assertEquals(1, cancelled.get());
 
         // Once the application is made there is nothing left to do: no install, no log
         int installed = members.size();
@@ -177,6 +188,16 @@ public class XCoreTest {
         core.hookApplication("test.app", getClass().getClassLoader());
         bound.get(1).accept(context);
         assertEquals(Collections.singletonList(context), fetched);
+        Thread.sleep(100);
+        assertEquals(Collections.emptyList(), sent);
+
+        // Which is reported for an app with hooks, since it ran with its real values until then
+        XCore.Fetcher none = XCore.fetcher;
+        XCore.fetcher = (c, p, u) -> new XCore.Assigned(Collections.emptyList(), new HashMap<>(), 1);
+        core.hookApplication("test.app", getClass().getClassLoader());
+        bound.get(2).accept(context);
+        assertTrue(waitFor(() -> sent.size() == 1));
+        XCore.fetcher = none;
 
         // Before Android 11 the hook of createAppContext installs them, which returns before the application is made too, and
         // which makeApplication calls once it runs in the interpreter
@@ -184,6 +205,7 @@ public class XCoreTest {
         callbacks.clear();
         fetched.clear();
         bound.clear();
+        cancelled.set(0);
         core.hookApplication("test.app", withoutSecurityConfig());
         assertEquals(1, bound.size());
         assertEquals(Collections.singletonList("makeApplication"), names(deoptimized));
@@ -199,9 +221,11 @@ public class XCoreTest {
         }, null);
         callbacks.get(0).after(created);
         assertTrue(fetched.isEmpty());
+        assertEquals(0, cancelled.get());
         created.setOutcome(context, null);
         callbacks.get(0).after(created);
         assertEquals(Collections.singletonList(context), fetched);
+        assertEquals(1, cancelled.get());
 
         // Where the framework cannot deoptimize makeApplication, into which createAppContext can be compiled, newApplication
         // installs them
@@ -252,7 +276,7 @@ public class XCoreTest {
             sdk.set(version);
             members.clear();
             deoptimized.clear();
-            XCore.afterBind = installer -> { };
+            XCore.afterBind = installer -> () -> { };
             core.hookApplication("test.app", withoutSecurityConfig());
             boolean before11 = (version < 30);
             assertEquals("Android API " + version, Collections.singleton(before11 ? "createAppContext" : "newApplication"),
@@ -268,7 +292,8 @@ public class XCoreTest {
         return names;
     }
 
-    // The class loader of an app before Android 11
+    // The class loader of an app before Android 11, where the class has no method handleNewApplication, which the engine
+    // takes like a missing class
     private ClassLoader withoutSecurityConfig() {
         return new ClassLoader(getClass().getClassLoader()) {
             @Override
@@ -284,48 +309,26 @@ public class XCoreTest {
         return new StackTraceElement(cls, method, null, -1);
     }
 
-    private static List<String> frames(Throwable ex) {
-        List<String> names = new ArrayList<>();
-        for (StackTraceElement frame : ex.getStackTrace())
-            names.add(frame.getClassName() + "." + frame.getMethodName());
-        return names;
-    }
-
-    // Android 9 and later send the first five frames of a SecurityException of the settings provider to any app,
-    // which end with the caller of the provider like without a hook, also after the hook of call or query
+    // System server runs the queries of a batch of an app itself, which hideService does not see in the process of the app:
+    // the settings provider answers them, also a query whose error names the value it found
     @Test
-    public void settingsErrorsWithoutHookFrames() throws Throwable {
-        core.hookSettings(getClass().getClassLoader());
-        assertEquals(2, members.size());
+    public void queryOfABatchIsNotOfTheEngine() {
         String provider = SettingsProvider.class.getName();
-        String[][] hooks = {{"call", "android.content.ContentProvider"}, {"query", "android.content.ContentProvider$Transport"}};
-        for (int h = 0; h < hooks.length; h++) {
-            SecurityException ex = new SecurityException("Permission denial");
-            ex.setStackTrace(new StackTraceElement[]{
-                    frame(provider, "enforceHasAtLeastOnePermission"),
-                    frame(provider, "mutateGlobalSetting"),
-                    frame(provider, hooks[h][0]),
-                    frame("a.b.HookBridge", "invokeExactOriginalMethod"),
-                    frame("m", "proceed"),
-                    frame("eu.faircode.xlua.ModernBackend", "lambda$hook$0"),
-                    frame("r0", "callback"),
-                    frame(hooks[h][1], hooks[h][0]),
-                    frame("android.os.Binder", "execTransact")});
-            XCall call = new XCall(members.get(h), new SettingsProvider(), new Object[5]);
-            call.setOutcome(null, ex);
-            callbacks.get(h).after(call);
-            assertEquals(Arrays.asList(provider + ".enforceHasAtLeastOnePermission", provider + ".mutateGlobalSetting",
-                    provider + "." + hooks[h][0], hooks[h][1] + "." + hooks[h][0], "android.os.Binder.execTransact"),
-                    frames(ex));
-        }
-
-        // Errors of the service itself have no frame of the provider and are kept as they are
-        IllegalArgumentException ex = new IllegalArgumentException("selection invalid");
-        List<String> own = frames(ex);
-        XCall call = new XCall(members.get(1), new SettingsProvider(), new Object[5]);
-        call.setThrowable(ex);
-        callbacks.get(1).after(call);
-        assertEquals(own, frames(ex));
+        for (String apply : new String[]{"apply", "applyInternal"})
+            assertTrue(XCore.inBatch(new StackTraceElement[]{
+                    frame(provider, "query"),
+                    frame("android.content.ContentProvider", "query"),
+                    frame("android.content.ContentProviderOperation", apply),
+                    frame("android.content.ContentProvider", "applyBatch"),
+                    frame("android.content.ContentProvider$Transport", "applyBatch"),
+                    frame("android.content.ContentProviderNative", "onTransact"),
+                    frame("android.os.Binder", "execTransact")}));
+        assertFalse(XCore.inBatch(new StackTraceElement[]{
+                frame(provider, "query"),
+                frame("android.content.ContentProvider", "query"),
+                frame("android.content.ContentProvider$Transport", "query"),
+                frame("android.content.ContentProviderNative", "onTransact"),
+                frame("android.os.Binder", "execTransact")}));
     }
 
     // Other providers run in system server too, like the one of the icons of the text classifier, and share the methods of
@@ -693,7 +696,8 @@ public class XCoreTest {
     private long[] startDelays;
     private long[] lateDelays;
     private XCore.Fetcher fetcher;
-    private Consumer<Consumer<Context>> afterBind;
+    private Function<Consumer<Context>, Runnable> afterBind;
+    private Function<Throwable, String> stackTrace;
     private long reportDelay;
     private XCore.Sender sender;
     private XCore.Probe probe;
@@ -707,6 +711,7 @@ public class XCoreTest {
         XCore.lateDelays = lateDelays;
         XCore.fetcher = fetcher;
         XCore.afterBind = afterBind;
+        XCore.stackTrace = stackTrace;
         XCore.reportDelay = reportDelay;
         XCore.sender = sender;
         XCore.probe = probe;
@@ -721,6 +726,7 @@ public class XCoreTest {
         lateDelays = XCore.lateDelays;
         fetcher = XCore.fetcher;
         afterBind = XCore.afterBind;
+        stackTrace = XCore.stackTrace;
         reportDelay = XCore.reportDelay;
         sender = XCore.sender;
         probe = XCore.probe;
@@ -1678,6 +1684,94 @@ public class XCoreTest {
         assertEquals(Collections.emptyMap(), queue.get(core));
     }
 
+    // An object of an app, whose text and whose exceptions run its code
+    public static class Own extends Number {
+        private final Supplier<String> code;
+
+        public Own(Supplier<String> code) {
+            this.code = code;
+        }
+
+        public void fail() {
+            throw new OwnException(code);
+        }
+
+        @Override
+        public String toString() {
+            return code.get();
+        }
+
+        @Override
+        public int intValue() {
+            return 0;
+        }
+
+        @Override
+        public long longValue() {
+            return 0;
+        }
+
+        @Override
+        public float floatValue() {
+            return 0;
+        }
+
+        @Override
+        public double doubleValue() {
+            return 0;
+        }
+    }
+
+    public static class OwnException extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+        private final transient Supplier<String> code;
+
+        public OwnException(Supplier<String> code) {
+            this.code = code;
+        }
+
+        @Override
+        public String getMessage() {
+            return code.get();
+        }
+    }
+
+    // The report of an error has the text of the exception and the arguments of the call: code of the app which runs for
+    // them finds the hooks, which are off for the calls of the engine
+    @Test
+    public void reportOfAnErrorRunsTheAppWithItsHooks() throws Throwable {
+        List<Boolean> ran = new ArrayList<>();
+        Supplier<String> code = () -> {
+            ran.add(XCore.inService());
+            return "text";
+        };
+        List<Boolean> made = new ArrayList<>();
+        XCore.stackTrace = ex -> {
+            made.add(XCore.inService());
+            StringWriter text = new StringWriter();
+            ex.printStackTrace(new PrintWriter(text));
+            return text.toString();
+        };
+        Method get = Target.class.getMethod("get");
+        install("reportOfAnErrorRunsTheApp", "function before(hook, param) param:getThis():fail() end", get, "", true);
+        install("reportOfAnErrorOfTheScript", "function before(hook, param) error('fails') end", get, "", true);
+        try (URLClassLoader loader = new URLClassLoader(
+                new URL[]{Target.class.getProtectionDomain().getCodeSource().getLocation()}, null)) {
+            Object own = loader.loadClass(Own.class.getName()).getConstructor(Supplier.class).newInstance(code);
+            callbacks.get(0).before(new XCall(get, own, new Object[]{own}));
+            assertEquals(Collections.singletonList(false), made);
+            assertFalse(ran.isEmpty());
+            assertFalse(ran.contains(true));
+
+            // The exception of a script alone is made like the rest of the report, without the hooks
+            ran.clear();
+            made.clear();
+            callbacks.get(1).before(new XCall(get, own, new Object[]{own}));
+            assertEquals(Collections.singletonList(true), made);
+            assertEquals(Collections.emptyList(), ran);
+        }
+    }
+
     // A restricted call makes no report while one of its hook waits in the queue, which keeps the report of the first
     // call since the queue was last sent
     @SuppressWarnings("unchecked")
@@ -1779,6 +1873,23 @@ public class XCoreTest {
         assertEquals(4, tries.get());
         assertTrue(waitFor(() -> sent.size() == 1));
         assertTrue(sent.get(0), sent.get(0).endsWith(" true reports"));
+    }
+
+    // An app which got no hooks up to the last try runs with its real values until it is started again: reported, once
+    @Test
+    public void startWithoutHooksIsReported() throws Throwable {
+        XCore.lateDelays = new long[]{20, 20};
+        AtomicInteger tries = new AtomicInteger();
+        XCore.fetcher = (c, p, u) -> {
+            tries.incrementAndGet();
+            throw new IllegalStateException("No answer of the service");
+        };
+        hookPackage("android");
+        assertTrue(waitFor(() -> sent.size() == 1));
+        assertEquals(3, tries.get());
+        Thread.sleep(200);
+        assertEquals(3, tries.get());
+        assertEquals(1, sent.size());
     }
 
     private static XCore.Probe probe(Callable<Integer> version, Runnable settings) {
@@ -2023,6 +2134,21 @@ public class XCoreTest {
         assertEquals("fake", call.getResult());
         assertEquals(2, Gate.chunks);
         assertEquals(Collections.emptyList(), failures);
+
+        // The hooks of the service share their scripts, whose runtime the installation gives up when it is done
+        XHook hook = XHook.fromJSON("{\"collection\": \"Test\", \"group\": \"Test.Group\", \"name\": \"service\"," +
+                " \"author\": \"Test\", \"className\": \"" + Target.class.getName() + "\", \"methodName\": \"open\"," +
+                " \"parameterTypes\": [\"java.lang.String\"], \"minSdk\": 0, \"luaScript\": \"\", \"builtin\": true}");
+        hook.script = script;
+        Method installAll = XCore.class.getDeclaredMethod("installAll", Context.class, XCore.Assigned.class);
+        installAll.setAccessible(true);
+        int installed = callbacks.size();
+        Gate.chunks = 0;
+        script.evaluation = null;
+        installAll.invoke(core, context, new XCore.Assigned(Collections.singletonList(hook), new HashMap<>(), 1));
+        assertEquals(installed + 1, callbacks.size());
+        assertEquals(1, Gate.chunks);
+        assertNull(script.evaluation);
     }
 
     // The classes of the hooks of an app are looked up once, also those which are missing, like of an SDK it does not have
@@ -2115,9 +2241,10 @@ public class XCoreTest {
         fixed.before(new XCall(open, target, new Object[]{"error"}));
         dynamic.before(call);
         assertFalse(call.isReturnEarly());
-        // The error is sent by the next hooked call once the delay has passed
-        Thread.sleep(100);
         fixed.before(new XCall(open, target, new Object[]{"none"}));
+        // The error is sent by the next hooked call once the delay has passed, also one of a dynamic hook
+        Thread.sleep(100);
+        dynamic.before(call);
         assertEquals(2, sent.size());
     }
 
@@ -2254,6 +2381,23 @@ public class XCoreTest {
         assertFalse(String.valueOf(call.getResult()), call.getResult().toString().contains("A-HANDLER"));
     }
 
+    // Like with pcall, a script goes on after a recursion without end
+    @Test
+    public void xpcallCatchesStackOverflow() throws Throwable {
+        Method get = Target.class.getMethod("get");
+        install("xpcallOverflow",
+                "function before(h, param)\n" +
+                        "  local function f() return 1 + f() end\n" +
+                        "  local ok, message = xpcall(f, function(m) return m end)\n" +
+                        "  param:setResult(tostring(ok) .. ' ' .. message)\n" +
+                        "  return true\n" +
+                        "end", get);
+        XCall call = new XCall(get, new Target(), new Object[0]);
+        callbacks.get(0).before(call);
+        assertEquals(Collections.emptyList(), failures);
+        assertEquals("false stack overflow", call.getResult());
+    }
+
     // A chunk which a script loads gets the globals of the script, not those of the libraries, which all hooks share
     @Test
     public void loadedChunksGetTheGlobalsOfTheScript() throws Throwable {
@@ -2360,7 +2504,10 @@ public class XCoreTest {
     @Test
     public void modernEntryHooksAppOnce() {
         List<Consumer<Context>> bound = new ArrayList<>();
-        XCore.afterBind = bound::add;
+        XCore.afterBind = installer -> {
+            bound.add(installer);
+            return () -> { };
+        };
         XLuaModule module = module(false);
         module.onPackageReady(ready("test.library", false));
         assertTrue(bound.isEmpty());

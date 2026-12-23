@@ -22,6 +22,7 @@ package eu.faircode.xlua;
 
 import org.junit.Test;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
 import static org.junit.Assert.assertEquals;
@@ -51,9 +52,16 @@ public class EngineLogTest {
     }
 
     @Test
-    public void logOfDebugBuildsAndSystemServer() {
+    public void logOfDebugBuildsAndSystemServer() throws Exception {
         assertEquals(BuildConfig.DEBUG, XLog.enabled());
-        XLog.inSystemServer();
-        assertTrue(XLog.enabled());
+        try {
+            XLog.inSystemServer();
+            assertTrue(XLog.enabled());
+        } finally {
+            // Not for the tests which run after this one in the same process
+            Field field = XLog.class.getDeclaredField("systemServer");
+            field.setAccessible(true);
+            field.setBoolean(null, false);
+        }
     }
 }

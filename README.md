@@ -319,8 +319,12 @@ The details are in [hooks.json](app/src/main/assets/hooks.json).
   environment of its own.
 * Services an app runs in isolated processes, and its app zygote preload (Android 10 and later), get no hooks, since
   the framework does not load modules there: they see the real `Build` values, like the model and fingerprint, and can
-  pass them to the app. The app's own `AppComponentFactory` (Android 9 and later) runs before the hooks are installed
-  and reads the real `Build` values too.
+  pass them to the app. The app's own `AppComponentFactory` runs before the hooks are installed and reads real values,
+  like those of `Build`.
+* A process gets the hooks of the app it was started for only. Apps which share a user id and a process, mostly parts of
+  Android, like the storage of the contacts and the one of the user dictionary, can run in the process of each other, and
+  then the restrictions of the other app are not applied there. The dialogs of Android which run in a process of their own
+  (`android:ui`), like the one to choose an app, do not get the restrictions of *Android* either.
 * Keys an app made with key attestation before it was restricted in *Use tracking* keep their certificates, which
   the device signed with the real security patch. From Android 12 the keys of the app keep the real patch levels in
   the authorizations keystore gives, which only an app that gets around the rules on hidden APIs reads.
