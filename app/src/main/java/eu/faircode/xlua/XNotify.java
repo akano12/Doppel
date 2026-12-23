@@ -65,7 +65,7 @@ final class XNotify {
     private static final String CHANNEL_ALERTS = "xlua";
     private static final String CHANNEL_USAGE = "xlua_usage";
 
-    // The tags of all notifications start with xlua_, the id is the uid of the app
+    // The tags of all notifications start with xlua_, and those of an app end with its package, see tag; the id is its uid
     private static final String TAG_PREFIX = "xlua_";
     private static final String TAG_NEW_APP = TAG_PREFIX + "new_app";
     private static final String TAG_EXCEPTION = TAG_PREFIX + "exception";
@@ -80,9 +80,9 @@ final class XNotify {
     // Resources of the module version which runs, see loadResources
     private static volatile Resources resources = null;
 
-    // The users for whom the channels exist in the package of the settings provider, see getSettingsContext, with the
-    // languages of their names, and the hidden method which posts, looked up once
-    private static final Map<Integer, LocaleList> channels = new ConcurrentHashMap<>();
+    // The languages of the names of the channels, which all users share, see getSettingsContext, so they are those of the
+    // user notified last, null when the channels are to be made; and the hidden method which posts, looked up once
+    private static volatile LocaleList channels = null;
     private static volatile Method notifyMethod = null;
 
     // The field of a listener of system server which tells whether the system itself registered it, see hideFromListeners
@@ -113,7 +113,7 @@ final class XNotify {
 
     // The notification of an app is updated at most this often, per tag: a hook which notifies on each use, or an app which
     // reports in a loop, would else keep the notification service of system server busy, which does not limit the
-    // notifications of system server; the update says the same each time
+    // notifications of system server; the update says the same each time, but for the name of a hook which failed
     static final long MIN_INTERVAL = 5000L;
     // By the time of the last update of each tag of each app, which are as many as apps are there and groups they use
     // shortcut: cleared when it grows past MAX_TRACKED, so a few updates come early then; upgrade to removing the entries of
@@ -136,14 +136,25 @@ final class XNotify {
         return due[0];
     }
 
-    private static boolean due(int userid, int uid, String tag) {
-        return due(updated, userid + ":" + uid + ":" + tag, SystemClock.elapsedRealtime());
+    private static boolean due(int userid, String tag) {
+        return due(updated, userid + ":" + tag, SystemClock.elapsedRealtime());
+    }
+
+    // The tag of a notification of an app: with its package, since apps can share the uid, which is the id
+    static String tag(String kind, String packageName) {
+        return kind + ":" + packageName;
+    }
+
+    // Whether a notification is of an app; a group of a user can have any name, a package has no colon
+    static boolean isOf(String tag, String packageName) {
+        return (tag != null && tag.startsWith(TAG_PREFIX) && tag.endsWith(":" + packageName));
     }
 
     // An app used a restricted function; hooks which notify on each use update the notification without alerting
     static void notifyUsage(Context context, int userid, int uid, String packageName, String group, String hookid)
             throws Throwable {
-        if (!due(userid, uid, TAG_USAGE + group))
+        String tag = tag(TAG_USAGE + group, packageName);
+        if (!due(userid, tag))
             return;
         context = getSettingsContext(context);
         Notification.Builder builder = getBuilder(context, false);
@@ -154,12 +165,13 @@ final class XNotify {
         if (BuildConfig.DEBUG)
             builder.setSubText(hookid);
         builder.setContentIntent(getAppIntent(context, uid, packageName));
-        notifyAsUser(context, TAG_USAGE + group, uid, builder.build(), userid);
+        notifyAsUser(context, tag, uid, builder.build(), userid);
     }
 
     // A hook of an app failed
     static void notifyException(Context context, int userid, int uid, String packageName, String hookid) throws Throwable {
-        if (!due(userid, uid, TAG_EXCEPTION))
+        String tag = tag(TAG_EXCEPTION, packageName);
+        if (!due(userid, tag))
             return;
         context = getSettingsContext(context);
         Notification.Builder builder = getBuilder(context, true);
@@ -169,14 +181,12 @@ final class XNotify {
         builder.setContentTitle(getText(context, r -> r.getString(R.string.msg_exception, hookid)));
         builder.setContentText(getLabel(context, packageName));
         builder.setContentIntent(getAppIntent(context, uid, packageName));
-        notifyAsUser(context, TAG_EXCEPTION, uid, builder.build(), userid);
+        notifyAsUser(context, tag, uid, builder.build(), userid);
     }
 
     // A restricted app ran with its real values, because the service did not answer when it started or runs another version of
-    // the module, see XProvider.ENGINE_HOOK; the reason is kept in the service
+    // the module, see XProvider.ENGINE_HOOK; told once per app and boot, see XProvider.Report.notifyUnhooked
     static void notifyUnhooked(Context context, int userid, int uid, String packageName) throws Throwable {
-        if (!due(userid, uid, TAG_UNHOOKED))
-            return;
         context = getSettingsContext(context);
         Notification.Builder builder = getBuilder(context, true);
         builder.setSmallIcon(android.R.drawable.ic_dialog_alert);
@@ -184,7 +194,7 @@ final class XNotify {
         builder.setContentTitle(getText(context, r -> r.getString(R.string.msg_unhooked)));
         builder.setContentText(getLabel(context, packageName));
         builder.setContentIntent(getAppIntent(context, uid, packageName));
-        notifyAsUser(context, TAG_UNHOOKED, uid, builder.build(), userid);
+        notifyAsUser(context, tag(TAG_UNHOOKED, packageName), uid, builder.build(), userid);
     }
 
     // The database was corrupt and is gone (lost), so no app is restricted anymore, which looks like a fresh install;
@@ -229,7 +239,7 @@ final class XNotify {
         builder.setContentTitle(getText(context, r -> r.getString(R.string.msg_review_settings)));
         builder.setContentText(getLabel(context, packageName));
         builder.setContentIntent(getAppIntent(context, uid, packageName));
-        notifyAsUser(context, TAG_NEW_APP, uid, builder.build(), userid);
+        notifyAsUser(context, tag(TAG_NEW_APP, packageName), uid, builder.build(), userid);
     }
 
     // Other apps with notification access, like the companion app of a watch, would get these notifications, and with them
@@ -248,10 +258,12 @@ final class XNotify {
     // callers still bypasses the hooks
     // shortcut: an accessibility service can still read them in the shade and in the window where they pop up, a status
     // bar which a vendor does not register as system loses them, the rare notification of the settings provider itself
-    // after a restore of the hotspot settings on Android 11 to 14 loses its usage events too, and a listener which guesses
-    // their keys or names can still mark them shown, snooze or cancel them, update Doppel's channels with a companion
-    // device or, from later releases of Android 15, make a conversation channel of them, where Android without them throws
-    // or, from later releases of Android 16, answers null; answer that if probes use it
+    // after a restore of the hotspot settings on Android 11 to 14 loses its usage events too, and a listener can still
+    // cancel them with all others and, when it guesses their keys or names, snooze them, up to Android 16 mark them shown
+    // or cancel them one by one, update Doppel's channels with a companion device or, from later releases of Android 15,
+    // make a conversation channel of them, where Android without them throws or, from later releases of Android 16, answers
+    // null; answer that if probes use it
+    // A step which fails, like for a method a vendor changed, is logged and keeps none of the others from running
     static void hideFromListeners(XBackend backend, ClassLoader classLoader) throws Throwable {
         // AOSP frameworks/base: services/core/java/com/android/server/notification/NotificationManagerService.java
         String name = "com.android.server.notification.NotificationManagerService";
@@ -263,29 +275,40 @@ final class XNotify {
         Class<?> attention = findClass("com.android.server.notification.NotificationAttentionHelper", classLoader);
 
         // boolean isVisibleToListener(StatusBarNotification sbn, [int notificationType,] ManagedServiceInfo listener)
-        int hooked = backend.hookAll(service, "isVisibleToListener", new XBackend.Callback() {
-            @Override
-            void after(XCall call) {
-                if (Boolean.TRUE.equals(call.getResult()) &&
-                        hide(() -> isOwn((StatusBarNotification) call.args[0]) && !isSystem(call.args[call.args.length - 1])))
-                    call.setResult(false);
-            }
-        });
+        int hooked = 0;
+        try {
+            hooked = backend.hookAll(service, "isVisibleToListener", new XBackend.Callback() {
+                @Override
+                void after(XCall call) {
+                    if (Boolean.TRUE.equals(call.getResult()) &&
+                            hide(() -> isOwn((StatusBarNotification) call.args[0]) && !isSystem(call.args[call.args.length - 1])))
+                        call.setResult(false);
+                }
+            });
+        } catch (Throwable ex) {
+            XCore.log(ex);
+        }
+        if (hooked == 0)
+            XCore.log("Notifications not hidden: no isVisibleToListener method of " + name + " hooked");
 
         // protected void notifyNotificationChannelChanged(String pkg, UserHandle user, NotificationChannel channel,
-        //   int modificationType), which tells the listeners with a companion device, from Android 11 the system ones too;
-        // the status bar does not need the changes of Doppel's channels, which come with each notification
+        //   int modificationType), which tells the listeners with a companion device, from Android 11 the system ones and
+        // from Android 12 the assistant too; the status bar does not need the changes of Doppel's channels, which come
+        // with each notification
         for (Method method : listeners.getDeclaredMethods())
-            if (method.getName().equals("notifyNotificationChannelChanged") && method.getParameterTypes()[0] == String.class) {
-                backend.hook(method, new XBackend.Callback() {
-                    @Override
-                    void before(XCall call) {
-                        if (hide(() -> call.args[2] != null && isOwn((String) call.args[0], getId(call.args[2]))))
-                            call.setResult(null);
-                    }
-                });
-                hooked++;
-            }
+            if (method.getName().equals("notifyNotificationChannelChanged") && method.getParameterTypes()[0] == String.class)
+                try {
+                    backend.hook(method, new XBackend.Callback() {
+                        @Override
+                        void before(XCall call) {
+                            if (hide(() -> call.args[2] != null && isOwn((String) call.args[0], getId(call.args[2]))))
+                                call.setResult(null);
+                        }
+                    });
+                    hooked++;
+                } catch (Throwable ex) {
+                    XCore.log(ex);
+                }
 
         // void sendAccessibilityEvent(Notification notification, CharSequence packageName) up to Android 10,
         // void sendAccessibilityEvent(NotificationRecord record) from Android 11, in NotificationAttentionHelper from Android 15,
@@ -300,9 +323,13 @@ final class XNotify {
                     call.setResult(((Method) call.method).getReturnType() == boolean.class ? Boolean.FALSE : null);
             }
         };
-        hooked += backend.hookAll(service, "sendAccessibilityEvent", accessibility);
-        if (attention != null)
-            hooked += backend.hookAll(attention, "sendAccessibilityEvent", accessibility);
+        for (Class<?> cls : new Class<?>[]{service, attention})
+            if (cls != null)
+                try {
+                    hooked += backend.hookAll(cls, "sendAccessibilityEvent", accessibility);
+                } catch (Throwable ex) {
+                    XCore.log(ex);
+                }
 
         // The events of usage stats, which apps with usage access read: from Android 9 maybeRecordInterruptionLocked calls
         // public void reportInterruptiveNotification(String packageName, String channelId, int userId) of the local service
@@ -334,43 +361,61 @@ final class XNotify {
             XCore.log(ex);
         }
 
-        // The binder and the delegate, which the status bar tells what the user sees and does, are anonymous classes,
-        // of which the service makes one object each
-        hooked += backend.hookAll(service, "onStart", new XBackend.Callback() {
-            @Override
-            void after(XCall call) {
-                XCore.enterService();
-                try {
-                    Class<?> binder = getField(service, call.thisObject, "mService").getClass();
-                    // ParceledListSlice<NotificationChannel> getNotificationChannelsFromPrivilegedListener(
-                    //   INotificationListener token, String pkg, UserHandle user), of which the list is made for the call
-                    int count = backend.hookAll(binder, "getNotificationChannelsFromPrivilegedListener", new XBackend.Callback() {
-                        @Override
-                        void after(XCall call) {
-                            Object slice = call.getResult();
-                            if (slice != null)
-                                hide(() -> {
-                                    Iterator<?> channels = ((List<?>) slice.getClass().getMethod("getList").invoke(slice)).iterator();
-                                    while (channels.hasNext())
-                                        if (isOwn((String) call.args[1], getId(channels.next())))
-                                            channels.remove();
-                                    return true;
-                                });
-                        }
-                    });
-                    int deoptimized = deoptimize(backend, binder);
-                    deoptimized += deoptimize(backend, getField(service, call.thisObject, "mNotificationDelegate").getClass());
-                    Log.i(TAG, "Listener binder hooks=" + count + " deoptimized=" + deoptimized);
-                } catch (Throwable ex) {
-                    XCore.log(ex);
-                } finally {
-                    XCore.leaveService();
+        // The binder and the delegate, which the status bar tells what the user sees and does, are of classes without a
+        // name of their own, the binder up to Android 16, so they are taken from the objects, of which the service makes
+        // one each
+        try {
+            hooked += backend.hookAll(service, "onStart", new XBackend.Callback() {
+                @Override
+                void after(XCall call) {
+                    XCore.enterService();
+                    try {
+                        hideFromBinder(backend, getField(service, call.thisObject, "mService").getClass());
+                    } catch (Throwable ex) {
+                        XCore.log(ex);
+                    }
+                    try {
+                        Class<?> delegate = getField(service, call.thisObject, "mNotificationDelegate").getClass();
+                        Log.i(TAG, "Delegate deoptimized=" + deoptimize(backend, delegate));
+                    } catch (Throwable ex) {
+                        XCore.log(ex);
+                    } finally {
+                        XCore.leaveService();
+                    }
                 }
-            }
-        });
+            });
+        } catch (Throwable ex) {
+            XCore.log(ex);
+        }
 
         int deoptimized = deoptimize(backend, service, listeners, assistants, snooze, attention);
         Log.i(TAG, "Listener hooks=" + hooked + " deoptimized=" + deoptimized);
+    }
+
+    private static void hideFromBinder(XBackend backend, Class<?> binder) {
+        int deoptimized = deoptimize(backend, binder);
+        int hooked = 0;
+        try {
+            // ParceledListSlice<NotificationChannel> getNotificationChannelsFromPrivilegedListener(
+            //   INotificationListener token, String pkg, UserHandle user), of which the list is made for the call
+            hooked = backend.hookAll(binder, "getNotificationChannelsFromPrivilegedListener", new XBackend.Callback() {
+                @Override
+                void after(XCall call) {
+                    Object slice = call.getResult();
+                    if (slice != null)
+                        hide(() -> {
+                            Iterator<?> channels = ((List<?>) slice.getClass().getMethod("getList").invoke(slice)).iterator();
+                            while (channels.hasNext())
+                                if (isOwn((String) call.args[1], getId(channels.next())))
+                                    channels.remove();
+                            return true;
+                        });
+                }
+            });
+        } catch (Throwable ex) {
+            XCore.log(ex);
+        }
+        Log.i(TAG, "Listener binder hooks=" + hooked + " deoptimized=" + deoptimized);
     }
 
     // A class which only some versions have, else null
@@ -441,8 +486,8 @@ final class XNotify {
         return (CHANNEL_ALERTS.equals(channel) || CHANNEL_USAGE.equals(channel));
     }
 
-    // The notification of a record of system server, of which the field is not public on any version and the getter of
-    // Android 11 and later neither; it is read from the class which declares it, also for a subclass a vendor made
+    // The notification of a record of system server, of which the field is not public on any version, nor the getter of
+    // Android 11 to 16; it is read from the class which declares it, also for a subclass a vendor made
     private static StatusBarNotification getSbn(Object record) throws ReflectiveOperationException {
         for (Class<?> cls = record.getClass(); cls != null; cls = cls.getSuperclass())
             try {
@@ -474,13 +519,18 @@ final class XNotify {
         return field.getBoolean(listener);
     }
 
-    // A removed user: a new user with the same id needs the channels again
-    static void forgetUser(int userid) {
-        channels.remove(userid);
+    // Doppel was removed for all users: after a restart no hook hides its channels anymore, which Android deletes with their
+    // notifications of the owner
+    static void deleteChannels(Context context) throws Throwable {
+        NotificationManager nm = getSettingsContext(context).getSystemService(NotificationManager.class);
+        channels = null;
+        nm.deleteNotificationChannel(CHANNEL_ALERTS);
+        nm.deleteNotificationChannel(CHANNEL_USAGE);
+        Log.i(TAG, "Deleted channels");
     }
 
     // An app was removed: its usage, error and new app notifications, which are notifications of system server
-    static void cancelApp(Context context, int userid, int uid) throws Throwable {
+    static void cancelApp(Context context, int userid, int uid, String packageName) throws Throwable {
         context = getSettingsContext(context);
         NotificationManager nm = context.getSystemService(NotificationManager.class);
         // public void cancelAsUser(String tag, int id, UserHandle user)
@@ -491,13 +541,13 @@ final class XNotify {
         Set<String> tags = new HashSet<>();
         for (StatusBarNotification sbn : nm.getActiveNotifications()) {
             String tag = sbn.getTag();
-            if (sbn.getId() == uid && tag != null && tag.startsWith(TAG_PREFIX))
+            if (sbn.getId() == uid && isOf(tag, packageName))
                 tags.add(tag);
         }
 
         for (String tag : tags)
             mCancelAsUser.invoke(nm, tag, uid, Util.getUserHandle(userid));
-        Log.i(TAG, "Cancelled " + tags.size() + " tags of " + uid + " as " + userid);
+        Log.i(TAG, "Cancelled " + tags.size() + " tags of " + packageName + ":" + uid + " as " + userid);
     }
 
     // All notifications and channels of Doppel are in the package of the settings provider, which hosts the service and has
@@ -524,9 +574,14 @@ final class XNotify {
         Resources loaded = resources;
         if (loaded == null)
             loaded = context.getPackageManager().getResourcesForApplication(BuildConfig.APPLICATION_ID);
-        LocaleList locales = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
-                ? LocaleList.getEmptyLocaleList()
-                : context.getSystemService(LocaleManager.class).getApplicationLocales(BuildConfig.APPLICATION_ID);
+        LocaleList locales = LocaleList.getEmptyLocaleList();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+            try {
+                locales = context.getSystemService(LocaleManager.class).getApplicationLocales(BuildConfig.APPLICATION_ID);
+            } catch (IllegalArgumentException ex) {
+                // Like for a user who removed Doppel, whose apps others still restrict: not known for the user
+                Log.w(TAG, "Language of the device: " + ex);
+            }
         if (locales.isEmpty())
             locales = Resources.getSystem().getConfiguration().getLocales();
         Configuration config = new Configuration(loaded.getConfiguration());
@@ -591,7 +646,7 @@ final class XNotify {
         Object[] names = getText(context, r -> new Object[]{
                 r.getConfiguration().getLocales(), r.getString(R.string.channel_alerts), r.getString(R.string.channel_usage)});
         LocaleList locales = (LocaleList) names[0];
-        if (!locales.equals(channels.get(userid))) {
+        if (!locales.equals(channels)) {
             NotificationChannel alerts = new NotificationChannel(CHANNEL_ALERTS,
                     (String) names[1], NotificationManager.IMPORTANCE_HIGH);
             alerts.setSound(null, Notification.AUDIO_ATTRIBUTES_DEFAULT);
@@ -601,7 +656,7 @@ final class XNotify {
                     (String) names[2], NotificationManager.IMPORTANCE_DEFAULT);
             usage.setSound(null, Notification.AUDIO_ATTRIBUTES_DEFAULT);
             nm.createNotificationChannel(usage);
-            channels.put(userid, locales);
+            channels = locales;
         }
 
         // public void notifyAsUser(String tag, int id, Notification notification, UserHandle user)

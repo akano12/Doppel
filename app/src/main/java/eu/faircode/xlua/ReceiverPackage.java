@@ -68,10 +68,8 @@ public class ReceiverPackage extends BroadcastReceiver {
             if (ACTION_USER_REMOVED.equals(intent.getAction())) {
                 int userid = intent.getIntExtra(EXTRA_USER_HANDLE, -1);
                 Log.i(TAG, "Received " + intent + " user=" + userid);
-                if (userid > 0) {
+                if (userid > 0)
                     Data.removeUser(context, userid);
-                    XNotify.forgetUser(userid);
-                }
                 return;
             }
 
@@ -94,7 +92,7 @@ public class ReceiverPackage extends BroadcastReceiver {
                     Data.clearData(context, userid, !installedForAnyUser(context));
                 else {
                     Data.clearApp(context, packageName, uid, true);
-                    XNotify.cancelApp(ctx, userid, uid);
+                    XNotify.cancelApp(ctx, userid, uid, packageName);
                 }
             }
         } catch (Throwable ex) {

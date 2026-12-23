@@ -33,6 +33,7 @@ import com.android.server.notification.NotificationRecord;
 
 import org.junit.Test;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Member;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -43,6 +44,7 @@ import java.util.TreeSet;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
@@ -57,7 +59,7 @@ public class XNotifyTest {
     private final Set<String> deoptimized = new TreeSet<>();
 
     private void hook() throws Throwable {
-        XNotify.hideFromListeners(new XBackend() {
+        XBackend backend = new XBackend() {
             @Override
             public String getName() {
                 return "test";
@@ -65,6 +67,8 @@ public class XNotifyTest {
 
             @Override
             public void hook(Member member, Callback callback) {
+                if (name(member).equals(refused))
+                    throw new IllegalStateException("Cannot hook " + member);
                 members.add(member);
                 callbacks.add(callback);
             }
@@ -77,13 +81,20 @@ public class XNotifyTest {
 
             @Override
             public void log(String message) {
+                logged.add(message);
             }
 
             @Override
             public void log(Throwable ex) {
             }
-        }, getClass().getClassLoader());
+        };
+        new XCore(backend); // Which logs with it
+        XNotify.hideFromListeners(backend, getClass().getClassLoader());
     }
+
+    // The method the framework cannot hook, and what the engine logs about the hiding
+    private String refused = null;
+    private final List<String> logged = new ArrayList<>();
 
     // The class without its package and the method, like NotificationManagerService$NotificationListeners.notifyPostedLocked
     private static String name(Member member) {
@@ -422,8 +433,67 @@ public class XNotifyTest {
         PackageContext framework = new PackageContext("android");
         assertThrows(NullPointerException.class, () -> XNotify.notifyNewApp(framework, 0, 10123, "com.example"));
         assertEquals(List.of(SETTINGS), framework.made);
-        assertThrows(NullPointerException.class, () -> XNotify.cancelApp(framework, 0, 10123));
+        assertThrows(NullPointerException.class, () -> XNotify.cancelApp(framework, 0, 10123, "com.example"));
         assertEquals(List.of(SETTINGS, SETTINGS), framework.made);
+
+        // That an app ran without its hooks is told once per boot, so one which could not be shown, like early in a boot,
+        // is shown by the next report, however soon it comes
+        for (int i = 0; i < 2; i++)
+            assertThrows(NullPointerException.class, () -> XNotify.notifyUnhooked(framework, 0, 10123, "com.example"));
+    }
+
+    // Apps with the same uid, which is the id of their notifications, have their own ones: one does not replace or hold
+    // back those of the other, nor does its removal cancel them
+    @Test
+    public void notificationsArePerPackage() {
+        String usage = XNotify.tag("xlua_use_Get.Location", "com.example");
+        assertTrue(XNotify.isOf(usage, "com.example"));
+        assertFalse(XNotify.isOf(usage, "com.example.other"));
+        assertFalse(XNotify.isOf(usage, "example"));
+        assertNotEquals(usage, XNotify.tag("xlua_use_Get.Location", "com.example.other"));
+        // A group of a user can be named like a package
+        assertFalse(XNotify.isOf(XNotify.tag("xlua_use_My:com.example", "com.other"), "com.example"));
+        assertFalse(XNotify.isOf("other:com.example", "com.example"));
+        assertFalse(XNotify.isOf(null, "com.example"));
+    }
+
+    // A method which the framework cannot hook, like one a vendor changed, takes no other step with it, and a notification
+    // service without the check of listeners is logged, since other apps get Doppel's notifications then
+    @Test
+    public void stepsOfHidingAreIndependent() throws Throwable {
+        XLog.inSystemServer();
+        try {
+            hook();
+            List<String> all = new ArrayList<>();
+            for (Member member : members)
+                all.add(name(member));
+            Set<String> callers = new TreeSet<>(deoptimized);
+            assertEquals(Collections.emptyList(), logged);
+
+            for (String failing : new TreeSet<>(all)) {
+                members.clear();
+                callbacks.clear();
+                deoptimized.clear();
+                logged.clear();
+                refused = failing;
+                hook();
+                Set<String> hooked = new TreeSet<>();
+                for (Member member : members)
+                    hooked.add(name(member));
+                Set<String> others = new TreeSet<>(all);
+                others.remove(failing);
+                // The two of usage stats are one step
+                if (failing.endsWith(".reportInterruptiveNotification"))
+                    others.removeIf(member -> member.endsWith(".reportEvent"));
+                assertEquals(failing, others, hooked);
+                assertEquals(failing, callers, deoptimized);
+                assertEquals(failing, failing.endsWith(".isVisibleToListener"), !logged.isEmpty());
+            }
+        } finally {
+            Field field = XLog.class.getDeclaredField("systemServer");
+            field.setAccessible(true);
+            field.setBoolean(null, false);
+        }
     }
 
     // The notification of an app is updated at most each MIN_INTERVAL per tag, so an app which reports in a loop, or a hook
@@ -432,14 +502,15 @@ public class XNotifyTest {
     public void notificationsOfAnAppAreLimitedPerTag() {
         java.util.Map<String, Long> updated = new java.util.HashMap<>();
         long now = 100000;
-        assertTrue(XNotify.due(updated, "0:10123:xlua_use_Get.Location", now));
-        assertFalse(XNotify.due(updated, "0:10123:xlua_use_Get.Location", now + 1));
-        assertFalse(XNotify.due(updated, "0:10123:xlua_use_Get.Location", now + XNotify.MIN_INTERVAL - 1));
-        assertTrue(XNotify.due(updated, "0:10123:xlua_use_Read.Network", now + 1));
-        assertTrue(XNotify.due(updated, "0:10124:xlua_use_Get.Location", now + 1));
-        assertTrue(XNotify.due(updated, "10:10123:xlua_use_Get.Location", now + 1));
-        assertTrue(XNotify.due(updated, "0:10123:xlua_use_Get.Location", now + XNotify.MIN_INTERVAL));
-        assertFalse(XNotify.due(updated, "0:10123:xlua_use_Get.Location", now + XNotify.MIN_INTERVAL + 1));
+        String location = "0:" + XNotify.tag("xlua_use_Get.Location", "com.example");
+        assertTrue(XNotify.due(updated, location, now));
+        assertFalse(XNotify.due(updated, location, now + 1));
+        assertFalse(XNotify.due(updated, location, now + XNotify.MIN_INTERVAL - 1));
+        assertTrue(XNotify.due(updated, "0:" + XNotify.tag("xlua_use_Read.Network", "com.example"), now + 1));
+        assertTrue(XNotify.due(updated, "0:" + XNotify.tag("xlua_use_Get.Location", "com.other"), now + 1));
+        assertTrue(XNotify.due(updated, "10:" + XNotify.tag("xlua_use_Get.Location", "com.example"), now + 1));
+        assertTrue(XNotify.due(updated, location, now + XNotify.MIN_INTERVAL));
+        assertFalse(XNotify.due(updated, location, now + XNotify.MIN_INTERVAL + 1));
         // A loop of 10,000 reports in 30 seconds updates it a few times, not 10,000
         int updates = 0;
         for (int i = 0; i < 10000; i++)

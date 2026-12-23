@@ -41,6 +41,7 @@ import android.os.Process;
 import android.os.RemoteException;
 import android.os.SystemClock;
 import android.os.StrictMode;
+import android.os.UserHandle;
 import android.os.UserManager;
 import android.provider.Settings;
 import android.text.TextUtils;
@@ -173,13 +174,31 @@ class XProvider {
             }
     }
 
-    // To the owner, who manages the data of all users; false when it could not be shown, like early in a boot, when
-    // the system cannot show notifications yet, so the next call tries again
+    // To each user who has Doppel, which need not be the owner: the data is of all users. False when none could be shown it,
+    // like early in a boot, when the system cannot show notifications yet, so the next call tries again.
     private static boolean notifyData(Context context, boolean lost) {
         long ident = Binder.clearCallingIdentity();
         try {
-            XNotify.notifyData(Util.createContextForUser(context, 0), 0, lost);
-            return true;
+            UserManager um = context.getSystemService(UserManager.class);
+            // public long[] getSerialNumbersOfUsers(boolean excludeDying)
+            long[] serials = (long[]) UserManager.class.getMethod("getSerialNumbersOfUsers", boolean.class).invoke(um, true);
+            boolean shown = false;
+            for (long serial : serials)
+                try {
+                    // public int getIdentifier()
+                    int userid = (int) UserHandle.class.getMethod("getIdentifier").invoke(um.getUserForSerialNumber(serial));
+                    Context ctx = Util.createContextForUser(context, userid);
+                    try {
+                        Util.getApplicationInfo(ctx.getPackageManager(), BuildConfig.APPLICATION_ID, 0);
+                    } catch (PackageManager.NameNotFoundException ignored) {
+                        continue;
+                    }
+                    XNotify.notifyData(ctx, userid, lost);
+                    shown = true;
+                } catch (Throwable ex) {
+                    Log.w(TAG, "Data notification lost=" + lost + " user serial=" + serial + ": " + ex);
+                }
+            return shown;
         } catch (Throwable ex) {
             Log.w(TAG, "Data notification lost=" + lost + ": " + ex);
             return false;
