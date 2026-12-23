@@ -22,6 +22,7 @@ package eu.faircode.xlua;
 
 import android.annotation.SuppressLint;
 import android.app.Application;
+import android.app.Instrumentation;
 import android.content.BroadcastReceiver;
 import android.content.ContentResolver;
 import android.content.Context;
@@ -714,15 +715,38 @@ class XCore {
             return;
         } catch (ClassNotFoundException | NoSuchMethodException ignored) {
         } catch (Throwable ex) {
-            // Logged; the hook of newApplication below installs the hooks then, else the app would run without any hook
+            // Logged; one of the hooks below installs the hooks then, else the app would run without any hook
             log(ex);
         }
 
-        // shortcut: Android 9 and 10 call nothing between createAppContext and newApplication, so the Application is
-        // made inside the hook, whose frames it can find where the framework does not hide them. createAppContext is so
-        // small that the compiler may have put it into makeApplication, which runs already when this is called, so a hook
-        // there could be passed by and the hooks come late; upgrade when an app is seen looking at the frames
+        // LoadedApk.makeApplication of Android 9 and 10 calls nothing between createAppContext, which makes the context, and
+        // newApplication, so the hooks are installed when createAppContext returned. It is so small that the compiler may
+        // have put it into makeApplication, which therefore runs in the interpreter; it does not run yet: this is called when
+        // the class loader is made, which the context of ActivityThread.handleBindApplication needs before it
         // https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-10.0.0_r47/core/java/android/app/LoadedApk.java
+        if (Util.SDK < Build.VERSION_CODES.R)
+            try {
+                Method make = XResolver.resolveClass("android.app.LoadedApk", classLoader)
+                        .getDeclaredMethod("makeApplication", boolean.class, Instrumentation.class);
+                Class<?> clsContext = XResolver.resolveClass("android.app.ContextImpl", classLoader);
+                if (backend.deoptimize(make) && backend.hookAll(clsContext, "createAppContext", new XBackend.Callback() {
+                    @Override
+                    void after(XCall call) {
+                        // Not the context of an instrumentation, which is another package
+                        Object context = call.getResult();
+                        if (context instanceof Context && packageName.equals(((Context) context).getPackageName()))
+                            installer.install((Context) context);
+                    }
+                }) > 0) {
+                    afterBind.accept(installer::late);
+                    return;
+                }
+            } catch (Throwable ex) {
+                log(ex);
+            }
+
+        // shortcut: the Application is made inside this hook, whose frames it can find where the framework does not hide them;
+        // only for a system or a framework where neither method above can be hooked
         Class<?> clsInstrumentation = XResolver.resolveClass("android.app.Instrumentation", classLoader);
         backend.hookAll(clsInstrumentation, "newApplication", installer);
     }

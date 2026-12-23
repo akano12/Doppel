@@ -90,6 +90,9 @@ import static org.junit.Assert.fail;
 
 // Hooks installed by the engine, with a backend which records them
 public class XCoreTest {
+    @Rule
+    public final SdkRule sdk = new SdkRule();
+
     // A framework of the modern API which counts the hooks of the module
     private final List<Executable> hooked = new ArrayList<>();
 
@@ -137,8 +140,8 @@ public class XCoreTest {
                 });
     }
 
-    // The hooks are installed by the hook of Android 11 and later, which returns before the application is made:
-    // newApplication, inside which the code of the app runs, is hooked only where that hook cannot be
+    // The hooks are installed by a hook which returns before the application is made, another one on Android 9 and 10 than
+    // later: newApplication, inside which the code of the app runs, is hooked only where neither can be
     @Test
     public void applicationIsMadeOutsideTheHook() throws Throwable {
         List<Context> fetched = new ArrayList<>();
@@ -175,16 +178,41 @@ public class XCoreTest {
         bound.get(1).accept(context);
         assertEquals(Collections.singletonList(context), fetched);
 
-        // Before Android 11 newApplication installs them
+        // Before Android 11 the hook of createAppContext installs them, which returns before the application is made too, and
+        // which makeApplication calls once it runs in the interpreter
         members.clear();
         callbacks.clear();
         fetched.clear();
         bound.clear();
         core.hookApplication("test.app", withoutSecurityConfig());
+        assertEquals(1, bound.size());
+        assertEquals(Collections.singletonList("makeApplication"), names(deoptimized));
+        assertEquals(Collections.singletonList("createAppContext"), names(members));
+        XCall created = new XCall(members.get(0), null, new Object[2]);
+        callbacks.get(0).before(created);
+        // The context of another package, like the one of an instrumentation, installs nothing
+        created.setOutcome(new ContextWrapper(null) {
+            @Override
+            public String getPackageName() {
+                return "test.instrumentation";
+            }
+        }, null);
+        callbacks.get(0).after(created);
+        assertTrue(fetched.isEmpty());
+        created.setOutcome(context, null);
+        callbacks.get(0).after(created);
+        assertEquals(Collections.singletonList(context), fetched);
+
+        // Where the framework cannot deoptimize makeApplication, into which createAppContext can be compiled, newApplication
+        // installs them
+        members.clear();
+        callbacks.clear();
+        fetched.clear();
+        bound.clear();
+        cannotDeoptimize = true;
+        core.hookApplication("test.app", withoutSecurityConfig());
         assertTrue(bound.isEmpty());
-        assertFalse(members.isEmpty());
-        for (Member member : members)
-            assertEquals("newApplication", member.getName());
+        assertEquals(Collections.singleton("newApplication"), new HashSet<>(names(members)));
         callbacks.get(0).before(new XCall(members.get(0), null, new Object[]{null, "test.App", context}));
         assertEquals(Collections.singletonList(context), fetched);
 
@@ -214,6 +242,30 @@ public class XCoreTest {
         assertFalse(names.isEmpty());
         for (String name : names)
             assertEquals("newApplication", name);
+    }
+
+    // createAppContext is hooked on Android 9 and 10 only: later versions have the hook of the network security config, and
+    // newApplication where that one is missing
+    @Test
+    public void contextIsHookedBeforeAndroid11Only() throws Throwable {
+        for (int version = 28; version <= 37; version++) {
+            sdk.set(version);
+            members.clear();
+            deoptimized.clear();
+            XCore.afterBind = installer -> { };
+            core.hookApplication("test.app", withoutSecurityConfig());
+            boolean before11 = (version < 30);
+            assertEquals("Android API " + version, Collections.singleton(before11 ? "createAppContext" : "newApplication"),
+                    new HashSet<>(names(members)));
+            assertEquals("Android API " + version, before11, !deoptimized.isEmpty());
+        }
+    }
+
+    private static List<String> names(List<Member> members) {
+        List<String> names = new ArrayList<>();
+        for (Member member : members)
+            names.add(member.getName());
+        return names;
     }
 
     // The class loader of an app before Android 11
@@ -579,6 +631,7 @@ public class XCoreTest {
     private final List<Member> members = Collections.synchronizedList(new ArrayList<>());
     private final List<XBackend.Callback> callbacks = Collections.synchronizedList(new ArrayList<>());
     private final List<Member> deoptimized = new ArrayList<>();
+    private boolean cannotDeoptimize = false;
     private final List<String> logged = Collections.synchronizedList(new ArrayList<>());
     // Run by the backend before it hooks a method, which tests make wait for other threads
     private volatile Runnable gate = null;
@@ -704,7 +757,7 @@ public class XCoreTest {
             @Override
             public boolean deoptimize(Member member) {
                 deoptimized.add(member);
-                return true;
+                return !cannotDeoptimize;
             }
 
             @Override
