@@ -75,4 +75,18 @@ public class ContentObserverSkipTest {
         assertTrue(skipped(globals, "blockednumber", "'content'", "'com.android.blockednumber'", "{}"));
         assertTrue(skipped(globals, "voicemail", "'content'", "'com.android.voicemail'", "{}"));
     }
+
+    // The text of the next alarm changes when an alarm rings; the other settings and all content stay observed
+    @Test
+    public void observersOfTheNextAlarmAreNotRegistered() throws Exception {
+        Globals globals = Scripts.load("contentobserver_skip", STUBS);
+        assertTrue(skipped(globals, "next_alarm", "'content'", "'settings'", "{}, 'system/next_alarm_formatted'"));
+        assertTrue(skipped(globals, "next_alarm", "'content'", "'0@settings'", "{}, 'system/next_alarm_formatted'"));
+        assertFalse(skipped(globals, "next_alarm", "'content'", "'settings'", "{}, 'system/screen_brightness'"));
+        assertFalse(skipped(globals, "next_alarm", "'content'", "'settings'", "{}, 'secure/next_alarm_formatted'"));
+        assertFalse(skipped(globals, "next_alarm", "'content'", "'settings'", "{}, 'system'"));
+        assertFalse(skipped(globals, "next_alarm", "'content'", "'call_log'", "{}"));
+        assertFalse(skipped(globals, "next_alarm", "'content'", "nil", "{}"));
+        assertFalse(skipped(globals, "call_log", "'content'", "'settings'", "{}, 'system/next_alarm_formatted'"));
+    }
 }

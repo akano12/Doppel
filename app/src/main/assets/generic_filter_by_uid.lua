@@ -35,6 +35,8 @@
 local OWN = {
     ['LauncherApps.getActivityList'] = true,
     ['LauncherApps.getShortcutConfigActivityList'] = true,
+    ['ILauncherApps.getLauncherActivities'] = true,
+    ['PackageManager.getAllPackages'] = true,
     ['SearchManager.getSearchablesInGlobalSearch'] = true,
     ['SearchManager.getGlobalSearchActivities'] = true,
     ['ActivityManager.getRunningTasks'] = true,
@@ -227,7 +229,9 @@ function after(hook, param)
     end
     -- The binder proxy under PackageManager, which apps reach by reflection, answers with a ParceledListSlice, whose
     -- list is the one PackageManager returns, filtered in place; PackageManager filters it again, which keeps it
-    if string.match(hook:getName(), '^IPackageManager%.') then
+    -- (getAllPackages, which only the proxy has, gives a plain list); so does the one under LauncherApps
+    if string.match(hook:getName(), '^IPackageManager%.') and hook:getMethodName() ~= 'getAllPackages' or
+            string.match(hook:getName(), '^ILauncherApps%.') then
         list = list:getList()
     end
 
@@ -275,6 +279,13 @@ function after(hook, param)
             ai = item.applicationInfo -- ProviderInfo
         elseif name == 'LauncherApps.getActivityList' or name == 'LauncherApps.getShortcutConfigActivityList' then
             ai = item:getApplicationInfo() -- LauncherActivityInfo
+        elseif name == 'ILauncherApps.getLauncherActivities' then
+            -- LauncherActivityInfoInternal, before Android 12 ResolveInfo
+            local activity = (luajava.bindClass('android.os.Build$VERSION').SDK_INT >= 31 and item:getActivityInfo() or
+                    item.activityInfo)
+            ai = activity.applicationInfo
+        elseif name == 'PackageManager.getAllPackages' then
+            packageName = item -- The name itself
         elseif string.match(name, '^AppWidgetManager%.') then
             packageName = item.provider:getPackageName() -- AppWidgetProviderInfo
         elseif string.match(name, '^PackageManager%.query%a+Property$') then

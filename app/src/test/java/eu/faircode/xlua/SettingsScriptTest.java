@@ -952,6 +952,20 @@ public class SettingsScriptTest {
         assertFalse(run("return hooked('fingerprint_app_enabled')").arg1().toboolean());
     }
 
+    // The next alarm as text: empty like without an alarm, also in a query of Use.Tracking, whatever its language and zone
+    @Test
+    public void nextAlarmIsNone() {
+        assertEquals("", applications("next_alarm", "next_alarm_formatted", "Thu 7:00 AM"));
+        assertEquals("same", applications("next_alarm", "next_alarm_formatted", ""));
+        assertEquals("same", applications("next_alarm", "screen_brightness", "100"));
+        assertEquals("next_alarm_formatted", run("return table.concat(filter(hookof('Settings.System.getStringForUser/next_alarm',\n" +
+                "  'android.provider.Settings$System', 'getStringForUser')), ' ')").arg1().tojstring());
+        Varargs result = query("tracking", "uriof('settings', 'system')", "'_id', 'name', 'value'",
+                "{ 1, 'next_alarm_formatted', 'Thu 7:00 AM' }, { 2, 'screen_brightness', '100' }", "nil");
+        assertTrue(result.arg1().toboolean());
+        assertEquals("1,next_alarm_formatted,;2,screen_brightness,100", result.arg(2).tojstring());
+    }
+
     // How often the device started: of a device started once, which Android always counts
     @Test
     public void bootCountIsOne() {

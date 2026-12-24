@@ -4842,6 +4842,151 @@
     "optional": true,
     "luaScript": "@generic_filter_by_uid"
   },
+  // The lists of whole apps which only hidden methods of the services give: all packages, which Android 11 and later refuse
+  // to apps, the apps with a launcher icon, the ones which ask for a permission like drawing over other apps, the ones with
+  // a test runner, of a user from Android 14, and the names of user ids, which an app can count through
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "IPackageManager.queryInstrumentationAsUser",
+    "author": "akano12",
+    "className": "android.content.pm.IPackageManager$Stub$Proxy",
+    "methodName": "queryInstrumentationAsUser",
+    "parameterTypes": [
+      "java.lang.String",
+      "int",
+      "int"
+    ],
+    "returnType": "android.content.pm.ParceledListSlice",
+    "minSdk": 34,
+    "optional": true,
+    "luaScript": "@generic_filter_by_uid"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "IPackageManager.queryInstrumentationAsUser.37",
+    "author": "akano12",
+    "className": "android.content.pm.IPackageManager$Stub$Proxy",
+    "methodName": "queryInstrumentationAsUser",
+    "parameterTypes": [
+      "java.lang.String",
+      "long",
+      "int"
+    ],
+    "returnType": "android.content.pm.ParceledListSlice",
+    "minSdk": 37,
+    "optional": true,
+    "luaScript": "@generic_filter_by_uid"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "IPackageManager.getAllPackages",
+    "author": "akano12",
+    "className": "android.content.pm.IPackageManager$Stub$Proxy",
+    "methodName": "getAllPackages",
+    "parameterTypes": [],
+    "returnType": "java.util.List",
+    "minSdk": 28,
+    "maxSdk": 29,
+    "optional": true,
+    "luaScript": "@generic_filter_by_uid"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "ILauncherApps.getLauncherActivities",
+    "author": "akano12",
+    "className": "android.content.pm.ILauncherApps$Stub$Proxy",
+    "methodName": "getLauncherActivities",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "android.os.UserHandle"
+    ],
+    "returnType": "android.content.pm.ParceledListSlice",
+    "minSdk": 28,
+    "optional": true,
+    "luaScript": "@generic_filter_by_uid"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "IPackageManager.getAppOpPermissionPackages",
+    "author": "akano12",
+    "className": "android.content.pm.IPackageManager$Stub$Proxy",
+    "methodName": "getAppOpPermissionPackages",
+    "parameterTypes": [
+      "java.lang.String"
+    ],
+    "returnType": "java.lang.String[]",
+    "minSdk": 28,
+    "maxSdk": 33,
+    "optional": true,
+    "luaScript": "@package_resolve"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "IPackageManager.getAppOpPermissionPackages/user",
+    "author": "akano12",
+    "className": "android.content.pm.IPackageManager$Stub$Proxy",
+    "methodName": "getAppOpPermissionPackages",
+    "parameterTypes": [
+      "java.lang.String",
+      "int"
+    ],
+    "returnType": "java.lang.String[]",
+    "minSdk": 34,
+    "optional": true,
+    "luaScript": "@package_resolve"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "IPackageManager.getNamesForUids",
+    "author": "akano12",
+    "className": "android.content.pm.IPackageManager$Stub$Proxy",
+    "methodName": "getNamesForUids",
+    "parameterTypes": [
+      "int[]"
+    ],
+    "returnType": "java.lang.String[]",
+    "minSdk": 28,
+    "optional": true,
+    "luaScript": "@package_resolve"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "IPackageManagerNative.getNamesForUids",
+    "author": "akano12",
+    "className": "android.content.pm.IPackageManagerNative$Stub$Proxy",
+    "methodName": "getNamesForUids",
+    "parameterTypes": [
+      "int[]"
+    ],
+    "returnType": "java.lang.String[]",
+    "minSdk": 29,
+    "optional": true,
+    "luaScript": "@package_resolve"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "IPermissionController.getPackagesForUid",
+    "author": "akano12",
+    "className": "android.os.IPermissionController$Stub$Proxy",
+    "methodName": "getPackagesForUid",
+    "parameterTypes": [
+      "int"
+    ],
+    "returnType": "java.lang.String[]",
+    "minSdk": 28,
+    "optional": true,
+    "luaScript": "@package_resolve"
+  },
   {
     "collection": "Privacy",
     "group": "Get.Applications",
@@ -35598,6 +35743,175 @@
     "minSdk": 28,
     "optional": true,
     "luaScript": "@settingssecure_getstring"
+  },
+  // The next alarm tells when the user gets up: by its manager and service, as text in the settings (deprecated, but still
+  // written), by the broadcast of a change and by an observer of that text
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "AlarmManager.getNextAlarmClock",
+    "author": "akano12",
+    "className": "android.app.AlarmManager",
+    "methodName": "getNextAlarmClock",
+    "parameterTypes": [],
+    "returnType": "android.app.AlarmManager$AlarmClockInfo",
+    "minSdk": 28,
+    "luaScript": "@next_alarm"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "IAlarmManager.getNextAlarmClock",
+    "author": "akano12",
+    "className": "android.app.IAlarmManager$Stub$Proxy",
+    "methodName": "getNextAlarmClock",
+    "parameterTypes": [
+      "int"
+    ],
+    "returnType": "android.app.AlarmManager$AlarmClockInfo",
+    "minSdk": 28,
+    "optional": true,
+    "luaScript": "@next_alarm"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "Settings.System.getStringForUser/next_alarm",
+    "author": "akano12",
+    "className": "android.provider.Settings$System",
+    "methodName": "getStringForUser",
+    "parameterTypes": [
+      "android.content.ContentResolver",
+      "java.lang.String",
+      "int"
+    ],
+    "returnType": "java.lang.String",
+    "minSdk": 28,
+    "optional": true,
+    "luaScript": "@settingssecure_getstring"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "ActivityThread.handleReceiver/next_alarm",
+    "author": "akano12",
+    "className": "android.app.ActivityThread",
+    "methodName": "handleReceiver",
+    "parameterTypes": [
+      "android.app.ActivityThread$ReceiverData"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "luaScript": "@receiver_skip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "ReceiverDispatcher.performReceive/next_alarm",
+    "author": "akano12",
+    "className": "android.app.LoadedApk$ReceiverDispatcher",
+    "methodName": "performReceive",
+    "parameterTypes": [
+      "android.content.Intent",
+      "int",
+      "java.lang.String",
+      "android.os.Bundle",
+      "boolean",
+      "boolean",
+      "int"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "maxSdk": 33,
+    "luaScript": "@receiver_skip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "ReceiverDispatcher.performReceive.sender/next_alarm",
+    "author": "akano12",
+    "className": "android.app.LoadedApk$ReceiverDispatcher",
+    "methodName": "performReceive",
+    "parameterTypes": [
+      "android.content.Intent",
+      "int",
+      "java.lang.String",
+      "android.os.Bundle",
+      "boolean",
+      "boolean",
+      "boolean",
+      "int",
+      "int",
+      "java.lang.String"
+    ],
+    "returnType": "void",
+    "minSdk": 34,
+    "luaScript": "@receiver_skip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "ContentResolver.registerContentObserver/next_alarm",
+    "author": "akano12",
+    "className": "android.content.ContentResolver",
+    "methodName": "registerContentObserver",
+    "parameterTypes": [
+      "android.net.Uri",
+      "boolean",
+      "android.database.ContentObserver"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "luaScript": "@contentobserver_skip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "ContentResolver.registerContentObserver.user/next_alarm",
+    "author": "akano12",
+    "className": "android.content.ContentResolver",
+    "methodName": "registerContentObserver",
+    "parameterTypes": [
+      "android.net.Uri",
+      "boolean",
+      "android.database.ContentObserver",
+      "int"
+    ],
+    "returnType": "void",
+    "minSdk": 28,
+    "optional": true,
+    "luaScript": "@contentobserver_skip"
+  },
+  // The number of the wallpaper, the same for all apps, goes up with each one set
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "WallpaperManager.getWallpaperId",
+    "author": "akano12",
+    "className": "android.app.WallpaperManager",
+    "methodName": "getWallpaperId",
+    "parameterTypes": [
+      "int"
+    ],
+    "returnType": "int",
+    "minSdk": 28,
+    "luaScript": "@wallpaper_id"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "IWallpaperManager.getWallpaperIdForUser",
+    "author": "akano12",
+    "className": "android.app.IWallpaperManager$Stub$Proxy",
+    "methodName": "getWallpaperIdForUser",
+    "parameterTypes": [
+      "int",
+      "int"
+    ],
+    "returnType": "int",
+    "minSdk": 28,
+    "optional": true,
+    "luaScript": "@wallpaper_id"
   },
   {
     "collection": "Privacy",

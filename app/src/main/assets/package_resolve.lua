@@ -226,6 +226,24 @@ function after(hook, param)
         end
         param:setResult(nil)
         return true, packageName
+    elseif method == 'getAppOpPermissionPackages' then
+        -- The names of all apps which ask for a permission like drawing over other apps, a list of whole apps, which the
+        -- Android framework does not read in the app process, so only the app itself stays
+        local kept = {}
+        for index = 1, result['length'] do
+            if param:isOwnPackage(result[index]) then
+                kept[#kept + 1] = result[index]
+            end
+        end
+        if #kept == result['length'] then
+            return false
+        end
+        local names = luajava.bindClass('java.lang.reflect.Array'):newInstance(luajava.bindClass('java.lang.String'), #kept)
+        for index = 1, #kept do
+            names[index] = kept[index]
+        end
+        param:setResult(names)
+        return true, tostring(result['length']), tostring(#kept)
     elseif method == 'getNamesForUids' then
         -- A name per user id, null for one which is not in use, like Android gives for the user ids of hidden apps
         local uids = param:getArgument(0)

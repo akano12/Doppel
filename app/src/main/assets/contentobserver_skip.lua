@@ -21,6 +21,9 @@
 -- unregistering them later does nothing, like for an observer that was never registered. The authorities per variant
 -- are the ones whose queries the group restricts; an observer of all content (content:// without an authority), which
 -- Android allows to apps targeting below Android 8, would see them too and is not registered either.
+-- Of the settings only the text of the next alarm is one (next_alarm), which Android writes when an alarm rings.
+-- shortcut: an observer of all settings of the system with its descendants still hears of the alarm, among the other
+-- settings, which apps watch for good reason; upgrade when apps are seen telling the alarm by it
 -- shortcut: a job with a trigger of such a uri (JobInfo.TriggerContentUri) still runs when it changes, upgrade when apps
 -- watch restricted providers by jobs
 
@@ -36,6 +39,7 @@ local AUTHORITIES = {
     mmssms = { mms = true, sms = true, ['mms-sms'] = true, cellbroadcasts = true,
                ['com.google.android.apps.messaging.shared.datamodel.BugleContentProvider'] = true },
     voicemail = { ['com.android.voicemail'] = true },
+    next_alarm = { settings = 'next_alarm' },
 }
 local CONTACTS_KEPT = { provider_status = true, directories = true, directories_enterprise = true }
 
@@ -57,7 +61,11 @@ function before(hook, param)
         if (rule == 'contacts' and CONTACTS_KEPT[first]) or (rule == 'properties' and first == 'properties') then
             return false
         end
-    elseif uri:getScheme() ~= 'content' then
+        if rule == 'next_alarm' and not (segments:size() == 2 and first == 'system' and
+                segments:get(1) == 'next_alarm_formatted') then
+            return false
+        end
+    elseif uri:getScheme() ~= 'content' or string.match(hook:getName(), '/next_alarm$') then
         return false
     end
     param:setResult(nil)

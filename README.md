@@ -144,8 +144,9 @@ The details are in [hooks.json](app/src/main/assets/hooks.json).
   up to Android 12 no SIMs are listed
 * **Use tracking**: an unknown device model and build, the operator you choose or the test network, and nothing that names
   the maker in the hardware files, codecs, GPU, camera or fonts; also a fake device name, kernel, processor and
-  WebView user agent, no key attestation, user-installed certificates or work profiles. The device seems to have no
-  screen lock, so apps which need one refuse to work, and others may show their content on the locked screen
+  WebView user agent, no key attestation, user-installed certificates or work profiles, and no next alarm. The device
+  seems to have no screen lock, so apps which need one refuse to work, and others may show their content on the locked
+  screen
 
 </details>
 
@@ -249,6 +250,7 @@ A `MediaRecorder` fails at its start or stop, like without a camera or without a
   app read, like contacts, calendars, messages and calls.
 * *Use tracking*: the notch and the rounded corners of the screen, the numbers in the carrier configuration, the emergency
   numbers, which tell the country, and the names of libraries in crash traces, which can name the maker.
+* *Use camera*: an app can still open your camera app and gets the photo you take there.
 * *Read telephony data*: the phone type, number of modems and state of the SIM. A phone with a modem but no IMEI is unusual,
   so set an IMEI if an app minds.
 * *Read network data* and *Use tracking*: some real values in the raw form (parcel) of network, cell and call objects, like

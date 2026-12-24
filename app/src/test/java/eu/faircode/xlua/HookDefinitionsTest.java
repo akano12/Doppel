@@ -926,7 +926,7 @@ public class HookDefinitionsTest {
     }
 
     // A built-in definition by its name, null when there is none
-    private static JSONObject hook(String name) throws Exception {
+    static JSONObject hook(String name) throws Exception {
         for (JSONObject hook : hooks)
             if (name.equals(hook.getString("name")))
                 return hook;
@@ -4893,6 +4893,22 @@ public class HookDefinitionsTest {
         check("IPackageManager.checkSignatures", pm + "checkSignatures(" + s + "," + s + ") @package_probe 28-33 optional");
         check("IPackageManager.getInstrumentationInfo", pm + "getInstrumentationInfo(" + component + ",int) @package_probe 28-33 optional");
         check("IPackageManager.queryInstrumentation", pm + "queryInstrumentation(" + s + ",int) @generic_filter_by_uid 28-33 optional");
+        check("IPackageManager.queryInstrumentationAsUser", pm + "queryInstrumentationAsUser(" + s +
+                ",int,int) @generic_filter_by_uid 34- optional");
+        check("IPackageManager.queryInstrumentationAsUser.37", pm + "queryInstrumentationAsUser(" + s +
+                ",long,int) @generic_filter_by_uid 37- optional");
+        check("IPackageManager.getAllPackages", pm + "getAllPackages() @generic_filter_by_uid 28-29 optional");
+        check("IPackageManager.getAppOpPermissionPackages", pm + "getAppOpPermissionPackages(" + s +
+                ") @package_resolve 28-33 optional");
+        check("IPackageManager.getAppOpPermissionPackages/user", pm + "getAppOpPermissionPackages(" + s +
+                ",int) @package_resolve 34- optional");
+        check("IPackageManager.getNamesForUids", pm + "getNamesForUids(int[]) @package_resolve 28- optional");
+        check("IPackageManagerNative.getNamesForUids", "android.content.pm.IPackageManagerNative$Stub$Proxy " +
+                "getNamesForUids(int[]) @package_resolve 29- optional");
+        check("IPermissionController.getPackagesForUid", "android.os.IPermissionController$Stub$Proxy " +
+                "getPackagesForUid(int) @package_resolve 28- optional");
+        check("ILauncherApps.getLauncherActivities", "android.content.pm.ILauncherApps$Stub$Proxy getLauncherActivities(" + s +
+                "," + s + ",android.os.UserHandle) @generic_filter_by_uid 28- optional");
         String am = "android.app.IActivityManager$Stub$Proxy ";
         check("IActivityManager.getPackageProcessState", am + "getPackageProcessState(" + s + "," + s + ") @package_probe 28- optional");
         check("IActivityManager.isAppForeground", am + "isAppForeground(int) @package_probe 28-28 optional");
@@ -5012,5 +5028,32 @@ public class HookDefinitionsTest {
         for (int i = 0; i < names.length; i++)
             classes[i] = XResolver.resolveClass(names[i], loader);
         return classes;
+    }
+
+    // The next alarm and the number of the wallpaper, which any app can read and which are the same for all apps
+    @Test
+    public void nextAlarmAndWallpaperNumber() throws Exception {
+        String s = "java.lang.String";
+        check("AlarmManager.getNextAlarmClock", "android.app.AlarmManager getNextAlarmClock() @next_alarm 28-");
+        check("IAlarmManager.getNextAlarmClock", "android.app.IAlarmManager$Stub$Proxy getNextAlarmClock(int) @next_alarm 28- optional");
+        check("Settings.System.getStringForUser/next_alarm", "android.provider.Settings$System getStringForUser(" +
+                "android.content.ContentResolver," + s + ",int) @settingssecure_getstring 28- optional");
+        check("ActivityThread.handleReceiver/next_alarm", "android.app.ActivityThread handleReceiver(" +
+                "android.app.ActivityThread$ReceiverData) @receiver_skip 28-");
+        String performed = "android.app.LoadedApk$ReceiverDispatcher performReceive(android.content.Intent,int," + s +
+                ",android.os.Bundle,boolean,boolean,";
+        check("ReceiverDispatcher.performReceive/next_alarm", performed + "int) @receiver_skip 28-33");
+        check("ReceiverDispatcher.performReceive.sender/next_alarm", performed + "boolean,int,int," + s + ") @receiver_skip 34-");
+        String observer = "android.content.ContentResolver registerContentObserver(android.net.Uri,boolean," +
+                "android.database.ContentObserver";
+        check("ContentResolver.registerContentObserver/next_alarm", observer + ") @contentobserver_skip 28-");
+        check("ContentResolver.registerContentObserver.user/next_alarm", observer + ",int) @contentobserver_skip 28- optional");
+        check("WallpaperManager.getWallpaperId", "android.app.WallpaperManager getWallpaperId(int) @wallpaper_id 28-");
+        check("IWallpaperManager.getWallpaperIdForUser", "android.app.IWallpaperManager$Stub$Proxy " +
+                "getWallpaperIdForUser(int,int) @wallpaper_id 28- optional");
+        for (String name : new String[]{"AlarmManager.getNextAlarmClock", "Settings.System.getStringForUser/next_alarm",
+                "ReceiverDispatcher.performReceive/next_alarm", "ContentResolver.registerContentObserver/next_alarm",
+                "WallpaperManager.getWallpaperId"})
+            assertEquals(name, "Use.Tracking", hook(name).getString("group"));
     }
 }

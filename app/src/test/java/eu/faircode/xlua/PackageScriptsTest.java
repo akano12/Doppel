@@ -2902,4 +2902,81 @@ public class PackageScriptsTest {
                 "  lookupflags(paramof({ [0] = 'intent', [1] = nil, [2] = 65536, [3] = 0 })) .. ' ' ..\n" +
                 "  lookupflags(paramof({ [0] = 'intent', [1] = 0 }))").tojstring());
     }
+
+    // The lists of whole apps which only hidden methods of the services give keep the app itself and the package the user
+    // lets it see: all package names, the apps with a launcher icon (Android 12 has a class of its own for them) and the
+    // ones which ask for a permission
+    @Test
+    public void wholeListsOfTheServicesAreOfTheApp() throws Exception {
+        String pm = "android.content.pm.IPackageManager$Stub$Proxy";
+        Varargs result = Scripts.run(load("generic_filter_by_uid"),
+                "local param = paramof({}, { ['com.system'] = true })\n" +
+                        "param.result = listof({ 'com.system', 'own.app', 'com.hidden' })\n" +
+                        "local hook = hookof('IPackageManager.getAllPackages', 'getAllPackages', '" + pm + "')\n" +
+                        "local restricted, again = after(hook, param), after(hook, param)\n" +
+                        "return restricted, table.concat(param.result.items, ' '), again");
+        assertTrue(result.arg(1).toboolean());
+        assertEquals("own.app", result.arg(2).tojstring());
+        assertFalse(result.arg(3).toboolean());
+
+        for (int sdk : new int[]{30, 31}) {
+            result = Scripts.run(load("generic_filter_by_uid"),
+                    "local bind = luajava.bindClass\n" +
+                            "luajava.bindClass = function(name)\n" +
+                            "  if name == 'android.os.Build$VERSION' then return { SDK_INT = " + sdk + " } end\n" +
+                            "  return bind(name) end\n" +
+                            "local function app(uid)\n" +
+                            "  local info = { applicationInfo = { uid = uid, system = uid == 10050 } }\n" +
+                            "  if " + sdk + " >= 31 then return { uid = uid, getActivityInfo = function() return info end } end\n" +
+                            "  return { uid = uid, activityInfo = info } end\n" +
+                            "local list = listof({ app(10050), app(10001), app(10060) })\n" +
+                            "local param = paramof({}, {})\n" +
+                            "param.result = { getList = function(self) return list end }\n" +
+                            "local hook = hookof('ILauncherApps.getLauncherActivities', 'getLauncherActivities',\n" +
+                            "  'android.content.pm.ILauncherApps$Stub$Proxy')\n" +
+                            "return after(hook, param), #list.items, list.items[1].uid, after(hook, param)");
+            assertTrue("" + sdk, result.arg(1).toboolean());
+            assertEquals("" + sdk, 1, result.arg(2).toint());
+            assertEquals("" + sdk, 10001, result.arg(3).toint());
+            assertFalse("" + sdk, result.arg(4).toboolean());
+        }
+
+        result = Scripts.run(load("package_resolve"),
+                "local hook = hookof('IPackageManager.getAppOpPermissionPackages', 'getAppOpPermissionPackages', '" + pm + "')\n" +
+                        "local param = paramof({ [0] = 'android.permission.SYSTEM_ALERT_WINDOW' }, { ['com.system'] = true })\n" +
+                        "param.result = arrayof('com.system', 'own.app', 'com.hidden')\n" +
+                        "return after(hook, param), param.result.length, param.result[1], after(hook, param)");
+        assertTrue(result.arg(1).toboolean());
+        assertEquals(1, result.arg(2).toint());
+        assertEquals("own.app", result.arg(3).tojstring());
+        assertFalse(result.arg(4).toboolean());
+    }
+
+    // The test runners of a user from Android 14, and the packages of a user id by the service of permissions
+    @Test
+    public void hiddenTwinsOfTheListsAreFiltered() throws Exception {
+        for (String version : new String[]{"", ".37"}) {
+            Varargs result = Scripts.run(load("generic_filter_by_uid"),
+                    "local list = listof({ { packageName = 'com.test', targetPackage = 'com.hidden' },\n" +
+                            "  { packageName = 'own.app', targetPackage = 'own.app' } })\n" +
+                            "local param = paramof({}, { ['own.app'] = true, ['com.test'] = true })\n" +
+                            "param.result = { getList = function(self) return list end }\n" +
+                            "return after(hookof('IPackageManager.queryInstrumentationAsUser" + version + "',\n" +
+                            "  'queryInstrumentationAsUser', 'proxy'), param), #list.items, list.items[1].packageName");
+            assertTrue(version, result.arg(1).toboolean());
+            assertEquals(version, 1, result.arg(2).toint());
+            assertEquals(version, "own.app", result.arg(3).tojstring());
+        }
+        Varargs result = Scripts.run(load("package_resolve"),
+                "local hook = hookof('IPermissionController.getPackagesForUid', 'getPackagesForUid',\n" +
+                        "  'android.os.IPermissionController$Stub$Proxy')\n" +
+                        "local hidden = paramof({ [0] = 10060 }, { [10001] = true })\n" +
+                        "hidden.result = arrayof('com.hidden')\n" +
+                        "local own = paramof({ [0] = 10001 }, { [10001] = true })\n" +
+                        "own.result = arrayof('own.app')\n" +
+                        "return after(hook, hidden), hidden.result == nil, after(hook, own)");
+        assertTrue(result.arg(1).toboolean());
+        assertTrue(result.arg(2).toboolean());
+        assertFalse(result.arg(3).toboolean());
+    }
 }

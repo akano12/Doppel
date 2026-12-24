@@ -1133,6 +1133,12 @@ public class IntentScriptTest {
                         "intentof('android.os.action.POWER_SAVE_MODE_CHANGED', {}), [4] = false, [5] = false }", "true", "skip"},
                 {"dispatchof('ReceiverDispatcher.performReceive/battery', 'performReceive', 7), { [0] = " +
                         "intentof('android.intent.action.BATTERY_CHANGED', {}), [4] = false, [5] = false }", "false", ""},
+                {"dispatchof('ReceiverDispatcher.performReceive/next_alarm', 'performReceive', 7), { [0] = " +
+                        "intentof('android.app.action.NEXT_ALARM_CLOCK_CHANGED', {}), [4] = false, [5] = false }", "true", "skip"},
+                {"dispatchof('ActivityThread.handleReceiver/next_alarm', 'handleReceiver', 1), " +
+                        "{ [0] = dataof('android.app.action.NEXT_ALARM_CLOCK_CHANGED') }", "true", "finish,skip"},
+                {"dispatchof('ReceiverDispatcher.performReceive/next_alarm', 'performReceive', 7), { [0] = " +
+                        "intentof('android.intent.action.BATTERY_CHANGED', {}), [4] = false, [5] = false }", "false", ""},
         };
         for (String[] test : cases) {
             Varargs result = Scripts.run(skip, "return deliver(" + test[0] + ")");

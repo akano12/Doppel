@@ -1241,7 +1241,7 @@ class XProvider {
     // shortcut: an error which no longer fits in MAX_ERRORS chars per app is sent as its first line, in the order of the
     // query, which sets none; upgrade to loading one assignment's full error on demand when users need full traces of
     // many failing hooks.
-    static final int MAX_ERRORS = 128 * 1024;
+    static final int MAX_ERRORS = 96 * 1024;
     static final int MAX_ERROR_LINE = 100;
 
     // left: how many chars of errors the app still has

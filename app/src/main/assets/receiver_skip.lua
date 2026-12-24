@@ -27,7 +27,8 @@
 -- activity recognition or location does not send, or a Huawei activity callback (activity_huawei); a reminder or change
 -- of the calendar provider (calendars), of which the empty calendars have none; a received SMS or MMS message or
 -- alert to all phones of a cell (message), which a device without messages does not get; a change of battery saver
--- (battery), which appears off all the time. intent_createfromparcel,
+-- (battery), which appears off all the time; a change of the next alarm (next_alarm), of which there is none, and which
+-- would tell when the alarm rings. intent_createfromparcel,
 -- features and intent_results mark the corresponding events
 -- when they read them, which spares reading the extras of the intent here, before the class loader of the app is set;
 -- a result of Play services which starts the app is read before the hooks are there, so a receiver of the manifest
@@ -46,6 +47,7 @@ local ACTIONS = { timezone = { 'android.intent.action.TIMEZONE_CHANGED', 'androi
                   locale = { 'android.intent.action.LOCALE_CHANGED' },
                   calendars = { 'android.intent.action.EVENT_REMINDER', 'android.intent.action.PROVIDER_CHANGED' },
                   battery = { 'android.os.action.POWER_SAVE_MODE_CHANGED' },
+                  next_alarm = { 'android.app.action.NEXT_ALARM_CLOCK_CHANGED' },
                   message = { 'android.provider.Telephony.SMS_RECEIVED', 'android.provider.Telephony.SMS_DELIVER',
                               'android.intent.action.DATA_SMS_RECEIVED', 'android.provider.Telephony.WAP_PUSH_RECEIVED',
                               'android.provider.Telephony.WAP_PUSH_DELIVER', 'android.provider.Telephony.SMS_CB_RECEIVED',

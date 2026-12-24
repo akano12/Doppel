@@ -916,6 +916,12 @@ function fakesetting(param, name, key, result)
             return false
         end
         return true, fake
+    elseif name == 'next_alarm' and key == 'next_alarm_formatted' then
+        -- Empty without an alarm (AlarmManagerService), like AlarmManager.getNextAlarmClock tells (see next_alarm)
+        if result == nil or result == '' then
+            return false
+        end
+        return true, ''
     elseif (name == 'timezone' or name == 'locale' or name == 'alarm') and key == 'next_alarm_formatted' then
         if result == nil or result == '' then
             return false
@@ -985,7 +991,7 @@ end
 -- The variants of the settings in each group, for the hooks of the settings provider
 local PROVIDER = {
     identifiers = { 'android_id', 'oaid', 'mac' },
-    tracking = { 'bluetooth_name', 'device_name', 'boot_count' },
+    tracking = { 'bluetooth_name', 'device_name', 'boot_count', 'next_alarm' },
     applications = { 'input_method', 'accessibility' },
     debugging = { 'adb' },
     settings = { 'settings' },
@@ -1350,7 +1356,7 @@ local function names(variant)
         add({ system_locales = true })
         add(SUBTYPES)
         add(TEXT_LANGUAGES)
-    elseif variant == 'alarm' then
+    elseif variant == 'alarm' or variant == 'next_alarm' then
         add({ next_alarm_formatted = true })
     elseif variant == 'timezone' then
         add({ next_alarm_formatted = true })

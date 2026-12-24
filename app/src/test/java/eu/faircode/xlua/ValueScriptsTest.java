@@ -2971,4 +2971,25 @@ public class ValueScriptsTest {
         check(globals, "return after_(nil, paramof('Voicemail'))", false, false, "Voicemail");
         check(globals, "return after_(nil, paramof(nil))", false, false, null);
     }
+
+    // No next alarm, like on a device without one
+    @Test
+    public void nextAlarmIsNone() throws Exception {
+        Globals globals = load("next_alarm");
+        check(globals, "return after_(hookof('getNextAlarmClock'), paramof('alarm'))", true, true, null);
+        check(globals, "return after_(hookof('getNextAlarmClock'), paramof(nil))", false, false, null);
+    }
+
+    // The number of the first wallpaper on the home screen, and none of its own on the lock screen
+    @Test
+    public void wallpaperIsTheFirstOne() throws Exception {
+        Globals globals = load("wallpaper_id");
+        check(globals, "return after_(hookof('getWallpaperId'), paramof(37, { [0] = 1 }))", true, true, "1");
+        check(globals, "return after_(hookof('getWallpaperId'), paramof(38, { [0] = 2 }))", true, true, "-1");
+        check(globals, "return after_(hookof('getWallpaperId'), paramof(1, { [0] = 1 }))", false, false, "1");
+        check(globals, "return after_(hookof('getWallpaperId'), paramof(-1, { [0] = 2 }))", false, false, "-1");
+        check(globals, "return after_(hookof('getWallpaperIdForUser'), paramof(37, { [0] = 1, [1] = 0 }))", true, true, "1");
+        // Android throws for both kinds at once
+        check(globals, "return after_(hookof('getWallpaperId'), paramof(nil, { [0] = 3 }))", false, false, null);
+    }
 }
