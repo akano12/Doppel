@@ -70,6 +70,14 @@ local CELL_NR = {
     { ' mAlphaShort = ', NAME, { ' mAdditionalPlmns = ', ' }' } },
     { ' mAdditionalPlmns = ', '{}', { ' }' } },
 }
+-- The emergency numbers of the carrier (Android 10 and later), with the country and the network like the getters; the
+-- labels of Android 10 to 12, and of the later ones
+local EMERGENCY = {
+    { '|CountryIso-', COUNTRY, { '|Mnc-' } },
+    { '|Mnc-', MNC, { '|ServiceCategories-' } },
+    { ', countryIso=', COUNTRY, { ', mnc=' } },
+    { ', mnc=', MNC, { ', src=' } },
+}
 -- The carrier, its names and the country, like the getters in Use.Tracking. The ICCID stays, although its first digits
 -- name the country and the operator, because getIccId, the parcel and the fields keep it in this group: an empty one
 -- next to a real getIccId cannot happen on Android. Read.Telephony hides it in all of them (see telephony).
@@ -226,6 +234,8 @@ function after(hook, param)
         rules = CELL_NR
     elseif string.find(class, '^android%.telephony%.CellIdentity') then
         rules = CELL
+    elseif class == 'android.telephony.emergency.EmergencyNumber' then
+        rules = EMERGENCY
     elseif variant == 'telephony' then
         rules = telephony(result, param:getSetting('value.phone_number') or '')
     elseif variant == 'plmn' then

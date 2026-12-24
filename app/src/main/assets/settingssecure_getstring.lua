@@ -59,8 +59,6 @@ local PERSONAL = {
 -- Secure settings which name apps, and what tells which of them stay visible: the keyboards ('input_method')
 -- or the accessibility services ('accessibility'), see systemservices, else the package manager ('packages').
 -- Lists are like com.example/.Keyboard;subtype:com.other/.Keyboard or com.example:com.other.
--- The voice recognition service and the text to speech engine are not included,
--- because the framework reads them in the app process to start speech recognition and speech.
 local COMPONENTS = {
     default_input_method = 'input_method',
     enabled_input_methods = 'input_method',
@@ -87,9 +85,22 @@ local COMPONENTS = {
     enabled_vr_listeners = 'packages',
     screensaver_components = 'packages',
     screensaver_default_component = 'packages',
+    screensaver_active_component = 'packages',
     nfc_payment_default_component = 'packages',
     credential_service = 'packages',
     credential_service_primary = 'packages',
+    call_screening_default_component = 'packages',
+    search_global_search_activity = 'packages',
+    -- Read by Android in the app itself, which takes the engine of the system for one which is not installed
+    -- (TtsEngines.getDefaultEngine); the languages are like com.example.engine:en_US,com.other.engine:de_DE
+    tts_default_synth = 'packages',
+    tts_default_locale = 'packages',
+    voice_recognition_service = 'packages',
+    -- Tiles of apps are like custom(com.example/.Tile), the others, of the system, like wifi
+    sysui_qs_tiles = 'packages',
+    qs_auto_tiles = 'packages',
+    connected_apps_allowed_packages = 'packages',
+    connected_apps_disallowed_packages = 'packages',
     -- The media button receiver of the last media app, like com.example/.Receiver,0,1
     media_button_receiver = 'packages',
 }
@@ -99,12 +110,19 @@ local COMPONENTS = {
 local SWITCHES = { accessibility_enabled = false, touch_exploration_enabled = true }
 
 -- The settings of COMPONENTS which keep a system app, like the other calls which name the app do: the default SMS and
--- phone apps (see default_app_filter) and the autofill service (see package_result), see components
-local SYSTEM_KEPT = { sms_default_application = true, dialer_default_application = true, autofill_service = true }
+-- phone apps (see default_app_filter) and the autofill service (see package_result), and those speech needs, see
+-- components
+local SYSTEM_KEPT = { sms_default_application = true, dialer_default_application = true, autofill_service = true,
+    tts_default_synth = true, tts_default_locale = true, voice_recognition_service = true }
 
 -- Lists of COMPONENTS which Android separates by a comma (DreamManagerService.componentsFromString) instead of a colon
 local COMMAS = {
     screensaver_components = true,
+    tts_default_locale = true,
+    sysui_qs_tiles = true,
+    qs_auto_tiles = true,
+    connected_apps_allowed_packages = true,
+    connected_apps_disallowed_packages = true,
 }
 
 -- Whether packages of keyboards are visible, see XParam.isVisible, and of accessibility services, see ownservice.
@@ -353,6 +371,24 @@ function spellchecker(param)
     end)
 end
 
+-- The speech recognizer a device without the hidden apps would use: the first one of a system app which stays visible,
+-- like VoiceInteractionManagerService takes it (findAvailRecognizer), nil when there is none.
+-- shortcut: a default recognizer of the configuration of the system comes before it from Android 12, upgrade when
+-- devices with more than one system recognizer are seen
+function recognizer(param)
+    return param:unhooked(function()
+        local intent = luajava.newInstance('android.content.Intent', 'android.speech.RecognitionService')
+        local items = param:getApplicationContext():getPackageManager():queryIntentServices(intent, 0):toArray()
+        for index = 1, items['length'] do
+            local info = items[index].serviceInfo
+            if bit32.band(info.applicationInfo.flags, FLAG_SYSTEM) ~= 0 and param:isVisible(info.applicationInfo) then
+                return luajava.newInstance('android.content.ComponentName', info.packageName, info.name):flattenToShortString()
+            end
+        end
+        return nil
+    end)
+end
+
 -- Whether the app can change secure settings: Android's own, like Settings, and apps given the permission, like with adb
 function writer(param)
     local context = param:getApplicationContext()
@@ -360,9 +396,9 @@ function writer(param)
 end
 
 -- The entries of a list which name visible apps, nil when none are left; the one default SMS or phone app becomes
--- the one of the system, apps expect there is one, the current keyboard and spell checker the ones Android would
--- choose instead, see keyboard and spellchecker, and the enabled keyboards get the ones Android enables when none is
--- left, see keyboards
+-- the one of the system, apps expect there is one, the current keyboard, spell checker and speech recognizer the ones
+-- Android would choose instead, see keyboard, spellchecker and recognizer, and the enabled keyboards get the ones
+-- Android enables when none is left, see keyboards
 function components(param, key, value)
     -- The subtype of the spell checker, which Android resets when it chooses another spell checker
     -- (TextServicesData.setCurrentSpellChecker); reset too when the spell checker cannot be read
@@ -387,11 +423,18 @@ function components(param, key, value)
     end
     local separator = (COMMAS[key] and ',' or ':')
     for entry in string.gmatch(value, '[^' .. separator .. ']+') do
-        local packageName = string.match(entry, '^[^/;]+')
+        local packageName = string.match(entry, '^[^/;:]+')
+        local visible
+        if key == 'sysui_qs_tiles' or key == 'qs_auto_tiles' then
+            packageName = string.match(entry, '^custom%(([^/%)]+)')
+            visible = (packageName == nil or nil)
+        end
         if services == nil then
             services = systemservices(param, source)
         end
-        local visible = services[packageName]
+        if visible == nil then
+            visible = services[packageName]
+        end
         if visible == nil then
             if source == 'accessibility' then
                 -- Of the app itself only, also a service it no longer has; the features of the framework, like
@@ -436,6 +479,9 @@ function components(param, key, value)
             -- as an empty setting (InputMethodManagerService, TextServicesManagerService)
             local ok, info = pcall(key == 'default_input_method' and keyboard or spellchecker, param)
             fake = (ok and info ~= nil and info:getId() or '')
+        elseif key == 'voice_recognition_service' then
+            local ok, component = pcall(recognizer, param)
+            fake = (ok and component or '') -- Empty without one, like VoiceInteractionManagerService sets it
         elseif key == 'sms_default_application' or key == 'dialer_default_application' then
             fake = systemdefault(param, key == 'dialer_default_application')
         end
@@ -446,6 +492,7 @@ end
 -- Identifiers which manufacturers and SDKs keep in settings, which all apps can read: they appear missing, like on
 -- a device without them (variant oaid), in any table, since ROMs move them between Global, Secure and System
 local IDENTIFIERS = {
+    logging_id = true, -- A random id of the device for logs (Settings.Secure.LOGGING_ID), which old versions set
     -- The advertising identifier (OAID) of Huawei, its encrypted copy and its opt-out (HMS ads-identifier SDK);
     -- the other ids of the family match by their name (see identifier)
     pps_oaid = true, pps_oaid_c = true, pps_track_limit = true,
@@ -484,18 +531,73 @@ local BIOMETRIC = {
 
 -- Developer options, USB and wireless debugging and Stay awake (the power sources, 0 by default) appear off, and so do
 -- the options which Settings turns off with developer options (DevelopmentSettingsDashboardFragment), like Show taps
--- and the app to debug
+-- and the app to debug. The options most devices have no value for, and those only adb sets, like the policy for hidden
+-- APIs, appear never set, and the two which every device has a value for have that of a new device. The options Android
+-- reads in the app itself, like the graphics driver, come with the start of the app and not by these settings. The
+-- animation scales are of Read.Settings (see PERSONAL).
 local DEVELOPER = {
     adb_enabled = '0', adb_wifi_enabled = '0', development_settings_enabled = '0', stay_on_while_plugged_in = '0',
     show_touches = '0', pointer_location = '0', debug_view_attributes = '0', wait_for_debugger = '0',
     always_finish_activities = '0', debug_app = NONE,
+    mobile_data_always_on = '1', enable_non_resizable_multi_window = '0',
+    verifier_verify_adb_installs = NONE, adb_allowed_connection_time = NONE,
+    debug_view_attributes_application_package = NONE, hidden_api_policy = NONE, hidden_api_policy_p_apps = NONE,
+    hidden_api_policy_pre_p_apps = NONE, hidden_api_blacklist_exemptions = NONE, art_verifier_verify_debuggable = NONE,
+    enable_gpu_debug_layers = NONE, gpu_debug_app = NONE, gpu_debug_layers = NONE, gpu_debug_layers_gles = NONE,
+    gpu_debug_layer_app = NONE, angle_debug_package = NONE, angle_gl_driver_all_angle = NONE,
+    angle_gl_driver_selection_pkgs = NONE, angle_gl_driver_selection_values = NONE, show_angle_in_use_dialog_box = NONE,
+    updatable_driver_all_apps = NONE, updatable_driver_prerelease_opt_in_apps = NONE,
+    updatable_driver_production_opt_in_apps = NONE, updatable_driver_production_opt_out_apps = NONE,
+    game_driver_all_apps = NONE, game_driver_opt_in_apps = NONE, game_driver_prerelease_opt_in_apps = NONE,
+    game_driver_opt_out_apps = NONE, force_allow_on_external = NONE, force_resizable_activities = NONE,
+    enable_freeform_support = NONE, force_desktop_mode_on_external_displays = NONE, override_desktop_mode_features = NONE,
+    override_desktop_experience_features = NONE, overlay_display_devices = NONE, disable_window_blurs = NONE,
+    secure_overlay_settings = NONE, enable_back_animation = NONE, enable_16k_pages = NONE, enable_webapp_minter = NONE,
+    show_notification_channel_warnings = NONE, anr_show_background = NONE, show_first_crash_dialog_dev_option = NONE,
+    bugreport_in_power_menu = NONE, enable_automatic_system_server_heap_dumps = NONE, cached_apps_freezer = NONE,
+    autofill_logging_level = NONE, autofill_max_partitions_size = NONE, autofill_max_visible_datasets = NONE,
+    ota_disable_automatic_update = NONE, tether_offload_disabled = NONE, enable_gnss_raw_meas_full_tracking = NONE,
+    wifi_display_certification_on = NONE, wifi_verbose_logging_enabled = NONE, wifi_scan_throttle_enabled = NONE,
+    wifi_connected_mac_randomization_enabled = NONE, enhanced_mac_randomization_force_enabled = NONE,
+    non_persistent_mac_randomization_force_enabled = NONE, bluetooth_le_audio_sharing_ui_preview_enabled = NONE,
+    usb_audio_automatic_routing_disabled = NONE, ['debug.force_rtl'] = NONE,
 }
+
+-- What Android writes down about the device itself, for all apps the same: the build which made the settings, like
+-- Build.ID, and what comes from the use of the device and so differs on each one: the time the theme changed last (in
+-- the JSON of theme_customization_overlay_packages, in milliseconds), a hash of the rules of Do Not Disturb with their
+-- random ids, times of other events, like the last midnight of the time zone (network_watchlist_last_report_time), and
+-- counts of starts and gestures. Those appear not set, like on a new device.
+local DEVICE = {
+    database_creation_buildid = 'unknown', coversheet_id = 'unknown',
+    theme_customization_overlay_packages = NONE, zen_mode_config_etag = NONE, Phenotype_boot_count = NONE,
+    night_display_last_activated_time = NONE, automatic_storage_manager_last_run = NONE,
+    parental_control_last_update = NONE, ui_night_mode_last_computed = NONE, low_power_manual_activation_count = NONE,
+    manual_ringer_toggle_count = NONE, skip_gesture_count = NONE, skip_touch_count = NONE,
+    silence_alarms_gesture_count = NONE, silence_alarms_touch_count = NONE, silence_timer_gesture_count = NONE,
+    silence_timer_touch_count = NONE, silence_call_gesture_count = NONE, silence_call_touch_count = NONE,
+    silence_notification_gesture_count = NONE, aware_tap_pause_gesture_count = NONE, aware_tap_pause_touch_count = NONE,
+    assist_handles_learning_time_elapsed_millis = NONE, assist_handles_learning_event_count = NONE,
+    network_watchlist_last_report_time = NONE,
+}
+
+-- The estimates of the time left on battery which the system UI writes down on Android 9 to 12, from how the device is
+-- used: not set, like before the first one (see computeBatteryTimeRemaining in battery)
+local ESTIMATES = {
+    battery_estimates_last_update_time = true, time_remaining_estimate_millis = true,
+    time_remaining_estimate_based_on_usage = true, average_time_to_discharge = true,
+}
+
+-- Local times Android writes down, which tell the offset of the time zone: the last midnight, when the network was
+-- reported, and the date and time Night Light went on, which an app that sees it change compares with the clock
+local LOCALTIMES = { network_watchlist_last_report_time = true, night_display_last_activated_time = true }
 
 -- The other settings which hooks change
 local HOOKED = {
     android_id = true, bluetooth_name = true, device_name = true, wifi_p2p_device_name = true, boot_count = true,
     low_power = true, low_power_sticky = true, system_locales = true, private_dns_specifier = true, private_dns_mode = true,
-    bluetooth_address = true, selected_input_method_subtype = true,
+    bluetooth_address = true, selected_input_method_subtype = true, accessibility_captioning_locale = true,
+    next_alarm_formatted = true,
 }
 
 -- The value of a setting of PERSONAL on a new device, nil for other settings. Devices with more than one SIM keep data
@@ -508,10 +610,16 @@ function personal(key)
     return PERSONAL[key]
 end
 
+-- Whether a setting is of one paired Bluetooth device, whose address ends its name, like
+-- bluetooth_headset_priority_00:11:22:33:44:55, which Android 9 lists to every app (later in Bluetooth itself)
+function paired(key)
+    return string.match(key, '^bluetooth_.*%x%x:%x%x:%x%x:%x%x:%x%x:%x%x$') ~= nil
+end
+
 -- Whether hooks change the setting; the hooked methods are called for all settings, so check the name first
 function hooked(key)
-    return key ~= nil and (HOOKED[key] ~= nil or DEVELOPER[key] ~= nil or ALWAYSON[key] ~= nil or COMPONENTS[key] ~= nil or personal(key) ~= nil or
-            BIOMETRIC[key] ~= nil or SWITCHES[key] ~= nil or identifier(key))
+    return key ~= nil and (HOOKED[key] ~= nil or paired(key) or DEVELOPER[key] ~= nil or ALWAYSON[key] ~= nil or COMPONENTS[key] ~= nil or personal(key) ~= nil or
+            BIOMETRIC[key] ~= nil or SWITCHES[key] ~= nil or DEVICE[key] ~= nil or ESTIMATES[key] or identifier(key))
 end
 
 -- The fake languages, normalized, without tags which are no language (und) and without repeats,
@@ -573,6 +681,10 @@ end
 -- each keyboard, like com.example/.Keyboard;-921088104;529847764:com.other/.Keyboard, the ones used last, like
 -- com.example/.Keyboard;-921088104, and the selected one of the keyboard in use, -1 for none
 local SUBTYPES = { enabled_input_methods = true, input_methods_subtype_history = true, selected_input_method_subtype = true }
+
+-- The other settings which name a language the user chose: of captions (CaptioningManager.getLocale), like en_US, and of the
+-- spell checker, by the hashCode of its subtype
+local TEXT_LANGUAGES = { accessibility_captioning_locale = NONE, selected_spell_checker_subtype = '0' }
 
 -- Whether the subtypes of all keyboards have a fake language (see typed), by the id of the keyboard and the hashCode of
 -- the subtype, also of keyboards the hooks of other groups hide from the app; nil when the keyboards cannot be read.
@@ -666,6 +778,36 @@ function subtyped(param, key, value)
 end
 
 -- The fake value of a setting for a variant: true and the fake value, or false when it stays
+-- The text of the next alarm, like "Thu 7:00 AM", which Android makes in the time zone and the language of the device,
+-- while AlarmManager.getNextAlarmClock gives its time in UTC: made again from that time, like Android does
+-- (AlarmManagerService.formatNextAlarm), in the fake zone (timezone) or language, and the other one as the app has it,
+-- which is the fake one too when its group is restricted; not set when it cannot be made.
+-- shortcut: an app which set another default zone or language for itself gets the text in that one, use the ones of the
+-- device when apps check it
+function alarmtext(param, name)
+    local ok, text = pcall(function()
+        local context = param:getApplicationContext()
+        local info = context:getSystemService('alarm'):getNextAlarmClock()
+        if info == nil then
+            return ''
+        end
+        local locales = luajava.bindClass('java.util.Locale')
+        local zones = luajava.bindClass('java.util.TimeZone')
+        local locale = (name == 'timezone' and locales:getDefault() or locales:forLanguageTag(fakes(param)[1]))
+        local zone = zones:getDefault()
+        if name == 'timezone' then
+            local id = param:getSetting('value.timezone')
+            zone = zones:getTimeZone((id == nil or id == '') and 'UTC' or id)
+        end
+        local formats = luajava.bindClass('android.text.format.DateFormat')
+        local pattern = formats:getBestDateTimePattern(locale, formats:is24HourFormat(context) and 'EHm' or 'Ehma')
+        local format = luajava.newInstance('java.text.SimpleDateFormat', pattern, locale)
+        format:setTimeZone(zone)
+        return format:format(luajava.newInstance('java.util.Date', info:getTriggerTime()))
+    end)
+    return (ok and text or nil)
+end
+
 function fakesetting(param, name, key, result)
     if name == 'android_id' and key == 'android_id' then
         local fake = param:getSetting('value.android_id')
@@ -685,6 +827,15 @@ function fakesetting(param, name, key, result)
             return false
         end
         return true, 'unknown'
+    elseif name == 'device_name' and DEVICE[key] ~= nil then
+        local fake = DEVICE[key]
+        if fake == NONE then
+            fake = nil
+        end
+        if fake == result then
+            return false
+        end
+        return true, fake
     elseif name == 'boot_count' and key == 'boot_count' then
         -- How often the device started, which Android counts from the first start: of a device started once
         if result == nil or result == '1' then
@@ -746,6 +897,14 @@ function fakesetting(param, name, key, result)
             return false
         end
         return true, fake
+    elseif name == 'locale' and TEXT_LANGUAGES[key] ~= nil then
+        -- The languages of captions and of the spell checker, if the user chose one, are the ones of a new device, which
+        -- follow the device and the keyboard; apps which can change the settings get them as they are, like the subtypes
+        local fake = TEXT_LANGUAGES[key]
+        if result == nil or result == '' or result == fake or writer(param) then
+            return false
+        end
+        return true, (fake ~= NONE and fake or nil)
     elseif name == 'locale' and SUBTYPES[key] then
         -- The subtypes of the keyboards; apps which can change the settings get them as they are, like the keyboards
         -- above, else they would disable the subtypes for good when they write back what they read
@@ -757,6 +916,25 @@ function fakesetting(param, name, key, result)
             return false
         end
         return true, fake
+    elseif (name == 'timezone' or name == 'locale' or name == 'alarm') and key == 'next_alarm_formatted' then
+        if result == nil or result == '' then
+            return false
+        end
+        local fake = alarmtext(param, name)
+        if fake == result then
+            return false
+        end
+        return true, fake
+    elseif name == 'timezone' and LOCALTIMES[key] then
+        if result == nil then
+            return false
+        end
+        return true, nil
+    elseif name == 'battery' and ESTIMATES[key] then
+        if result == nil then
+            return false
+        end
+        return true, nil
     elseif name == 'battery' and (key == 'low_power' or key == 'low_power_sticky') then
         -- Battery saver appears off, like PowerManager.isPowerSaveMode, also the one kept on after charging (sticky)
         if result == '0' then
@@ -776,6 +954,11 @@ function fakesetting(param, name, key, result)
             return false
         end
         return true, 'opportunistic'
+    elseif name == 'network' and paired(key) then
+        if result == nil then
+            return false
+        end
+        return true, nil
     elseif name == 'vpn' and ALWAYSON[key] ~= nil then
         -- The always-on VPN, which names its app before Android 12 and tells there is one later; not set on a device
         if result == nil then
@@ -808,6 +991,7 @@ local PROVIDER = {
     settings = { 'settings' },
     battery = { 'battery' },
     locale = { 'locale' },
+    timezone = { 'timezone' },
     vpn = { 'vpn' },
     biometrics = { 'biometrics' },
     network = { 'network' },
@@ -1144,6 +1328,7 @@ local function names(variant)
         add({ android_id = true })
     elseif variant == 'device_name' then
         add({ device_name = true, wifi_p2p_device_name = true })
+        add(DEVICE)
     elseif variant == 'boot_count' or variant == 'bluetooth_name' then
         add({ [variant] = true })
     elseif variant == 'mac' then
@@ -1164,8 +1349,15 @@ local function names(variant)
     elseif variant == 'locale' then
         add({ system_locales = true })
         add(SUBTYPES)
+        add(TEXT_LANGUAGES)
+    elseif variant == 'alarm' then
+        add({ next_alarm_formatted = true })
+    elseif variant == 'timezone' then
+        add({ next_alarm_formatted = true })
+        add(LOCALTIMES)
     elseif variant == 'battery' then
         add({ low_power = true, low_power_sticky = true })
+        add(ESTIMATES)
     elseif variant == 'network' then
         add({ private_dns_specifier = true, private_dns_mode = true })
     elseif variant == 'vpn' then

@@ -24,8 +24,7 @@
 -- session. Android posts it itself, so the executor runs once, like without the hook, and an exception of the app's
 -- listener on an executor which runs at once leaves the call, like without the hook; the listener in between then
 -- stays added, like the app's would.
--- shortcut: what Android 17 tells a new listener of the sessions of a package at once is unknown without its source,
--- so it is told nothing; check when the source is out.
+-- Android tells a new listener of the sessions, also of the ones of a package (Android 17), nothing at once.
 -- The same at the hidden ISessionManager, which the managers call with listeners of Android, which their hooks handle,
 -- and apps by reflection with binders of their own, which Android then never calls: the listener in between is a binder
 -- which ignores the calls, also the first one of the media key session, so that listener hears nothing.
@@ -73,7 +72,12 @@ function after(hook, param)
         return false
     end
     local manager = param:getThis()
-    manager['remove' .. string.sub(hook:getMethodName(), 4)](manager, ignored)
+    local remove = 'remove' .. string.sub(hook:getMethodName(), 4)
+    -- The service of Android 17 keeps the listeners of the sessions of a package apart
+    if remove == 'removeSessionsListener' and hook:getParameterTypes()['length'] == 4 and param:getArgument(3) ~= nil then
+        remove = remove .. 'ForPackage'
+    end
+    manager[remove](manager, ignored)
     return false
 end
 

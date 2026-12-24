@@ -25,6 +25,7 @@
 -- answer for a handle an app can make itself, like
 -- UserHandle.of(10): they are asked about a user which does not exist, so the app gets the answer of Android for that,
 -- and so are the methods of LauncherApps for a user, like getActivityList and isPackageEnabled.
+-- The hidden service UserManager asks (IUserManager) has the same methods with the ids of the users.
 
 -- The parent of the user of the app when the app runs in a profile, like a work profile, a private space or a clone,
 -- else nil: a device with one user and that profile, since the profile cannot be there without its parent. From
@@ -59,6 +60,9 @@ local NOUSER = 9999
 local QUESTIONS = { isUserRunning = true, isUserRunningOrStopping = true, isUserUnlocked = true,
     isQuietModeEnabled = true, getUserRestrictions = true }
 
+-- The hidden service, of which the users are ids
+local SERVICE = 'android.os.IUserManager$Stub$Proxy'
+
 -- The argument which is a user: the first of the questions of UserManager, the UserHandle of the methods of
 -- LauncherApps, like getActivityList(package, user), which give the apps and shortcuts of a profile; nil for others
 function userargument(hook)
@@ -83,7 +87,15 @@ function before(hook, param)
         return false
     end
     local user = param:getArgument(index)
+    local handles = luajava.bindClass('android.os.UserHandle')
     local own = luajava.bindClass('android.os.Process'):myUserHandle()
+    local service = (hook:getClassName() == SERVICE)
+    if service then
+        if user < 0 or user >= NOUSER then
+            return false -- no user has such an id
+        end
+        user = handles:getUserHandleForUid(user * 100000)
+    end
     if user == nil or user:equals(own) then
         return false
     end
@@ -92,8 +104,19 @@ function before(hook, param)
     if parent ~= nil and user:equals(parent) then
         return false
     end
-    param:setArgument(index, luajava.bindClass('android.os.UserHandle'):getUserHandleForUid(NOUSER * 100000))
+    param:setArgument(index, service and NOUSER or handles:getUserHandleForUid(NOUSER * 100000))
     return true, tostring(user)
+end
+
+-- The times and the build of a user (UserInfo) become those of a user who never logged in; whether they were others
+function unlogged(info)
+    if info.creationTime == 0 and info.lastLoggedInTime == 0 and info.lastLoggedInFingerprint == nil then
+        return false
+    end
+    info.creationTime = 0
+    info.lastLoggedInTime = 0
+    info.lastLoggedInFingerprint = nil
+    return true
 end
 
 function after(hook, param)
@@ -101,6 +124,9 @@ function after(hook, param)
     local method = hook:getMethodName()
     if result == nil or param:getException() ~= nil or userargument(hook) ~= nil then
         return false
+    end
+    if method == 'CREATOR:createFromParcel' then
+        return unlogged(result)
     end
 
     local own = luajava.bindClass('android.os.Process'):myUserHandle()
@@ -115,6 +141,15 @@ function after(hook, param)
         end
         param:setResult(count)
         return true, tostring(result), tostring(count)
+    end
+    -- The service gives and takes ids, -1 for no user
+    if method == 'getUserHandle' or method == 'getUserSerialNumber' then
+        local id = (method == 'getUserHandle' and result or param:getArgument(0))
+        if result == -1 or shown(luajava.bindClass('android.os.UserHandle'):getUserHandleForUid(id * 100000)) then
+            return false
+        end
+        param:setResult(-1)
+        return true, tostring(result), '-1'
     end
     if method == 'getUserForSerialNumber' then
         if shown(result) then
@@ -133,8 +168,10 @@ function after(hook, param)
     -- Lists of UserHandle
     -- The hidden lists of the profiles of a user, which apps reach for their own user: getProfiles of UserManager and
     -- getEnabledProfiles of the users themselves (UserInfo), with the time the user was made, of the setup of the
-    -- device, like getUserCreationTime gives it (0), and getProfileIds and getProfileIdsWithDisabled of their ids
-    local users = (hook:getClassName() == 'android.os.UserManager')
+    -- device, like getUserCreationTime gives it (0), and the time and the fingerprint of the build of the last login,
+    -- like of a user who never logged in, and getProfileIds, getProfileIdsWithDisabled and getProfileIdsExcludingHidden
+    -- of their ids
+    local users = (hook:getClassName() == 'android.os.UserManager' or hook:getClassName() == SERVICE)
     if users and (method == 'getProfiles' or method == 'getEnabledProfiles') then
         local kept = luajava.newInstance('java.util.ArrayList')
         local changed = false
@@ -142,11 +179,7 @@ function after(hook, param)
         while iterator:hasNext() do
             local info = iterator:next()
             if info.id == own:getIdentifier() or (parent ~= nil and info.id == parent:getIdentifier()) then
-                if info.creationTime ~= 0 or info.lastLoggedInTime ~= 0 then
-                    info.creationTime = 0
-                    info.lastLoggedInTime = 0
-                    changed = true
-                end
+                changed = unlogged(info) or changed
                 kept:add(info)
             end
         end
@@ -155,7 +188,7 @@ function after(hook, param)
         end
         param:setResult(kept)
         return true, tostring(result:size()), tostring(kept:size())
-    elseif users and (method == 'getProfileIds' or method == 'getProfileIdsWithDisabled') then
+    elseif users and string.find(method, '^getProfileIds') then
         local ids = {}
         for index = 1, result['length'] do
             if result[index] == own:getIdentifier() or (parent ~= nil and result[index] == parent:getIdentifier()) then

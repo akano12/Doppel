@@ -92,6 +92,7 @@ public class ProviderDirectTest {
         assertTrue(asked(globals, "contacts", "com.android.contacts", "data/phones"));
         assertTrue(asked(globals, "calendars", "com.android.calendar", "events"));
         assertTrue(asked(globals, "mmssms", "sms", "inbox"));
+        assertTrue(asked(globals, "mmssms", "cellbroadcasts", "history"));
         // What the groups keep: the status and directories of contacts, the properties of calendars
         assertFalse(asked(globals, "contacts", "com.android.contacts", "provider_status"));
         assertFalse(asked(globals, "contacts", "com.android.contacts", "directories"));

@@ -826,6 +826,15 @@ public class LocationScriptTest {
                         "add(register('registerGnssStatusCallback', { EX, STATUS }, { EXECUTOR, nil }))\n" +
                         "local measured = callback()\n" +
                         "add(register('registerGnssMeasurementsCallback', { EX, MEASUREMENTS }, { EXECUTOR, measured }), measured.status)\n" +
+                        "local asked, REQUEST = callback(), 'android.location.GnssRequest'\n" +
+                        "local function request(full) return { isFullTracking = function(self) return full end } end\n" +
+                        "add(register('registerGnssMeasurementsCallback', { REQUEST, EX, MEASUREMENTS }, " +
+                        "{ request(false), EXECUTOR, asked }), asked.status)\n" +
+                        "local check = CONTEXT.checkSelfPermission\n" +
+                        "CONTEXT.checkSelfPermission = function(self, name) return name == 'android.permission.LOCATION_HARDWARE' and -1 or 0 end\n" +
+                        "add(register('registerGnssMeasurementsCallback', { REQUEST, EX, MEASUREMENTS }, " +
+                        "{ request(true), EXECUTOR, callback() }))\n" +
+                        "CONTEXT.checkSelfPermission = check\n" +
                         "looper = nil\n" +
                         "add(register('registerGnssStatusCallback', { STATUS }, { callback() }))\n" +
                         "local direct = callback()\n" +
@@ -846,6 +855,7 @@ public class LocationScriptTest {
                 "true true", // Registered, true
                 "false none", "false none", // Null executor or callback: IllegalArgumentException
                 "true 1", // STATUS_READY on the executor (add keeps the first value of register here)
+                "true 1", "false none", // With the request of Android 11, full tracking needs LOCATION_HARDWARE
                 "false none", // No Looper for the Handler
                 "true 1", // The thread of the system
                 "false none", // UnsupportedOperationException for an app for Android 12

@@ -59,8 +59,8 @@ public class HiddenAppsScriptTest {
             "      build = function(b) return uriof(scheme, b.value, path) end } end,",
             "    toString = function(self) return scheme .. '://' .. (authority or '') .. (path or '') end }",
             "end",
-            "function hookof(method, count)",
-            "  return { getMethodName = function(self) return method end,",
+            "function hookof(method, count, class)",
+            "  return { getMethodName = function(self) return method end, getClassName = function(self) return class end,",
             "    getParameterTypes = function(self) return { length = count or 1 } end }",
             "end",
             "function listof(...)", // A collection of uris
@@ -100,7 +100,9 @@ public class HiddenAppsScriptTest {
             "    getException = function(self) return self.exception end,",
             "    isInstance = function(self, object, name)",
             "      return type(object) == 'table' and (name == 'android.net.Uri' and object.getAuthority ~= nil or",
-            "        name == 'java.util.Collection' and object.toArray ~= nil) end,",
+            "        name == '[Landroid.net.Uri;' and object.length ~= nil or",
+            "        name == 'java.util.Collection' and object.toArray ~= nil or",
+            "        name == 'android.content.ContentProviderOperation' and object.getUri ~= nil) end,",
             "    getApplicationContext = function(self) return self.context end,",
             "    isPackageVisible = function(self, name) return visible[name] ~= false end,",
             "    unhooked = function(self, fn) return fn() end,",
@@ -181,7 +183,8 @@ public class HiddenAppsScriptTest {
         for (String method : new String[]{"query", "insert", "bulkInsert", "delete", "update", "call", "getType",
                 "getStreamTypes", "canonicalize", "uncanonicalize", "refresh", "openAssetFileDescriptor",
                 "openTypedAssetFileDescriptor", "acquireContentProviderClient", "acquireUnstableContentProviderClient",
-                "acquireProvider", "acquireUnstableProvider", "registerContentObserver", "notifyChange"}) {
+                "acquireProvider", "acquireUnstableProvider", "registerContentObserver", "notifyChange",
+                "checkContentUriPermissionFull"}) {
             Varargs result = provider(globals, method, hidden);
             assertTrue(method, result.arg(1).toboolean());
             assertEquals(method, "com.other.hidden", result.arg(2).tojstring());
@@ -194,6 +197,33 @@ public class HiddenAppsScriptTest {
                 provider(globals, "acquireContentProviderClient", "'0@com.other.hidden.provider'").arg(3).tojstring());
         assertEquals("10@com.other.hidden.provider.x123",
                 provider(globals, "query", "uriof('content', '10@com.other.hidden.provider', '/x')").arg(3).tojstring());
+        // The sync calls name the authority after the account, which may be missing
+        for (String method : new String[]{"getIsSyncable", "getSyncAutomatically", "getSyncStatus"})
+            for (String name : new String[]{method, method + "AsUser"})
+                assertEquals(name, "true com.other.hidden.provider.x123", sync(globals, name));
+        for (String name : new String[]{"setIsSyncable", "setIsSyncableAsUser", "setSyncAutomatically", "setSyncAutomaticallyAsUser"}) {
+            assertEquals(name, "true com.other.hidden.provider.x123", sync(globals, name));
+            // With an account the setting could stay under that name
+            assertEquals(name, "false com.other.hidden.provider", Scripts.run(globals,
+                    "local param = paramof({ [0] = {}, [1] = 'com.other.hidden.provider', [2] = 1 })\n" +
+                            "local restricted = before(hookof('" + name + "'), param)\n" +
+                            "after(hookof('" + name + "'), param)\n" +
+                            "return tostring(restricted) .. ' ' .. param.args[1]").tojstring());
+        }
+        assertEquals("true com.other.hidden.provider.x123", sync(globals, "getPeriodicSyncs"));
+        assertEquals("true com.other.hidden.provider.x123", sync(globals, "isSyncPendingAsUser"));
+        // The uris of slices, which come after a package for a grant; one the app was given access to stays
+        for (String method : new String[]{"pinSlice", "unpinSlice", "getPinnedSpecs", "enforceSlicePermission"})
+            assertEquals(method, "com.other.hidden.provider.x123", provider(globals, method, hidden).arg(3).tojstring());
+        for (String method : new String[]{"grantSlicePermission", "revokeSlicePermission"})
+            for (boolean granted : new boolean[]{false, true})
+                assertEquals(method, granted ? "false com.other.hidden.provider" : "true com.other.hidden.provider.x123",
+                        Scripts.run(globals,
+                        "local uri = " + hidden + "\ngrants = { [uri:toString()] = " + granted + " or nil }\n" +
+                                "local param = paramof({ [0] = 'com.other', [1] = uri })\n" +
+                                "local restricted = before(hookof('" + method + "'), param)\n" +
+                                "after(hookof('" + method + "'), param)\ngrants = {}\n" +
+                                "return tostring(restricted) .. ' ' .. param.args[1]:getAuthority()").tojstring());
         // A provider which is not there is asked under such a name too, so it takes as long, but is not reported
         Varargs unknown = provider(globals, "query", "uriof('content', 'com.unknown.provider', '/x')");
         assertFalse(unknown.arg(1).toboolean());
@@ -251,6 +281,22 @@ public class HiddenAppsScriptTest {
         assertEquals("com.other.hidden.provider", result.arg(3).tojstring());
         assertEquals("settings", result.arg(4).tojstring());
         assertEquals("com.other.hidden.provider.x123", result.arg(5).tojstring());
+        // The hidden method of an array, which the others call
+        result = Scripts.run(globals, "local uris = arrayof(uriof('content', 'settings', '/secure'), uriof('content', " +
+                "'com.other.hidden.provider', '/x'))\n" +
+                "local param = paramof({ [0] = uris })\n" +
+                "local restricted, pkg = before(hookof('notifyChange', 4), param)\n" +
+                "local sent = param.args[0]\n" +
+                "local seen = arrayof(uriof('content', 'settings', '/secure'))\n" +
+                "local other = paramof({ [0] = seen })\n" +
+                "return restricted, pkg, sent ~= uris and uris[2]:getAuthority(), sent.length, sent[1]:getAuthority(), " +
+                        "sent[2]:getAuthority(),\n" +
+                "  before(hookof('notifyChange', 4), other), other.args[0] == seen");
+        assertEquals("true com.other.hidden com.other.hidden.provider 2 settings com.other.hidden.provider.x123 false true",
+                result.arg(1).tojstring() + " " + result.arg(2).tojstring() + " " + result.arg(3).tojstring() + " " +
+                        result.arg(4).tojstring() + " " +
+                        result.arg(5).tojstring() + " " + result.arg(6).tojstring() + " " + result.arg(7).tojstring() + " " +
+                                result.arg(8).tojstring());
     }
 
     // An exception of Android names the authority the app asked for, with the class, stack trace and cause of Android
@@ -313,6 +359,97 @@ public class HiddenAppsScriptTest {
         assertFalse(provider(globals, "acquireContentProviderClient", authority).arg(3).isnil());
     }
 
+    // A batch asks for the provider by the authority, and its operations have the uris: one of a picked document is enough
+    @Test
+    public void batchesForDocumentsTheUserPicked() throws Exception {
+        Globals globals = Scripts.load("provider_hidden", STUBS);
+        Scripts.run(globals, "grants['content://com.other.hidden.provider/document/1'] = true\n" +
+                "grants['content://com.example.app.provider/own'] = true\n" +
+                "function batch(...)\n" +
+                "  local uris, count = { ... }, select('#', ...)\n" +
+                "  local operations = { size = function() return count end, get = function(_, i)\n" +
+                "    return uris[i + 1] and { getUri = function() return uris[i + 1] end } or nil end }\n" +
+                "  local param = paramof({ [0] = 'com.other.hidden.provider', [1] = operations })\n" +
+                "  before(hookof('applyBatch', 2), param)\n" +
+                "  local authority = param.args[0]\n" +
+                "  after(hookof('applyBatch', 2), param)\n" +
+                "  return authority\n" +
+                "end\n" +
+                "picked = uriof('content', 'com.other.hidden.provider', '/document/1')\n" +
+                "other = uriof('content', 'com.other.hidden.provider', '/document/2')\n" +
+                "own = uriof('content', 'com.example.app.provider', '/own')");
+        String hidden = "com.other.hidden.provider", missing = hidden + ".x123";
+        assertEquals(hidden, Scripts.run(globals, "return batch(picked)").tojstring());
+        assertEquals(hidden, Scripts.run(globals, "return batch(other, nil, picked)").tojstring());
+        for (String uris : new String[]{"", "other", "own", "nil", "other, own"})
+            assertEquals(uris, missing, Scripts.run(globals, "return batch(" + uris + ")").tojstring());
+        // Something else than operations in the list
+        assertEquals(missing, Scripts.run(globals, "local operations = { size = function() return 1 end,\n" +
+                "  get = function() return 'com.other.hidden' end }\n" +
+                "local param = paramof({ [0] = 'com.other.hidden.provider', [1] = operations })\n" +
+                "before(hookof('applyBatch', 2), param) return param.args[0]").tojstring());
+        // Without a list Android throws, for a hidden provider like for a missing one
+        assertEquals(missing, Scripts.run(globals, "local param = paramof({ [0] = 'com.other.hidden.provider' })\n" +
+                "before(hookof('applyBatch', 2), param) return param.args[0]").tojstring());
+    }
+
+    // ContentResolver calls acquireProvider inside its calls, with the authority alone: it follows the call around it,
+    // which knows the uri, while an app which calls it itself does not find the provider of a hidden app. Each hook has a
+    // runtime of its own, like on a device, and they share only the values of XParam.
+    @Test
+    public void callsInsideCallsFollowThem() throws Exception {
+        Globals call = Scripts.load("provider_hidden", STUBS);
+        Globals resolver = Scripts.load("provider_hidden", STUBS);
+        Globals thread = Scripts.load("provider_hidden", STUBS);
+        for (Globals inner : new Globals[]{resolver, thread})
+            inner.set("values", call.get("values"));
+        Scripts.run(call, "grants['content://com.other.hidden.provider/document/1'] = true\n" +
+                "local document = uriof('content', 'com.other.hidden.provider', '/document/1')\n" +
+                "extras = { getParcelable = function(self, key) return key == 'uri' and document or nil end }");
+        Scripts.run(thread, "function begin(authority)\n" +
+                "  param = paramof({ [0] = 'context', [1] = authority, [2] = 0, [3] = true })\n" +
+                "  before(hookof('acquireProvider', 4, 'android.app.ActivityThread'), param) return param.args[1] end\n" +
+                "function finish() after(hookof('acquireProvider', 4, 'android.app.ActivityThread'), param) end");
+        Scripts.run(resolver, "function begin(authority)\n" +
+                "  param = paramof({ [0] = authority })\n" +
+                "  before(hookof('acquireProvider', 1, 'android.content.ContentResolver'), param) return param.args[0] end\n" +
+                "function finish() after(hookof('acquireProvider', 1, 'android.content.ContentResolver'), param) end");
+        Scripts.run(call, "function begin(authority, extras)\n" +
+                "  param = paramof({ [0] = authority, [3] = extras })\n" +
+                "  before(hookof('call'), param) return param.args[0] end\n" +
+                "function finish() after(hookof('call'), param) end");
+        String hidden = "com.other.hidden.provider", missing = hidden + ".x123";
+        // The document the user picked, then the same call without one, and the inner calls by the app itself
+        assertEquals(hidden, inside(call, resolver, thread, "'" + hidden + "', extras"));
+        assertEquals(missing, inside(call, resolver, thread, "'" + hidden + "'"));
+        assertEquals(missing, inside(null, resolver, thread, "'" + hidden + "'"));
+        assertEquals(missing, inside(null, null, thread, "'" + hidden + "'"));
+        assertEquals("settings", inside(call, resolver, thread, "'settings'"));
+        assertEquals("nil", inside(null, null, thread, "nil"));
+        // A provider the app finds inside, for another authority, does not end the grant, and one call keeps no other
+        Scripts.run(call, "return begin('" + hidden + "', extras)");
+        assertEquals("settings", inside(null, resolver, thread, "'settings'"));
+        assertEquals("com.unknown.provider.x123", inside(null, resolver, thread, "'com.unknown.provider'"));
+        assertEquals(hidden, inside(null, resolver, thread, "'" + hidden + "'"));
+        assertEquals(hidden, inside(null, resolver, thread, "'" + hidden + "'"));
+        Scripts.run(call, "finish()");
+        assertEquals(missing, inside(null, resolver, thread, "'" + hidden + "'"));
+    }
+
+    // The authority ActivityThread gets for a call through these hooks, each of which gets what the one around it gives
+    private static String inside(Globals call, Globals resolver, Globals thread, String args) {
+        String authority = args;
+        if (call != null)
+            authority = "'" + Scripts.run(call, "return begin(" + authority + ")").tojstring() + "'";
+        if (resolver != null)
+            authority = "'" + Scripts.run(resolver, "return begin(" + authority + ")").tojstring() + "'";
+        String result = Scripts.run(thread, "return begin(" + authority + ")").tojstring();
+        for (Globals globals : new Globals[]{thread, resolver, call})
+            if (globals != null)
+                Scripts.run(globals, "finish()");
+        return result;
+    }
+
     // The authority Android gets for ContentResolver.call(authority, method, arg, extras), nil when it stays
     private static Varargs document(Globals globals, String authority, String extras) {
         return Scripts.run(globals, "local target = " + authority + "\n" +
@@ -326,6 +463,14 @@ public class HiddenAppsScriptTest {
         return Scripts.run(globals, "local param = paramof(" + args + ")\n" +
                 "local restricted, pkg = before(hookof('" + method + "'), param)\n" +
                 "return restricted, param.set, param.result, pkg");
+    }
+
+    // A sync call for the authority of a hidden app: restricted and the authority Android gets
+    private static String sync(Globals globals, String method) {
+        return Scripts.run(globals, "local param = paramof({ [1] = 'com.other.hidden.provider', [2] = 0 })\n" +
+                "local restricted = before(hookof('" + method + "'), param)\n" +
+                "after(hookof('" + method + "'), param)\n" +
+                "return tostring(restricted) .. ' ' .. param.args[1]").tojstring();
     }
 
     // A call with the intent as first argument and the intent the script gives Android: restricted, skipped,
@@ -564,9 +709,10 @@ public class HiddenAppsScriptTest {
             assertEquals(method, "com.other.hidden:hidden", result.arg(6).tojstring());
         }
 
-        // A screen started by the activity itself, and one of a task of the app, with the intent as second argument:
-        // a copy, like through Instrumentation
-        for (String[] call : new String[][]{{"0", "startActivityIfNeeded"}, {"1", "startActivity"}}) {
+        // A screen started by the activity itself, one of a task of the app, with the intent as second argument, and the
+        // question whether a display takes a screen, with the intent as third: a copy, like through Instrumentation
+        for (String[] call : new String[][]{{"0", "startActivityIfNeeded"}, {"1", "startActivity"},
+                {"2", "isActivityStartAllowedOnDisplay"}}) {
             Varargs task = Scripts.run(globals, "local intent = " + hidden + "\n" +
                     "local param = paramof({ [" + call[0] + "] = intent })\n" +
                     "local restricted = before(hookof('" + call[1] + "'), param)\n" +

@@ -223,6 +223,11 @@ public class InputDevicesScriptTest {
             Varargs result = Scripts.run(globals, c[0] + "\nlocal text, restricted = read(configof(" +
                     c[1].replace(" ", ", ") + "))\nreturn text .. ' ' .. tostring(restricted)");
             assertEquals(c[0], c[2], result.arg1().tojstring());
+            // The one of a display (DisplayAdjustments.getConfiguration)
+            result = Scripts.run(globals, "local config = configof(" + c[1].replace(" ", ", ") + ")\n" +
+                    "local restricted = after(hookof('getConfiguration'), configparam(nil, nil, config))\n" +
+                    "return textof(config) .. ' ' .. tostring(restricted)");
+            assertEquals(c[0], c[2], result.arg1().tojstring());
         }
     }
 
@@ -459,6 +464,76 @@ public class InputDevicesScriptTest {
         assertEquals("Virtual", result.arg(8).tojstring());
         assertNotEquals("the same for other apps", descriptor, result.arg(9).tojstring());
         assertEquals("a fake of the fake", descriptor, result.arg(10).tojstring());
+    }
+
+    // InputDevice.getIdentifier gives an object with the same ids and no device
+    @Test
+    public void identifiersHaveTheIdsOfTheDevice() throws Exception {
+        Varargs result = Scripts.run(Scripts.load("input_devices", STUBS + "\n" + GETTERS),
+                "local real = 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678'\n" +
+                        "local virtual = 'a718a782d34bc767f4689c232d64d527998ea7fd'\n" +
+                        "local text = 'InputDeviceIdentifier: vendorId: 1575, productId: 12, descriptor: '\n" +
+                        "local fake = get('getDescriptor', deviceof(3, 0x1002, false), real)\n" +
+                        "local plain = hookof\n" +
+                        "hookof = function(...) local hook = plain(...)\n" +
+                        "  hook.getClassName = function(self) return 'android.hardware.input.InputDeviceIdentifier' end return hook end\n" +
+                        "return get('getDescriptor', nil, real) == fake, get('getVendorId', nil, 1575), get('getProductId', nil, 12),\n" +
+                        "  get('getDescriptor', nil, virtual) == virtual,\n" +
+                        "  get('toString', nil, text .. real) == 'InputDeviceIdentifier: vendorId: 0, productId: 0, descriptor: ' .. fake");
+        assertTrue(result.arg(1).toboolean());
+        assertEquals(0, result.arg(2).toint());
+        assertEquals(0, result.arg(3).toint());
+        assertTrue(result.arg(4).toboolean());
+        assertTrue(result.arg(5).toboolean());
+    }
+
+    // The parcel of the identifier has the same fakes, in the place of the real ones; the virtual keyboard, and a parcel
+    // with other fields, stay
+    @Test
+    public void parcelsOfIdentifiersHaveNoIds() throws Exception {
+        Varargs result = Scripts.run(Scripts.load("input_devices", STUBS + "\n" + GETTERS),
+                "local real = 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678'\n" +
+                        "local virtual = 'a718a782d34bc767f4689c232d64d527998ea7fd'\n" +
+                        "local plain = hookof\n" +
+                        "hookof = function(...) local hook = plain(...)\n" +
+                        "  hook.getClassName = function(self) return 'android.hardware.input.InputDeviceIdentifier' end return hook end\n" +
+                        // Fields by their position, a string of 40 characters takes 88 bytes and an int 4
+                        "local function parceled(descriptor, more)\n" +
+                        "  local fields, at, kept = { [8] = descriptor, [96] = 1575, [100] = 12 }, 104 + (more or 0), {}\n" +
+                        "  local parcel = { dataPosition = function(self) return at end,\n" +
+                        "    setDataPosition = function(self, to) at = to end,\n" +
+                        "    readString = function(self) local value = fields[at] at = at + 88 return value end,\n" +
+                        "    writeString = function(self, value) fields[at] = value at = at + 8 + 2 * #value end,\n" +
+                        "    writeInt = function(self, value) fields[at] = value at = at + 4 end }\n" +
+                        "  local param = { getArgument = function(self, index) return parcel end,\n" +
+                        "    getException = function(self) return nil end,\n" +
+                        "    getPackageName = function(self) return 'com.example' end,\n" +
+                        "    getApplicationContext = function(self) return 'context' end,\n" +
+                        "    getValue = function(self, name, scope) return kept[name] end,\n" +
+                        "    putValue = function(self, name, value, scope) kept[name] = value end,\n" +
+                        "    uuidOf = function(self, seed) return '12345678-9abc-4def-8123-456789abcdef' end }\n" +
+                        "  local stop = at\n" +
+                        "  at = 8\n" +
+                        "  before(hookof('writeToParcel'), param)\n" +
+                        "  at = stop\n" +
+                        "  return after(hookof('writeToParcel'), param), fields[8], fields[96], fields[100], at == stop\n" +
+                        "end\n" +
+                        "local changed, descriptor, vendor, product, at = parceled(real)\n" +
+                        "local stays, same = parceled(virtual)\n" +
+                        "local other, whole, id = parceled(real, 4)\n" +
+                        "return changed, descriptor, vendor, product, at, stays, same == virtual, other, whole == real, id");
+        assertTrue(result.arg(1).toboolean());
+        String descriptor = result.arg(2).tojstring();
+        assertTrue(descriptor, descriptor.matches("[0-9a-f]{40}"));
+        assertNotEquals("a1b2c3d4e5f60718293a4b5c6d7e8f9012345678", descriptor);
+        assertEquals(0, result.arg(3).toint());
+        assertEquals(0, result.arg(4).toint());
+        assertTrue("the position", result.arg(5).toboolean());
+        assertFalse(result.arg(6).toboolean());
+        assertTrue(result.arg(7).toboolean());
+        assertFalse(result.arg(8).toboolean());
+        assertTrue(result.arg(9).toboolean());
+        assertEquals(1575, result.arg(10).toint());
     }
 
     // The external device of an event, which the app gets, has a generic name by kind, no vendor and product id and a

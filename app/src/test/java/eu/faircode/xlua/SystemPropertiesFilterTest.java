@@ -67,6 +67,8 @@ public class SystemPropertiesFilterTest {
         int keys = 0;
         while (m.find()) {
             String key = m.group(1).replace("*", "vendor");
+            if (key.endsWith(".ogg"))
+                continue; // A fake value
             assertTrue(key, (Boolean) matches.invoke(filter, new Object[]{key}, false));
             keys++;
         }
@@ -92,6 +94,7 @@ public class SystemPropertiesFilterTest {
         Object resources = FileScriptsTest.xcoreFilter(
                 Scripts.run(globals, "return filter(hookof('SystemProperties.get/resources'))").arg1().checktable().unpack());
         for (String key : new String[]{"init.svc.adbd", "sys.usb.config", "sys.usb.state", "persist.sys.usb.config",
+                "debug.tracing.battery_stats.data_conn",
                 "ro.debuggable", "ro.secure", "persist.logd.size", "persist.logd.size.main", "persist.logd.size.crash",
                 // The user build, also of the partitions
                 "ro.adb.secure", "dalvik.vm.lockprof.threshold", "ro.build.type", "ro.vendor.build.type", "ro.build.tags",

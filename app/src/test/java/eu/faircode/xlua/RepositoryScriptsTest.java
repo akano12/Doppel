@@ -241,4 +241,39 @@ public class RepositoryScriptsTest {
         String block = Scripts.read("generic_block").replace("\r\n", "\n");
         assertEquals(block.substring(block.indexOf("\nfunction ")), radar.substring(radar.indexOf("\nfunction ")));
     }
+
+    // What an app reads of a blocked network and of a host on the blacklist is what Android gives: a blocked state has no
+    // reason, and an unknown host the text of the resolver
+    @Test
+    public void refusalsAreTheOnesOfAndroid() throws Exception {
+        Globals network = load(23, "luajava = { bindClass = function(name)\n" +
+                "  assert(name == 'android.net.NetworkInfo$DetailedState') return { BLOCKED = 'BLOCKED' } end }\n" +
+                "function paramof(info) return { getResult = function(self) return info end } end");
+        Varargs blocked = Scripts.run(network, "local got = {}\n" +
+                "local info = { setDetailedState = function(self, ...) got = { n = select('#', ...), ... } end }\n" +
+                "return after(nil, paramof(info)), got.n, got[1], got[2], got[3]");
+        assertTrue(blocked.arg(1).toboolean());
+        assertEquals(3, blocked.arg(2).toint());
+        assertEquals("BLOCKED", blocked.arg(3).tojstring());
+        assertTrue(blocked.arg(4).isnil());
+        assertTrue(blocked.arg(5).isnil());
+        assertFalse(Scripts.run(network, "return after(nil, paramof(nil))").arg1().toboolean());
+
+        for (int id : new int[]{27, 28}) {
+            Globals hosts = load(id, "luajava = { bindClass = function(name) return name end,\n" +
+                    "  new = function(class, text) return class .. ': ' .. text end }\n" +
+                    "function paramof(host)\n" +
+                    "  return { getApplicationContext = function(self) return 'context' end,\n" +
+                    "    getValue = function(self) return nil end, putValue = function(self) end,\n" +
+                    "    getSetting = function(self) return 'example.com. ads.test' end,\n" +
+                    "    getArgument = function(self) return host end, setResult = function(self, value) self.result = value end }\n" +
+                    "end");
+            Varargs unknown = Scripts.run(hosts, "local param = paramof('www.Example.com') return before(nil, param), param.result");
+            assertTrue(unknown.arg(1).toboolean());
+            assertEquals("java.net.UnknownHostException: Unable to resolve host \"www.Example.com\": " +
+                    "No address associated with hostname", unknown.arg(2).tojstring());
+            for (String host : new String[]{"'example.org'", "'notexample.com'", "nil"})
+                assertFalse(host, Scripts.run(hosts, "return before(nil, paramof(" + host + "))").arg1().toboolean());
+        }
+    }
 }

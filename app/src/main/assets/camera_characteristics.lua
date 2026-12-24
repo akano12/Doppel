@@ -23,6 +23,13 @@
 -- Its tag also leaves the hidden list of the available keys (android.request.availableCharacteristicsKeys, which
 -- getKeys reads and an app reads by a key it makes by name), as Android rewrites this list when it removes keys
 -- itself (CameraMetadata::removePermissionEntries): a listed key without a value would tell it was removed.
+-- The keys of makers, like org.codeaurora.qcamera3.sensor_meta_data.sensor_mode_fps, name the maker or the chip: get
+-- gives null for them, and their tags leave the hidden lists of the available keys, by which Android makes its lists
+-- of keys (getAvailableCaptureRequestKeys and the like); getKeys lists none, since Android finds none (see the hooks of
+-- CameraMetadataNative.nativeGetAllVendorKeys).
+-- shortcut: get of a key of a maker the device does not have throws, while one it has gives null, by which an app that
+-- tries the names of makers can tell them apart; throw for both when it is known that no maker's own code in the app
+-- reads them, which null does not end.
 -- shortcut: the sizes of the sensor and its pixel array and the focal lengths of the lens narrow down the model too;
 -- they stay, since camera apps set up their captures by them, upgrade to the values of a common sensor if trackers
 -- use them.
@@ -30,6 +37,9 @@
 -- upgrade with native hooks.
 local VERSION = 'android.info.version'
 local KEYS = 'android.request.availableCharacteristicsKeys'
+local LISTS = { [KEYS] = true, ['android.request.availableRequestKeys'] = true,
+                ['android.request.availableResultKeys'] = true, ['android.request.availableSessionKeys'] = true,
+                ['android.request.availablePhysicalCameraRequestKeys'] = true }
 -- ANDROID_INFO_VERSION: section ANDROID_INFO (21) << 16, plus 1, fixed by the camera HAL
 local VERSION_TAG = 0x150001
 
@@ -49,7 +59,11 @@ function after(hook, param)
             param:setResult(nil)
             return true, result
         end
-        if exception ~= nil or result == nil or name ~= KEYS then
+        if exception == nil and result ~= nil and name and string.find(name, 'android.', 1, true) ~= 1 then
+            param:setResult(nil)
+            return true, name
+        end
+        if exception ~= nil or result == nil or not LISTS[name] then
             return false
         end
         -- Android's own key gives an int[], a key the app makes with Integer[] an Integer[]
@@ -59,7 +73,8 @@ function after(hook, param)
         end
         local tags = {}
         for index = 1, result['length'] do
-            if result[index] ~= VERSION_TAG then
+            -- The tags of makers have the highest bit, so they are negative numbers
+            if result[index] ~= VERSION_TAG and result[index] >= 0 then
                 tags[#tags + 1] = result[index]
             end
         end

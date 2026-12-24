@@ -35,6 +35,8 @@
 -- The configuration of the process, which apps read by reflection (ActivityThread.mConfiguration and
 -- ResourcesManager.mResConfiguration) or from the activity manager (IActivityManager.getConfiguration, also through
 -- LocalePicker.getLocales), has the same languages (see processconfig).
+-- The binders of the services are hooked like the methods of their managers. The texts Android translates itself before
+-- it gives them to the app, like the name of the screen, are in locale_text.
 -- shortcut: the one of a change a window context (Context.createWindowContext) is told of, and the one an activity
 -- was last told of until its first change (see reported), read by reflection, keep the languages of the device, and
 -- the configuration of the process has them while the app is told of a change; a compiled caller can have the small
@@ -578,7 +580,8 @@ function after(hook, param)
         -- A change of the configuration of the process (see processconfig)
         return processconfig(param)
     elseif method == 'getConfiguration' then
-        -- IActivityManager.getConfiguration, the configuration of the device
+        -- IActivityManager.getConfiguration, the configuration of the device, and DisplayAdjustments.getConfiguration,
+        -- the one of a display, which has that of the first activity, read while the hooks were being installed
         local result = param:getResult()
         local copy, new = result and fakeconfig(param, result)
         if copy == nil then
@@ -627,11 +630,14 @@ function after(hook, param)
         if result == nil then
             return false
         end
-        local kept, count = typedof(result, fakes(param))
+        -- The service of Android 17 packs the list in one of its own
+        local packed = string.find(hook:getName(), '.packed', 1, true) and
+                luajava.bindClass('com.android.internal.inputmethod.InputMethodSubtypeSafeList')
+        local kept, count = typedof(packed and packed:extractFrom(result) or result, fakes(param))
         if kept:size() == count then
             return false
         end
-        param:setResult(kept)
+        param:setResult(packed and packed:create(kept) or kept)
         return true, tostring(count), tostring(kept:size())
     elseif method == 'getCurrentInputMethodSubtype' or method == 'getLastInputMethodSubtype' then
         -- The language of the keyboard in use, and the one used last. The one in use becomes the first enabled one of
@@ -646,6 +652,9 @@ function after(hook, param)
         if method == 'getCurrentInputMethodSubtype' then
             -- A failed lookup gives null, not the real language
             local manager = param:getThis()
+            if hook:getClassName() ~= 'android.view.inputmethod.InputMethodManager' then
+                manager = param:getApplicationContext():getSystemService('input_method')
+            end
             local ok, kept = pcall(function()
                 return typedof(param:unhooked(function()
                     return manager:getEnabledInputMethodSubtypeList(nil, true)
@@ -665,6 +674,9 @@ function after(hook, param)
             return false
         end
         local fake = fakes(param)
+        if hook:getClassName() ~= 'android.view.inputmethod.InputMethodManager' then
+            return shortcuts(param, result, fake)
+        end
         local map = luajava.newInstance('java.util.HashMap')
         local total, count = 0, 0
         local entries = result:entrySet():toArray()
@@ -683,6 +695,36 @@ function after(hook, param)
         end
         param:setResult(map)
         return true, tostring(total), tostring(count)
+    elseif method == 'getCurrentSpellCheckerSubtype' then
+        return spelling(param, param:getResult())
+    elseif method == 'getTextServicesLocale' then
+        -- TextView.getTextServicesLocale, the language of the spell checker, else the default one of the process, which
+        -- it becomes when it is no fake one. The text view itself asks for the language to check in another way
+        -- (getSpellCheckerLocale), so it still checks the texts in the language the user writes.
+        local result = param:getResult()
+        local default = luajava.bindClass('java.util.Locale'):getDefault()
+        if result == nil or result:equals(default) or typedtag(result:toLanguageTag(), fakes(param)) then
+            return false
+        end
+        param:setResult(default)
+        return true, result:toLanguageTag(), default:toLanguageTag()
+    elseif method == 'getResultExtras' then
+        -- The answer to RecognizerIntent.getVoiceDetailsIntent, which has the language the user speaks
+        local extras = param:getResult()
+        local ok, value = pcall(function()
+            return extras and extras:getString('android.speech.extra.LANGUAGE_PREFERENCE')
+        end)
+        if not ok or value == nil or typedtag(value, fakes(param)) then
+            return false
+        end
+        local fake = fakes(param)[1]
+        extras:putString('android.speech.extra.LANGUAGE_PREFERENCE', fake)
+        return true, value, fake
+    elseif method == 'CREATOR:createFromParcel' then
+        if hook:getClassName() == 'android.location.Country' then
+            return country(param, param:getResult())
+        end
+        return recognition(param, param:getResult())
     elseif method == 'getStringForUser' then
         -- Settings.System system_locales, the languages the user chose in the settings
         local result = param:getResult()
@@ -695,6 +737,14 @@ function after(hook, param)
         end
         param:setResult(fake)
         return true, result, fake
+    elseif method == 'native_find' then
+        -- The handle of a property (SystemProperties.find), which reads it natively without its name: none, like for a
+        -- property which is not set (see handled of systemproperties_get)
+        if param:getResult() == 0 or PROPERTIES[param:getArgument(0)] == nil then
+            return false
+        end
+        param:setResult(0)
+        return true, param:getArgument(0)
     elseif method == 'get' or method == 'native_get' then
         -- Properties which are not set stay empty, or the default of get(key, default), a fake value would tell they
         -- are faked; an empty fake is what get gives for a property which is not set
@@ -760,6 +810,113 @@ function typed(subtype, fake)
         end
     end
     return false
+end
+
+-- Whether a language tag is one of the fake languages, like typed
+function typedtag(tag, fake)
+    return typed({ getLanguageTag = function() return tag end, getLocale = function() return tag end }, fake)
+end
+
+-- The voice keyboards and their languages as the service of Android 9 gives them: a list with each keyboard before its
+-- languages, of which a keyboard without a language goes too
+function shortcuts(param, result, fake)
+    local items = result:toArray()
+    local kept = luajava.newInstance('java.util.ArrayList')
+    local keyboard = nil
+    for index = 1, items['length'] do
+        if param:isInstance(items[index], 'android.view.inputmethod.InputMethodInfo') then
+            keyboard = items[index]
+        elseif typed(items[index], fake) then
+            if keyboard ~= nil then
+                kept:add(keyboard)
+                keyboard = nil
+            end
+            kept:add(items[index])
+        end
+    end
+    if kept:size() == items['length'] then
+        return false
+    end
+    param:setResult(kept)
+    return true, tostring(items['length']), tostring(kept:size())
+end
+
+-- The language of the spell checker, which is the one the user chose or the one of the device it knows: the first fake
+-- one it knows, else none, like a spell checker without the language of the device. Android itself, which checks the
+-- texts of text views and starts sessions in that language, still gets the real one, so the texts the user writes are
+-- not checked in another language.
+function spelling(param, result)
+    local fake = fakes(param)
+    if result == nil or typed(result, fake) or
+            onstack('updateTextServicesLocaleLocked', { ['android.widget.TextView'] = true }) or
+            onstack('newSpellCheckerSession', { ['android.view.textservice.TextServicesManager'] = true }) then
+        return false
+    end
+    local ok, other = pcall(param.unhooked, param, function()
+        local checker = param:getApplicationContext():getSystemService('textservices'):getCurrentSpellChecker()
+        for index = 0, checker:getSubtypeCount() - 1 do
+            local subtype = checker:getSubtypeAt(index)
+            if subtypetag(subtype) ~= '' and typed(subtype, fake) then
+                return subtype
+            end
+        end
+        return nil
+    end)
+    other = (ok and other or nil)
+    param:setResult(other)
+    return true, subtypetag(result), (other ~= nil and subtypetag(other) or nil)
+end
+
+-- The country of the country service when it comes from the language of the device (Country.COUNTRY_SOURCE_LOCALE), which
+-- is so without a mobile network, a known location and a SIM card: the one of the first fake language; none where the
+-- hidden API rules refuse to make one. One of another source says nothing of the languages, it is of other groups.
+function country(param, result)
+    if result == nil or result:getSource() ~= 3 then
+        return false
+    end
+    local fake = luajava.bindClass('java.util.Locale'):forLanguageTag(fakes(param)[1]):getCountry()
+    local old = result:getCountryIso()
+    if string.upper(old or '') == string.upper(fake) then
+        return false
+    end
+    local ok, other = pcall(luajava.newInstance, 'android.location.Country', fake, 3)
+    param:setResult(ok and other or nil)
+    return true, old, (ok and fake or nil)
+end
+
+-- The languages of speech recognition on the device (SpeechRecognizer.checkRecognitionSupport): of the installed ones,
+-- and those being installed, which are the ones the user speaks, only the fake ones, the others can be installed, like
+-- all the others the recognizer knows
+function recognition(param, result)
+    if result == nil then
+        return false
+    end
+    local fake = fakes(param)
+    local supported = luajava.newInstance('java.util.ArrayList', result:getSupportedOnDeviceLanguages())
+    local moved = 0
+    local function kept(list)
+        local tags, items = luajava.newInstance('java.util.ArrayList'), list:toArray()
+        for index = 1, items['length'] do
+            if typedtag(items[index], fake) then
+                tags:add(items[index])
+            else
+                moved = moved + 1
+                if not supported:contains(items[index]) then
+                    supported:add(items[index])
+                end
+            end
+        end
+        return tags
+    end
+    local installed, pending = kept(result:getInstalledOnDeviceLanguages()), kept(result:getPendingOnDeviceLanguages())
+    if moved == 0 then
+        return false
+    end
+    luajava.bindClass('java.util.Collections'):sort(supported)
+    param:setResult(luajava.newInstance('android.speech.RecognitionSupport$Builder')
+            :setInstalledOnDeviceLanguages(installed):setPendingOnDeviceLanguages(pending)
+            :setSupportedOnDeviceLanguages(supported):setOnlineLanguages(result:getOnlineLanguages()):build())
+    return true, tostring(moved)
 end
 
 -- The subtypes of a list with a fake language, in an ArrayList like the lists of the system, and the size of the list

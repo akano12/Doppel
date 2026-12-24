@@ -17,7 +17,8 @@
 
 -- The panel of the display tells the model of the screen: its exact density, like 403.411 dpi, and the refresh
 -- rates it supports, like 60, 90 and 120 Hz. The density becomes the stable density of the device, the value of
--- displays without calibration, like of emulators, and only the active mode is supported. The sizes, the
+-- displays without calibration, like of emulators, and only the active mode is supported, without a rate which adapts
+-- (hasArrSupport) and with no higher one suggested (getSuggestedFrameRate, both from Android 16). The sizes, the
 -- densities layouts use and the active refresh rate, which apps use to pace frames, stay.
 -- The metrics of Resources (getDisplayMetrics, which is not hooked, it is called very often) get the same density
 -- where Android fills them: ResourcesImpl.updateConfiguration(Impl), when made and on configuration changes like
@@ -120,6 +121,14 @@ function onlymode(text, label, id, active)
     return spliced(text, stop, list, '[' .. active .. ']'), active
 end
 
+-- A frame rate Android suggests (Display.getSuggestedFrameRate, from Android 16), of which the one of the category high
+-- is the highest rate of the panel: at most the rate of the active mode, the only one supported; both as they are given,
+-- numbers or texts
+function suggested(rate, active)
+    local number = tonumber(rate)
+    return (number ~= nil and number > tonumber(active) and active or rate)
+end
+
 -- The text of a display (Display.toString), which DisplayInfo and DisplayMetrics make from their fields, not by the
 -- hooked getters, with the same values as the getters: the stable density, only the active mode, its refresh rate and
 -- the ids of the default and preferred mode, and the luminance unknown. Up to Android 10 DisplayInfo has the exact
@@ -152,14 +161,19 @@ function displaytext(param)
     if active ~= nil then
         text = string.gsub(text, '(, defaultMode )%d+', function(label) return label .. id end)
         text = string.gsub(text, '(, userPreferredModeId )%d+', function(label) return label .. id end)
-        -- Android 16: the refresh rates of the active mode, like getSupportedRefreshRates gives them.
-        -- shortcut: frameRateCategoryRate in the text, like getSuggestedFrameRate, still has the highest rate of the
-        -- panel, until getSuggestedFrameRate is hooked too
+        -- Android 16: the refresh rates of the active mode, like getSupportedRefreshRates gives them, and the rates
+        -- Android suggests, like getSuggestedFrameRate gives them
         local _, stop, rates = string.find(text, ', supportedRefreshRates (%b[])')
         local fps = string.match(active, ', fps=([^,}]*)')
         if stop ~= nil and fps ~= nil and string.find(rates, ',', 1, true) ~= nil then
             text = spliced(text, stop, rates, '[' .. fps .. ']')
         end
+        if tonumber(fps) ~= nil then
+            text = string.gsub(text, '(FrameRateCategoryRate {normal=)([^,]*)(, high=)([^}]*)', function(first, normal, second, high)
+                return first .. suggested(normal, fps) .. second .. suggested(high, fps)
+            end)
+        end
+        text = string.gsub(text, '(, hasArrSupport )true', '%1false')
     end
     text = string.gsub(text, ', alternativeRefreshRates=%[[^%]]*%]', ', alternativeRefreshRates=[]')
 
@@ -189,12 +203,29 @@ function displaytext(param)
     return true, result, text
 end
 
+local DEFAULT = 3 -- DisplayShape.TYPE_DEFAULT
+
+-- Reads over a text of writeString8, or none, which has the length -1, and gives the number of its ints
+function skipped(parcel)
+    local length = parcel:readInt()
+    local words = (length < 0 and 0 or math.floor(length / 4) + 1)
+    if 4 * words > parcel:dataSize() then
+        error('no text', 0)
+    end
+    for _ = 1, words do
+        parcel:readInt()
+    end
+    return words + 1
+end
+
 -- The shape of the display as the one Android makes for a panel without a shape of its own
 -- (DisplayShape.createDefaultDisplayShape): a rectangle of the size of the display with a ratio of 1 to the physical
 -- size, with the rotation, offset and scale of the real one. It has no public constructor, so it is read from a parcel,
 -- written like DisplayShape writes itself; its spec is written by writeString8, which is hidden, so here as the ints it
--- writes: the length, then the bytes with a zero, padded to 4 bytes. nil when it is that already, empty (the shape of
--- insets without a frame), of a round screen, or should the parcel differ, which its size shows
+-- writes: the length, then the bytes with a zero, padded to 4 bytes. Android 17 writes a type from 1 to 4 first, which no
+-- length of a spec is, and has a type for the rectangle, which needs no spec; the shape of the panel has its unique ID
+-- there, of which the number names the panel. nil when it is that already, empty (the shape of insets without a frame),
+-- of a round screen, or should the parcel differ, which its size shows
 function rectangle(param, real)
     if real == nil then
         return nil
@@ -207,30 +238,52 @@ function rectangle(param, real)
         local parcel = parcels:obtain()
         real:writeToParcel(parcel, 0)
         parcel:setDataPosition(0)
-        local words = math.floor(parcel:readInt() / 4) + 1
-        for _ = 1, words do
-            parcel:readInt()
+        local kind = parcel:readInt()
+        local typed = (kind >= 1 and kind <= 4)
+        local words
+        if typed then
+            -- The unique ID, the physical size, whether it is round, the spec and its ratio
+            words = 4 + skipped(parcel)
+            for _ = 1, 3 do
+                parcel:readInt()
+            end
+            words = words + skipped(parcel)
+            parcel:readFloat()
+        else
+            parcel:setDataPosition(0)
+            words = skipped(parcel)
         end
         local width, height = parcel:readInt(), parcel:readInt()
-        parcel:readFloat()
+        if not typed then
+            parcel:readFloat() -- the ratio follows the size
+        end
         local rotation, x, y, scale = parcel:readInt(), parcel:readInt(), parcel:readInt(), parcel:readFloat()
         local size = parcel:dataSize()
         parcel:recycle()
-        if size ~= 4 * (words + 8) or width <= 0 or height <= 0 then
+        if size ~= 4 * (words + 7) or width <= 0 or height <= 0 then
             return nil
         end
 
-        local spec = 'M0,0 L' .. width .. ',0 L' .. width .. ',' .. height .. ' L0,' .. height .. ' Z'
-        local bytes = spec .. '\0\0\0\0'
         local made = parcels:obtain()
-        made:writeInt(#spec)
-        for index = 1, #spec + 1, 4 do
-            local a, b, c, d = string.byte(bytes, index, index + 3)
-            made:writeInt(a + b * 256 + c * 65536 + d * 16777216)
+        if typed then
+            for _, value in ipairs({ DEFAULT, -1, 0, 0, 0, -1 }) do
+                made:writeInt(value)
+            end
+            made:writeFloat(0)
+        else
+            local spec = 'M0,0 L' .. width .. ',0 L' .. width .. ',' .. height .. ' L0,' .. height .. ' Z'
+            local bytes = spec .. '\0\0\0\0'
+            made:writeInt(#spec)
+            for index = 1, #spec + 1, 4 do
+                local a, b, c, d = string.byte(bytes, index, index + 3)
+                made:writeInt(a + b * 256 + c * 65536 + d * 16777216)
+            end
         end
         made:writeInt(width)
         made:writeInt(height)
-        made:writeFloat(1)
+        if not typed then
+            made:writeFloat(1)
+        end
         made:writeInt(rotation)
         made:writeInt(x)
         made:writeInt(y)
@@ -288,7 +341,7 @@ end
 -- physical id, which has the maker and a hash of the model of the EDID above its port, see PhysicalDisplayId of
 -- SurfaceFlinger) and an address of its port alone. Apps reach it, and all of its fields by its parcel, through
 -- DisplayManagerGlobal.getDisplayInfo and the field Display.mDisplayInfo, which the hidden API rules let every app use,
--- and its public writeToParcel and toString (checked on Android 10 to 15: the real luminance and modes there before).
+-- and its public writeToParcel and toString.
 -- It is faked where it is read from the parcel and, as from Android 11 DisplayManagerGlobal keeps the ones it read
 -- before the hooks were there (PropertyInvalidatedCache) and gives those objects to each Display, these once when the
 -- hooks are installed (the field DisplayManagerGlobal.sInstance), not on each getter of Display, which reads them
@@ -458,6 +511,21 @@ function after(hook, param)
         end
         param:setResult(fake)
         return true, tostring(result), tostring(fake)
+    elseif method == 'getSuggestedFrameRate' then
+        local result = param:getResult()
+        local fake = suggested(result, param:getThis():getMode():getRefreshRate())
+        if fake == result then
+            return false
+        end
+        param:setResult(fake)
+        return true, tostring(result), tostring(fake)
+    elseif method == 'hasArrSupport' then
+        -- A display which adapts its rate has more than the one of the active mode
+        if param:getResult() ~= true then
+            return false
+        end
+        param:setResult(false)
+        return true, 'true', 'false'
     elseif method == 'getHdrCapabilities' then
         local result = param:getResult()
         local fake = hdr(result)

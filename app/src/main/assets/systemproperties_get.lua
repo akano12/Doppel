@@ -22,6 +22,10 @@ local FINGERPRINT = {}
 -- Properties behind the fields of android.os.Build with their fake values; a * matches the partition,
 -- like ro.vendor.build.id
 local DEVICE = {
+    -- The other value a maker gives apps in a compatibility mode, like ro.appcompat_override.ro.product.model of the
+    -- later releases of Android 14 and newer versions, by its own name: not set, like on most devices; first, as the
+    -- names below match some of them too
+    { '', { 'ro.appcompat_override.*' } },
     { 'unknown', { 'ro.product.model', 'ro.product.*.model', 'ro.product.brand', 'ro.product.*.brand',
                    'ro.product.manufacturer', 'ro.product.*.manufacturer', 'ro.product.device',
                    'ro.product.*.device', 'ro.product.name', 'ro.product.*.name', 'ro.product.board',
@@ -45,12 +49,27 @@ local DEVICE = {
                    'ro.product.model_for_attestation', 'ro.product.brand_for_attestation',
                    'ro.product.name_for_attestation', 'ro.product.device_for_attestation',
                    'ro.product.manufacturer_for_attestation', 'gsm.version.ril-impl',
-                   -- The versions of ROMs of makers, which name the maker
-                   -- The revision of the board and the device it boots from, which name the board
-                   'ro.revision', 'ro.boot.revision', 'ro.boot.bootdevice',
-                   'ro.miui.ui.version.name', 'ro.miui.ui.version.code', 'ro.build.version.emui',
-                   'ro.build.version.oneui', 'ro.build.version.opporom', 'ro.vivo.os.version',
-                   'ro.com.google.clientidbase' } },
+                   -- The revision of the board, the devices it boots from and the controller of its USB port, like
+                   -- 1d84000.ufshc and a600000.dwc3, which name the board
+                   'ro.revision', 'ro.boot.revision', 'ro.boot.bootdevice', 'ro.boot.boot_devices',
+                   'sys.usb.controller',
+                   -- The versions of ROMs of makers, which name the maker: Xiaomi, Huawei and Honor, Samsung, Oppo,
+                   -- Realme and OnePlus, Vivo, Meizu, Nothing, Transsion, Smartisan, and LineageOS
+                   'ro.miui.ui.version.name', 'ro.miui.ui.version.code', 'ro.miui.version.code_time',
+                   'ro.mi.os.version.*', 'ro.build.version.emui', 'ro.build.version.magic',
+                   'hw_sc.build.platform.version', 'ro.build.version.oneui', 'ro.build.version.sem',
+                   'ro.build.version.sep', 'ro.build.PDA', 'ro.build.version.opporom', 'ro.build.version.oplusrom',
+                   'ro.build.version.oplusrom.*', 'ro.build.version.realmeui', 'ro.oxygen.version', 'ro.rom.version',
+                   'ro.vivo.os.version', 'ro.vivo.os.name', 'ro.vivo.os.build.display.id', 'ro.flyme.published',
+                   'ro.nothing.version.id', 'ro.tranos.version', 'ro.smartisan.version', 'ro.lineage.version',
+                   'ro.lineage.build.version', 'ro.lineage.device', 'ro.modversion',
+                   -- The maker and the carrier in the client ids of the apps of Google, like android-samsung-ss, also
+                   -- of one app, like ro.com.google.clientidbase.ms, and the carrier the device was sold by
+                   'ro.com.google.clientidbase', 'ro.com.google.clientidbase.*', 'ro.carrier' } },
+    -- The default sounds, which makers name, like Over_the_Horizon.ogg: those of AOSP
+    { 'Ring_Synth_04.ogg', { 'ro.config.ringtone' } },
+    { 'pixiedust.ogg', { 'ro.config.notification_sound' } },
+    { 'Alarm_Classic.ogg', { 'ro.config.alarm_alert' } },
     -- The cores the runtime compiles for, like cortex-a78; generic is valid for any ARM core, of x86 the default
     -- variants of ART are named like the architecture
     { 'generic', { 'dalvik.vm.isa.arm64.variant', 'dalvik.vm.isa.arm.variant' } },
@@ -111,6 +130,9 @@ local OPERATOR = {
     ['gsm.operator.alpha'] = 'unknown', ['gsm.sim.operator.alpha'] = 'unknown',
     ['gsm.operator.numeric'] = '00101', ['gsm.sim.operator.numeric'] = '00101',
     ['gsm.operator.iso-country'] = '', ['gsm.sim.operator.iso-country'] = '',
+    -- The codes of the configuration as numbers, which Android 14 and later set for traces and any app reads: like
+    -- Configuration.mcc and mnc (see configuration_createfromparcel), 0 without a SIM, which stays
+    ['debug.tracing.mcc'] = '1', ['debug.tracing.mnc'] = '1',
 }
 
 -- The operator of the setting sim.operator (Fake values, Mobile operator), its MCC, MNC, country, carrier id, carrier
@@ -141,6 +163,11 @@ function operatorvalue(param, key)
         return operator.name
     elseif kind == 'numeric' then
         return operator.mcc .. operator.mnc
+    elseif kind == 'mcc' then
+        return tostring(tonumber(operator.mcc))
+    elseif kind == 'mnc' then
+        -- An MNC of 00 is Configuration.MNC_ZERO, since 0 is none
+        return (tonumber(operator.mnc) == 0 and '65535' or tostring(tonumber(operator.mnc)))
     end
     return operator.country
 end
@@ -169,6 +196,19 @@ local DEBUGGING = {
     ['persist.logd.size'] = '', ['persist.logd.size.main'] = '', ['persist.logd.size.crash'] = '',
     ['persist.log.tag'] = LOGTAG, ['persist.log.tag.snet_event_log'] = '',
 }
+
+-- What the battery statistics record, like the signal strength, the type of the mobile network, a call and the use of GPS,
+-- which only a userdebug build, like many ROMs, also sets as properties, for traces, from Android 13 (BatteryStatsHistory
+-- .TraceDelegate)
+local TRACED = 'debug.tracing.battery_stats.'
+
+-- The rule of a property in DEBUGGING, not set for those a user build does not set, nil for other properties
+function debugged(key)
+    if string.sub(key, 1, #TRACED) == TRACED then
+        return ''
+    end
+    return DEBUGGING[key]
+end
 
 -- The properties which hold the type and the tags of the build, also of the partitions, like ro.vendor.build.type, for
 -- the filter, which checks the names by their parts (see userbuild); the property files of the partitions, like
@@ -254,6 +294,13 @@ end
 -- answers the real target and the free memory after a garbage collection follows them, so a fixed value would
 -- disagree with the runtime.
 local HEAP = { ['dalvik.vm.heapgrowthlimit'] = true, ['dalvik.vm.heapsize'] = true }
+-- The offset of the time zone, when its summer time changes next and by how much, which Android 14 and 15 write down for
+-- the clock of the kernel (AlarmManagerService), and the zone of the computer an emulator runs on: not set, like on the
+-- other versions. The same names as in timezone, which a test compares.
+local OFFSETS = {
+    ['persist.sys.time.offset'] = true, ['persist.sys.time.dst_offset'] = true, ['persist.sys.time.dst_transition'] = true,
+    ['qemu.timezone'] = true, ['vendor.qemu.timezone'] = true,
+}
 -- The memory a device is sold with, like 8GB, which the bootloader of some devices sets: not set, like the advertised
 -- memory of ActivityManager.MemoryInfo, which resources.lua fakes as Android gives it without the property
 local DDRSIZE = 'ro.boot.ddr_size'
@@ -281,9 +328,9 @@ function heap(value)
     return result .. 'm'
 end
 
--- A list of USB functions without adb, like mtp for mtp,adb; adb alone becomes none
--- The USB functions without adb: of the state and the config what Android gives with adb off while charging (mtp,
--- like the broadcast of the USB state), of the persistent config not set, which Android writes when adb goes off
+-- The USB functions without adb, like mtp for mtp,adb; adb alone becomes what Android gives with adb off: for the state
+-- and the config the one while charging (mtp, like the broadcast of the USB state), for the persistent config not set,
+-- which Android writes when adb goes off
 function noadb(value, key)
     local kept = {}
     for item in string.gmatch(value, '[^,]+') do
@@ -299,7 +346,7 @@ end
 
 -- The fake value of a property of DEBUGGING, of which empty is what get gives for a property which is not set
 function fakedebugging(key, result, empty)
-    local fake = DEBUGGING[key]
+    local fake = debugged(key)
     if fake == NOADB then
         return noadb(result, key)
     elseif fake == LOGTAG then
@@ -329,6 +376,9 @@ end
 -- The fake value of an operator property: of each SIM slot of a list, like ',310260' of a phone with its SIM in the
 -- second slot, which TelephonyManager splits by phone; empty items stay
 function operator(param, key, result)
+    if result == '0' and string.find(key, 'debug.', 1, true) == 1 then
+        return result
+    end
     local fake = operatorvalue(param, key)
     if result == nil or not string.find(result, ',', 1, true) then
         return fake
@@ -410,15 +460,17 @@ function typed(hook, param, key, result, method)
     local name = string.match(hook:getName(), '/(.*)$')
     if name == 'device' then
         fake = fakedevice(key, '')
-    elseif name == 'debugging' and type(DEBUGGING[key]) == 'string' then
-        fake = DEBUGGING[key]
+    elseif name == 'debugging' and type(debugged(key)) == 'string' then
+        fake = debugged(key)
     elseif name == 'serial' and (iccid(key) or deviceid(key)) then
         -- The ICC ID and the IMEI are empty as in the string getters, else a real one of 15 to 19 digits would fit in a long
         fake = ''
     elseif name == 'serial' and SERIALS[key] ~= nil then
         fake = param:getSetting('value.serial') or 'unknown'
+    elseif name == 'timezone' and OFFSETS[key] ~= nil then
+        fake = ''
     elseif name == 'operator' then
-        fake = operatorvalue(param, key)
+        fake = operator(param, key, tostring(result))
     end
     -- Checked for the faked properties only, the variant device runs for all of ro.
     if fake == nil or (result == default and not isset(param, key)) then
@@ -447,7 +499,7 @@ function typed(hook, param, key, result, method)
 end
 
 -- The properties of a variant, so its script runs for these only (see XCore.getFilter); the properties of the device
--- have patterns, its script checks the names itself; all of them start with ro. except the baseband. The hooks of
+-- have patterns, its script checks the names itself; nearly all of them start with ro. The hooks of
 -- opening files run it for the property areas only.
 function filter(hook)
     if hook:getMethodName() == 'open' then
@@ -476,7 +528,11 @@ function filter(hook)
         end
         return keys
     elseif name == 'timezone' then
-        return { 'persist.sys.timezone' }
+        local keys = { 'persist.sys.timezone' }
+        for key, _ in pairs(OFFSETS) do
+            table.insert(keys, key)
+        end
+        return keys
     elseif name == 'device' then
         -- The properties fakedevice fakes: its names, the modules of the hardware, and for a name with a * its text after
         -- the last *, which every property of the name has, so the script does not run for the other ro. properties
@@ -505,6 +561,7 @@ function filter(hook)
         for _, key in ipairs(BUILD) do
             table.insert(keys, key)
         end
+        table.insert(keys, TRACED .. '*')
         return keys
     elseif name == 'resources' then
         local keys = { DDRSIZE }
@@ -557,7 +614,7 @@ function area(hook, param)
             fake = operator(param, key, properties[index + 1])
         elseif name == 'device' then
             fake = fakedevice(key, properties[index + 1])
-        elseif name == 'debugging' and DEBUGGING[key] ~= nil then
+        elseif name == 'debugging' and debugged(key) ~= nil then
             fake = fakedebugging(key, properties[index + 1], '')
         elseif name == 'debugging' then
             fake = userbuild(key, properties[index + 1])
@@ -586,6 +643,33 @@ function area(hook, param)
         return false
     end
     return true, table.concat(old, ','), table.concat(new, ',')
+end
+
+-- Whether the variant fakes a property which is set, for its handle: SystemProperties.find of Android 11 and later gives
+-- an object which reads the property natively by its place in memory, without its name, so the getters of the object
+-- cannot tell which one they read. The native find gives 0 for it instead, like for a property which is not set.
+-- shortcut: an app which gets no handle for a property which get gives can tell that it is faked; remember the names of
+-- the handles and hook the getters of Handle when apps are seen reading properties so.
+function handled(param, name, key)
+    if name == 'serial' then
+        return SERIALS[key] ~= nil or iccid(key) or deviceid(key)
+    elseif name == 'operator' then
+        return OPERATOR[key] ~= nil
+    elseif name == 'timezone' then
+        return key == 'persist.sys.timezone' or OFFSETS[key] ~= nil
+    elseif name == 'resources' then
+        return HEAP[key] ~= nil or key == DDRSIZE
+    end
+    -- The others depend on the value, like the modules of the hardware
+    local ok, value = pcall(param.unhooked, param, function()
+        return luajava.bindClass('android.os.SystemProperties'):get(key)
+    end)
+    if not ok then
+        return true
+    elseif name == 'debugging' then
+        return debugged(key) ~= nil or userbuild(key, value) ~= nil
+    end
+    return name == 'device' and fakedevice(key, value) ~= nil
 end
 
 -- The getters of numbers by the natives they call (AOSP oreo-mr1 to main)
@@ -643,12 +727,20 @@ function after(hook, param)
     -- The hooked methods are called for all properties, so check the name first
     local key = param:getArgument(0)
     if key == nil or not (string.sub(key, 1, 3) == 'ro.' or
-            string.sub(key, 1, 4) == 'gsm.' or SERIALS[key] ~= nil or iccid(key) or deviceid(key) or key == 'persist.sys.timezone' or
-            DEBUGGING[key] ~= nil or NAMES[key] ~= nil or HEAP[key] ~= nil) then
+            string.sub(key, 1, 4) == 'gsm.' or OPERATOR[key] ~= nil or SERIALS[key] ~= nil or iccid(key) or
+            deviceid(key) or key == 'persist.sys.timezone' or OFFSETS[key] ~= nil or
+            debugged(key) ~= nil or NAMES[key] ~= nil or HEAP[key] ~= nil) then
         return false
     end
 
     local result = param:getResult()
+    if method == 'native_find' then
+        if result == 0 or not handled(param, string.match(hook:getName(), '/(.*)$'), key) then
+            return false
+        end
+        param:setResult(0)
+        return true, key
+    end
     -- The natives of getInt, getLong and getBoolean, which apps reach by reflection, read the property like them
     method = NATIVES[method] or method
     if method == 'getInt' or method == 'getLong' or method == 'getBoolean' then
@@ -692,7 +784,7 @@ function after(hook, param)
         end
         param:setResult(fake)
         return true, result, fake
-    elseif name == 'debugging' and DEBUGGING[key] ~= nil then
+    elseif name == 'debugging' and debugged(key) ~= nil then
         local fake = fakedebugging(key, result, empty)
         if fake == result then
             return false
@@ -728,6 +820,9 @@ function after(hook, param)
         end
         param:setResult(fake)
         return true, result, fake
+    elseif name == 'timezone' and OFFSETS[key] ~= nil then
+        param:setResult(empty)
+        return true, result, empty
     elseif name == 'timezone' and key == 'persist.sys.timezone' then
         -- Like TimeZone.getDefault
         local fake = param:getSetting('value.timezone')

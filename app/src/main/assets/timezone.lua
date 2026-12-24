@@ -25,6 +25,11 @@ function fakeid(param)
     return id
 end
 
+-- The properties with the offset of the zone, which are not set. The same names as in systemproperties_get, which a test
+-- compares.
+local OFFSETS = { 'persist.sys.time.offset', 'persist.sys.time.dst_offset', 'persist.sys.time.dst_transition',
+                  'qemu.timezone', 'vendor.qemu.timezone' }
+
 function fakezone(param)
     return luajava.bindClass('java.util.TimeZone'):getTimeZone(fakeid(param))
 end
@@ -79,11 +84,18 @@ function after(hook, param)
         -- The property of the zone in the property area apps can read as a file, like SystemProperties.get
         -- (systemproperties_get): timezone_prop from Android 14, before that with other properties
         local id = fakeid(param)
-        local old = param:setPropertyValues({ 'persist.sys.timezone' }, { id })[1]
-        if old == nil then
-            return false
+        local names, values = { 'persist.sys.timezone' }, { id }
+        for _, name in ipairs(OFFSETS) do
+            names[#names + 1] = name
+            values[#values + 1] = ''
         end
-        return true, old, id
+        local olds = param:setPropertyValues(names, values)
+        for index = 1, #names do
+            if olds[index] ~= nil then
+                return true, olds[index], values[index]
+            end
+        end
+        return false
     elseif method == 'getenv' then
         -- The TZ set below is not there for Java, like on a device without Doppel; a TZ the app set itself stays
         local id = fakeid(param)

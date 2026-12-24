@@ -726,7 +726,7 @@ public class ContentResolverScriptTest {
             assertEquals(other[2], 1, stays.arg(4).toint());
         }
         for (String[] restricted : new String[][]{
-                {"voicemail", "com.android.voicemail", "/x"}, {"mmssms", "sms", "/x"}, {"mmssms", "mms-sms", "/x"},
+                {"voicemail", "com.android.voicemail", "/x"}, {"mmssms", "sms", "/x"}, {"mmssms", "mms-sms", "/x"}, {"mmssms", "cellbroadcasts", "/history"},
                 {"call_log", "call_log", "/x"}, {"calendars", "com.android.calendar", "/x"},
                 {"blockednumber", "com.android.blockednumber", "/x"},
                 // Also of providers which throw for any selection: without it they would count the real rows

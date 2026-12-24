@@ -64,7 +64,9 @@ function before(hook, param)
     end
     -- queryUsageStats, queryEventStats and queryConfigurations
     if method ~= 'queryEvents' then
-        param:setResult(luajava.bindClass('java.util.Collections'):emptyList())
+        -- The service answers the binder proxy, which apps reach by reflection, with nothing
+        param:setResult(hook:getClassName() ~= 'android.app.usage.IUsageStatsManager$Stub$Proxy' and
+                luajava.bindClass('java.util.Collections'):emptyList() or nil)
         return true
     end
     if type(param:getArgument(0)) == 'number' then

@@ -43,7 +43,7 @@ public class ValueScriptsTest {
             "function hookof(method, class, count, name)",
             "  return { getMethodName = function(self) return method end, getName = function(self) return name or method end,",
             "    getClassName = function(self) return class end,",
-            "    getParameterTypes = function(self) return { length = count or 0 } end }",
+            "    getParameterTypes = function(self) return { length = count or 0, (count or 0) > 0 and 'int' or nil } end }",
             "end",
             "settings = {}",
             "values = setmetatable({}, { __mode = 'k' })",
@@ -204,6 +204,33 @@ public class ValueScriptsTest {
         check(globals, "return after_(hookof('getImei', nil, 1), paramof(nil, {[0] = 1}, gsm))", false, false, null);
     }
 
+    // The hidden services give the same ids: by the slot, of which the manager of the app has the count, by the
+    // subscription, and without either, where the only argument is the package of the app
+    @Test
+    public void deviceIdOfTheServices() throws Exception {
+        Globals globals = load("value_device_id");
+        String second = "49015420323752" + FakeIds.luhn("49015420323752");
+        Scripts.run(globals, "settings['value.imei'] = '490154203237518' settings['value.meid'] = '49015420323751'\n" +
+                "function ask(method, id, first, argument)\n" +
+                "  local hook = hookof(method)\n" +
+                "  hook.getParameterTypes = function(self) return { length = 2, first, 'java.lang.String' } end\n" +
+                "  local param = paramof(id, { [0] = argument }, {})\n" +
+                "  param.getApplicationContext = function(self) return { getSystemService = function(self, name)\n" +
+                "    return { getPhoneCount = function(self) return 2 end } end } end\n" +
+                "  after(hook, param)\n" +
+                "  return param.result end");
+        String imei = "'356938035643809'", meid = "'A1000012345678'";
+        String[][] cases = {{"getImeiForSlot", imei, "'int', 0", "490154203237518"}, {"getImeiForSlot", imei, "'int', 1", second},
+                {"getImeiForSlot", imei, "'int', 7", "490154203237518"}, {"getImeiForSubscriber", imei, "'int', 1", "490154203237518"},
+                {"getMeidForSlot", meid, "'int', 0", "49015420323751"}, {"getDeviceIdForPhone", imei, "'int', 1", second},
+                {"getDeviceIdForPhone", meid, "'int', 0", "49015420323751"},
+                {"getDeviceId", imei, "'java.lang.String', 'org.app'", "490154203237518"},
+                {"getDeviceIdWithFeature", imei, "'java.lang.String', 'org.app'", "490154203237518"},
+                {"getPrimaryImei", imei, "'java.lang.String', 'org.app'", "490154203237518"}};
+        for (String[] c : cases)
+            assertEquals(c[0] + c[2], c[3], Scripts.run(globals, "return ask('" + c[0] + "', " + c[1] + ", " + c[2] + ")").arg1().tojstring());
+    }
+
     // The software version of the IMEI is a common 2-digit one with a fake IMEI, else none, like the type allocation
     // code of a phone without an IMEI; no version, the "0" of CDMA phones, the fake of the overload with a slot and the
     // exception stay
@@ -346,7 +373,7 @@ public class ValueScriptsTest {
             "    p:writeString(self.number)",
             "    if sdk >= 28 then p:writeInt(self.roaming or 0)",
             "      if sdk == 28 then p:writeInt(204) p:writeInt(8) else p:writeString('204') p:writeString('08') end",
-            "      p:writeString('nl') p:put(self.icon, 'icon') p:writeInt(0) p:writeInt(self.rules and #self.rules or -1)",
+            "      p:writeString('nl') if sdk < 33 then p:put(self.icon, 'icon') end p:writeInt(0) p:writeInt(self.rules and #self.rules or -1)",
             "      for _, rule in ipairs(self.rules or {}) do p:writeInt(1) p:put('bytes', rule) p:writeString('pkg') p:put('long', 0) end",
             "      p:writeString(self.card) end",
             "    if sdk ~= 28 then p:writeString('tail') end end",
@@ -354,7 +381,7 @@ public class ValueScriptsTest {
             "infos = { createFromParcel = function(self, p) assert(p:readInt() == 7) local iccid = p:readString()",
             "  p:readInt() p:get('text') p:get('text') p:readInt() p:readInt() local info = infoof(iccid, p:readString())",
             "  if sdk >= 28 then info.roaming = p:readInt() if sdk == 28 then p:readInt() p:readInt() else p:readString() p:readString() end",
-            "    p:readString() p:setDataPosition(p:dataPosition() + 1) p:readInt() local rules = p:readInt()",
+            "    p:readString() if sdk < 33 then p:setDataPosition(p:dataPosition() + 1) end p:readInt() local rules = p:readInt()",
             "    if rules >= 0 then info.rules = {} end",
             "    for i = 1, rules do assert(p:readInt() == 1) info.rules[i] = p:get('bytes') p:readString() p:get('long') end",
             "    info.card = p:readString() end",
@@ -436,9 +463,9 @@ public class ValueScriptsTest {
                 "return after(" + hook + ", param) == false and param.set == false").arg1().toboolean());
     }
 
-    // On Android 9 and 10 the card id or card string of a SubscriptionInfo, which is the ICCID of a SIM card, is none like
-    // the ICCID, also with F of padding and with access rules; an EID, Android 11 and a parcel
-    // which does not read like Android keep it, and its ICCID and number are faked all the same
+    // The card id or card string of a SubscriptionInfo, which is the ICCID of a SIM card, is none like the ICCID, also with F
+    // of padding, with access rules and without the icon of Android 13 and later; an EID and a parcel which does not read
+    // like Android keep it, and its ICCID and number are faked all the same
     @Test
     public void subscriptionInfoCardOfSimIsFaked() throws Exception {
         Globals globals = load("telephony_createfromparcel");
@@ -451,7 +478,8 @@ public class ValueScriptsTest {
                 {"28", iccid, "nil", "bitmap", ""}, {"28", iccid + "ff", "{ 'hash' }", "bitmap", ""},
                 {"29", iccid, "nil", "bitmap", ""}, {"29", iccid, "{ 'hash', 'other' }", "bitmap", ""},
                 {"28", eid, "nil", "bitmap", eid}, {"29", eid, "nil", "bitmap", eid},
-                {"30", iccid, "nil", "bitmap", iccid}, {"28", iccid, "nil", "odd", iccid}}) {
+                {"30", iccid, "nil", "bitmap", ""}, {"33", iccid, "{ 'hash' }", "bitmap", ""}, {"37", iccid, "nil", "bitmap", ""},
+                {"28", iccid, "nil", "odd", iccid}}) {
             String lua = "sdk = " + c[0] + " parcels = {} settings['value.phone_number'] = '+3100000'\n" +
                     "local info = infoof('" + iccid + "', '+31612345678', nil, '" + c[1] + "')\n" +
                     "info.rules = " + c[2] + " info.icon = '" + c[3] + "'\n" +
@@ -1081,6 +1109,13 @@ public class ValueScriptsTest {
             assertEquals(method, 1000, stats.arg(3).toint());
             assertEquals(method, 2000, stats.arg(4).toint());
         }
+        // The binder proxy gets what the service answers without usage access, nothing
+        Varargs proxy = Scripts.run(globals, "local param = paramof('statistics', { [0] = 4, [1] = 1000, [2] = 2000 })\n" +
+                "return before(hookof('queryUsageStats', 'android.app.usage.IUsageStatsManager$Stub$Proxy'), param), param.set, " +
+                        "param.result");
+        assertTrue(proxy.arg(1).toboolean());
+        assertTrue(proxy.arg(2).toboolean());
+        assertTrue(proxy.arg(3).isnil());
         assertTrue(Scripts.run(globals, "return after == nil").arg1().toboolean());
     }
 
@@ -1287,7 +1322,7 @@ public class ValueScriptsTest {
             other.set("paramof", globals.get("paramof"));
             other.set("luajava", globals.get("luajava"));
         }
-        // A device without the local account and the SIM accounts of contacts, which are tested apart (AuditFixesScriptTest)
+        // A device without the local account and the SIM accounts of contacts, which are tested apart (AudioAndAccountScriptsTest)
         Scripts.run(columns, "function localaccount() return nil, nil end\nfunction simaccounts() return {}, {} end");
         Varargs result = Scripts.run(columns, "local function rowof(name, type) return {\n" +
                 "  getColumnIndex = function(self, column) return ({ account_name = 0, account_type = 1 })[column] or -1 end,\n" +
@@ -1467,6 +1502,54 @@ public class ValueScriptsTest {
                 "function typesof(array) local types = {}\n" +
                 "  for index = 1, array.length do types[index] = array[index].type end return table.concat(types, ' ') end");
         return globals;
+    }
+
+    // An account added for the type of a hidden app fails like for a type without an authenticator
+    @Test
+    public void accountsAddedForHiddenApps() throws Exception {
+        Globals globals = authenticators();
+        for (String method : new String[]{"addAccount", "addAccountAsUser", "startAddAccountSession", "getAccountByTypeAndFeatures"}) {
+            String ask = "local function ask(type) local param = paramof(nil, { [0] = type })\n" +
+                    "  local restricted = before(hookof('" + method + "'), param)\n" +
+                    "  return tostring(restricted) .. ' ' .. param:getArgument(0) end\n";
+            assertEquals(method, "true ", Scripts.run(globals, ask + "return ask('com.bank')").tojstring());
+            assertEquals(method, "true ", Scripts.run(globals, ask + "return ask('com.unknown')").tojstring());
+            assertEquals(method, "false com.google", Scripts.run(globals, ask + "return ask('com.google')").tojstring());
+        }
+        // The types for a user, which getAuthenticatorTypes calls from Android 11 only
+        assertEquals("com.example.account com.google", Scripts.run(globals, "local param = paramof(auths)\n" +
+                "after(hookof('getAuthenticatorTypesAsUser'), param) return typesof(param.result)").tojstring());
+    }
+
+    // An account of the type of a hidden app, also one the app made up, is asked for like one of a type without an
+    // authenticator, and the exception of Android names the type the app asked for
+    @Test
+    public void callsForAccountsOfHiddenApps() throws Exception {
+        Globals globals = authenticators();
+        Scripts.run(globals, "local java = luajava.newInstance\n" +
+                "luajava.newInstance = function(name, ...)\n" +
+                "  if name ~= 'android.accounts.Account' then return java(name, ...) end\n" +
+                "  local user, type = ... return { name = user, type = type } end\n" +
+                "function ask(method, type)\n" +
+                "  local account = { name = 'me', type = type }\n" +
+                "  local param, message = paramof(nil, { [0] = account }), nil\n" +
+                "  local restricted = before(hookof(method), param)\n" +
+                "  local asked = param:getArgument(0)\n" +
+                "  param.getException = function(self) return { getMessage = function(self)\n" +
+                "    return 'caller uid 10123 cannot access ' .. asked.type .. ' accounts' end } end\n" +
+                "  param.setMessage = function(self, ex, text) message = text end\n" +
+                "  assert(after(hookof(method), param) == false)\n" +
+                "  assert(account.type == type and asked.name == 'me')\n" +
+                "  return tostring(restricted) .. ' ' .. asked.type .. ' ' .. tostring(message) end");
+        for (String method : new String[]{"getAuthToken", "hasFeatures", "hasFeaturesAsUser", "confirmCredentialsAsUser",
+                "updateCredentials",
+                "startUpdateCredentialsSession", "isCredentialsUpdateSuggested"}) {
+            for (String type : new String[]{"com.bank", "com.unknown"})
+                assertEquals(method, "true " + type + ": caller uid 10123 cannot access " + type + " accounts",
+                        Scripts.run(globals, "return ask('" + method + "', '" + type + "')").tojstring());
+            assertEquals(method, "false com.google nil", Scripts.run(globals, "return ask('" + method + "', 'com.google')").tojstring());
+            assertFalse(method, Scripts.run(globals, "return before(hookof('" + method + "'), paramof(nil, {}))").arg1().toboolean());
+        }
     }
 
     // Android keeps no account whose authenticator is gone, so the accounts of the types the app does not see are left
@@ -2813,6 +2896,13 @@ public class ValueScriptsTest {
         assertTrue(result.arg(1).toboolean());
         assertEquals("49015420", result.arg(2).tojstring());
         assertTrue(result.arg(3).toboolean());
+        // The hidden service by the slot
+        Varargs service = Scripts.run(globals, param +
+                "local tac, mc = paramof('35824005', settings), paramof('A1000001', settings)\n" +
+                "after(hookof('getTypeAllocationCodeForSlot'), tac) after(hookof('getManufacturerCodeForSlot'), mc)\n" +
+                "return tac.result, mc.result");
+        assertEquals("49015420", service.arg1().tojstring());
+        assertEquals("A0000049", service.arg(2).tojstring());
         assertEquals("A0000049", result.arg(4).tojstring());
         assertFalse(result.arg(5).toboolean());
         assertTrue(result.arg(6).toboolean());

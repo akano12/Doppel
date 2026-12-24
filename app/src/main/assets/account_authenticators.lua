@@ -20,15 +20,17 @@
 -- out (see XParam.isPackageVisible), those of the system and of the app itself stay. An account names the app of its
 -- authenticator by its type, and Android keeps no account whose authenticator is gone, so only the accounts of the
 -- types the app sees stay, also of none when the lookup of the types fails.
--- shortcut: the calls which name a type themselves, like addAccount, getAuthTokenByFeatures and editProperties, still
--- reach the authenticator of a hidden app, and the chooser of accounts and the broadcast of a removed account still
--- show its accounts; answer them like for a type without an authenticator
--- shortcut: an authenticator still finds hidden apps by name for its own accounts, which Android answers for an app
--- it does not find: getPackagesAndVisibilityForAccount lists them, getAccountVisibility does not answer
--- VISIBILITY_NOT_VISIBLE and setAccountVisibility does not fail; answer them like for an app which is not installed
--- shortcut: the hidden getAuthenticatorTypesAsUser, which getAuthenticatorTypes calls from Android 11 only, and the
--- binder proxy IAccountManager$Stub$Proxy, which apps reach by reflection, still list the types and accounts of
--- hidden apps; hook them with this script like the getAccounts calls for a user and IContentService.getSyncAdapterTypes
+-- A call to add an account, also the one getAuthTokenByFeatures makes when there is none, fails for the type of a hidden
+-- app like for a type without an authenticator, to which Android cannot bind (AuthenticatorException, bind failure).
+-- So do the calls for an account, like getAuthToken and confirmCredentials, for which Android binds to the app of the
+-- type before anything tells that there is no such account, so an app could ask with an account it made up.
+-- editProperties and the calls which change or remove an account need no hook: they throw the same for the type of any
+-- other app. An authenticator which asks about the visibility of its own accounts for an app by name is answered by
+-- package_probe.
+-- shortcut: the chooser of accounts, which is a screen of Android, and the broadcast of a removed account still show the
+-- accounts of hidden apps; answer them like for a type without an authenticator
+-- shortcut: the binder proxy IAccountManager$Stub$Proxy, which apps reach by reflection, still lists the types and
+-- accounts of hidden apps; hook it with this script like IContentService.getSyncAdapterTypes
 -- shortcut: a change of an account of a hidden app which the app sees still runs its account listeners, by the
 -- broadcast ACTION_VISIBLE_ACCOUNTS_CHANGED, with a list which did not change; drop the broadcast when no account of
 -- the types the app sees changed
@@ -86,21 +88,46 @@ function filtered(param, result, className, keep)
 end
 
 -- The argument with the type of the calls which name one, which Android answers for a type without an authenticator
--- through the future and the callback of the call (getAccountsByTypeAndFeatures) or by a SecurityException whose
--- message has no type (getAccountsAndVisibilityForPackage)
+-- through the future and the callback of the call (getAccountsByTypeAndFeatures and the calls to add an account) or by
+-- a SecurityException whose message has no type (getAccountsAndVisibilityForPackage)
+local TYPE_ARGUMENTS = {
+    getAccountsByTypeAndFeatures = 0,
+    getAccountByTypeAndFeatures = 0, -- beneath getAuthTokenByFeatures
+    addAccount = 0,
+    addAccountAsUser = 0,
+    startAddAccountSession = 0,
+    getAccountsAndVisibilityForPackage = 1
+}
+
+-- The calls whose first argument is an account: Android has none with a type ending like this, and an account cannot have
+-- the empty type
+local ACCOUNT_ARGUMENTS = {
+    getAuthToken = true,
+    hasFeatures = true,
+    hasFeaturesAsUser = true, -- beneath hasFeatures from Android 14
+    confirmCredentialsAsUser = true,
+    updateCredentials = true,
+    startUpdateCredentialsSession = true,
+    isCredentialsUpdateSuggested = true
+}
+local NOBODY = ':'
+
 function typeargument(method)
-    if method == 'getAccountsByTypeAndFeatures' then
-        return 0
-    elseif method == 'getAccountsAndVisibilityForPackage' then
-        return 1
-    end
-    return nil
+    return TYPE_ARGUMENTS[method]
 end
 
 -- A type of a hidden app is asked as the empty type, which no authenticator can have (AccountAuthenticatorCache), so
 -- Android answers like for a type without one: no accounts, or not the authenticator of it. No type stays, for the
 -- exception of Android.
 function before(hook, param)
+    if ACCOUNT_ARGUMENTS[hook:getMethodName()] then
+        local account = param:getArgument(0)
+        if account == nil or typevisible(param, account.type) then
+            return false
+        end
+        param:setArgument(0, luajava.newInstance('android.accounts.Account', account.name, account.type .. NOBODY))
+        return true, account.type, ''
+    end
     local index = typeargument(hook:getMethodName())
     if index == nil then
         return false
@@ -118,6 +145,19 @@ end
 -- as a HashMap (getAccountsAndVisibilityForPackage), so a hidden app is answered like one which is not installed
 function after(hook, param)
     local method = hook:getMethodName()
+    if ACCOUNT_ARGUMENTS[method] then
+        -- The refusal of hasFeatures names the type (checkReadAccountsPermitted): the one the app asked for
+        local ex = param:getException()
+        local message = (ex ~= nil and ex:getMessage() or nil)
+        local account = param:getArgument(0)
+        if message ~= nil and account ~= nil and string.sub(account.type, -1) == NOBODY then
+            local from, to = string.find(message, account.type, 1, true)
+            if from ~= nil then
+                param:setMessage(ex, string.sub(message, 1, to - 1) .. string.sub(message, to + 1))
+            end
+        end
+        return false
+    end
     local result = param:getResult()
     if result == nil then
         return false
@@ -132,7 +172,7 @@ function after(hook, param)
     if typeargument(method) ~= nil then
         return false
     end
-    if method == 'getAuthenticatorTypes' then
+    if method == 'getAuthenticatorTypes' or method == 'getAuthenticatorTypesAsUser' then
         return filtered(param, result, 'android.accounts.AuthenticatorDescription', function(auth)
             return param:isPackageVisible(auth.packageName)
         end)

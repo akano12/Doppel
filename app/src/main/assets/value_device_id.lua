@@ -24,6 +24,8 @@
 -- the modem has no such id, an IMEI on every version, an all-zero MEID up to Android 11 and an empty one up to 10: it
 -- stays when a fake of its kind is set, and without one it is gone like any other id, like on a device without a modem.
 -- Each SIM slot has an id of its own, like on every phone with two slots, see slotid.
+-- The hidden services TelephonyManager asks give the ids too, by methods named like getImeiForSlot, with the slot, or the
+-- subscription, as their first argument, see phoneof.
 
 -- The slots of which the overloads know the fakes
 -- shortcut: three slots, upgrade for a device whose default SIM is in a fourth one
@@ -52,7 +54,9 @@ function after(hook, param)
         end
     end
 
-    local method = hook:getMethodName()
+    local name = hook:getMethodName()
+    -- getImeiForSlot and getImeiForSubscriber of the services like getImei, and getMeidForSlot like getMeid
+    local method = (string.gsub(name, 'For%u%l+$', ''))
     local fake
     if method == 'getImei' or method == 'getPrimaryImei' then
         fake = imei
@@ -73,8 +77,8 @@ function after(hook, param)
     -- getDeviceId() is of the first slot, the phone 0 of Android
     -- shortcut: getPrimaryImei is the fake of the first slot, upgrade if a device whose primary IMEI is of
     -- another slot matters
-    if hook:getParameterTypes()['length'] == 1 then
-        fake = slotid(fake, phoneof(this, param:getArgument(0)))
+    if hook:getParameterTypes()[1] == 'int' then
+        fake = slotid(fake, phoneof(param, name, param:getArgument(0)))
     end
     if result == fake then
         return false
@@ -90,9 +94,19 @@ end
 
 -- The phone of a slot index: one which is no phone is the first one, like getDeviceId(slot) of Android takes it, and
 -- like the default slot (Integer.MAX_VALUE), which getImei() and getMeid() pass without a SIM; for other indexes which
--- are no phone getImei(slot) and getMeid(slot) give null, which stays
-function phoneof(this, slot)
-    if slot < 0 or slot >= this:getPhoneCount() then
+-- are no phone getImei(slot) and getMeid(slot) give null, which stays. The services have no count of the phones, which
+-- the manager of the app has.
+-- shortcut: a subscription (getImeiForSubscriber, which no method of the managers calls) is of the first phone, upgrade
+-- if apps are seen asking for the second SIM so
+function phoneof(param, name, slot)
+    if string.find(name, 'ForSubscriber$') then
+        return 0
+    end
+    local phones = param:getThis()
+    if type(phones.getPhoneCount) ~= 'function' then
+        phones = param:getApplicationContext():getSystemService('phone')
+    end
+    if slot < 0 or slot >= phones:getPhoneCount() then
         return 0
     end
     return slot

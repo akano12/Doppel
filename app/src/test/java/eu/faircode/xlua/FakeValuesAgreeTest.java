@@ -179,7 +179,7 @@ public class FakeValuesAgreeTest {
             assertEquals(setting, expected, run(intent, "fakeof('Intent.createFromParcel/timezone', nil, " +
                     "intentof('Europe/Berlin'), {}, " + settings + "):zone()"));
             // The property in the property area the app reads as a file (see XParam.setPropertyValues)
-            assertEquals(setting, "1 persist.sys.timezone=" + expected + " true Europe/Berlin " + expected, run(timezone,
+            assertEquals(setting, "6 persist.sys.timezone=" + expected + " true Europe/Berlin " + expected, run(timezone,
                     "(function()\n" +
                     "  local param, set = paramof(nil, {}, " + settings + ")\n" +
                     "  param.setPropertyValues = function(self, names, values)\n" +
@@ -621,11 +621,13 @@ public class FakeValuesAgreeTest {
         assertEquals("com.android.contacts", run(open, "authorityof(uriof('+0@com.android.contacts'))"));
     }
 
-    // The languages are the same for the hooks (locale) and the settings provider (settingssecure_getstring), for each setting, also of tags without a region
+    // The languages are the same for the hooks (locale), the texts of the system (locale_text) and the settings
+    // provider (settingssecure_getstring), for each setting, also of tags without a region
     @Test
     public void localeIsTheSame() throws Exception {
-        for (String function : new String[]{"fakes", "split"})
-            assertEquals(function, Scripts.function("locale", function), Scripts.function("settingssecure_getstring", function));
+        for (String script : new String[]{"settingssecure_getstring", "locale_text"})
+            for (String function : new String[]{"fakes", "split"})
+                assertEquals(script + " " + function, Scripts.function("locale", function), Scripts.function(script, function));
         Globals locale = load("locale");
         Globals settings = load("settingssecure_getstring");
         for (String setting : new String[]{"{}", "{ ['value.locale'] = 'de-DE,fr' }", "{ ['value.locale'] = 'ja' }",
@@ -654,6 +656,7 @@ public class FakeValuesAgreeTest {
         assertEquals(Scripts.function("generic_empty", "emptylike"), Scripts.function("network_address", "emptylike"));
         assertEquals(Scripts.function("vpn", "isvpninterface"), Scripts.function("vpn_addresses", "isvpninterface"));
         assertEquals(Scripts.function("vpn", "isvpninterface"), Scripts.function("vpn_parcel", "isvpninterface"));
+        assertEquals(Scripts.function("vpn", "isvpninterface"), Scripts.function("vpn_lookup", "isvpninterface"));
         assertEquals(Scripts.function("vpn", "linkproperties"), Scripts.function("vpn_addresses", "linkproperties"));
         assertEquals(Scripts.function("vpn", "linkproperties"), Scripts.function("network_address", "linkproperties"));
         assertEquals(Scripts.function("vpn", "devicevpn"), Scripts.function("vpn_addresses", "devicevpn"));

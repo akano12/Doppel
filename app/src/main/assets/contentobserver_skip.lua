@@ -33,7 +33,7 @@ local AUTHORITIES = {
     call_log = { call_log = true, call_log_shadow = true, call_composer_locations = true },
     contacts = { ['com.android.contacts'] = 'contacts', icc = true, ['com.android.simphonebook'] = true,
                  contacts = true },
-    mmssms = { mms = true, sms = true, ['mms-sms'] = true,
+    mmssms = { mms = true, sms = true, ['mms-sms'] = true, cellbroadcasts = true,
                ['com.google.android.apps.messaging.shared.datamodel.BugleContentProvider'] = true },
     voicemail = { ['com.android.voicemail'] = true },
 }

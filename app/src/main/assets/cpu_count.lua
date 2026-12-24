@@ -174,7 +174,7 @@ end
 -- The common pool of ForkJoinPool, which zygote makes (preloaded-classes, Android 9 to 15), works with the processors
 -- less one, unless the property java.util.concurrent.ForkJoinPool.common.parallelism sets another number, which
 -- getCommonPoolParallelism, getParallelism and toString of the pool tell: of the 8 processors 7, other numbers and other
--- pools stay (checked on Android 15: 3 of 4 processors before).
+-- pools stay.
 -- shortcut: the pool still runs at most as many tasks at once as the real number, which an app could count with
 -- tasks which wait, upgrade if apps are seen to do that.
 function pool(hook, param)

@@ -313,8 +313,9 @@ the file opened, the first argument, is the file of the path, by any of these fo
 *param:readFile(path)* reads a file like the app does, with its hooks,
 and *param:uuidOf(seed)* gives a random looking UUID, which is the same for the same seed.
 
-A script is executed once per thread to define its functions, so a script must not assign globals other than functions;
-use *local* for other values, else the hook is not installed ("Globals not allowed").
+A script is executed once per hook and thread to define its functions, so a script must not assign globals other than
+functions; use *local* for other values, else the hook is not installed ("Globals not allowed"). Other hooks with the same
+script and other threads do not see these values: share them with *putValue* and *getValue*.
 
 Lua libraries available to scripts: the basic functions (without *dofile* and *loadfile*), *bit32*, *math*, *string*,
 *table*, *os* with only *time*, *date*, *clock* and *difftime*, and *luajava* to use Java classes.

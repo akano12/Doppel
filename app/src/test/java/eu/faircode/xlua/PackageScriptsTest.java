@@ -390,12 +390,13 @@ public class PackageScriptsTest {
                 "  if uids[name] == nil then error('NameNotFoundException') end\n" +
                 "  return uids[name] end }\n" +
                 "function exceptionof(class) return { class = class, getMessage = function(self) return 'message' end } end\n" +
+                "method = 'getAppStandbyBucket'\n" +
                 "function bucket(name, result, exception)\n" +
                 "  local param = paramof({ [0] = name }, { ['com.example.app'] = true, ['com.example.shared'] = true,\n" +
                 "    ['com.android.settings'] = true }, { getPackageManager = function(self) return pm end })\n" +
                 "  param.unhooked = function(self, fn) unhooked = true local value = fn() unhooked = false return value end\n" +
                 "  param.isInstance = function(self, object, class) return object.class == class end\n" +
-                "  local hook = hookof('UsageStatsManager.getAppStandbyBucket', 'getAppStandbyBucket')\n" +
+                "  local hook = hookof('UsageStatsManager.' .. method, method)\n" +
                 "  before(hook, param)\n" +
                 "  param.result, param.exception = result, exception\n" +
                 "  local restricted = after(hook, param)\n" +
@@ -418,6 +419,9 @@ public class PackageScriptsTest {
         Varargs denied = Scripts.run(globals, "return bucket('com.example.bank', nil, exceptionof('java.lang.SecurityException'))");
         assertFalse(denied.arg(1).toboolean());
         assertTrue(denied.arg(2).isnil());
+        // The least bucket the app can be in, from Android 13, has a message of its own
+        assertEquals("Don't have permission to query min app standby bucket", Scripts.run(globals,
+                "method = 'getAppMinStandbyBucket' return bucket('com.android.settings', 10)").arg(3).tojstring());
     }
 
     // The enabled settings of a package and an attribution check of a uid are looked up under a name which is not
@@ -745,22 +749,35 @@ public class PackageScriptsTest {
                         "local owner = { check('checkComponentPermission', { [0] = p, [1] = 1010060, [2] = 10060, [3] = true }) }\n" +
                         "local none = { check('checkComponentPermission', { [0] = nil, [1] = 10060, [2] = -1, [3] = true }) }\n" +
                         "local system = { check('checkComponentPermission', { [0] = p, [1] = 1001000, [2] = -1, [3] = true }) }\n" +
+                        // The one with a device in front of the owning uid, from Android 15
+                        "local device = { check('checkComponentPermission', { [0] = p, [1] = 10060, [2] = 10060, [3] = -1, [4] = true }) " +
+                                "}\n" +
+                        "local deviceowner = { check('checkComponentPermission', { [0] = p, [1] = 1010060, [2] = 0, [3] = 10060, [4] = " +
+                                "true }) }\n" +
+                        // ActivityManager.checkUidPermission, without a process
+                        "local uid = { check('checkUidPermission', { [0] = p, [1] = 10060 }) }\n" +
+                        "local own = { check('checkUidPermission', { [0] = p, [1] = 10050 }) }\n" +
                         "return token[1], token[2], hidden[1], hidden[2], visible[1], visible[2], owner[1], owner[2],\n" +
-                        "  none[1], none[2], system[1], system[2]");
+                        "  none[1], none[2], system[1], system[2], deviceowner[1], deviceowner[2], device[1], device[2],\n" +
+                        "  table.concat({ tostring(uid[1]), uid[2], tostring(own[1]), own[2] }, ' ')");
         assertTrue(result.arg(1).toboolean());
         assertEquals(-1, result.arg(2).toint());
         assertTrue(result.arg(3).toboolean());
         assertEquals(-1, result.arg(4).toint());
-        for (int i = 5; i <= 11; i += 2) {
+        for (int i = 5; i <= 13; i += 2) {
             assertFalse(String.valueOf(i), result.arg(i).toboolean());
             assertEquals(String.valueOf(i), 0, result.arg(i + 1).toint());
         }
+        assertTrue(result.arg(15).toboolean());
+        assertEquals(-1, result.arg(16).toint());
+        assertEquals("true -1 false 0", result.arg(17).tojstring());
     }
 
-    // Until Android 11, a provider of the app checks the permission of the app calling it inside the app
-    // (ContentProvider.checkPermissionAndAppOp), and a speech recognizer of the app the permission to record audio of
-    // the app calling it (RecognitionService.checkPermissions), which get the real answer, like Android gives; the
-    // checks of the code of the app, of other permissions below the recognizer and of other user ids stay denied
+    // A provider of the app checks the permission of the app calling it inside the app (checkPermissionAndAppOp of
+    // ContentProvider until Android 11, checkPermission later), and until Android 11 a speech recognizer of the app the
+    // permission to record audio of the app calling it (RecognitionService.checkPermissions), which get the real answer,
+    // like Android gives; the checks of the code of the app, of other permissions below the recognizer and of other user
+    // ids stay denied
     @Test
     public void permissionOfCallerForAndroid() throws Exception {
         Varargs result = Scripts.run(load("package_resolve"),
@@ -778,11 +795,28 @@ public class PackageScriptsTest {
                         "return check(10060, read, frameof('dalvik.system.VMStack', 'getThreadStackTrace'), android),\n" +
                         "  check(10060, read, frameof('com.example.Provider', 'query')), check(10070, read, android),\n" +
                         "  check(10060, audio, recognizer), check(10060, read, recognizer), check(10070, audio, recognizer),\n" +
-                        "  check(10060, audio, frameof('com.example.Recognizer', 'checkPermissions'))");
+                        "  check(10060, audio, frameof('com.example.Recognizer', 'checkPermissions')),\n" +
+                        "  check(10060, read, frameof('android.content.ContentProvider', 'checkPermission')),\n" +
+                        "  check(10070, read, frameof('android.content.ContentProvider', 'checkPermission')),\n" +
+                        "  check(10060, read, frameof('com.example.Provider', 'checkPermission'))");
         StringBuilder text = new StringBuilder();
         for (int i = 1; i <= result.narg(); i++)
             text.append(i > 1 ? " " : "").append(result.arg(i).tojstring());
-        assertEquals("false:0 true:-1 true:-1 false:0 true:-1 true:-1 true:-1", text.toString());
+        assertEquals("false:0 true:-1 true:-1 false:0 true:-1 true:-1 true:-1 false:0 true:-1 true:-1", text.toString());
+    }
+
+    // Calls which name the app after the permission or the context
+    @Test
+    public void secondArgumentIsHidden() throws Exception {
+        for (String method : new String[]{"checkPackageNamePermission", "createSpeechRecognizer", "isAppFunctionEnabled"}) {
+            Varargs result = Scripts.run(load("package_probe"),
+                    "local param = paramof({ [0] = 'com.example.bank', [1] = 'com.example.bank' }, {})\n" +
+                            "local changed = before(hookof('Some." + method + "', '" + method + "'), param)\n" +
+                            "return changed, param.args[0], param.args[1]");
+            assertTrue(method, result.arg1().toboolean());
+            assertEquals(method, "com.example.bank", result.arg(2).tojstring());
+            assertTrue(method, result.arg(3).tojstring().startsWith("com.example.bank.x"));
+        }
     }
 
     // An array of targets is copied, the array of the app stays as it is
@@ -1991,13 +2025,15 @@ public class PackageScriptsTest {
         assertEquals(2, activities.arg(2).toint());
         assertTrue(activities.arg(3).toboolean());
 
-        Varargs providers = Scripts.run(globals, items +
-                "local list = listof({ { applicationInfo = system }, { applicationInfo = other } })\n" +
-                "local param = paramof({}, {})\n" +
-                "param.result = list\n" +
-                "after(hookof('PackageManager.queryContentProviders'), param)\n" +
-                "return list:size()");
-        assertEquals(1, providers.arg(1).toint());
+        for (String name : new String[]{"", ".33", ".key", ".key.33"}) {
+            Varargs providers = Scripts.run(globals, items +
+                    "local list = listof({ { applicationInfo = system }, { applicationInfo = other } })\n" +
+                    "local param = paramof({}, {})\n" +
+                    "param.result = list\n" +
+                    "after(hookof('PackageManager.queryContentProviders" + name + "'), param)\n" +
+                    "return list:size()");
+            assertEquals(name, 1, providers.arg(1).toint());
+        }
 
         Varargs packages = Scripts.run(globals, items +
                 "local list = listof({ { applicationInfo = own }, { applicationInfo = system } })\n" +
@@ -2137,7 +2173,9 @@ public class PackageScriptsTest {
         // The calling accounts too, of a SIP or VoIP app the user turned on, also with the disabled ones; the SIMs of
         // the phone app, a system app, stay
         for (String name : new String[]{"TelecomManager.getCallCapablePhoneAccounts/apps",
-                "TelecomManager.getCallCapablePhoneAccounts/disabled/apps"}) {
+                "TelecomManager.getCallCapablePhoneAccounts/disabled/apps",
+                "TelecomManager.getCallCapablePhoneAccountsAcrossProfiles",
+                "TelecomManager.getCallCapablePhoneAccountsAcrossProfiles/disabled"}) {
             Varargs calling = Scripts.run(globals,
                     "local function handle(name) return { getComponentName = function(self)\n" +
                             "  return { getPackageName = function(self) return name end } end } end\n" +
@@ -2450,5 +2488,418 @@ public class PackageScriptsTest {
         assertTrue(result.arg(1).toboolean());
         assertTrue(result.arg(2).isnil());
         assertEquals("com.example.bank", result.arg(3).tojstring());
+    }
+
+    // PackageManager.setComponentEnabledSettings, which throws another exception for an installed app: a copy of the
+    // list with the hidden app under the missing name, for a component and for a whole app, with its state and flags
+    @Test
+    public void settingsOfSeveralComponents() throws Exception {
+        Globals globals = load("package_probe");
+        Scripts.run(globals, "values = { ['package_probe.suffix'] = '.x123' }\n" +
+                "function componentof(package, class) return { component = true, getPackageName = function(self) return package end,\n" +
+                "  getClassName = function(self) return class end } end\n" +
+                "function settingof(component, package, state, flags) return { setting = true,\n" +
+                "  getComponentName = function(self) return component end, getPackageName = function(self) return package end,\n" +
+                "  getEnabledState = function(self) return state end, getEnabledFlags = function(self) return flags end } end\n" +
+                "luajava.newInstance = function(name, first, second, third)\n" +
+                "  if name == 'java.util.ArrayList' then local copy = listof({ table.unpack(first.items) })\n" +
+                "    copy.set = function(self, index, value) self.items[index + 1] = value end return copy end\n" +
+                "  if name == 'android.content.ComponentName' then return componentof(first, second) end\n" +
+                "  assert(name == 'android.content.pm.PackageManager$ComponentEnabledSetting', name)\n" +
+                "  if type(first) == 'string' then return settingof(nil, first, second, third) end\n" +
+                "  return settingof(first, first:getPackageName(), second, third) end\n" +
+                "function set(...) local list = listof({ ... })\n" +
+                "  local param = paramof({ [0] = list }, { ['own.app'] = true }, values)\n" +
+                "  param.isInstance = function(self, object, name) return type(object) == 'table' and\n" +
+                "    (name == 'java.util.List' and object.items ~= nil or name == 'android.content.ComponentName' and object.component " +
+                        "== true or\n" +
+                "    name == 'android.content.pm.PackageManager$ComponentEnabledSetting' and object.setting == true) end\n" +
+                "  local restricted, name = before(hookof('PackageManager.setComponentEnabledSettings', 'setComponentEnabledSettings'), " +
+                        "param)\n" +
+                "  return restricted, name, param.args[0], list end");
+        assertEquals("true com.bank own.app/A 1 0, com.bank.x123/B 2 1, com.bank.x123/- 0 1; com.bank", Scripts.run(globals,
+                "local restricted, name, sent, list = set(settingof(componentof('own.app', 'A'), 'own.app', 1, 0),\n" +
+                "  settingof(componentof('com.bank', 'B'), 'com.bank', 2, 1), settingof(nil, 'com.bank', 0, 1))\n" +
+                "local texts = {}\n" +
+                "for index, item in ipairs(sent.items) do local component = item:getComponentName()\n" +
+                "  texts[index] = item:getPackageName() .. '/' .. (component and component:getClassName() or '-') .. ' ' ..\n" +
+                "    item:getEnabledState() .. ' ' .. item:getEnabledFlags() end\n" +
+                // The list of the app stays as it is
+                "return tostring(restricted) .. ' ' .. name .. ' ' .. table.concat(texts, ', ') .. '; ' .. list.items[2]:getPackageName()")
+                .tojstring());
+        // Of the app itself the same list goes to Android
+        assertTrue(Scripts.run(globals, "local restricted, name, sent, list = set(settingof(componentof('own.app', 'A'), 'own.app', 1, " +
+                "0))\n" +
+                "return restricted == false and sent == list").arg1().toboolean());
+    }
+
+    // JobScheduler.schedule and enqueue, which refuse a service of an installed app in another way than a missing one: a copy
+    // of the job, made from its parcel, for the service under the missing name, and the message with the name asked for
+    @Test
+    public void jobsForServicesOfOtherApps() throws Exception {
+        Globals globals = load("package_probe");
+        Scripts.run(globals, "values = { ['package_probe.suffix'] = '.x123' }\n" +
+                "function componentof(package, class) return { component = true, getPackageName = function() return package end,\n" +
+                "  getClassName = function() return class end } end\n" +
+                "luajava.newInstance = function(name, first, second)\n" +
+                "  assert(name == 'android.content.ComponentName', name) return componentof(first, second) end\n" +
+                "recycled = 0\n" +
+                "function jobof_(service) local job = { job = true, service = service, id = 7 }\n" +
+                "  job.getService = function(self) return self.service end\n" +
+                "  job.writeToParcel = function(self, parcel, flags) parcel.written = self end\n" +
+                "  job.CREATOR = { createFromParcel = function(_, parcel) assert(parcel.position == 0)\n" +
+                "    local copy = jobof_(parcel.written.service) copy.id = parcel.written.id return copy end }\n" +
+                "  return job end\n" +
+                "luajava.bindClass = function(name)\n" +
+                "  if name == 'android.os.Parcel' then return { obtain = function() return { recycle = function() recycled = recycled + " +
+                        "1 end,\n" +
+                "    setDataPosition = function(self, position) self.position = position end } end } end\n" +
+                "  if name == 'java.lang.Object' then return { getClass = function(object) return object end } end\n" +
+                "  assert(name == 'java.lang.Class', name)\n" +
+                "  return { getDeclaredFields = function() local fields = {}\n" +
+                "    for index, field in ipairs({ 'jobId', 'service' }) do local open = false\n" +
+                "      fields[index] = { getName = function() return field end, setAccessible = function(self, value) open = value end,\n" +
+                "        set = function(self, object, value) assert(open) object[field] = value end } end\n" +
+                "    return arrayof(table.unpack(fields)) end } end\n" +
+                "function job(method, package) local asked = jobof_(componentof(package, 'Service'))\n" +
+                "  local param = paramof({ [0] = asked }, { ['own.app'] = true, ['com.visible'] = true }, values)\n" +
+                "  param.isInstance = function(self, object, name) return type(object) == 'table' and\n" +
+                "    (name == 'android.app.job.JobInfo' and object.job == true or name == 'android.content.ComponentName' and " +
+                        "object.component == true) end\n" +
+                "  local restricted, name = before(hookof('JobScheduler.' .. method, method), param)\n" +
+                "  after(hookof('JobScheduler.' .. method, method), param)\n" +
+                "  return tostring(restricted) .. ' ' .. tostring(name) .. ' ' .. param.args[0].service:getPackageName() .. '/' ..\n" +
+                "    param.args[0].service:getClassName() .. ' ' .. param.args[0].id .. ' ' .. asked.service:getPackageName() .. ' ' ..\n" +
+                "    tostring(param.args[0] == asked) end");
+        for (String method : new String[]{"schedule", "enqueue"}) {
+            assertEquals("true com.bank com.bank.x123/Service 7 com.bank false",
+                    Scripts.run(globals, "return job('" + method + "', 'com.bank')").tojstring());
+            // The app itself and a visible app: the job of the app goes to Android
+            for (String name : new String[]{"own.app", "com.visible"})
+                assertEquals("false nil " + name + "/Service 7 " + name + " true",
+                        Scripts.run(globals, "return job('" + method + "', '" + name + "')").tojstring());
+        }
+        assertEquals(2, Scripts.run(globals, "return recycled").arg1().toint());
+    }
+
+    // Providers of Android which an app asks about another: the gallery by the argument, the keys of contacts by the extras,
+    // of which the answer has the keys of all apps
+    @Test
+    public void providersToldAnApp() throws Exception {
+        Globals globals = load("package_probe");
+        Scripts.run(globals, "values = { ['package_probe.suffix'] = '.x123' }\n" +
+                "function bundleof(items) return { bundle = true, items = items, getString = function(self, key) return self.items[key] " +
+                        "end,\n" +
+                "  putString = function(self, key, value) self.items[key] = value end,\n" +
+                "  getParcelableArrayList = function(self, key) return self.items[key] end,\n" +
+                "  putParcelableArrayList = function(self, key, value) self.items[key] = value end } end\n" +
+                "function keyof(name) return { getOwnerPackageName = function() return name end } end\n" +
+                "local new = luajava.newInstance\n" +
+                "luajava.newInstance = function(name, ...) if name ~= 'android.os.Bundle' then return new(name, ...) end\n" +
+                "  local items = {} for key, value in pairs((...).items) do items[key] = value end return bundleof(items) end\n" +
+                "function call(args, result, class) local param = paramof(args, { ['own.app'] = true, ['com.visible'] = true }, values)\n" +
+                "  param.isInstance = function(self, object, name) return name == 'android.os.Bundle' and type(object) == 'table' and " +
+                        "object.bundle == true end\n" +
+                "  local hook = hookof('call', 'call', class or 'android.content.ContentResolver')\n" +
+                "  local restricted, name = before(hook, param) param.result = result\n" +
+                "  local changed, found = after(hook, param)\n" +
+                "  return tostring(restricted) .. ' ' .. tostring(name) .. ' ' .. tostring(changed) .. ' ' .. tostring(found), " +
+                        "param.args end\n" +
+                "keys = 'com.android.contactkeys.contactkeysprovider'\n" +
+                "function owner(name, authority) local extras = bundleof({ owner_package_name = name, lookup = 'key' })\n" +
+                "  local answer, args = call({ [0] = authority or keys, [1] = 'updateContactKeyLocalVerificationState', [3] = extras }, " +
+                        "bundleof({}))\n" +
+                "  return answer .. ' ' .. tostring(args[3].items.owner_package_name) .. ' ' .. args[3].items.lookup .. ' ' ..\n" +
+                "    tostring(extras.items.owner_package_name) end\n" +
+                "function gallery(name, authority, method) local answer, args = call({ [0] = authority or 'media', [1] = method or " +
+                        "'is_system_gallery', [2] = name })\n" +
+                "  return answer .. ' ' .. args[2] end");
+        assertEquals("true com.bank false nil com.bank.x123 key com.bank", Scripts.run(globals, "return owner('com.bank')").tojstring());
+        assertEquals("true com.bank false nil com.bank.x123 key com.bank", Scripts.run(globals, "return owner('com.bank', '0@' .. " +
+                "keys)").tojstring());
+        assertEquals("false nil false nil com.visible key com.visible", Scripts.run(globals, "return owner('com.visible')").tojstring());
+        assertEquals("false nil false nil nil key nil", Scripts.run(globals, "return owner(nil)").tojstring());
+        assertEquals("true com.bank false nil com.bank.x123", Scripts.run(globals, "return gallery('com.bank')").tojstring());
+        // Other providers and calls stay, also when they name an app
+        assertEquals("false nil false nil com.bank key com.bank", Scripts.run(globals, "return owner('com.bank', 'settings')").tojstring());
+        assertEquals("false nil false nil com.bank", Scripts.run(globals, "return gallery('com.bank', 'media', " +
+                "'get_version')").tojstring());
+        assertEquals("false nil false nil com.bank", Scripts.run(globals, "return gallery('com.bank', 'com.example')").tojstring());
+        // The keys of hidden apps are not in the answer
+        assertEquals("false nil true com.bank 2 own.app com.visible", Scripts.run(globals,
+                "local answer = bundleof({ key_contact_keys = listof({ keyof('own.app'), keyof('com.bank'), keyof('com.visible') }) })\n" +
+                        "local text = call({ [0] = keys, [1] = 'getAllContactKeys', [3] = bundleof({ lookup = 'key' }) }, answer)\n" +
+                        "local left = answer.items.key_contact_keys\n" +
+                        "return text .. ' ' .. left:size() .. ' ' .. left:get(0):getOwnerPackageName() .. ' ' .. " +
+                                "left:get(1):getOwnerPackageName()").tojstring());
+        // TelephonyManager.call has the app first
+        assertEquals("true com.bank false nil com.bank.x123", Scripts.run(globals,
+                "local text, args = call({ [0] = 'com.bank', [1] = '123' }, nil, 'android.telephony.TelephonyManager')\n" +
+                        "return text .. ' ' .. args[0]").tojstring());
+    }
+
+    // A rule of Do not disturb names an app by its owner, from Android 10 also by its screen: a copy of the rule gets both
+    @Test
+    public void rulesForComponentsOfOtherApps() throws Exception {
+        for (int sdk : new int[]{28, 29, 37}) {
+            Globals globals = load("package_probe");
+            Scripts.run(globals, "values = { ['package_probe.suffix'] = '.x123' }\n" +
+                    "function componentof(package, class) return { component = true, getPackageName = function() return package end,\n" +
+                    "  getClassName = function() return class end } end\n" +
+                    "luajava.newInstance = function(name, first, second)\n" +
+                    "  assert(name == 'android.content.ComponentName', name) return componentof(first, second) end\n" +
+                    "function ruleof(owner, screen) local rule = { rule = true, owner = owner, configurationActivity = screen }\n" +
+                    "  rule.getOwner = function(self) return self.owner end\n" +
+                    (sdk >= 29 ? "  rule.getConfigurationActivity = function(self) return self.configurationActivity end\n" : "") +
+                    "  rule.writeToParcel = function(self, parcel, flags) parcel.written = self end\n" +
+                    "  rule.CREATOR = { createFromParcel = function(_, parcel) assert(parcel.position == 0)\n" +
+                    "    return ruleof(parcel.written.owner, parcel.written.configurationActivity) end }\n" +
+                    "  return rule end\n" +
+                    "luajava.bindClass = function(name)\n" +
+                    "  if name == 'android.os.Build$VERSION' then return { SDK_INT = " + sdk + " } end\n" +
+                    "  if name == 'android.os.Parcel' then return { obtain = function() return { recycle = function() end,\n" +
+                    "    setDataPosition = function(self, position) self.position = position end } end } end\n" +
+                    "  if name == 'java.lang.Object' then return { getClass = function(object) return object end } end\n" +
+                    "  assert(name == 'java.lang.Class', name)\n" +
+                    "  return { getDeclaredFields = function() local fields = {}\n" +
+                    "    for index, field in ipairs({ 'name', 'owner', 'configurationActivity' }) do local open = false\n" +
+                    "      fields[index] = { getName = function() return field end, setAccessible = function(self, value) open = value " +
+                            "end,\n" +
+                    "        set = function(self, object, value) assert(open) object[field] = value end } end\n" +
+                    "    return arrayof(table.unpack(fields)) end } end\n" +
+                    "function shown(component) return component and component:getPackageName() or '-' end\n" +
+                    "function rule(method, index, owner, screen)\n" +
+                    "  local asked = ruleof(owner and componentof(owner, 'A'), screen and componentof(screen, 'B'))\n" +
+                    "  local param = paramof({ [0] = 'id', [index] = asked }, { ['own.app'] = true }, values)\n" +
+                    "  param.isInstance = function(self, object, name) return type(object) == 'table' and\n" +
+                    "    (name == 'android.app.AutomaticZenRule' and object.rule == true or name == 'android.content.ComponentName' and " +
+                            "object.component == true) end\n" +
+                    "  local restricted = before(hookof('NotificationManager.' .. method, method), param)\n" +
+                    "  after(hookof('NotificationManager.' .. method, method), param)\n" +
+                    "  local sent = param.args[index]\n" +
+                    "  return tostring(restricted) .. ' ' .. shown(sent.owner) .. ' ' .. shown(sent.configurationActivity) .. ' ' ..\n" +
+                    "    shown(asked.owner) .. ' ' .. tostring(sent == asked) end");
+            for (String method : new String[]{"'addAutomaticZenRule', 0", "'updateAutomaticZenRule', 1"}) {
+                assertEquals("true com.bank.x123 - com.bank false", Scripts.run(globals, "return rule(" + method + ", " +
+                        "'com.bank')").tojstring());
+                assertEquals("false own.app - own.app true", Scripts.run(globals, "return rule(" + method + ", 'own.app')").tojstring());
+                if (sdk >= 29)
+                    assertEquals("true own.app com.bank.x123 own.app false",
+                            Scripts.run(globals, "return rule(" + method + ", 'own.app', 'com.bank')").tojstring());
+            }
+        }
+    }
+
+    // NotificationManager.setNotificationDelegate keeps an installed app only, and the one kept before is not named
+    @Test
+    public void notificationDelegateOfAHiddenApp() throws Exception {
+        Globals probe = load("package_probe");
+        assertEquals("com.bank.x123 own.app", Scripts.run(probe, "values = { ['package_probe.suffix'] = '.x123' }\n" +
+                "local names = {}\n" +
+                "for index, name in ipairs({ 'com.bank', 'own.app' }) do\n" +
+                "  local param = paramof({ [0] = name }, { ['own.app'] = true }, values)\n" +
+                "  before(hookof('NotificationManager.setNotificationDelegate', 'setNotificationDelegate'), param)\n" +
+                "  after(hookof('NotificationManager.setNotificationDelegate', 'setNotificationDelegate'), param)\n" +
+                "  names[index] = param.args[0] end\n" +
+                "return table.concat(names, ' ')").tojstring());
+        Globals result = load("package_result");
+        assertEquals("nil own.app nil", Scripts.run(result, "local names = {}\n" +
+                "for index, name in ipairs({ 'com.bank', 'own.app', false }) do\n" +
+                "  local param = paramof({}, { ['own.app'] = true }) param.result = name or nil\n" +
+                "  after(hookof('NotificationManager.getNotificationDelegate', 'getNotificationDelegate'), param)\n" +
+                "  names[index] = tostring(param.result) end\n" +
+                "return table.concat(names, ' ')").tojstring());
+    }
+
+    // The calls of binder proxies with a user id, which Android answers for one which is not in use with no flags and false
+    @Test
+    public void proxyCallsWithHiddenUserIds() throws Exception {
+        for (String method : new String[]{"getFlagsForUid", "isAppForeground"}) {
+            Globals globals = load("package_probe");
+            Scripts.run(globals, "function check(uid) local param = paramof({ [0] = uid }, { [10001] = true }, {})\n" +
+                    "  local restricted = before(hookof('proxy', '" + method + "'), param)\n" +
+                    "  after(hookof('proxy', '" + method + "'), param)\n" +
+                    "  return tostring(restricted) .. ' ' .. param.args[0] end");
+            assertEquals(method, "true 19999", Scripts.run(globals, "return check(10050)").tojstring());
+            assertEquals(method, "false 10001", Scripts.run(globals, "return check(10001)").tojstring());
+        }
+    }
+
+    // The permission of a slice for a user id: Android fails for one which is not in use, which a hidden one becomes
+    @Test
+    public void slicePermissionsOfHiddenUserIds() throws Exception {
+        Globals globals = load("package_probe");
+        String check = "function check(uid) local param = paramof({ [0] = 'content://own.app/x', [1] = 1, [2] = uid }, { [10001] = true " +
+                "}, {})\n" +
+                "  local restricted = before(hookof('SliceManager.checkSlicePermission', 'checkSlicePermission'), param)\n" +
+                "  after(hookof('SliceManager.checkSlicePermission', 'checkSlicePermission'), param)\n" +
+                "  return tostring(restricted) .. ' ' .. param.args[2] end\n";
+        assertEquals("true 19999", Scripts.run(globals, check + "return check(10050)").tojstring());
+        assertEquals("true 1019999", Scripts.run(globals, "return check(1010050)").tojstring()); // Of another user
+        assertEquals("false 10001", Scripts.run(globals, "return check(10001)").tojstring());
+        // The app which asks a slice provider of the app, which Android checks inside the app, but not without it
+        Scripts.run(globals, "callingUid = 10050");
+        assertEquals("true 19999", Scripts.run(globals, "return check(10050)").tojstring());
+        Scripts.run(globals, "frames = arrayof(frameof('android.app.slice.SliceProvider', 'handleBindSlice'))");
+        assertEquals("false 10050", Scripts.run(globals, "return check(10050)").tojstring());
+        assertEquals("true 19999", Scripts.run(globals, "return check(10051)").tojstring());
+        // Until Android 13 with a package too, and the user id is in the exception, which keeps the one asked for
+        globals.set("genuine", CoerceJavaToLua.coerce(new ProbeException("User 19999 does not have slice permission for uri.")));
+        Varargs denied = Scripts.run(globals, "local param = paramof({ [0] = 'uri', [1] = 'com.bank', [2] = 1, [3] = 10051 }, {}," +
+                " { ['package_probe.suffix'] = '.x123' })\n" +
+                "local hook = hookof('SliceManager.enforceSlicePermission', 'enforceSlicePermission')\n" +
+                "before(hook, param)\n" +
+                "local package, uid = param.args[1], param.args[3]\n" +
+                "param.exception = genuine\n" +
+                "after(hook, param) return package, uid, param.result:getMessage()");
+        assertEquals("com.bank.x123", denied.arg(1).tojstring());
+        assertEquals(19999, denied.arg(2).toint());
+        assertEquals("User 10051 does not have slice permission for uri.", denied.arg(3).tojstring());
+        // Also with the user id of the app itself, which Android 9 grants when the package owns the slice
+        assertEquals("true com.bank.x123 10001", Scripts.run(globals, "local param = paramof({ [0] = 'uri', [1] = 'com.bank', [2] = 1," +
+                " [3] = 10001 }, { [10001] = true }, { ['package_probe.suffix'] = '.x123' })\n" +
+                "local restricted = before(hookof('SliceManager.enforceSlicePermission', 'enforceSlicePermission'), param)\n" +
+                "return tostring(restricted) .. ' ' .. param.args[1] .. ' ' .. param.args[3]").tojstring());
+    }
+
+    // An attribution source names an app by its user id and package: hidden ones are asked as unused ones, and the object
+    // of the app gets back what was there; the app which calls the app stays, which Android checks inside the app
+    @Test
+    public void appsOfAttributionSources() throws Exception {
+        Globals globals = load("package_probe");
+        Scripts.run(globals, "function stateof(uid, name, next)\n" +
+                "  return { uid = uid, packageName = name, next = next and arrayof(next) or { length = 0 } } end\n" +
+                "function text(state) return state.uid .. ' ' .. tostring(state.packageName) .. (state.next.length > 0 and ' > ' .. " +
+                        "text(state.next[1]) or '') end\n" +
+                "function ask(name, index, asked, state, result, exception)\n" +
+                "  local source = { asState = function(self) return state end }\n" +
+                "  local wrapped = string.find(name, '/source') ~= nil\n" +
+                "  local param = paramof({ [index - 1] = asked, [index] = wrapped and source or state }, { [10001] = true, ['own.app'] = " +
+                        "true },\n" +
+                "    { ['package_probe.suffix'] = '.x123' })\n" +
+                "  param.isInstance = function(self, object, class) return object == source and class == " +
+                        "'android.content.AttributionSource' end\n" +
+                "  local hook = hookof(name, 'any')\n" +
+                "  local restricted = before(hook, param)\n" +
+                "  local during = text(state)\n" +
+                "  param.result, param.exception = result, exception\n" +
+                "  local changed = after(hook, param)\n" +
+                "  return tostring(restricted) .. ' | ' .. during .. ' | ' .. text(state) .. ' | ' .. tostring(changed) .. ' ' .. " +
+                        "tostring(param.result)\n" +
+                "end");
+        assertEquals("true | 19999 com.bank.x123 | 10050 com.bank | false 2", Scripts.run(globals,
+                "return ask('PermissionCheckerManager.checkPermission', 1, 'android.permission.CAMERA', stateof(10050, 'com.bank'), " +
+                        "2)").tojstring());
+        assertEquals("true | 10001 own.app > 19999 nil | 10001 own.app > 10050 nil | false 2", Scripts.run(globals,
+                "return ask('AppOpsManager.noteProxyOpNoThrow/source', 1, 26, stateof(10001, 'own.app', stateof(10050)), 2)").tojstring());
+        // The own user id with a package of another app, behind a token
+        assertEquals("true | 10001 com.bank.x123 | 10001 com.bank | false 2", Scripts.run(globals,
+                "return ask('AppOpsManager.startOpNoThrow/source', 2, 26, stateof(10001, 'com.bank'), 2)").tojstring());
+        assertEquals("false | 10001 own.app | 10001 own.app | false 0", Scripts.run(globals,
+                "return ask('AppOpsManager.checkOpNoThrow/source', 1, 26, stateof(10001, 'own.app'), 0)").tojstring());
+        // Usage access of the app itself
+        assertEquals("false | 10001 own.app | 10001 own.app | true 3", Scripts.run(globals,
+                "return ask('AppOpsManager.checkOpNoThrow/source', 1, 43, stateof(10001, 'own.app'), 0)").tojstring());
+        assertEquals("false | 10001 own.app | 10001 own.app | true 2", Scripts.run(globals, "return ask('PermissionCheckerManager." +
+                "checkPermission', 1, 'android.permission.PACKAGE_USAGE_STATS', stateof(10001, 'own.app'), 0)").tojstring());
+        // The app which calls the app
+        assertEquals("false | 10001 own.app > 10050 com.bank | 10001 own.app > 10050 com.bank | false 0", Scripts.run(globals,
+                "callingUid = 10050 return ask('PermissionCheckerManager.checkPermission', 1, 'android.permission.CAMERA'," +
+                        " stateof(10001, 'own.app', stateof(10050, 'com.bank')), 0)").tojstring());
+        // With the app it acts for
+        assertEquals("false | 10050 com.bank > 10060 com.shop | 10050 com.bank > 10060 com.shop | false 0", Scripts.run(globals,
+                "return ask('PermissionCheckerManager.checkPermission', 1, 'android.permission.CAMERA'," +
+                        " stateof(10050, 'com.bank', stateof(10060, 'com.shop')), 0)").tojstring());
+        // Which a speech recognizer of the app checks on its main thread
+        for (String method : new String[]{"checkPermissionForPreflight", "checkPermissionForPreflightNotHardDenied",
+                "checkPermissionAndStartDataDelivery", "onStartListening"})
+            assertEquals(method, method.startsWith("check") ? "false | 10050 com.bank | 10050 com.bank | false 0" :
+                    "true | 19999 com.bank.x123 | 10050 com.bank | false 0", Scripts.run(globals,
+                    "callingUid = 10001 frames = arrayof(frameof('android.speech.RecognitionService', '" + method + "'))\n" +
+                            "return ask('PermissionCheckerManager.checkPermission', 1, 'android.permission.RECORD_AUDIO'," +
+                            " stateof(10050, 'com.bank'), 0)").tojstring());
+    }
+
+    // How packages and user ids run needs usage access, which reads as not granted: the exception of Android without it
+    @Test
+    public void runningAppsAreRefused() throws Exception {
+        Globals globals = load("package_probe");
+        Scripts.run(globals, "local make, bind = luajava.newInstance, luajava.bindClass\n" +
+                "luajava.newInstance = function(name, ...)\n" +
+                "  if name == 'java.lang.SecurityException' then return { message = ... } end\n" +
+                "  return make(name, ...)\n" +
+                "end\n" +
+                "luajava.bindClass = function(name)\n" +
+                "  if name == 'android.os.Process' then return { myPid = function(self) return 4711 end } end\n" +
+                "  return bind(name)\n" +
+                "end\n" +
+                "function run(method, result, exception)\n" +
+                "  local param, hook = paramof({ [0] = 10001 }, { [10001] = true }, {}), hookof('ActivityManager.' .. method, method)\n" +
+                "  local early = before(hook, param)\n" +
+                "  local r = param.result\n" +
+                "  if not early then\n" +
+                "    param.result, param.exception = result, exception\n" +
+                "    early = after(hook, param)\n" +
+                "    r = param.result\n" +
+                "    return tostring(early) .. ' after ' .. (type(r) == 'table' and r.message or tostring(r))\n" +
+                "  end\n" +
+                "  return 'before ' .. r.message\n" +
+                "end");
+        String denial = "Permission Denial: %s from pid=4711, uid=10001 requires android.permission.PACKAGE_USAGE_STATS";
+        for (String[] call : new String[][]{{"getPackageImportance", "getPackageProcessState"},
+                {"getPackageProcessState", "getPackageProcessState"}, {"getUidImportance", "getUidProcessState"},
+                {"getUidProcessState", "getUidProcessState"}, {"getUidProcessCapabilities", "getUidProcessState"}}) {
+            assertEquals("true after " + String.format(denial, call[1]), Scripts.run(globals, "return run('" + call[0] + "', " +
+                    "100)").tojstring());
+            // Without usage access Android throws itself
+            assertEquals("false after nil", Scripts.run(globals, "return run('" + call[0] + "', nil, {})").tojstring());
+        }
+        for (String method : new String[]{"addOnUidImportanceListener", "addOnUidImportanceListenerInternal"})
+            assertEquals("before " + String.format(denial, "registerUidObserver"), Scripts.run(globals, "return run('" + method +
+                    "')").tojstring());
+    }
+
+    // The arguments of the methods which do not name the app first; the keys of AccountManager are no packages
+    @Test
+    public void packagesAtOtherArguments() throws Exception {
+        Globals globals = load("package_probe");
+        String ask = "function ask(method, index, name) local args = { [index] = name }\n" +
+                "  local param = paramof(args, { ['own.app'] = true }, { ['package_probe.suffix'] = '.x123' })\n" +
+                "  before(hookof('any', method), param) return param.args[index] end\n";
+        Scripts.run(globals, ask);
+        assertEquals("com.bank.x123", Scripts.run(globals, "return ask('getPropertyAsUser', 1, 'com.bank')").tojstring());
+        assertEquals("com.bank.x123", Scripts.run(globals, "return ask('getAccountVisibility', 1, 'com.bank')").tojstring());
+        assertEquals("com.bank.x123", Scripts.run(globals, "return ask('setAccountVisibility', 1, 'com.bank')").tojstring());
+        assertEquals("com.bank.x123", Scripts.run(globals, "return ask('grantUriPermission', 0, 'com.bank')").tojstring());
+        assertEquals("com.bank.x123", Scripts.run(globals, "return ask('getIntentSender', 1, 'com.bank')").tojstring());
+        assertEquals("com.bank.x123", Scripts.run(globals, "return ask('cancelNotificationWithTag', 0, 'com.bank')").tojstring());
+        assertEquals("own.app", Scripts.run(globals, "return ask('setAccountVisibility', 1, 'own.app')").tojstring());
+        for (String key : new String[]{"android:accounts:key_legacy_visible", "android:accounts:key_legacy_not_visible"})
+            assertEquals(key, Scripts.run(globals, "return ask('setAccountVisibility', 1, '" + key + "')").tojstring());
+    }
+
+    // The app which syncs an authority: only the app itself, like in the list of all of them
+    @Test
+    public void syncAdapterAppOfAnAuthority() throws Exception {
+        Globals globals = load("package_resolve");
+        String ask = "function ask(result) local param = paramof({ [0] = 'com.google', [1] = 'com.android.contacts', [2] = 0 }, {}, {})\n" +
+                "  param.result = result\n" +
+                "  local restricted = after(hookof('ContentResolver.getSyncAdapterPackageAsUser', 'getSyncAdapterPackageAsUser'), " +
+                        "param)\n" +
+                "  return tostring(restricted) .. ' ' .. tostring(param.result) end\n";
+        assertEquals("true nil", Scripts.run(globals, ask + "return ask('com.google.android.syncadapters.contacts')").tojstring());
+        assertEquals("false own.app", Scripts.run(globals, "return ask('own.app')").tojstring());
+        assertEquals("false nil", Scripts.run(globals, "return ask(nil)").tojstring());
+    }
+
+    // The flags come after the type of the data in the methods of Android 16 beneath the others
+    @Test
+    public void flagsOfLookups() throws Exception {
+        Globals globals = load("package_resolve");
+        assertEquals("65536 65536 65536 0", Scripts.run(globals, "return lookupflags(paramof({ [0] = 'intent', [1] = 65536 })) .. ' ' " +
+                "..\n" +
+                "  lookupflags(paramof({ [0] = 'intent', [1] = 'text/plain', [2] = 65536, [3] = 0 })) .. ' ' ..\n" +
+                "  lookupflags(paramof({ [0] = 'intent', [1] = nil, [2] = 65536, [3] = 0 })) .. ' ' ..\n" +
+                "  lookupflags(paramof({ [0] = 'intent', [1] = 0 }))").tojstring());
     }
 }

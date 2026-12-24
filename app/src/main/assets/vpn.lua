@@ -729,7 +729,11 @@ function restrict(hook, param)
         -- shortcut: the network the VPN runs over stays too, so two networks have its transport and interface; leaving
         -- it out needs the lookups of the scripts without the hooks (underlyinginterface), upgrade should apps compare
         if result ~= nil then
+            -- The hidden service gives the same list, but not the capabilities the way the manager does
             local cm = param:getThis()
+            if hook:getClassName() ~= 'android.net.ConnectivityManager' then
+                cm = param:getApplicationContext():getSystemService('connectivity')
+            end
             local keep = param:unhooked(function()
                 local active = cm:getActiveNetwork()
                 local keep = {}

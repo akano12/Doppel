@@ -24,6 +24,7 @@ import org.junit.Test;
 
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileNotFoundException;
 import java.lang.reflect.Executable;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
@@ -50,7 +51,7 @@ public class ModernBackendTest {
     private Object exceptionMode; // Of the hook, see throwableBefore
     private Object deoptimized; // The method given to the framework, see deoptimizeCaller
     private ModernBackend backend;
-    private Method method;
+    private Executable method;
 
     // Simulates the original method
     private Object[] originalArgs;
@@ -350,6 +351,57 @@ public class ModernBackendTest {
                 PROCEED_CHAIN, CALLBACK, stub("constructor"), CALLER);
         assertArrayEquals(frames(top, CALLER),
                 ModernBackend.unhooked(trace, here(trace, DOPPEL), FileInputStream.class.getConstructor(File.class)));
+    }
+
+    // An exception made by a hooked constructor starts at the caller of the first constructor of its class, like on Android
+    @Test
+    public void hookFramesOfMadeException() throws Throwable {
+        Exception made = new FileNotFoundException("message");
+        StackTraceElement outer = new StackTraceElement("java.io.FileNotFoundException", "<init>", "FileNotFoundException.java", 64);
+        StackTraceElement base = new StackTraceElement("java.io.IOException", "<init>", "IOException.java", 58);
+        StackTraceElement[] trace = frames(HOOK_BRIDGE, PROCEED_ORIGINAL, PROCEED_HOOKER, DOPPEL,
+                PROCEED_CHAIN, CALLBACK, stub("constructor"), base, outer, CALLER);
+        made.setStackTrace(trace);
+        ModernBackend.hideMade(made, FileNotFoundException.class.getConstructor(String.class), here(trace, DOPPEL));
+        assertArrayEquals(CALLER, made.getStackTrace());
+
+        // One made elsewhere, which the app only has, keeps its own
+        StackTraceElement[] other = frames(outer, CALLER);
+        made.setStackTrace(other);
+        ModernBackend.hideMade(made, FileNotFoundException.class.getConstructor(String.class), here(trace, DOPPEL));
+        assertArrayEquals(other, made.getStackTrace());
+    }
+
+    private final class MadeStub {
+        // Named like the stub of LSPlant for a constructor
+        Object constructor(Throwable made) throws Throwable {
+            return hooker.intercept(new FakeChain(made, new Object[]{"message"}) {
+                @Override
+                public Object proceed(Object[] args) {
+                    made.fillInStackTrace();
+                    return null;
+                }
+            });
+        }
+    }
+
+    @Test
+    public void madeExceptionWithoutHookFrames() throws Throwable {
+        method = IllegalStateException.class.getConstructor(String.class);
+        Throwable made = new IllegalStateException("message");
+        List<StackTraceElement[]> seen = new ArrayList<>();
+        backend.hook(method, new XBackend.Callback() {
+            @Override
+            void after(XCall call) {
+                seen.add(((Throwable) call.thisObject).getStackTrace());
+            }
+        });
+        StackTraceElement[] direct = new Throwable().getStackTrace();
+        new MadeStub().constructor(made);
+        StackTraceElement[] trace = made.getStackTrace();
+        assertEquals("madeExceptionWithoutHookFrames", trace[0].getMethodName());
+        assertArrayEquals(Arrays.copyOfRange(direct, 1, direct.length), Arrays.copyOfRange(trace, 1, trace.length));
+        assertArrayEquals(trace, seen.get(0));
     }
 
     // A hooked method called by another one: the inner hook leaves the frames of the outer one, which removes them next

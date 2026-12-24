@@ -891,6 +891,23 @@ public class NetworkScriptsTest {
         }
     }
 
+    // The hidden short text ends with the extra info, which is empty too; a text without one stays
+    @Test
+    public void shortTextHasNoExtraInfo() throws Exception {
+        Globals globals = load("network_tostring");
+        String[][] cases = {{"MOBILE[HSPA] CONNECTED extra: epc.example.com", "MOBILE[HSPA] CONNECTED extra: "},
+                {"WIFI CONNECTED extra: ", null}, {"MOBILE[LTE] CONNECTED", null}};
+        for (String[] c : cases) {
+            Varargs result = Scripts.run(globals, "local param = { getResult = function(self) return '" + c[0] + "' end,\n" +
+                    "  setResult = function(self, value) self.fake = value end }\n" +
+                    "local hook = { getName = function(self) return 'NetworkInfo.toShortString' end,\n" +
+                    "  getClassName = function(self) return 'android.net.NetworkInfo' end }\n" +
+                    "return (after(hook, param)), param.fake");
+            assertEquals(c[0], c[1] != null, result.arg1().toboolean());
+            assertEquals(c[0], c[1], result.arg(2).optjstring(null));
+        }
+    }
+
     // The runtime of a script stays after an error (see XCore), so an error must not leave the guard of nested calls set
     @Test
     public void vpnHooksWorkAfterAnError() throws Exception {
@@ -3240,6 +3257,9 @@ public class NetworkScriptsTest {
                         "local h4, connect = service('connect', 'x', { [0] = 'client', [1] = 1 })\n" +
                         "local r4 = before(h4, connect)\n" +
                         "after(h4, connect)\n" +
+                        "local h8, legacy = service('connectLegacy', 'x', { [0] = 'client', [1] = 1, [2] = 256 })\n" +
+                        "assert(before(h8, legacy) and legacy.args[1] == 1234567 and legacy.args[2] == 256)\n" +
+                        "after(h8, legacy)\n" +
                         "local h5, internal = service('getNumberOfCameras', 'int', { [0] = 0 })\n" +
                         "FRAMES = { 'app.Main', 'android.hardware.camera2.CameraManager$CameraManagerGlobal' }\n" +
                         "local r5 = before(h5, internal)\n" +

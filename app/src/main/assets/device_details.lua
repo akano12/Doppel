@@ -611,7 +611,7 @@ function after(hook, param)
         end
         param:setResult(luajava.newInstance('java.util.LinkedHashSet'))
         return true, tostring(result:size()), '0'
-    elseif method == 'getInfo' then
+    elseif method == 'getInfo' or method == 'getVibratorInfo' then
         -- An empty VibratorInfo (hidden): of Android 13 and later its constant, else built; the one of a device
         -- without a vibrator (NoVibratorInfo) stays, which answers no for all effects
         if result == nil then

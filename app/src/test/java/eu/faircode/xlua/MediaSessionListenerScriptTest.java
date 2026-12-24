@@ -225,6 +225,18 @@ public class MediaSessionListenerScriptTest {
         assertTrue(result.arg(10).toboolean());
     }
 
+    // The service of Android 17 keeps the listeners of a package apart, which another method removes
+    @Test
+    public void hiddenServiceRemovesTheListenerOfAPackage() {
+        String call = "removed = {}\nlocal _, passed, method, gone = call(classhookof('android.media.session.ISessionManager$Stub$Proxy', " +
+                "'addSessionsListener', 'android.media.session.IActiveSessionsListener', 'android.content.ComponentName', 'int', " +
+                "'java.lang.String'), { [0] = {}, [2] = 0, [3] = %s })\nreturn method, gone == passed[0]";
+        Varargs result = Scripts.run(globals, String.format(call, "'com.example'"));
+        assertEquals("removeSessionsListenerForPackage", result.arg(1).tojstring());
+        assertTrue(result.arg(2).toboolean());
+        assertEquals("removeSessionsListener", Scripts.run(globals, String.format(call, "nil")).arg(1).tojstring());
+    }
+
     // At the hidden session service a binder listener of the app is swapped for one whose binder, the same each time,
     // ignores the calls, removed when Android added it; the listeners of Android, which the managers pass, stay
     @Test

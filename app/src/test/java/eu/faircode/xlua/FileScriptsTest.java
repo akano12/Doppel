@@ -267,7 +267,7 @@ public class FileScriptsTest {
         assertEquals("false:false", result.arg(2).tojstring());
         assertEquals("false:false", result.arg(3).tojstring());
         assertEquals("false:false", result.arg(4).tojstring());
-        // No name, where Android throws itself: no script error (probe of the hooks audit, API 35)
+        // No name, where Android throws itself: no script error
         assertEquals("false:false", result.arg(8).tojstring());
         assertEquals(3, result.arg(5).toint());
         assertEquals("app", result.arg(6).tojstring());
@@ -1311,7 +1311,7 @@ public class FileScriptsTest {
         // An id SELinux lets the app find but not read stays (EACCES), with the files of its folder; a readable one goes
         assertFalse(result.arg(8).toboolean());
         assertTrue(result.arg(9).toboolean());
-        // The input devices, which apps find but cannot read: EACCES stays (probe of the hooks audit, API 28 to 35)
+        // The input devices, which apps find but cannot read: EACCES stays (Android 9 to 15)
         assertFalse(result.arg(10).toboolean());
     }
 
@@ -1386,9 +1386,11 @@ public class FileScriptsTest {
                 "local present = { ['/proc/net/dev_snmp6'] = true, ['/proc/net/dev_snmp6/tun0'] = true,\n" +
                         "  ['/proc/net/dev_snmp6/wlan0'] = true, ['/proc/net/xt_qtaguid/iface_stat/tun0/rx_bytes'] = true,\n" +
                         "  ['/proc/sys/net/ipv4/conf/tun0'] = true, ['/proc/sys/net/ipv6/neigh/tun0'] = true,\n" +
+                        "  ['/proc/net/xt_quota/tun0'] = true, ['/proc/self/net/xt_quota/tun0'] = true,\n" +
                         "  ['/proc/self/fd/9'] = true }\n" +
                         "local readable = { ['/proc/net/dev_snmp6'] = true, ['/proc/net/dev_snmp6/tun0'] = true,\n" +
                         "  ['/proc/net/dev_snmp6/wlan0'] = true, ['/proc/net/xt_qtaguid/iface_stat/tun0/rx_bytes'] = true,\n" +
+                        "  ['/proc/net/xt_quota/tun0'] = true, ['/proc/self/net/xt_quota/tun0'] = true,\n" +
                         "  ['/proc/self/fd/9'] = true }\n" +
                         "local folders = { ['/proc/net/dev_snmp6'] = true, ['/proc/sys/net/ipv4/conf/tun0'] = true,\n" +
                         "  ['/proc/sys/net/ipv6/neigh/tun0'] = true }\n" +
@@ -1424,6 +1426,8 @@ public class FileScriptsTest {
                         "call('Read.VPN', nio, 'open', '/proc/net/dev_snmp6/tun0', 0)\n" +
                         "call('Read.VPN', os, 'stat', '/proc/net/dev_snmp6/tun0/x')\n" +
                         "call('Read.VPN', os, 'open', '/proc/net/xt_qtaguid/iface_stat/tun0/rx_bytes', 0)\n" +
+                        "call('Read.VPN', os, 'stat', '/proc/net/xt_quota/tun0')\n" +
+                        "call('Read.VPN', io, 'list0', '/proc/self/net/xt_quota', nil, namesof('globalAlert', 'radio0', 'tun0'))\n" +
                         "call('Read.VPN', io, 'checkAccess', '/proc/sys/net/ipv4/conf/tun0', 8)\n" +
                         "call('Read.VPN', io, 'checkAccess', '/proc/sys/net/ipv6/neigh/tun0', 8)\n" +
                         "call('Read.VPN', io, 'list0', '/proc/sys/net/ipv4/conf/tun0')\n" +
@@ -1448,6 +1452,7 @@ public class FileScriptsTest {
                 // Missing like a name no lookup finds: the real call with an empty path, also of File.exists, 0,
                 // UnixException ENOENT
                 "R-A nil", "R-A nil", "RE- 0", "R-A nil", "RE- sun.nio.fs.UnixException 2", "R-A nil", "R-A nil",
+                "R-A nil", "RE- globalAlert radio0",
                 "R-A nil", "R-A nil", "RE- nil",
                 // The folder of the names lists for real, without tun0
                 "--- nil", "RE- lo wlan0",

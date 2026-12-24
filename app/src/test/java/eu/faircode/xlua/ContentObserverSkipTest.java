@@ -71,6 +71,7 @@ public class ContentObserverSkipTest {
         assertTrue(skipped(globals, "calendars", "'content'", "'com.android.calendar'", "{}, 'events/1'"));
         assertFalse(skipped(globals, "calendars", "'content'", "'com.android.calendar'", "{}, 'properties'"));
         assertTrue(skipped(globals, "mmssms", "'content'", "'mms-sms'", "{}, 'conversations'"));
+        assertTrue(skipped(globals, "mmssms", "'content'", "'cellbroadcasts'", "{}, 'history'"));
         assertTrue(skipped(globals, "blockednumber", "'content'", "'com.android.blockednumber'", "{}"));
         assertTrue(skipped(globals, "voicemail", "'content'", "'com.android.voicemail'", "{}"));
     }

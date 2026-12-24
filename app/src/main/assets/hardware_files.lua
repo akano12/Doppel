@@ -109,7 +109,8 @@ local FILES = {
     -- which name the interface of a VPN too, like tun0 in /proc/net/dev, are denied like for Read.Network (see before),
     -- and the names of the interfaces in there and in /proc/sys/net, which apps can list and find on Android 9 and
     -- before, do not exist: the file of each interface with IPv6 in dev_snmp6, its folders of xt_qtaguid/iface_stat
-    -- and of the settings of IPv4 and IPv6 (conf and neigh).
+    -- and of the settings of IPv4 and IPv6 (conf and neigh), and its data limit in xt_quota, which netd sets for a VPN
+    -- too.
     -- shortcut: Read.VPN hooks fewer calls than the other groups, so File.lastModified, createNewFile, mkdir, readlink
     -- and the calls of a SecureDirectoryStream by the descriptor of its folder (openat, fstatat) still find the names,
     -- add their hooks of the other groups to Read.VPN if apps probe the interfaces of VPNs like that
@@ -117,7 +118,8 @@ local FILES = {
                      '^/proc/net/dev_snmp6/([^/]+)', '^/proc/[^/]+/net/dev_snmp6/([^/]+)',
                      '^/proc/[^/]+/task/%d+/net/dev_snmp6/([^/]+)', '^/proc/net/xt_qtaguid/iface_stat/([^/]+)',
                      '^/proc/[^/]+/net/xt_qtaguid/iface_stat/([^/]+)',
-                     '^/proc/[^/]+/task/%d+/net/xt_qtaguid/iface_stat/([^/]+)',
+                     '^/proc/[^/]+/task/%d+/net/xt_qtaguid/iface_stat/([^/]+)', '^/proc/net/xt_quota/([^/]+)',
+                     '^/proc/[^/]+/net/xt_quota/([^/]+)', '^/proc/[^/]+/task/%d+/net/xt_quota/([^/]+)',
                      '^/proc/sys/net/ipv[46]/conf/([^/]+)', '^/proc/sys/net/ipv[46]/neigh/([^/]+)' },
     -- su of root managers, in the folders of programs of the system and the ones they used to install to,
     -- and the programs and folders of Magisk; the folders /data/adb and /debug_ramdisk themselves stay, which a device
@@ -135,7 +137,7 @@ local FILES = {
         '^/system/bin/magisk', '^/system/bin/resetprop$', '^/system/bin/supolicy$', '^/sbin/magisk', '^/sbin/%.magisk',
         '^/debug_ramdisk/', '^/data/adb/',
         -- The socket init makes for adbd while it runs, with USB debugging on, and removes when it stops (Service::Reap
-        -- of system/core/init; checked on Android 15 by stopping adbd)
+        -- of system/core/init)
         '^/dev/socket/adbd$',
         -- Riru and EdXposed, modules of Magisk
         -- (customize.sh and post-fs-data.sh of Riru v19 to v23 and of EdXposed 0.2.9 to master), which Magisk mounts
@@ -654,8 +656,8 @@ end
 
 -- Whether a file is there, for the kept answers of hidden: by File.isFile and isDirectory, whose native stat answers
 -- without an exception, both always, so a file and a missing path cost the same; File.exists, Os.access and
--- Libcore.rawOs throw inside for a missing file, which made a kept missing path cost more than a kept hidden file
--- (hooks audit, Android 9 and 10). Like present where the calls fail.
+-- Libcore.rawOs throw inside for a missing file, which would make a kept missing path cost more than a kept hidden file.
+-- Like present where the calls fail.
 function there(path, param)
     local ok, found = pcall(function()
         return param:unhooked(function()
@@ -673,13 +675,13 @@ end
 -- Whether paths are hidden for a group, per thread, since a script runs once per thread (see docs/DEFINE.md): files
 -- of /sys are read often, like the frequencies of the processors, and resolving their paths takes a system call.
 -- The answers for paths which exist and for paths which do not are kept alike: a hidden file which answered from the
--- cache while a missing one asked again would tell by its time that it exists (hooks audit, Android 10 with all groups:
--- /system/xbin/su 29 us, a missing name next to it 2.2 ms). A file can come or go while the app runs, like the cid of
--- an SD card the user inserts, whose path a pattern may name only by the link that comes with it, or an app installed,
--- so the answer for a hidden file and for a missing path, and for a path whose folder counted, keeps whether the file
--- was there, and each call looks again (present), a hidden file and a missing one alike: one that came is hidden at
--- once (there). The answer for a file which exists and is not hidden is kept as it is. Not kept are the paths which can lead through a link of the
--- app, which can lead elsewhere the next time (see ownlinked); the cache starts over when it is full.
+-- cache while a missing one asked again would tell by its time that it exists, many times shorter. A file can come or
+-- go while the app runs, like the cid of an SD card the user inserts, whose path a pattern may name only by the link
+-- that comes with it, or an app installed, so the answer for a hidden file and for a missing path, and for a path whose
+-- folder counted, keeps whether the file was there, and each call looks again (present), a hidden file and a missing
+-- one alike: one that came is hidden at once (there). The answer for a file which exists and is not hidden is kept as
+-- it is. Not kept are the paths which can lead through a link of the app, which can lead elsewhere the next time (see
+-- ownlinked); the cache starts over when it is full.
 local HIDDEN = {}
 local cached = 0
 -- Whether the answer being made depends on whether a file is there, also a folder of it, see hidden
@@ -757,7 +759,7 @@ end
 -- The property files of the partitions and of init and fstab are there on every device, so the ones apps cannot read, like
 -- /system/build.prop of Android 14 (EACCES), stay as they are: hiding them would turn EACCES into ENOENT; the same for
 -- the manifests and SELinux contexts of vintf and the drivers of the GPU (EVERYWHERE, the files of every device), and
--- the input devices of the kernel, which apps can find but not read (EACCES, hooks audit API 28 to 35).
+-- the input devices of the kernel, which apps can find but not read (EACCES, Android 9 to 15).
 -- So do the ids of Read.Identifiers which SELinux lets apps find but not read: the id stays unknown, and the driver
 -- makes the file with the others of its folder, like cid with csd and date of an SD card.
 local EVERYWHERE = { 'build%.prop$', '/default%.prop$', 'prop%.default$', '/fstab%.[^/]*$', '/manifest%.xml$', '/vintf/',
@@ -1844,8 +1846,7 @@ function before(hook, param)
             -- BlockGuardOs.access does not run for them (Android 14). The real call with an empty path, like of Os
             -- above, answers false like for a missing file, the same way and in the same time: from Android 10 its
             -- access throws inside for a missing file, which the hooks of access take their frames out of, so an answer
-            -- made here took a tenth of the time of a missing file (hooks audit, Android 10 with all groups: hidden
-            -- /system/xbin/su 27 us, a missing name next to it 434 us)
+            -- made here would take a tenth of the time of a missing file
             param:setArgument(0, luajava.newInstance('java.io.File', ''))
         elseif method == 'getLastModifiedTime' then
             -- File.lastModified, 0 like of a file which does not exist

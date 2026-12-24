@@ -102,6 +102,44 @@ function identity(method, device, result, param)
     end, 1))
 end
 
+-- InputDeviceIdentifier, which InputDevice.getIdentifier gives: the ids without the device, so the virtual keyboard is
+-- told by its descriptor, which is the same on all devices
+local VIRTUAL = 'a718a782d34bc767f4689c232d64d527998ea7fd'
+function identifier(method, result, param)
+    if method == 'getVendorId' or method == 'getProductId' then
+        return 0
+    elseif method == 'getDescriptor' then
+        return result == VIRTUAL and result or fakedescriptor(result, param)
+    end
+    local text = string.gsub(result, '(Id: )%-?%d+', '%10')
+    return (string.gsub(text, '(descriptor: )(%x+)', function(label, descriptor)
+        return label .. (descriptor == VIRTUAL and descriptor or fakedescriptor(descriptor, param))
+    end, 1))
+end
+
+-- The parcel of an InputDeviceIdentifier, its descriptor and the vendor and product id (writeToParcel), where they are
+-- replaced in place, as the fake descriptor is as long as the real one; another layout stays as it is
+function identified(param)
+    local parcel = param:getArgument(0)
+    local start = (parcel ~= nil and param:getValue('input.parcel', parcel) or nil)
+    if start == nil or param:getException() ~= nil then
+        return false
+    end
+    local stop = parcel:dataPosition()
+    parcel:setDataPosition(start)
+    local real = parcel:readString()
+    local fake = (real ~= nil and real ~= VIRTUAL and #real == 40 and parcel:dataPosition() + 8 == stop) and
+        fakedescriptor(real, param)
+    if fake then
+        parcel:setDataPosition(start)
+        parcel:writeString(fake)
+        parcel:writeInt(0)
+        parcel:writeInt(0)
+    end
+    parcel:setDataPosition(stop)
+    return fake and true or false
+end
+
 -- The classes on the stack (see ofevent)
 function callers()
     return luajava.bindClass('java.lang.Thread'):currentThread():getStackTrace()
@@ -204,7 +242,6 @@ end
 -- (see InputDevice.writeToParcel).
 -- They are written like the getters give them, only when the parcel has the real ones at their place, so another
 -- layout stays as it is.
--- shortcut: Android 17 is taken to write the parcel of Android 15 and 16; check when its source is out.
 function parcelled(param)
     local parcel = param:getArgument(0)
     local start = (parcel ~= nil and param:getValue('input.parcel', parcel) or nil)
@@ -390,16 +427,17 @@ function launched(param)
     return false
 end
 
--- Configuration.readFromParcel, of every configuration the system gives the app, the field Resources.mSystem, when
+-- Configuration.readFromParcel, of every configuration the system gives the app, DisplayAdjustments.getConfiguration,
+-- the one of a display, which has that of the first activity, the field Resources.mSystem, when
 -- the hooks are installed, for the resources of the app and of the system made before with the real configuration,
 -- and ActivityManager.getDeviceConfigurationInfo
 function configured(method, param)
     if param:getException() ~= nil then
         return false
     end
-    if method == 'readFromParcel' then
-        local config = param:getThis()
-        local real = unplugged(config, param)
+    if method == 'readFromParcel' or method == 'getConfiguration' then
+        local config = (method == 'readFromParcel' and param:getThis() or param:getResult())
+        local real = config and unplugged(config, param)
         if real == nil then
             return false
         end
@@ -511,6 +549,9 @@ end
 function after(hook, param)
     local method = hook:getMethodName()
     if method == 'writeToParcel' then
+        if hook:getClassName() == 'android.hardware.input.InputDeviceIdentifier' then
+            return identified(param)
+        end
         return parcelled(param)
     elseif method == 'deviceHasKey' or method == 'deviceHasKeys' then
         return haskeys(method, param)
@@ -519,7 +560,8 @@ function after(hook, param)
             return false
         end
         return haskeys(method, param)
-    elseif method == 'readFromParcel' or method == '#mSystem' or method == 'getDeviceConfigurationInfo' then
+    elseif method == 'readFromParcel' or method == 'getConfiguration' or method == '#mSystem' or
+            method == 'getDeviceConfigurationInfo' then
         return configured(method, param)
     end
     local result = param:getResult()
@@ -540,7 +582,12 @@ function after(hook, param)
 
     if method == 'getName' or method == 'getVendorId' or method == 'getProductId' or method == 'getDescriptor' or
             method == 'toString' then
-        local fake = identity(method, param:getThis(), result, param)
+        local fake
+        if hook:getClassName() == 'android.hardware.input.InputDeviceIdentifier' then
+            fake = identifier(method, result, param)
+        else
+            fake = identity(method, param:getThis(), result, param)
+        end
         if fake == nil or fake == result then
             return false
         end

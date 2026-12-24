@@ -488,7 +488,7 @@ end
 -- The directories of contacts (ContactsContract.Directory) and the properties of the calendar provider (CalendarCache,
 -- its time zone settings) are no contacts or events, and a device always has the default directories and the
 -- properties, whose zones properties fakes. call_composer_locations has the places which callers sent with calls
--- (CallLog.Locations).
+-- (CallLog.Locations). cellbroadcasts has the received emergency alerts, with the cell the device was in.
 function restricted(name, uri)
     local authority = authorityof(uri)
     if name == 'contacts' and authority == 'com.android.contacts' then
@@ -516,6 +516,7 @@ function restricted(name, uri)
             (name == 'mmssms' and authority == 'mms') or
             (name == 'mmssms' and authority == 'sms') or
             (name == 'mmssms' and authority == 'mms-sms') or
+            (name == 'mmssms' and authority == 'cellbroadcasts') or
             (name == 'mmssms' and authority == 'com.google.android.apps.messaging.shared.datamodel.BugleContentProvider') or
             (name == 'voicemail' and authority == 'com.android.voicemail') or
             (name == 'siminfo' and authority == 'telephony' and prefixof(uri) == 'siminfo')

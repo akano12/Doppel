@@ -36,8 +36,39 @@ local PERMISSION_GRANTED = 0
 -- providers too, like the change observers of a disabled provider of a hidden app
 local MATCH_PROVIDERS = 0x200 + 0x40000 + 0x80000
 
+-- The calls which do not name the provider first. Those of the sync name its authority after the account: from Android 14
+-- they look for the sync adapter of the authority before they check the account, so for no account only one which is
+-- there throws (NullPointerException, IllegalArgumentException); on all versions an account the app made up is syncable
+-- only when there is one for its type; and the sync of an account of the app itself can be turned on for the authority
+-- of another app, which tells that app is there
+local AUTHORITY_ARGUMENTS = {
+    grantSlicePermission = 1, -- package, uri
+    revokeSlicePermission = 1,
+    getIsSyncable = 1,
+    getIsSyncableAsUser = 1,
+    getSyncAutomatically = 1,
+    getSyncAutomaticallyAsUser = 1,
+    getPeriodicSyncs = 1,
+    isSyncPendingAsUser = 1,
+    getSyncStatus = 1,
+    getSyncStatusAsUser = 1,
+    setIsSyncable = 1,
+    setIsSyncableAsUser = 1,
+    setSyncAutomatically = 1,
+    setSyncAutomaticallyAsUser = 1
+}
+
 -- The substitutes of the calls in progress on this thread, for after, which comes in reverse order
 local calls = {}
+
+-- ContentResolver makes calls inside its calls, like acquireProvider in call and ActivityThread.acquireProvider in all,
+-- which get the authority without the uri or extras that tell of a grant. So the authority of a call which stays because
+-- of a grant is kept with the thread while it runs, for the hooks of the calls inside, which have runtimes of their own.
+local GIVEN = 'provider_hidden.given'
+
+function thread()
+    return luajava.bindClass('java.lang.Thread'):currentThread()
+end
 
 -- The authority of a content uri or of an authority, without the user in front, like 0@com.example.provider
 -- (see contentresolver_query); nil for uris of other schemes, which the resolver serves itself
@@ -86,9 +117,17 @@ function suffixof(param)
     return suffix
 end
 
+-- Whether the app may read or write a uri
+function allowed(context, uri)
+    local process = luajava.bindClass('android.os.Process')
+    local pid, uid = process:myPid(), process:myUid()
+    return context:checkUriPermission(uri, pid, uid, FLAG_GRANT_READ_URI_PERMISSION) == PERMISSION_GRANTED or
+            context:checkUriPermission(uri, pid, uid, FLAG_GRANT_WRITE_URI_PERMISSION) == PERMISSION_GRANTED
+end
+
 -- Whether the sender of a uri granted the app access to it. An authority alone has no grant, but DocumentsContract
 -- goes by the authority of a document the user picked: from Android 10 with call and the uri in the extras, on
--- Android 9 with a client of the authority, without the uri.
+-- Android 9 with a client of the authority, without the uri. The operations of applyBatch have uris of their own.
 -- shortcut: a client needs a persisted grant, Android lists no others, upgrade when apps lose a document on Android 9
 function granted(param, method, target, authority)
     local context = param:getApplicationContext()
@@ -101,6 +140,18 @@ function granted(param, method, target, authority)
                 end
             end
             return false
+        elseif method == 'applyBatch' then
+            local operations = param:getArgument(1)
+            for index = 0, (operations ~= nil and operations:size() or 0) - 1 do
+                local operation = operations:get(index)
+                -- An app can put anything in the list
+                local uri = (param:isInstance(operation, 'android.content.ContentProviderOperation') and
+                        operation:getUri() or nil)
+                if uri ~= nil and authorityof(uri) == authority and allowed(context, uri) then
+                    return true
+                end
+            end
+            return false
         end
         local extras = (method == 'call' and param:getArgument(3) or nil)
         target = (extras ~= nil and extras:getParcelable('uri') or nil) -- DocumentsContract.EXTRA_URI
@@ -108,16 +159,13 @@ function granted(param, method, target, authority)
             return false
         end
     end
-    local process = luajava.bindClass('android.os.Process')
-    local pid, uid = process:myPid(), process:myUid()
-    return context:checkUriPermission(target, pid, uid, FLAG_GRANT_READ_URI_PERMISSION) == PERMISSION_GRANTED or
-            context:checkUriPermission(target, pid, uid, FLAG_GRANT_WRITE_URI_PERMISSION) == PERMISSION_GRANTED
+    return allowed(context, target)
 end
 
 -- A uri or authority of a provider asked under the name which is not installed, nil when it stays: of a visible or
 -- no provider, a granted uri, another scheme, one asked under that name already (by a hook further out, like of
 -- query calling acquireUnstableProvider). The user in front of the authority stays. The second value is the package
--- of a hidden provider.
+-- of a hidden provider, the third the authority when a grant lets the call through.
 function substitute(param, method, target, suffix, substitutes)
     if target == nil then
         return nil
@@ -131,8 +179,8 @@ function substitute(param, method, target, suffix, substitutes)
         return nil
     end
     -- Also for an authority without a provider, which has no grant, so it takes as long as a hidden one
-    if granted(param, method, target, authority) then
-        return nil
+    if param:getValue(GIVEN, thread()) == authority or granted(param, method, target, authority) then
+        return nil, nil, authority
     end
     local name = authority .. suffix
     table.insert(substitutes, { name, authority })
@@ -144,32 +192,61 @@ function substitute(param, method, target, suffix, substitutes)
             packageName
 end
 
+-- A copy of an array of uris
+function arraycopy(uris)
+    local copy = luajava.bindClass('java.lang.reflect.Array'):newInstance(luajava.bindClass('android.net.Uri'), uris['length'])
+    for item = 1, uris['length'] do
+        copy[item] = uris[item]
+    end
+    return copy
+end
+
 function before(hook, param)
     local substitutes = {}
     local suffix = suffixof(param)
-    local target = param:getArgument(0)
-    local value, packageName
-    if target ~= nil and type(target) ~= 'string' and param:isInstance(target, 'java.util.Collection') then
-        -- ContentResolver.notifyChange of several uris: a copy, because the collection is of the app
-        local uris = target:toArray()
-        for index = 1, uris['length'] do
-            local uri, found = substitute(param, hook:getMethodName(), uris[index], suffix, substitutes)
+    local index = AUTHORITY_ARGUMENTS[hook:getMethodName()] or 0
+    if hook:getMethodName() == 'acquireProvider' and hook:getClassName() == 'android.app.ActivityThread' then
+        index = 1 -- context, authority, user, stable
+    end
+    local target = param:getArgument(index)
+    local value, packageName, given
+    if index == 1 and string.find(hook:getMethodName(), '^set') and param:getArgument(0) ~= nil then
+        -- With an account Android could keep the setting under the name which is not installed, and the app learns of it
+        -- only by asking for it, which is hooked itself
+        target = nil
+    end
+    local isArray = target ~= nil and type(target) ~= 'string' and param:isInstance(target, '[Landroid.net.Uri;')
+    if isArray or target ~= nil and type(target) ~= 'string' and param:isInstance(target, 'java.util.Collection') then
+        -- ContentResolver.notifyChange of several uris: a copy, because the collection or array is of the app
+        local uris = isArray and target or target:toArray()
+        for item = 1, uris['length'] do
+            local uri, found = substitute(param, hook:getMethodName(), uris[item], suffix, substitutes)
             if uri ~= nil then
                 if value == nil then
-                    value = luajava.newInstance('java.util.ArrayList', target)
+                    value = isArray and arraycopy(uris) or luajava.newInstance('java.util.ArrayList', target)
                 end
-                value:set(index - 1, uri)
+                if isArray then
+                    value[item] = uri
+                else
+                    value:set(item - 1, uri)
+                end
                 packageName = packageName or (found ~= '' and found or nil)
             end
         end
     else
-        value, packageName = substitute(param, hook:getMethodName(), target, suffix, substitutes)
+        value, packageName, given = substitute(param, hook:getMethodName(), target, suffix, substitutes)
+    end
+    if given ~= nil then
+        -- The value before, of a call around this one, comes back after
+        table.insert(calls, { given = given, before = param:getValue(GIVEN, thread()) })
+        param:putValue(GIVEN, given, thread())
+        return false
     end
     if value == nil then
         table.insert(calls, false)
         return false
     end
-    param:setArgument(0, value)
+    param:setArgument(index, value)
     table.insert(calls, substitutes)
     if packageName == nil or packageName == '' then
         return false
@@ -187,6 +264,10 @@ end
 -- only Java can set (see XParam), like in package_probe.
 function after(hook, param)
     local substitutes = table.remove(calls)
+    if substitutes and substitutes.given ~= nil then
+        param:putValue(GIVEN, substitutes.before, thread())
+        return false
+    end
     local ex = param:getException()
     if not substitutes or ex == nil or ex:getMessage() == nil then
         return false

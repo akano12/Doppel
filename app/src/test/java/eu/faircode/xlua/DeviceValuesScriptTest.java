@@ -99,8 +99,24 @@ public class DeviceValuesScriptTest {
                 "ro.vendor.product.model", "ro.odm.product.manufacturer", "persist.sys.exif.model", "ro.vendor.soc.model",
                 "ro.vendor.soc.model.part_name", "ro.hardware.chipname", "ro.chipname", "ro.vendor.qti.soc_model",
                 "ro.mediatek.platform", "ro.hardware.egl", "ro.hardware.vulkan", "ro.boot.hardware.vulkan",
-                "ro.hardware.gralloc", "ro.hardware.power", "ro.boot.hardware.revision", "ro.revision", "ro.boot.bootdevice"})
+                "ro.hardware.gralloc", "ro.hardware.power", "ro.boot.hardware.revision", "ro.revision", "ro.boot.bootdevice",
+                "ro.boot.boot_devices", "sys.usb.controller", "ro.miui.ui.version.name", "ro.mi.os.version.name",
+                "ro.mi.os.version.incremental", "ro.build.version.magic", "hw_sc.build.platform.version", "ro.build.version.sem",
+                "ro.build.PDA", "ro.build.version.oplusrom", "ro.build.version.oplusrom.display", "ro.build.version.realmeui",
+                "ro.vivo.os.name", "ro.lineage.version", "ro.com.google.clientidbase", "ro.com.google.clientidbase.ms", "ro.carrier"})
             assertEquals(key, "unknown", Scripts.run(globals, "return fakedevice('" + key + "', 'x')").arg1().tojstring());
+        // The values for apps in a compatibility mode are not set, also those a name with a partition matches
+        for (String key : new String[]{"ro.hardware", "ro.product.model", "ro.bootloader", "ro.build.fingerprint"})
+            assertEquals(key, "", Scripts.run(globals, "return run(hookof('SystemProperties.get/device', 'get'), " +
+                    "paramof('x', { [0] = 'ro.appcompat_override." + key + "' }))").arg(2).tojstring());
+        // The default sounds are those of AOSP
+        for (String[] c : new String[][]{{"ringtone", "Ring_Synth_04.ogg"}, {"notification_sound", "pixiedust.ogg"},
+                {"alarm_alert", "Alarm_Classic.ogg"}})
+            assertEquals(c[0], c[1], Scripts.run(globals, "return run(hookof('SystemProperties.get/device', 'get'), " +
+                    "paramof('Over_the_Horizon.ogg', { [0] = 'ro.config." + c[0] + "' }))").arg(2).tojstring());
+        // The versions of Android itself stay
+        for (String key : new String[]{"ro.build.version.sdk", "ro.build.version.release", "ro.build.version.codename"})
+            assertTrue(key, Scripts.run(globals, "return fakedevice('" + key + "', 'x')").arg1().isnil());
         // Flags and numbers of the same form stay, like ro.hardware.keystore_desede, which AndroidKeyStore reads
         for (String[] c : new String[][]{{"ro.hardware.keystore_desede", "true"}, {"ro.hardware.virtual_device", "1"}})
             assertTrue(c[0], Scripts.run(globals, "return fakedevice('" + c[0] + "', '" + c[1] + "')").arg1().isnil());
@@ -147,6 +163,37 @@ public class DeviceValuesScriptTest {
         // Not a number, so getInt gives the default, which stays, like for a property which is not set
         Scripts.run(globals, "PROPERTIES = { ['ro.build.version.security_patch'] = '2025-05-05' }");
         assertFalse(typed(globals, "getInt", "ro.build.version.security_patch", "7", "7").arg1().toboolean());
+    }
+
+    // A handle reads a property natively without its name (SystemProperties.find, Android 11 and later): there is none for
+    // the properties each group fakes, like for one which is not set; others keep theirs
+    @Test
+    public void fakedPropertiesHaveNoHandle() throws Exception {
+        Globals globals = load("systemproperties_get");
+        Scripts.run(globals, "PROPERTIES = { ['ro.product.model'] = 'SM-S918B', ['ro.build.type'] = 'userdebug', " +
+                "['ro.hardware.gralloc'] = 'qcom', ['ro.hardware.keystore_desede'] = 'true' }");
+        for (String[] c : new String[][]{{"device", "ro.product.model", "0"}, {"device", "ro.build.version.sdk", "7"},
+                {"device", "ro.hardware.gralloc", "0"}, {"device", "ro.hardware.keystore_desede", "7"},
+                {"serial", "ro.serialno", "0"}, {"serial", "ril.iccid.sim1", "0"}, {"serial", "persist.sys.imei1", "0"},
+                {"serial", "ro.product.model", "7"}, {"operator", "gsm.operator.numeric", "0"},
+                {"operator", "debug.tracing.mcc", "0"}, {"operator", "gsm.network.type", "7"},
+                {"timezone", "persist.sys.timezone", "0"}, {"timezone", "persist.sys.time.offset", "0"},
+                {"timezone", "ro.product.model", "7"}, {"resources", "dalvik.vm.heapsize", "0"},
+                {"resources", "ro.boot.ddr_size", "0"}, {"debugging", "ro.debuggable", "0"}, {"debugging", "ro.build.type", "0"},
+                {"debugging", "ro.product.model", "7"}}) {
+            Varargs result = Scripts.run(globals, "return run(hookof('SystemProperties.native_find/" + c[0] +
+                    "', 'native_find'), paramof(7, { [0] = '" + c[1] + "' }))");
+            assertEquals(c[0] + " " + c[1], "0".equals(c[2]), result.arg1().toboolean());
+            assertEquals(c[0] + " " + c[1], c[2], result.arg(2).tojstring());
+            // Not set: no handle already
+            assertFalse(Scripts.run(globals, "return run(hookof('SystemProperties.native_find/" + c[0] +
+                    "', 'native_find'), paramof(0, { [0] = '" + c[1] + "' }))").arg1().toboolean());
+        }
+        Globals locale = load("locale");
+        assertTrue(Scripts.run(locale, "return run(hookof('SystemProperties.native_find/locale', 'native_find', " +
+                "'android.os.SystemProperties'), paramof(7, { [0] = 'persist.sys.locale' }))").arg1().toboolean());
+        assertFalse(Scripts.run(locale, "return run(hookof('SystemProperties.native_find/locale', 'native_find', " +
+                "'android.os.SystemProperties'), paramof(7, { [0] = 'ro.product.model' }))").arg1().toboolean());
     }
 
     // Key attestation, which signs the real security patch, is refused like by a keystore without attestation keys:
@@ -359,6 +406,7 @@ public class DeviceValuesScriptTest {
                 // of debuggable builds, checkjni of eng builds and the debuggable build forced by the debug ramdisk are
                 // not set
                 {"ro.adb.secure", "0", "1"}, {"ro.allow.mock.location", "1", "0"}, {"ro.force.debuggable", "1", ""},
+                {"debug.tracing.battery_stats.phone_signal_strength", "4", ""}, {"debug.tracing.battery_stats.gps", "0", ""},
                 {"dalvik.vm.lockprof.threshold", "500", ""}, {"ro.kernel.android.checkjni", "1", ""}};
         for (String[] c : cases) {
             Varargs result = Scripts.run(globals, "return run(hookof('SystemProperties.get/debugging', 'get'), " +
@@ -488,6 +536,8 @@ public class DeviceValuesScriptTest {
                 {"serial", "ril.iccid.sim1", "'8949'", "nil", "true", null},
                 {"timezone", "persist.sys.timezone", "'d'", "'d'", "false", "d"},
                 {"timezone", "persist.sys.timezone", "'Europe/Berlin'", "'d'", "true", "UTC"},
+                {"timezone", "persist.sys.time.offset", "'10800000'", "'d'", "true", "d"},
+                {"timezone", "persist.sys.time.dst_offset", "'-3600000'", "nil", "true", null},
                 {"debugging", "persist.logd.size", "'d'", "'d'", "false", "d"},
                 {"debugging", "persist.logd.size", "'16M'", "nil", "true", null}};
         for (String[] c : cases) {
@@ -619,6 +669,67 @@ public class DeviceValuesScriptTest {
         assertFalse("once", result.arg(20).toboolean());
     }
 
+    // The hardware services of the maker, by name and as the manifests of the device; those of Android stay
+    @Test
+    public void hardwareServicesOfTheMakerAreHidden() throws Exception {
+        Globals globals = load("vintf_hals");
+        Varargs result = Scripts.run(globals, String.join("\n",
+                "local bind = luajava.bindClass",
+                "luajava.bindClass = function(name)",
+                "  if name == 'java.lang.reflect.Array' then return { newInstance = function(self, class, n) return { length = n } end } " +
+                        "end",
+                "  return bind(name) end",
+                "local function call(method, ...)",
+                "  local real = { ... } real.length = #real",
+                "  local param = paramof(real, {})",
+                "  local changed = after(hookof('VintfObject.' .. method, method, 'android.os.VintfObject'), param)",
+                "  return changed, param.result.length .. ' ' .. table.concat(param.result, ',')",
+                "end",
+                "local a, names = call('getHalNamesAndVersions', 'android.hardware.nfc@1', 'vendor.qti.hardware.fm@1.0',",
+                "  'com.maker.android.hal@1')",
+                "local b, same = call('getHalNamesAndVersions', 'android.hardware.nfc@1')",
+                "local c, report = call('report', '<manifest version=\"1.0\" type=\"device\"><hal/></manifest>',",
+                "  '<manifest version=\"1.0\" type=\"framework\"/>', '<compatibility-matrix version=\"1.0\" type=\"device\"/>')",
+                "luajava.bindClass = bind",
+                "return a, names, b, same, c, report"));
+        assertTrue(result.arg(1).toboolean());
+        assertEquals("1 android.hardware.nfc@1", result.arg(2).tojstring());
+        assertFalse(result.arg(3).toboolean());
+        assertEquals("1 android.hardware.nfc@1", result.arg(4).tojstring());
+        assertTrue(result.arg(5).toboolean());
+        assertEquals("1 <manifest version=\"1.0\" type=\"framework\"/>", result.arg(6).tojstring());
+    }
+
+    // The rates Android suggests from Android 16 are at most the one of the active mode, the only one supported, which does
+    // not adapt
+    @Test
+    public void suggestedFrameRatesAreOfTheActiveMode() throws Exception {
+        Globals globals = load("display_panel");
+        Varargs result = Scripts.run(globals, String.join("\n",
+                "local function call(method, result, active)",
+                "  local param = paramof(result, {})",
+                "  param.getThis = function(self) return { getMode = function(self)",
+                "    return { getRefreshRate = function(self) return active end } end } end",
+                "  return after(hookof('Display.' .. method, method, 'android.view.Display'), param), param.result",
+                "end",
+                "local a, high = call('getSuggestedFrameRate', 120, 60)",
+                "local b, normal = call('getSuggestedFrameRate', 60, 120)",
+                "local c, same = call('getSuggestedFrameRate', 120, 120)",
+                "local d, adapts = call('hasArrSupport', true, 60)",
+                "local e, fixed = call('hasArrSupport', false, 60)",
+                "return a, high, b, normal, c, same, d, adapts, e, fixed"));
+        assertTrue(result.arg(1).toboolean());
+        assertEquals(60, result.arg(2).toint());
+        assertFalse(result.arg(3).toboolean());
+        assertEquals(60, result.arg(4).toint());
+        assertFalse(result.arg(5).toboolean());
+        assertEquals(120, result.arg(6).toint());
+        assertTrue(result.arg(7).toboolean());
+        assertFalse(result.arg(8).toboolean());
+        assertFalse(result.arg(9).toboolean());
+        assertFalse(result.arg(10).toboolean());
+    }
+
     // The text of a mode of the display has no other refresh rates, like getAlternativeRefreshRates
     @Test
     public void displayModeTextHasNoAlternatives() throws Exception {
@@ -695,7 +806,7 @@ public class DeviceValuesScriptTest {
     // The text of the display, which Display makes from its fields, has the values of the hooked getters: the stable
     // density, only the active mode, also as the default one, with its refresh rates, and the luminance unknown, up to
     // Android 10 also in the hash of HdrCapabilities, and on Android 10 the panel without the model of its EDID; the
-    // formats of AOSP android10-release, android14-release and android16-release, where frameRateCategoryRate stays like
+    // formats of AOSP android10-release, android14-release and android16-release, where frameRateCategoryRate is like
     // getSuggestedFrameRate; a generic text stays
     @Test
     public void displayTextIsGeneric() throws Exception {
@@ -779,6 +890,17 @@ public class DeviceValuesScriptTest {
                         "mMinLuminance=-1.0}, isForceSdr true, rotation 0, state ON, committedState ON}" + metrics +
                         "xdpi=440.0, ydpi=440.0}, isValid=true",
                 // Forced to SDR the getter gives no HdrCapabilities, the text has them
+                "nil"}, {
+                // At 60 Hz the panel does not tell that it can do 120, nor that it adapts
+                "Display id 0: DisplayInfo{\"Built-in Screen\", displayId 0, mode 2, renderFrameRate 60.0, hasArrSupport true, " +
+                        "frameRateCategoryRate FrameRateCategoryRate {normal=60.0, high=120.0}, supportedRefreshRates " +
+                        "[60.0, 120.0], defaultMode 1, supportedModes [{id=1, width=1080, height=2400, fps=120.0, " +
+                        "vsync=120.0}, {id=2, width=1080, height=2400, fps=60.0, vsync=120.0}], state ON}" + metrics +
+                        "xdpi=440.0, ydpi=440.0}, isValid=true",
+                "Display id 0: DisplayInfo{\"Built-in Screen\", displayId 0, mode 2, renderFrameRate 60.0, hasArrSupport false, " +
+                        "frameRateCategoryRate FrameRateCategoryRate {normal=60.0, high=60.0}, supportedRefreshRates " +
+                        "[60.0], defaultMode 2, supportedModes [{id=2, width=1080, height=2400, fps=60.0, " +
+                        "vsync=120.0}], state ON}" + metrics + "xdpi=440.0, ydpi=440.0}, isValid=true",
                 "nil"}};
         for (String[] c : cases) {
             globals.set("TEXT", c[0]);
@@ -914,6 +1036,57 @@ public class DeviceValuesScriptTest {
         assertTrue(result.arg(10).tojstring().contains("spec=M 0,147"));
         assertFalse(result.arg(11).toboolean());
         assertTrue(result.arg(12).tojstring().contains("spec=M 0,147"));
+    }
+
+    // The parcel of a shape on Android 17 starts with its type and has the unique ID of the display, of which the number
+    // names the panel; it becomes the default type, a rectangle without ID, with the size and place of the real one. The
+    // default one already, the empty one and a parcel of another size stay
+    @Test
+    public void displayShapeHasNoUniqueId() throws Exception {
+        Globals globals = load("display_panel");
+        Varargs result = Scripts.run(globals, String.join("\n",
+                "local function parcelof()",
+                "  local p = { values = {}, position = 1 }",
+                "  function p:writeInt(value) self.values[#self.values + 1] = value end",
+                "  p.writeFloat = p.writeInt",
+                "  function p:readInt() self.position = self.position + 1 return self.values[self.position - 1] end",
+                "  p.readFloat = p.readInt",
+                "  function p:setDataPosition(position) assert(position == 0) self.position = 1 end",
+                "  function p:dataSize() return 4 * #self.values end",
+                "  function p:recycle() end",
+                "  return p",
+                "end",
+                "local function shapeof(values)",
+                "  return setmetatable({ writeToParcel = function(self, p, flags)",
+                "    for _, value in ipairs(values) do p:writeInt(value) end end },",
+                "    { __tostring = function() return table.concat(values, ' ') end })",
+                "end",
+                "local bind = luajava.bindClass",
+                "luajava.bindClass = function(name)",
+                "  if name == 'android.os.Parcel' then return { obtain = function(self) return parcelof() end } end",
+                "  if name == 'android.view.DisplayShape' then",
+                "    return { CREATOR = { createFromParcel = function(self, p) return shapeof(p.values) end } } end",
+                "  return bind(name) end",
+                "local function shape(...)",
+                "  local param = paramof(shapeof({ ... }))",
+                "  param.getApplicationContext = function(self) return { getResources = function(self) return {",
+                "    getConfiguration = function(self) return { isScreenRound = function(self) return false end } end } end } end",
+                "  local restricted = after(hookof('Display.getShape', 'getShape', 'android.view.Display'), param)",
+                "  return restricted, param.result and tostring(param.result) or 'nil'",
+                "end",
+                // Type 2 with the ID local:46 in three ints, type 1 with a spec of 5 bytes in two
+                "local a, b = shape(2, 8, 11, 12, 0, 1080, 2400, 0, -1, 0, 1080, 2400, 1, -10, -20, 1.5)",
+                "local c, d = shape(1, -1, 0, 0, 0, 5, 21, 22, 0.75, 1000, 200, 0, 0, 0, 1)",
+                "local e = shape(3, -1, 0, 0, 0, -1, 0, 1080, 2400, 1, -10, -20, 1.5)",
+                "local f = shape(4, -1, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 1)",
+                "local g = shape(2, 8, 11, 12, 0, 1080, 2400, 0, -1, 0, 1080, 2400, 1, -10, -20, 1.5, 7)",
+                "return a, b, c, d, e, f, g"));
+        assertTrue(result.arg(1).toboolean());
+        assertEquals("3 -1 0 0 0 -1 0 1080 2400 1 -10 -20 1.5", result.arg(2).tojstring());
+        assertTrue(result.arg(3).toboolean());
+        assertEquals("3 -1 0 0 0 -1 0 1000 200 0 0 0 1", result.arg(4).tojstring());
+        for (int index = 5; index <= 7; index++)
+            assertFalse("case " + index, result.arg(index).toboolean());
     }
 
     // Android 10: the address of the panel, which apps get by reflection, has only its port like the text of the
@@ -1117,6 +1290,25 @@ public class DeviceValuesScriptTest {
                 "  putString = function(self, key, value) values[key] = value end }\n" +
                 "return run(hookof('SmsManager.getCarrierConfigValues', 'getCarrierConfigValues'), paramof(bundle, {}))")
                 .arg1().toboolean());
+        // The hidden service too, whose bundle the manager returns, which is done once
+        Varargs service = Scripts.run(globals, "local values = { userAgent = 'SAMSUNG-SM-G991B' }\n" +
+                "local reads = 0\n" +
+                "local bundle = { getString = function(self, key) reads = reads + 1 return values[key] end,\n" +
+                "  getBoolean = function(self, key) return values[key] == true end,\n" +
+                "  putString = function(self, key, value) values[key] = value end }\n" +
+                "local known = {}\n" +
+                "local function ask(name, method)\n" +
+                "  local param = paramof(bundle, {})\n" +
+                "  param.putValue = function(self, name, value, scope) known[scope] = value end\n" +
+                "  param.getValue = function(self, name, scope) return known[scope] end\n" +
+                "  return run(hookof(name, method), param) end\n" +
+                "local first = ask('ISms.getCarrierConfigValuesForSubscriber', 'getCarrierConfigValuesForSubscriber')\n" +
+                "local count = reads\n" +
+                "return first, values.userAgent, ask('SmsManager.getCarrierConfigValues', 'getCarrierConfigValues'), reads == count");
+        assertTrue(service.arg1().toboolean());
+        assertEquals("Android-Mms/2.0", service.arg(2).tojstring());
+        assertFalse(service.arg(3).toboolean());
+        assertTrue(service.arg(4).toboolean());
     }
 
     // The name of the carrier and the version of its configuration become the empty defaults of Android, and the
@@ -1156,6 +1348,56 @@ public class DeviceValuesScriptTest {
         assertFalse(Scripts.run(globals, "local values = { carrier_name_string = '', carrier_config_version_string = '' }\n" +
                 bundle + "return run(hookof('CarrierConfigManager.getConfig', 'getConfig'), paramof(bundle, {}))")
                 .arg1().toboolean());
+    }
+
+    // The other texts of the carrier become the defaults of Android, one without a default goes; numbers and switches stay,
+    // and so do the texts MMS and visual voicemail need
+    @Test
+    public void carrierConfigTextsAreDefaults() throws Exception {
+        Globals globals = load("mms_useragent");
+        Varargs result = Scripts.run(globals, String.join("\n",
+                "local bind = luajava.bindClass",
+                // A list of texts is a table with a length here, which is no userdata like the array of Java
+                "local real = type",
+                "type = function(value) if real(value) == 'table' and value.length then return 'userdata' end return real(value) end",
+                "local function bundleof(values, none)",
+                "  local keys = {}",
+                "  for key, _ in pairs(values) do keys[#keys + 1] = key end",
+                "  local function get(self, key) return values[key] end",
+                "  local function put(self, key, value) values[key] = value end",
+                "  return { get = get, getString = get, getStringArray = get, putString = put, putStringArray = put, putBoolean = put,",
+                "    getBoolean = function(self, key) return values[key] == true end,",
+                "    containsKey = function(self, key) return values[key] ~= nil or (none or {})[key] == true end,",
+                "    remove = function(self, key) values[key] = nil end,",
+                "    keySet = function(self) return { iterator = function(self) local at = 0 return {",
+                "      hasNext = function(self) return at < #keys end, next = function(self) at = at + 1 return keys[at] end } end } end }",
+                "end",
+                "luajava.bindClass = function(name)",
+                "  if name ~= 'android.telephony.CarrierConfigManager' then return bind(name) end",
+                "  return { getDefaultConfig = function(self) return bundleof({ server_string = '', eri_string = 'eri.xml',",
+                "    types_array = { 'default', length = 1 } }, { certificates_array = true }) end } end",
+                "local values = { server_string = 'https://t-mobile.com/', eri_string = 'eri.xml', maker_string = 'x',",
+                "  certificates_array = { 'AB:com.tmobile', length = 1 }, types_array = { 'default', length = 1 }, retries_int = 3,",
+                "  volte_bool = true, vvm_type_string = 'vvm_type_cvvm', httpParams = 'x-up: 1' }",
+                "local param = paramof(bundleof(values), {})",
+                "param.isInstance = function(self, value, class) return class == '[Ljava.lang.String;' end",
+                "local hook = hookof('CarrierConfigManager.getConfig', 'getConfig')",
+                "local changed = after(hook, param)",
+                "local again = after(hook, param)",
+                "type, luajava.bindClass = real, bind",
+                "return changed, again, values.server_string, values.eri_string, values.maker_string, values.certificates_array,",
+                "  values.types_array[1], values.retries_int, values.volte_bool, values.vvm_type_string, values.httpParams"));
+        assertTrue(result.arg(1).toboolean());
+        assertFalse(result.arg(2).toboolean());
+        assertEquals("", result.arg(3).tojstring());
+        assertEquals("eri.xml", result.arg(4).tojstring());
+        assertTrue(result.arg(5).isnil());
+        assertTrue(result.arg(6).isnil());
+        assertEquals("default", result.arg(7).tojstring());
+        assertEquals(3, result.arg(8).toint());
+        assertTrue(result.arg(9).toboolean());
+        assertEquals("vvm_type_cvvm", result.arg(10).tojstring());
+        assertEquals("x-up: 1", result.arg(11).tojstring());
     }
 
     // The advertising id service of Play services gets a binder in front: the id of zeros and limited ad tracking,
@@ -1281,13 +1523,14 @@ public class DeviceValuesScriptTest {
                 "assert(serial['*iccid*'] and serial['*Iccid*'] and serial['*ICCID*'] and serial['persist.radio.serialno'])\n" +
                 "return keys('SystemProperties.get.default/serial')['ril.serialnumber'],\n" +
                 "  operator['gsm.sim.operator.iso-country'], #filter(hookof('SystemProperties.get/operator', 'get')),\n" +
-                "  keys('SystemProperties.get/timezone')['persist.sys.timezone'],\n" +
+                "  keys('SystemProperties.get/timezone')['persist.sys.timezone'] and\n" +
+                "    keys('SystemProperties.get/timezone')['persist.sys.time.dst_transition'],\n" +
                 "  keys('SystemProperties.get/device')['ro.*'] == nil and keys('SystemProperties.get/device')['ro.hardware.*'] and\n" +
                 "    keys('SystemProperties.get/device')['ro.build.date.utc'] and keys('SystemProperties.get/device')['*.soc.*'],\n" +
                 "  keys('SystemProperties.getInt/device')['gsm.version.baseband']");
         assertTrue(result.arg(1).toboolean());
         assertTrue(result.arg(2).toboolean());
-        assertEquals(6, result.arg(3).toint());
+        assertEquals(8, result.arg(3).toint());
         assertTrue(result.arg(4).toboolean());
         assertTrue(result.arg(5).toboolean());
         assertTrue(result.arg(6).toboolean());
@@ -1297,6 +1540,23 @@ public class DeviceValuesScriptTest {
     private Varargs typed(Globals globals, String method, String key, String result, String def) {
         return Scripts.run(globals, "return run(hookof('SystemProperties." + method + "/device', '" + method + "'), " +
                 "paramof(" + result + ", { [0] = '" + key + "', [1] = " + def + " }))");
+    }
+
+    // The numbers of the offset of the time zone, which Android 14 and 15 set, are the default
+    @Test
+    public void offsetsOfTheTimeZoneAreNotSet() throws Exception {
+        Globals globals = load("systemproperties_get");
+        Scripts.run(globals, "PROPERTIES = { ['persist.sys.time.offset'] = '10800000' }");
+        for (String method : new String[]{"getInt", "getLong", "native_get_int", "native_get_long"}) {
+            String call = "return run(hookof('SystemProperties." + method + "/timezone', '" + method + "'), " +
+                    "paramof(%s, { [0] = '%s', [1] = %s }))";
+            Varargs result = Scripts.run(globals, String.format(call, "10800000", "persist.sys.time.offset", "-1"));
+            assertTrue(method, result.arg1().toboolean());
+            assertEquals(method, -1, result.arg(2).toint());
+            assertFalse(method, Scripts.run(globals, String.format(call, "1", "ro.debuggable", "0")).arg1().toboolean());
+            assertFalse(method, Scripts.run(globals, String.format(call, "-1", "persist.sys.time.dst_offset", "-1"))
+                    .arg1().toboolean());
+        }
     }
 
     @Test
@@ -1416,7 +1676,7 @@ public class DeviceValuesScriptTest {
         assertEquals("Test Network, Used by GSM test equipment",
                 operator(globals, "getSimCarrierIdName", "'T-Mobile'").arg(2).tojstring());
         assertEquals("", operator(globals, "getNetworkCountryIso", "'de'").arg(2).tojstring());
-        // The hidden getter of a phone (slot) like the public one (probe of the hooks audit, API 28 and 29)
+        // The hidden getter of a phone (slot) like the public one (Android 9 and 10)
         assertEquals("", operator(globals, "getNetworkCountryIsoForPhone", "'us'").arg(2).tojstring());
         // The operator of the network of a cell; unknown codes of a cell (Integer.MAX_VALUE) stay
         assertEquals("00101", operator(globals, "getMobileNetworkOperator", "'310260'").arg(2).tojstring());
@@ -1480,7 +1740,7 @@ public class DeviceValuesScriptTest {
             "  function state:setOperatorName(long, short, numeric) self.set = { long, short, numeric } self.names = self.set end",
             "  function state:writeToParcel(p, flags) assert(inservice and sdk >= 29) p:writeInt(0) p:writeInt(1)",
             "    for _ = 1, (sdk == 29 and 2 or 1) do for i = 1, 3 do p:writeString(self.names[i]) end end",
-            "    for i = 1, 10 do p:writeInt(i) end p:writeInt(1) p:put('value', 'registration', 12) p:writeInt(5)",
+            "    for i = 1, numbers do p:writeInt(i) end p:writeInt(1) p:put('value', 'registration', 12) p:writeInt(5)",
             "    p:put('ints', 5000, 8) p:writeInt(0) p:writeString(self.raw[1]) p:writeString(self.raw[2])",
             "    for _ = 1, (sdk == 29 and 1 or 2) do p:writeInt(1) end end",
             "  return state",
@@ -1488,7 +1748,8 @@ public class DeviceValuesScriptTest {
             "states = { createFromParcel = function(self, p) assert(inservice) assert(p:readInt() == 0 and p:readInt() == 1)",
             "  local names = { p:readString(), p:readString(), p:readString() }",
             "  if sdk == 29 then for i = 1, 3 do assert(p:readString() == names[i]) end end",
-            "  for i = 1, 10 do assert(p:readInt() == i) end assert(p:readInt() == 1 and p:get('value') == 'registration')",
+            "  for i = 1, numbers do assert(p:readInt() == i) end",
+            "  assert(p:readInt() == 1 and p:get('value') == 'registration')",
             "  assert(p:readInt() == 5 and p:get('ints') == 5000 and p:readInt() == 0)",
             "  local state = stateof(names[1], names[2], names[3], p:readString(), p:readString())",
             "  for _ = 1, (sdk == 29 and 1 or 2) do assert(p:readInt() == 1) end return state end }",
@@ -1514,10 +1775,12 @@ public class DeviceValuesScriptTest {
             "    self.pos = self.pos + length self.size = math.max(self.size, self.pos) end",
             "  return p end",
             "sdk = 34",
+            "numbers = 10",
             "UUID = 'c0ffee00-0000-4000-8000-000000000001'",
             "function infoof(display, carrier, mcc, mnc, country, carrierid, ehplmns, hplmns)",
             "  local info = { display = display, carrier = carrier, mcc = mcc, mnc = mnc, country = country,",
-            "    carrierid = carrierid or -1, ehplmns = ehplmns or false, hplmns = hplmns or false, uuid = UUID }",
+            "    carrierid = carrierid or -1, ehplmns = ehplmns or false, hplmns = hplmns or false, uuid = UUID,",
+            "    owner = 'com.carrier.app', simrules = 2, rules = 3 }",
             "  function info:getDisplayName() assert(inservice) return self.display end",
             "  function info:getCarrierName() assert(inservice) return self.carrier end",
             "  function info:getMcc() assert(inservice) return (sdk < 29 and self.mcc or tonumber(self.mcc) or 0) end",
@@ -1536,21 +1799,30 @@ public class DeviceValuesScriptTest {
             // Android 13 and the group UUID, as UTF-8 from Android 14; home networks of false are none (null)
             "function writetail(p, info)",
             "  if sdk < 33 then p:put('icon', 'bitmap', 16) end p:writeInt(1)",
-            "  p:writeInt(2) p:writeInt(1) p:put('bytes', 'hash', 8) p:writeString('com.carrier') p:writeLong(3) p:writeInt(0)",
+            "  p:writeInt(info.simrules) if info.simrules > 0 then p:writeInt(1) p:put('bytes', 'hash', 8)",
+            "    p:writeString('com.carrier') p:writeLong(3) p:writeInt(0) end",
             "  p:writeString('89014') p:writeInt(4) if sdk >= 33 then p:writeInt(0) end p:writeInt(1)",
             "  if sdk < 34 then p:writeString(info.uuid) else p:writeInt(#info.uuid) p:put('utf8', info.uuid, pad(#info.uuid + 1)) end",
             "  p:writeInt(0) p:writeInt(info.carrierid) p:writeInt(0) p:writeInt(0)",
             "  for _, list in ipairs({ info.ehplmns, info.hplmns }) do",
             "    if list then p:writeInt(#list) for _, plmn in ipairs(list) do p:writeString(plmn) end else p:writeInt(-1) end end",
+            "  p:writeString(info.owner) if sdk >= 30 then writerules(p, info.rules) end",
             "end",
+            // The access rules of the SIM come before the carrier, those of the carrier last
+            "function writerules(p, count) p:writeInt(count)",
+            "  for _ = 1, count do p:writeInt(1) p:put('bytes', 'hash', 8) p:writeString('com.carrier') p:writeLong(3) end end",
+            "function readrules(p) local count = p:readInt() for _ = 1, count do assert(p:readInt() == 1 and",
+            "  p:get('bytes') == 'hash' and p:readString() == 'com.carrier' and p:readLong() == 3) end return count end",
             "function readtail(p, info)",
             "  if sdk < 33 then assert(p:get('icon') == 'bitmap') end assert(p:readInt() == 1)",
-            "  assert(p:readInt() == 2 and p:readInt() == 1 and p:get('bytes') == 'hash' and p:readString() == 'com.carrier')",
-            "  assert(p:readLong() == 3 and p:readInt() == 0 and p:readString() == '89014' and p:readInt() == 4)",
+            "  info.simrules = p:readInt() if info.simrules > 0 then assert(info.simrules == 2 and p:readInt() == 1 and",
+            "    p:get('bytes') == 'hash' and p:readString() == 'com.carrier' and p:readLong() == 3 and p:readInt() == 0) end",
+            "  assert(p:readString() == '89014' and p:readInt() == 4)",
             "  if sdk >= 33 then assert(p:readInt() == 0) end assert(p:readInt() == 1)",
             "  if sdk < 34 then info.uuid = p:readString() else assert(p:readInt() == #UUID) info.uuid = p:get('utf8') end",
             "  assert(p:readInt() == 0) info.carrierid = p:readInt() assert(p:readInt() == 0 and p:readInt() == 0)",
             "  info.ehplmns, info.hplmns = readplmns(p), readplmns(p)",
+            "  info.owner = p:readString() info.rules = (sdk >= 30 and readrules(p) or 0)",
             "end",
             "function readplmns(p) local count = p:readInt() if count < 0 then return false end",
             "  local list = {} for i = 1, count do list[i] = p:readString() end return list end",
@@ -1655,6 +1927,21 @@ public class DeviceValuesScriptTest {
         assertEquals("T-Mobile", result.arg(4).tojstring());
     }
 
+    // Android 17 and a release of Android 16 write a service state without the 6 numbers of CDMA
+    @Test
+    public void serviceStateWithoutCdmaFieldsIsTheTestNetwork() throws Exception {
+        Globals globals = load("test_network");
+        Scripts.run(globals, CREATED);
+        for (String version : new String[]{"sdk, numbers = 36, 10", "sdk, numbers = 36, 4", "sdk, numbers = 37, 4"}) {
+            Varargs result = Scripts.run(globals, version + "\n" +
+                    "local state = stateof('T-Mobile', 'T-Mobile', '310260', 'T-Mobile', 'TMO')\n" +
+                    "local restricted, made = made('ServiceState', state)\n" +
+                    "return restricted, table.concat(made.names, ' ') .. ' ' .. table.concat(made.raw, ' ')");
+            assertTrue(version, result.arg(1).toboolean());
+            assertEquals(version, "unknown unknown 00101 unknown unknown", result.arg(2).tojstring());
+        }
+    }
+
     // A subscription the app gets is made again from its parcel with the names, codes and country of the getters, the
     // other fields copied; no codes stay, like the getters keep them, and so does a subscription of which the parcel
     // does not read like Android
@@ -1684,7 +1971,9 @@ public class DeviceValuesScriptTest {
                     result.arg(5).tojstring() + " " + result.arg(6).tojstring() + " " + result.arg(7).tojstring());
         }
         for (String stays : new String[]{"'', '', '', '', ''", "'unknown', 'unknown', '001', '01', '', 1911"}) {
-            Varargs result = Scripts.run(globals, String.format(fields, "34", stays));
+            // Of a carrier without access rules
+            Varargs result = Scripts.run(globals, String.format(fields, "34", stays).replace("local restricted,",
+                    "info.simrules, info.rules, info.owner = 0, 0, ''\nlocal restricted,"));
             assertFalse(stays, result.arg(1).toboolean());
             assertFalse(stays, result.arg(2).toboolean());
         }
@@ -1699,7 +1988,7 @@ public class DeviceValuesScriptTest {
     }
 
     // From Android 10 the carrier of a subscription the app gets is the test network too, like getCarrierId gives it,
-    // and its home networks are none, like toString prints them; the fields between are copied, also the group UUID,
+    // and its home networks, access rules and group owner are none, like toString prints them; the fields between are copied, also the group UUID,
     // which Android 14 and later write as UTF-8. An unknown carrier and no home networks stay, and where the carrier
     // does not read back like the getter gives it, the names, codes and country are faked still
     @Test
@@ -1712,7 +2001,7 @@ public class DeviceValuesScriptTest {
                 "local restricted, made = made('SubscriptionInfo', info)\n" +
                 "local plmns = function(list) return list and #list or 'none' end\n" +
                 "return restricted, made ~= info, made.display .. ' ' .. made.carrierid .. ' ' .. plmns(made.ehplmns) ..\n" +
-                "  ' ' .. plmns(made.hplmns), made.uuid";
+                "  ' ' .. plmns(made.hplmns), made.uuid, made.simrules + made.rules, made.owner";
         String[][] cases = {
                 // The version, the carrier and home networks, a change of the getters and the fields the app gets
                 {"29", "1, { '310260' }, { '310260', '310026' }", "", "unknown 1911 0 0"},
@@ -1732,6 +2021,10 @@ public class DeviceValuesScriptTest {
             assertTrue(lua, result.arg(2).toboolean());
             assertEquals(lua, c[3], result.arg(3).tojstring());
             assertEquals(lua, "c0ffee00-0000-4000-8000-000000000001", result.arg(4).tojstring());
+            // Where the carrier does not read back they stay with it
+            boolean whole = c[2].isEmpty();
+            assertEquals(lua, whole ? 0 : 5, result.arg(5).toint());
+            assertEquals(lua, whole ? "" : "com.carrier.app", result.arg(6).tojstring());
         }
     }
 
@@ -2631,6 +2924,20 @@ public class DeviceValuesScriptTest {
             Scripts.run(globals, "sdk = 34");
         }
 
+        // The hidden ways to the NFC adapter throw without NFC; Android's own call of getNfcAdapter gets it
+        for (String[] lookup : new String[][]{{"getNfcAdapter", ""}, {"getDefaultAdapter", "/hidden"}}) {
+            String call = "local param = featureparamof('adapter', nil, %s)\n" +
+                    "local hook = hookof('NfcAdapter." + lookup[0] + lookup[1] + "', '" + lookup[0] + "', NFC, 'Read.Features')\n" +
+                    "return after(hook, param), param.result";
+            Scripts.run(globals, "stackfor('" + lookup[0] + "', 'com.example.app.Main.onCreate')");
+            result = Scripts.run(globals, String.format(call, "nil"));
+            assertTrue(lookup[0], result.arg1().toboolean());
+            assertEquals(lookup[0], UnsupportedOperationException.class, result.arg(2).touserdata().getClass());
+            assertEquals(lookup[0], "adapter", Scripts.run(globals, String.format(call, "'android.hardware.nfc'")).arg(2).tojstring());
+            Scripts.run(globals, "stackfor('" + lookup[0] + "', 'android.nfc.NfcManager.<init>', 'com.example.app.Main.onCreate')");
+            assertEquals(lookup[0], "adapter", Scripts.run(globals, String.format(call, "nil")).arg(2).tojstring());
+        }
+
         // The hook of getSystemService runs for these services only, the ones of the adapters have no argument to filter by
         result = Scripts.run(globals, "local names = filter(hookof('x', 'getSystemService', 'android.app.ContextImpl', " +
                 "'Read.Features'))\n" +
@@ -3213,10 +3520,13 @@ public class DeviceValuesScriptTest {
                 long advertised = Scripts.run(globals, "return storagesize(memorysize(" + size * 1073741824L + "))").arg1().tolong();
                 assertEquals(version + " " + size, size * 1000000000L, advertised);
             }
-        // A small size is rounded too, like the advertised memory of 1 GiB, 1 GB; small file systems keep theirs
+        // A small size is rounded too, like the advertised memory of 1 GiB, 1 GB, and the total of a small file
+        // system, like the partitions of the system, whose exact size tells the build; one of a few MiB keeps its own
         globals.set("SDK", 35);
         assertEquals(1000000000L, Scripts.run(globals, "return storagesize(memorysize(1073741824))").arg1().tolong());
-        assertEquals(500000000L, Scripts.run(globals, "return partitionsize(500000000)").arg1().tolong());
+        for (long[] size : new long[][]{{500000000L, 447741952L}, {981925888L, 874512384L}, {920735744L, 874512384L},
+                {447741952L, 447741952L}, {8388608L, 13631488L}, {8388607L, 8388607L}, {4096, 4096}, {0, 0}})
+            assertEquals(size[1], Scripts.run(globals, "return partitionsize(" + size[0] + ")").arg1().tolong());
         assertEquals(7900, Scripts.run(globals, "return freesize(7917)").arg1().toint());
         assertEquals(99, Scripts.run(globals, "return freesize(99)").arg1().toint());
 
@@ -3230,8 +3540,8 @@ public class DeviceValuesScriptTest {
         assertEquals(111999451136L, result.arg(2).tolong());
         assertEquals(7864320000L, result.arg(3).tolong());
         assertEquals(7864320000L, result.arg(4).tolong());
-        // Small file systems keep their size
-        assertFalse(Scripts.run(globals, "return run(hookof('File.getTotalSpace', 'getTotalSpace'), paramof(500000000, {}))")
+        // A file system of a few MiB keeps its size
+        assertFalse(Scripts.run(globals, "return run(hookof('File.getTotalSpace', 'getTotalSpace'), paramof(5000000, {}))")
                 .arg1().toboolean());
 
         // statvfs: the blocks are rounded, and the inodes with them, of which ext4 has a fixed number per size,
@@ -3256,8 +3566,8 @@ public class DeviceValuesScriptTest {
     }
 
     // Byte sizes of storage are whole blocks, the same by StatFs, File, FileStore and statvfs, like on a device, where
-    // getAvailableBytes is getAvailableBlocksLong times getBlockSizeLong, also on a small file system, which keeps its
-    // total; free space is not above the faked total of a nearly empty file system whose real total is above that, of
+    // getAvailableBytes is getAvailableBlocksLong times getBlockSizeLong, also on a small file system; free
+    // space is not above the faked total of a nearly empty file system whose real total is above that, of
     // which the real one is read without the hooks
     @Test
     public void storageSizesAreWholeBlocks() throws Exception {
@@ -3310,7 +3620,7 @@ public class DeviceValuesScriptTest {
         // the faked total of 106811 MiB and becomes that total rounded like free space, 100000 MiB, and 500 MB with
         // 123,457,536 bytes free, of which 117 MiB become 110 MiB
         long[][] cases = {{30517578, 12237172, 47000L << 20, 111999451136L}, {30517578, 29296875, 100000L << 20, 111999451136L},
-                {122070, 30141, 110L << 20, 122070L * 4096}};
+                {122070, 30141, 110L << 20, 447741952L}};
         for (long[] c : cases) {
             Varargs result = Scripts.run(globals, "return sizes(" + c[0] + ", " + c[1] + ")");
             for (int i = 1; i <= 5; i++)
@@ -3955,6 +4265,7 @@ public class DeviceValuesScriptTest {
                 {"serial", "ro.serialno", "R58M", "unknown"}, {"serial", "ril.iccid.sim1", "8949", ""},
                 {"operator", "gsm.operator.alpha", "Carrier", "unknown"},
                 {"timezone", "persist.sys.timezone", "Europe/Berlin", "UTC"},
+                {"timezone", "persist.sys.time.dst_transition", "1792875600000", ""},
                 {"debugging", "ro.debuggable", "1", "0"}, {"debugging", "sys.usb.config", "mtp,adb", "mtp"},
                 {"resources", "dalvik.vm.heapsize", "333m", "256m"}, {"resources", "ro.boot.ddr_size", "8GB", ""}};
         for (String[] c : cases) {

@@ -17,7 +17,7 @@
 
 -- No sync of another app runs or waits: getCurrentSyncs lists none, isSyncActive and isSyncPending (also the hidden
 -- one for a user, which isSyncPending calls) say false, getPeriodicSyncs gives none, the hidden status of an account
--- (getSyncStatus) does not wait, and a status listener hears of changes of the sync settings only, not of syncs which
+-- (getSyncStatus) is none, and a status listener hears of changes of the sync settings only, not of syncs which
 -- wait, start or end (SYNC_OBSERVER_TYPE_PENDING and ACTIVE, and STATUS, hidden).
 -- The syncs of the accounts of the app itself stay real everywhere, like the ones its own sync adapter runs (DAVx5
 -- syncs its accounts into com.android.contacts), and so does the listener of an app with accounts of its own, which
@@ -157,12 +157,9 @@ function after(hook, param)
         param:setResult(luajava.newInstance('java.util.ArrayList'))
         return true
     elseif method == 'getSyncStatus' or method == 'getSyncStatusAsUser' then
-        -- The SyncStatusInfo of getSyncStatus, of which the field pending is what isSyncPending reads; the app gets a
-        -- copy of its own from the parcel, but system server has the one of the sync storage
-        if not result.pending then
-            return false
-        end
-        result.pending = false
+        -- None, like Android gives for an account which never synced: the status has the times of the last syncs and
+        -- how many there were, by reason and result, besides whether one waits
+        param:setResult(nil)
         return true
     end
     param:setResult(false)

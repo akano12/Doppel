@@ -22,10 +22,12 @@
 -- The version becomes the one the kernel build of AOSP gives without a build stamp, build 1 at time 0
 -- (KBUILD_BUILD_VERSION and SOURCE_DATE_EPOCH), in the form every kernel has, with the time of its build at the end.
 -- Also beneath Os.uname, by Libcore.os, which apps reach by reflection, and by VintfRuntimeInfo, a hidden test API,
--- which apps reach by reflection where the hidden API rules let them (checked on Android 15: the real release before),
+-- which apps reach by reflection where the hidden API rules let them,
 -- which reads uname natively: its release, version, node name and kernel version, the numbers of the release, like
 -- 6.6.50, agree with Os.uname; its name of the system and machine stay, like here, and its getCpuInfo is /proc/cpuinfo
 -- (see cpuinfo).
+-- The security state of the device (SecurityStateManager, Android 15 and later) has the kernel version too, next to the
+-- security patches of the system and the vendor (see security).
 -- shortcut: native uname keeps the real values, upgrade when native code is hooked.
 local VERSION = '#1 SMP PREEMPT Thu Jan  1 00:00:00 UTC 1970'
 
@@ -43,10 +45,38 @@ function vintf(method, real)
     return nil
 end
 
+-- The security state, a copy for the app: the patches not set, which Android gives as an empty text, like
+-- Build.VERSION.SECURITY_PATCH, no further fixes of the maker (Android 17), and the numbers of the fake release; the
+-- versions of the other parts, like the WebView, stay
+function security(state)
+    local changed = false
+    for _, key in ipairs({ 'system_spl', 'vendor_spl', 'kernel_version' }) do
+        local real = state:getString(key)
+        local fake = (key == 'kernel_version' and real ~= nil and vintf('getKernelVersion', real) or '')
+        if real ~= nil and real ~= '' and real ~= fake then
+            state:putString(key, fake)
+            changed = true
+        end
+    end
+    for _, key in ipairs({ 'system_supplemental_security_patches', 'vendor_supplemental_security_patches' }) do
+        local real = state:getStringArray(key)
+        if real ~= nil and real.length > 0 then
+            state:putStringArray(key, luajava.bindClass('java.lang.reflect.Array'):newInstance(
+                    luajava.bindClass('java.lang.String'), 0))
+            changed = true
+        end
+    end
+    return changed
+end
+
 function after(hook, param)
     local result = param:getResult()
     if result == nil then
         return false
+    end
+
+    if hook:getClassName() == 'android.os.SecurityStateManager' then
+        return security(result)
     end
 
     if hook:getClassName() == 'android.os.VintfRuntimeInfo' then

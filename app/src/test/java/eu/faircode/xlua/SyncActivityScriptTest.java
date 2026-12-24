@@ -234,28 +234,24 @@ public class SyncActivityScriptTest {
         assertEquals(Scripts.function("account_createfromparcel", "owntypes"), Scripts.function("sync_activity", "owntypes"));
     }
 
-    // The hidden status of an account does not wait, like isSyncPending; it stays when it does not wait, and no status
-    // (an authority which never synced) stays none
+    // The hidden status of an account, which tells the times of its syncs too, is none, like of an account which never
+    // synced, whether one waits or not
     @Test
-    public void statusOfAnAccountDoesNotWait() throws Exception {
+    public void statusOfAnAccountIsNone() throws Exception {
         Globals globals = load();
         for (String method : new String[]{"getSyncStatus", "getSyncStatusAsUser"}) {
-            Varargs result = Scripts.run(globals, "local status = { pending = true, lastSuccessTime = 5 }\n" +
-                    "local param = paramof(nil, status)\n" +
-                    "return after(hookof('" + method + "'), param), param.set, param.result == status, status.pending, " +
-                    "status.lastSuccessTime");
-            assertTrue(method, result.arg(1).toboolean());
-            assertFalse(method, result.arg(2).toboolean());
-            assertTrue(method, result.arg(3).toboolean());
-            assertFalse(method, result.arg(4).toboolean());
-            assertEquals(method, 5, result.arg(5).toint());
-
-            for (String param : new String[]{"paramof(nil, { pending = false })", "paramof(nil, nil)"}) {
-                result = Scripts.run(globals, "local param = " + param + "\n" +
-                        "return after(hookof('" + method + "'), param), param.set");
-                assertFalse(method + " " + param, result.arg(1).toboolean());
-                assertFalse(method + " " + param, result.arg(2).toboolean());
+            Varargs result;
+            for (String pending : new String[]{"true", "false"}) {
+                result = Scripts.run(globals, "local param = paramof(nil, { pending = " + pending + ", lastSuccessTime = 5 })\n" +
+                        "return after(hookof('" + method + "'), param), param.set, param.result");
+                assertTrue(method, result.arg(1).toboolean());
+                assertTrue(method, result.arg(2).toboolean());
+                assertTrue(method, result.arg(3).isnil());
             }
+            result = Scripts.run(globals, "local param = paramof(nil, nil)\n" +
+                    "return after(hookof('" + method + "'), param), param.set");
+            assertFalse(method, result.arg(1).toboolean());
+            assertFalse(method, result.arg(2).toboolean());
 
             // An own account waits like it does
             result = Scripts.run(globals, "AUTHS = OWN\n" +

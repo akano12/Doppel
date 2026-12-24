@@ -180,10 +180,23 @@ function present(method, param, this, class)
     return codes ~= nil and codes ~= ''
 end
 
+-- The getters of the carrier of the hidden service (ITelephony), which TelephonyManager calls, by the ones of the
+-- manager which give the same value
+local SERVICE = { getSubscriptionCarrierId = 'getSimCarrierId', getSubscriptionCarrierName = 'getSimCarrierIdName',
+                  getSubscriptionSpecificCarrierId = 'getSimSpecificCarrierId',
+                  getSubscriptionSpecificCarrierName = 'getSimSpecificCarrierIdName' }
+
+-- The manager of the subscription the service is asked for, to tell whether its SIM is there
+function manager(param)
+    return param:getApplicationContext():getSystemService('phone'):createForSubscriptionId(param:getArgument(0))
+end
+
 function after(hook, param)
     fakesof(param)
     -- The hidden getters of a phone (slot), like getNetworkCountryIsoForPhone, give the same value as the public ones
     local method = (string.gsub(hook:getMethodName(), 'ForPhone$', ''))
+    local service = SERVICE[method]
+    method = service or method
     if method == 'CREATOR:createFromParcel' then
         return created(hook, param)
     end
@@ -198,7 +211,13 @@ function after(hook, param)
     if method == 'getMnc' and hook:getClassName() == 'android.telephony.emergency.EmergencyNumber' then
         method = 'getMncString'
     end
-    local fake = faked(method, result, present(method, param, param:getThis(), hook:getClassName()))
+    local this = param:getThis()
+    if service ~= nil then
+        -- Without the application yet, a carrier which is known tells there is a SIM
+        local ok, phones = pcall(manager, param)
+        this = (ok and phones or nil)
+    end
+    local fake = faked(method, result, this ~= nil and present(method, param, this, hook:getClassName()))
     if fake == nil then
         return false
     end
@@ -261,8 +280,10 @@ function servicestate(param, state, sdk)
     end
     -- A state of which the fields do not read so, like of a ROM which writes other fields, keeps the setter's names
     local ok, made, raw, fakeraw = false, nil, nil, nil
-    if sdk >= 29 then
-        ok, made, raw, fakeraw = pcall(remade, param, state, 'android.telephony.ServiceState', statelayout(sdk))
+    for _, numbers in ipairs(sdk >= 37 and { 4 } or sdk == 36 and { 10, 4 } or sdk >= 29 and { 10 } or {}) do
+        if not ok or made == nil then
+            ok, made, raw, fakeraw = pcall(remade, param, state, 'android.telephony.ServiceState', statelayout(sdk, numbers))
+        end
     end
     if ok and made ~= nil then
         param:setResult(made)
@@ -275,8 +296,10 @@ end
 
 -- The fields of a service state which Android 10 to 17 write up to its raw names, in this order: the getter of each
 -- field which has one, how it is written, and the fake of a field without a getter; Android 10 writes the names of
--- voice, which the getters give, and those of data, which the setter set alike
-function statelayout(sdk)
+-- voice, which the getters give, and those of data, which the setter set alike. The numbers before the network
+-- registrations are 10, and 4 without the ones of CDMA, which Android 17 does not have anymore: a release of Android 16
+-- removed them, so a state of Android 16 is read both ways
+function statelayout(sdk, numbers)
     local fields = {
         { nil, 'int' }, -- the state of voice
         { nil, 'int' }, -- the state of data
@@ -289,7 +312,7 @@ function statelayout(sdk)
             fields[#fields + 1] = { nil, 'string' } -- the names of data
         end
     end
-    for _ = 1, 10 do
+    for _ = 1, numbers do
         fields[#fields + 1] = { nil, 'int' } -- the selection, the CDMA fields, emergency only and the boost
     end
     local raw = function(name)
@@ -310,10 +333,9 @@ end
 
 -- The fields of a subscription which Android 9 to 17 write first, in this order: the getter of each field which has
 -- one, how it is written, and the fake of a field without a getter; the codes are numbers up to Android 9. With tail
--- also those up to the home networks, which Android 10 and later write: the carrier, and the home networks, which have
--- no getter for apps and are none like operator_tostring prints them (an empty array, of which the count is written)
--- shortcut: the access rules and the group owner, which name the carrier too and which toString gives as none, stay
--- real in the parcel and the fields, upgrade when apps are seen reading them so.
+-- also those up to the access rules, which Android 10 and later write: the carrier, and the home networks, the access
+-- rules of the SIM and, from Android 11, of the carrier, and the group owner, which name the carrier too and are none
+-- like operator_tostring prints them (an empty array, of which the count is written)
 function layout(sdk, tail)
     local code = (sdk < 29 and 'int' or 'string')
     local fields = {
@@ -338,11 +360,16 @@ function layout(sdk, tail)
             return 0
         end
     end
+    local empty = function(text)
+        if text ~= nil and text ~= '' then
+            return ''
+        end
+    end
     -- False for a field which the version does not write
     local after = {
         sdk < 33 and { nil, 'icon' }, -- Android 13 and later load the icon when it is used
         { nil, 'int' }, -- whether it is embedded
-        { nil, 'rules' }, -- the access rules
+        { nil, 'rules', none }, -- the access rules of the SIM
         { nil, 'string' }, -- the card string
         { nil, 'int' }, -- the card id
         sdk >= 33 and { nil, 'int' }, -- the port
@@ -354,6 +381,8 @@ function layout(sdk, tail)
         { nil, 'int' }, -- the type
         { nil, 'strings', none }, -- the equivalent home networks
         { nil, 'strings', none }, -- the home networks
+        { nil, 'string', empty }, -- the group owner
+        sdk >= 30 and { nil, 'rules', none }, -- the access rules of the carrier
     }
     for _, field in ipairs(after) do
         if field then

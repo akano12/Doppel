@@ -1964,7 +1964,8 @@ public class FingerprintScriptsTest {
                         "luajava.newInstance = function(name) local list = { items = {} }\n" +
                         "  list.add = function(self, v) self.items[#self.items + 1] = v end\n" +
                         "  list.size = function(self) return #self.items end return list end\n" +
-                        "local function info(id) return { id = id, creationTime = 1700000000000, lastLoggedInTime = 1700000500000 } end\n" +
+                        "local function info(id) return { id = id, creationTime = 1700000000000, lastLoggedInTime = 1700000500000,\n" +
+                        "  lastLoggedInFingerprint = 'google/oriole/oriole:16/BP2A.250605.031/1:user/release-keys' } end\n" +
                         "local function users(method) local hook = hookof(method)\n" +
                         "  hook.getClassName = function(self) return 'android.os.UserManager' end return hook end\n" +
                         "local profiles = paramof(collection({ info(0), info(10) }))\n" +
@@ -1972,13 +1973,15 @@ public class FingerprintScriptsTest {
                         "local ids = paramof({ length = 2, 0, 10 })\n" +
                         "after(users('getProfileIdsWithDisabled'), ids)\n" +
                         "local first = profiles.result.items[1]\n" +
-                        "return profiles.result:size(), first.id, first.creationTime, first.lastLoggedInTime, ids.result.length, ids.result[1]");
+                        "return profiles.result:size(), first.id, first.creationTime, first.lastLoggedInTime, ids.result.length, ids.result[1],\n" +
+                        "  first.lastLoggedInFingerprint == nil");
         assertEquals(1, result.arg1().toint());
         assertEquals(0, result.arg(2).toint());
         assertEquals(0, result.arg(3).tolong());
         assertEquals(0, result.arg(4).tolong());
         assertEquals(1, result.arg(5).toint());
         assertEquals(0, result.arg(6).toint());
+        assertTrue(result.arg(7).toboolean());
 
         // An app in a profile, like a work profile, also sees the parent of the profile, which it can switch to
         result = Scripts.run(globals,
@@ -2022,7 +2025,7 @@ public class FingerprintScriptsTest {
     }
 
     // An empty list of authenticators: the service answers no authentication before it checks them without a secure
-    // lock, and throws with one (BiometricService, android15-release; probe of the hooks audit, API 35 with a PIN)
+    // lock, and throws with one (BiometricService, android15-release)
     @Test
     public void lastAuthenticationOfNoAuthenticatorsIsNoneWithoutALock() throws Exception {
         Varargs result = Scripts.run(load("device_details"),
@@ -2047,7 +2050,7 @@ public class FingerprintScriptsTest {
         assertFalse(result.arg(4).toboolean());
     }
 
-    // No thermal thresholds: the empty ArrayMap of Android (probe of the hooks audit, API 35)
+    // No thermal thresholds: the empty ArrayMap of Android
     @Test
     public void thermalThresholdsAreAnEmptyArrayMap() throws Exception {
         Varargs result = Scripts.run(load("device_details"),

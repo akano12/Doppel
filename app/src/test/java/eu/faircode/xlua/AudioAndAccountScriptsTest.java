@@ -28,8 +28,9 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-// The scripts of calls which answered with hidden apps or real values, as the hook audit found them on a device
-public class AuditFixesScriptTest {
+// The scripts of audio recordings and devices, of the accounts of contacts and phones, of other users, and of calls
+// which name a single hidden app
+public class AudioAndAccountScriptsTest {
     private static final String PARAM = String.join("\n",
             "function paramof(result, arguments, visible)",
             "  return { result = result, arguments = arguments or {},",
@@ -55,14 +56,19 @@ public class AuditFixesScriptTest {
                         "local bind = luajava.bindClass\n" +
                         "luajava = setmetatable({\n" +
                         "  bindClass = function(name)\n" +
-                        "    if name == 'android.os.ShellCallback' then return { CREATOR = { createFromParcel = function(self, p) p:next() end } } end\n" +
-                        "    if name == 'android.os.ResultReceiver' then return { CREATOR = { createFromParcel = function(self, p) p:next()\n" +
+                        "    if name == 'android.os.ShellCallback' then return { CREATOR = { createFromParcel = function(self, p) " +
+                                "p:next() end } } end\n" +
+                        "    if name == 'android.os.ResultReceiver' then return { CREATOR = { createFromParcel = function(self, p) " +
+                                "p:next()\n" +
                         "      return { send = function(self, code, data) sent = code end } end } } end\n" +
                         "    return bind(name) end,\n" +
-                        "  newInstance = function(name, message) made = name .. ': ' .. message return made end }, { __index = luajava })\n" +
+                        "  newInstance = function(name, message) made = name .. ': ' .. message return made end }, { __index = luajava " +
+                                "})\n" +
                         "local function fd() return { close = function() closed = closed + 1 end } end\n" +
-                        "local data = { at = 5, slots = { fd(), fd(), fd(), { length = 2, 'package', 'list' }, 'callback', 'receiver' }, i = 0,\n" +
-                        "  dataPosition = function(self) return self.at end, setDataPosition = function(self, at) self.at = at self.i = 0 end,\n" +
+                        "local data = { at = 5, slots = { fd(), fd(), fd(), { length = 2, 'package', 'list' }, 'callback', 'receiver' }, " +
+                                "i = 0,\n" +
+                        "  dataPosition = function(self) return self.at end, setDataPosition = function(self, at) self.at = at self.i = " +
+                                "0 end,\n" +
                         "  next = function(self) self.i = self.i + 1 return self.slots[self.i] end }\n" +
                         "data.readFileDescriptor = data.next data.createStringArray = data.next\n" +
                         "local exception\n" +
@@ -72,7 +78,8 @@ public class AuditFixesScriptTest {
                         "local ping = paramof(nil, { 1599098439, data, reply, 0 })\n" +
                         "local oneway = paramof(nil, { 1598246212, data, nil, 1 })\n" +
                         "local r3 = before(hookof('transact'), oneway)\n" +
-                        "return r1, cmd.result, command, sent, exception, data.at, closed, before(hookof('transact'), ping), ping.set, r3, oneway.result");
+                        "return r1, cmd.result, command, sent, exception, data.at, closed, before(hookof('transact'), ping), ping.set, " +
+                                "r3, oneway.result");
         assertTrue(result.arg(1).toboolean());
         assertTrue(result.arg(2).toboolean());
         assertEquals("package", result.arg(3).tojstring());
@@ -435,7 +442,8 @@ public class AuditFixesScriptTest {
                 "CLASSES = {}\n" +
                         "local bindclass = luajava.bindClass\n" +
                         "luajava.bindClass = function(name) return CLASSES[name] or bindclass(name) end\n" +
-                        "local function classof(name) CLASSES[name] = CLASSES[name] or { class = name } return function() return CLASSES[name] end end\n" +
+                        "local function classof(name) CLASSES[name] = CLASSES[name] or { class = name } return function() return " +
+                                "CLASSES[name] end end\n" +
                         "local function port(type, address) return { getClass = classof('android.media.AudioDevicePort'),\n" +
                         "  type = function() return type end, name = tostring(type),\n" +
                         "  toString = function() return '{{mHandle: 1}, mType: x, mAddress: ' .. (address or '0') .. '}' end } end\n" +
@@ -448,7 +456,8 @@ public class AuditFixesScriptTest {
                         "  port(-2147483392, '1:ap:mix'), port(-2147475456)) end\n" +
                         "local function config(p) return { port = function() return p end } end\n" +
                         "local function patch(name, source, sink) return { name = name,\n" +
-                        "  sources = function() return arrayof(config(source)) end, sinks = function() return arrayof(config(sink)) end } end\n" +
+                        "  sources = function() return arrayof(config(source)) end, sinks = function() return arrayof(config(sink)) end " +
+                                "} end\n" +
                         "local all = paramof(0, { ports() })\n" +
                         "local devices = paramof(0, { ports() })\n" +
                         "local patches = paramof(0, { listof(patch('speaker', mix, port(2)), patch('a2dp', mix, port(0x80)),\n" +
@@ -1001,6 +1010,38 @@ public class AuditFixesScriptTest {
         assertTrue(result.arg(4).toboolean());
         assertFalse(result.arg(5).toboolean());
         assertFalse(result.arg(6).toboolean());
+    }
+
+    // The hidden service has the ids of the users: another one is asked about like a user which does not exist, and has no
+    // id and no serial number
+    @Test
+    public void otherUsersAtTheService() throws Exception {
+        Globals globals = Scripts.load("user_profiles", PARAM + "\n" +
+                "local function handleof(uid) return { uid = uid, equals = function(self, other) return self.uid == other.uid end } end\n" +
+                "luajava = { bindClass = function(name) return {\n" +
+                "  myUserHandle = function(self) return handleof(0) end,\n" +
+                "  getUserHandleForUid = function(self, uid) return handleof(uid) end } end }\n" +
+                "function ask(method, id) local param = paramof(nil, { id })\n" +
+                "  return before(hookof(method, 'android.os.IUserManager$Stub$Proxy'), param), param.arguments[1] end\n" +
+                "function answer(method, id, result) local param = paramof(result, { id })\n" +
+                "  after(hookof(method, 'android.os.IUserManager$Stub$Proxy'), param) return param.result end");
+        for (String method : new String[]{"isUserRunning", "isUserUnlocked", "isQuietModeEnabled"}) {
+            Varargs other = Scripts.run(globals, "return ask('" + method + "', 10)");
+            assertTrue(method, other.arg1().toboolean());
+            assertEquals(method, 9999, other.arg(2).toint());
+            for (int id : new int[]{0, -2, 2147483647}) {
+                Varargs same = Scripts.run(globals, "return ask('" + method + "', " + id + ")");
+                assertFalse(method, same.arg1().toboolean());
+                assertEquals(method, id, same.arg(2).toint());
+            }
+        }
+        Varargs ids = Scripts.run(globals, "return answer('getUserHandle', 10, 10), answer('getUserHandle', 0, 0),\n" +
+                "  answer('getUserSerialNumber', 10, 10), answer('getUserSerialNumber', 0, 0), answer('getUserHandle', 5, -1)");
+        assertEquals(-1, ids.arg1().toint());
+        assertEquals(0, ids.arg(2).toint());
+        assertEquals(-1, ids.arg(3).toint());
+        assertEquals(0, ids.arg(4).toint());
+        assertEquals(-1, ids.arg(5).toint());
     }
 
     // The methods of LauncherApps for a user, like getActivityList, are asked about a user which does not exist for

@@ -227,7 +227,7 @@ function after(hook, param)
     end
     -- The binder proxy under PackageManager, which apps reach by reflection, answers with a ParceledListSlice, whose
     -- list is the one PackageManager returns, filtered in place; PackageManager filters it again, which keeps it
-    if string.match(hook:getName(), '^IPackageManager%.getInstalled') then
+    if string.match(hook:getName(), '^IPackageManager%.') then
         list = list:getList()
     end
 
@@ -242,6 +242,7 @@ function after(hook, param)
     local name = string.gsub(hook:getName(), '%.%d+$', '')
     name = string.gsub(name, 'AsUser$', '') -- Hidden methods for a user, with the items of their public twin
     name = string.gsub(name, '^IPackageManager%.', 'PackageManager.') -- The proxy, with the items of PackageManager
+    name = string.gsub(name, '%.key$', '') -- queryContentProviders with a key of the meta-data
     if name == 'PackageManager.getPreferredActivities' then
         return preferred(param, list)
     end

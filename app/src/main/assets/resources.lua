@@ -22,11 +22,10 @@
 -- total of the device and its advertised memory are what Android derives from these totals. Free space is
 -- rounded down to two digits and never above its total, so apps never think there is more free space than
 -- there is, and free memory is in whole pages like the kernel counts it. The low memory thresholds are the ones
--- Android gives every device without the settings of a maker. Small file systems keep their exact sizes. StatFs is
+-- Android gives every device without the settings of a maker. StatFs is
 -- hooked itself, because the framework, which is compiled ahead of time, calls Os.statvfs inlined, so its hook only
 -- applies to apps.
 
-local GB = 1000000000
 local GIB = 1073741824
 
 -- Memory sizes devices are sold with, in GiB
@@ -75,12 +74,15 @@ end
 local UNIT = 1048576
 
 -- The total of a file system: a share of the size it would be sold with, like a partition of a disk, the same for all
--- file systems of that size; above 0.5, so the total stays in its size
+-- file systems of that size; above 0.5, so the total stays in its size. Also of a small one: the partitions of the
+-- system, like /vendor, are made as large as what is in them, so their exact size tells the build, and the total of the
+-- file systems in memory, like /dev, is half of the memory of the device.
 local SHARE = 0.875
+-- A file system of a few MiB keeps its size, of which no share in whole units is left
+local SMALL = 8 * UNIT
 
 function partitionsize(value)
-    -- Small file systems keep their size
-    if value < GB then
+    if value < SMALL then
         return value
     end
     return math.floor(storagesize(value) * SHARE / UNIT) * UNIT
@@ -607,7 +609,7 @@ function after(hook, param)
             end
         end
     elseif method == 'statvfs' or method == 'fstatvfs' then
-        -- Sizes in fragments, like StatFs uses them; a small file system keeps its blocks, its free space is rounded
+        -- Sizes in fragments, like StatFs uses them; a file system of a few MiB keeps its blocks, its free space is rounded
         -- like by StatFs and File
         local unit = result.f_frsize
         if unit <= 0 then

@@ -942,7 +942,8 @@ public class HookDefinitionsTest {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < params.length(); i++)
             sb.append(i == 0 ? "" : ",").append(params.getString(i));
-        String actual = hook.getString("className") + " " + hook.getString("methodName") + "(" + sb + ") " +
+        // A constructor has no name of a method
+        String actual = hook.getString("className") + " " + hook.optString("methodName", "<init>") + "(" + sb + ") " +
                 hook.getString("luaScript") + " " + hook.getInt("minSdk") + "-" + hook.optString("maxSdk", "") +
                 (hook.optBoolean("optional", false) ? " optional" : "");
         assertEquals(name, expected, actual);
@@ -978,6 +979,10 @@ public class HookDefinitionsTest {
                 "android.os.UserHandle) @component_hidden 28-");
         check("Context.sendBroadcastAsUser.permission/hidden", "android.app.ContextImpl sendBroadcastAsUser(" + i +
                 "android.os.UserHandle,java.lang.String) @component_hidden 28-");
+        check("Context.sendBroadcast.op/hidden", "android.app.ContextImpl sendBroadcast(" + i +
+                "java.lang.String,int) @component_hidden 28- optional");
+        check("Context.sendBroadcastAsUser.op/hidden", "android.app.ContextImpl sendBroadcastAsUser(" + i +
+                "android.os.UserHandle,java.lang.String,int) @component_hidden 28- optional");
         check("Activity.startActivityIfNeeded/hidden", "android.app.Activity startActivityIfNeeded(" + i +
                 "int,android.os.Bundle) @component_hidden 28-");
     }
@@ -1232,16 +1237,182 @@ public class HookDefinitionsTest {
         // Coosea: hidden methods of the keyguard manager, which other devices do not have
         for (String method : new String[]{"obtainOaid", "obtainAaid", "obtainVaid"})
             check("KeyguardManager." + method, "android.app.KeyguardManager " + method + "() @generic_null_value 28- optional");
-        // The GSF id is hidden from Google's own apps too, only Play services and the services framework own it
-        for (String name : new String[]{"ContentResolver.query26/gsf_id", "ContentProviderClient.query26/gsf_id"})
-            for (String pkg : new String[]{"com.google.android.youtube", "com.google.android.apps.maps", "com.android.chrome",
-                    "com.android.vending", "com.google.android.gms", "com.google.android.gsf", "com.google.android.gms.x"}) {
-                boolean excluded = false;
-                for (String regex : hook(name).getString("excludePackages").split(","))
-                    excluded |= pkg.matches(regex);
-                assertEquals(name + " " + pkg, pkg.equals("com.google.android.gms") || pkg.equals("com.google.android.gsf"),
-                        excluded);
-            }
+        check("UsbDevice.getSerialNumber", "android.hardware.usb.UsbDevice getSerialNumber() @generic_null_value 28-");
+        check("UsbAccessory.getSerial", "android.hardware.usb.UsbAccessory getSerial() @generic_null_value 28-");
+        // The random id of the media database, by the arguments of each version
+        String proxy = "android.content.ContentProviderProxy call(";
+        String s = "java.lang.String,";
+        check("ContentProviderProxy.call29/media", proxy + s + s + s + s + "android.os.Bundle) @mediastore_version 29-29 optional");
+        check("ContentProviderProxy.call30/media", proxy + s + s + s + s + s + "android.os.Bundle) @mediastore_version 30-30 optional");
+        check("ContentProviderProxy.call31/media", proxy + "android.content.AttributionSource," + s + s + s +
+                "android.os.Bundle) @mediastore_version 31- optional");
+    }
+
+    // The interface and the network of a VPN by their name and type (see SpeechAndVpnScriptsTest)
+    @Test
+    public void vpnIsNotFoundByItsInterfaceOrType() throws Exception {
+        for (String method : new String[]{"getRxBytes", "getTxBytes", "getRxPackets", "getTxPackets"})
+            check("TrafficStats." + method, "android.net.TrafficStats " + method + "(java.lang.String) @vpn_lookup 28-");
+        String stats = "android.net.INetworkStatsService$Stub$Proxy getIfaceStats(java.lang.String";
+        check("INetworkStatsService.getIfaceStats28", stats + ",int) @vpn_lookup 28-35 optional");
+        check("INetworkStatsService.getIfaceStats35", stats + ") @vpn_lookup 35- optional");
+        check("Linux.android_getaddrinfo/vpn", "libcore.io.Linux " +
+                "android_getaddrinfo(java.lang.String,android.system.StructAddrinfo,int) @vpn_lookup 28- optional");
+        check("Linux.setsockoptIfreq/vpn", "libcore.io.Linux " +
+                "setsockoptIfreq(java.io.FileDescriptor,int,int,java.lang.String) @vpn_lookup 28- optional");
+        String networks = "android.net.IConnectivityManager$Stub$Proxy ";
+        check("IConnectivityManager.getNetworkForType", networks + "getNetworkForType(int) @vpn_lookup 28- optional");
+        check("IConnectivityManager.getLinkPropertiesForType", networks + "getLinkPropertiesForType(int) @vpn_lookup 28- optional");
+        check("IConnectivityManager.getAllNetworks", networks + "getAllNetworks() @vpn 28- optional");
+    }
+
+    // The hidden services of the phone, which the managers ask and apps past the limits of hidden APIs ask themselves,
+    // have the scripts of the methods of the managers, on the versions which have each signature
+    @Test
+    public void phoneServicesAreAsTheManagers() throws Exception {
+        String text = "java.lang.String", info = "com.android.internal.telephony.IPhoneSubInfo$Stub$Proxy ";
+        String phone = "com.android.internal.telephony.ITelephony$Stub$Proxy ", telecom = "com.android.internal.telecom.ITelecomService$Stub$Proxy ";
+        String[][] own = {{"getLine1Number", "value_phone_number"}, {"getMsisdn", "value_phone_number"},
+                {"getVoiceMailNumber", "value_phone_number"}, {"getVoiceMailAlphaTag", "value_voicemail_tag"},
+                {"getLine1AlphaTag", "generic_null_value"}, {"getDeviceSvn", "value_device_svn"}};
+        for (String[] m : own) {
+            check("IPhoneSubInfo." + m[0] + "28", info + m[0] + "(" + text + ") @" + m[1] + " 28-29 optional");
+            check("IPhoneSubInfo." + m[0] + "30", info + m[0] + "(" + text + "," + text + ") @" + m[1] + " 30- optional");
+        }
+        // The ids of the phone and the SIM, which Android gives only apps with special access from Android 10
+        for (String method : new String[]{"getSubscriberId", "getIccSerialNumber", "getDeviceId"}) {
+            String script = method.equals("getDeviceId") ? "value_device_id" : "generic_null_value";
+            check("IPhoneSubInfo." + method, info + method + "(" + text + ") @" + script + " 28- optional");
+            check("IPhoneSubInfo." + method + "WithFeature", info + method + "WithFeature(" + text + "," + text + ") @" + script +
+                    " 30- optional");
+        }
+        for (String method : new String[]{"getImeiForSlot", "getMeidForSlot"}) {
+            check("ITelephony." + method + "28", phone + method + "(int," + text + ") @value_device_id 28-29 optional");
+            check("ITelephony." + method + "30", phone + method + "(int," + text + "," + text + ") @value_device_id 30-" +
+                    (method.equals("getMeidForSlot") ? "35" : "") + " optional");
+        }
+        check("ITelephony.getDeviceIdWithFeature", phone + "getDeviceIdWithFeature(" + text + "," + text + ") @value_device_id 30- optional");
+        check("ITelephony.getPrimaryImei", phone + "getPrimaryImei(" + text + "," + text + ") @value_device_id 34- optional");
+        // The number of Android 17 without a look whether it is still in use
+        check("SubscriptionManager.getLastKnownPhoneNumber", "android.telephony.SubscriptionManager getLastKnownPhoneNumber(int) " +
+                "@value_phone_number_nonnull 37- optional");
+        check("ISub.getLastKnownPhoneNumberFromFirstAvailableSource", "com.android.internal.telephony.ISub$Stub$Proxy " +
+                "getLastKnownPhoneNumberFromFirstAvailableSource(int," + text + "," + text + ") @value_phone_number_nonnull 37- optional");
+        check("ITelephony.getTypeAllocationCodeForSlot", phone + "getTypeAllocationCodeForSlot(int) @value_device_code 29- optional");
+        // The service state and the network types up to Android 12, from Android 13 each app gets them
+        check("ITelephony.getServiceStateForSubscriber28",
+                phone + "getServiceStateForSubscriber(int," + text + ") @generic_null_value 28-29 optional");
+        check("ITelephony.getServiceStateForSubscriber30",
+                phone + "getServiceStateForSubscriber(int," + text + "," + text + ") @generic_null_value 30-32 optional");
+        check("ITelecomService.getLine1Number30", telecom + "getLine1Number(android.telecom.PhoneAccountHandle," + text + "," + text +
+                ") @value_phone_number 30- optional");
+        for (String method : new String[]{"getSubscriptionCarrierId", "getSubscriptionCarrierName", "getNetworkCountryIsoForPhone"})
+            check("ITelephony." + method, phone + method + "(int) @test_network 28- optional");
+        check("ICarrierConfigLoader.getConfigForSubIdWithFeature", "com.android.internal.telephony.ICarrierConfigLoader$Stub$Proxy " +
+                "getConfigForSubIdWithFeature(int," + text + "," + text + ") @mms_useragent 30- optional");
+        // Also other services with a script of their manager
+        check("IWifiManager.getConnectionInfo30", "android.net.wifi.IWifiManager$Stub$Proxy getConnectionInfo(" + text + "," + text +
+                ") @network_address 30- optional");
+        check("IVibratorManagerService.getVibratorInfo",
+                "android.os.IVibratorManagerService$Stub$Proxy getVibratorInfo(int) @device_details 31- optional");
+        check("UserInfo.createFromParcel",
+                "android.content.pm.UserInfo CREATOR:createFromParcel(android.os.Parcel) @user_profiles 28- optional");
+    }
+
+    // The hidden short text of a network names its extra info too
+    @Test
+    public void shortTextOfNetworks() throws Exception {
+        check("NetworkInfo.toShortString", "android.net.NetworkInfo toShortString() @network_tostring 31- optional");
+    }
+
+    // Another user, like a work profile, is not at the hidden service either
+    @Test
+    public void otherUsersAreNotAtTheService() throws Exception {
+        String service = "android.os.IUserManager$Stub$Proxy ";
+        for (String method : new String[]{"getProfiles(int,boolean)", "getProfileIds(int,boolean)", "getUserHandle(int)",
+                "getUserSerialNumber(int)", "isUserRunning(int)", "isUserUnlocked(int)", "isQuietModeEnabled(int)"})
+            check("IUserManager." + method.substring(0, method.indexOf('(')), service + method + " @user_profiles 28- optional");
+        check("IUserManager.getProfileIdsExcludingHidden",
+                service + "getProfileIdsExcludingHidden(int,boolean) @user_profiles 34- optional");
+    }
+
+    // The configurations of tasks, the phone accounts, the rules of the carrier and the emergency numbers name the
+    // operator of the SIM too (see OperatorChoiceTest and OperatorTextScriptTest)
+    @Test
+    public void operatorOfTasksAndPhoneAccounts() throws Exception {
+        String subscription = "android.telephony.SubscriptionInfo ";
+        check("SubscriptionInfo.getAccessRules", subscription + "getAccessRules() @generic_null_value 28- optional");
+        check("SubscriptionInfo.getAllAccessRules", subscription + "getAllAccessRules() @generic_null_value 30-33 optional");
+        check("EmergencyNumber.toString/operator",
+                "android.telephony.emergency.EmergencyNumber toString() @operator_tostring 29-");
+        check("Configuration.readFromParcel/operator", "android.content.res.Configuration " +
+                "readFromParcel(android.os.Parcel) @configuration_createfromparcel 28-");
+        for (String method : new String[]{"getLabel", "getShortDescription"})
+            check("PhoneAccount." + method, "android.telecom.PhoneAccount " + method + "() @phone_account_label 28-");
+    }
+
+    // The log of the DRM plugin, which names the chip: Android 12 brought it, and a new constructor of CryptoException came
+    // with Android 14, which the old one calls
+    @Test
+    public void logOfTheDrmPlugin() throws Exception {
+        check("MediaDrm.constructor/log", "android.media.MediaDrm <init>(java.util.UUID) @mediadrm_log 31-");
+        String crypto = "android.media.MediaCodec$CryptoException <init>(";
+        check("MediaCodec.CryptoException.constructor/33", crypto + "int,java.lang.String) @mediadrm_log 31-33 optional");
+        check("MediaCodec.CryptoException.constructor", crypto + "java.lang.String,int,int,int,int," +
+                "android.media.MediaCodec$CryptoInfo) @mediadrm_log 34- optional");
+    }
+
+    // The second values of Build, which Android has for key attestation, the hardware of GNSS by the hidden service,
+    // and the configuration of a display, which can be the one the first activity got before the hooks: apps read them by
+    // reflection, so each group which fakes the configuration has a hook on it
+    @Test
+    public void copiesOfDeviceValues() throws Exception {
+        for (String field : new String[]{"BRAND", "DEVICE", "MANUFACTURER", "MODEL", "PRODUCT"})
+            check("Build." + field + "_FOR_ATTESTATION", "android.os.Build #" + field +
+                    "_FOR_ATTESTATION() @generic_unknown_value 34- optional");
+        String location = "android.location.ILocationManager$Stub$Proxy ";
+        check("ILocationManager.getGnssHardwareModelName", location +
+                "getGnssHardwareModelName() @generic_null_value 28- optional");
+        check("ILocationManager.getGnssYearOfHardware", location + "getGnssYearOfHardware() @generic_zero_value 28- optional");
+        String[][] groups = {{"operator", "configuration_createfromparcel"}, {"locale", "locale"}, {"keyboard", "input_devices"}};
+        for (String[] group : groups)
+            check("DisplayAdjustments.getConfiguration/" + group[0], "android.view.DisplayAdjustments getConfiguration() @" +
+                    group[1] + " 28- optional");
+    }
+
+    // The interests of the user for ads (Topics of the ad services of Android)
+    @Test
+    public void topicsOfInterestAreNone() throws Exception {
+        String response = "android.adservices.topics.GetTopicsResponse ";
+        check("GetTopicsResponse.getTopics", response + "getTopics() @generic_empty 31- optional");
+        check("GetTopicsResponse.getEncryptedTopics", response + "getEncryptedTopics() @generic_empty 31- optional");
+    }
+
+    // The devices nearby by other ways than Bluetooth and Wi-Fi themselves (see NearbyScriptsTest)
+    @Test
+    public void devicesNearbyByOtherWays() throws Exception {
+        check("AudioDeviceInfo.getProductName", "android.media.AudioDeviceInfo getProductName() @bluetooth_audio 28-");
+        check("AudioDeviceInfo.getAddress", "android.media.AudioDeviceInfo getAddress() @bluetooth_audio 28-");
+        check("AudioRoutesInfo.createFromParcel", "android.media.AudioRoutesInfo CREATOR:createFromParcel(android.os.Parcel) " +
+                "@bluetooth_audio 28- optional");
+        check("MediaRoute2Info.getName", "android.media.MediaRoute2Info getName() @bluetooth_audio 30-");
+        check("MediaRoute2Info.getAddress", "android.media.MediaRoute2Info getAddress() @bluetooth_audio 30- optional");
+        check("MediaRoute2Info.toString", "android.media.MediaRoute2Info toString() @bluetooth_audio 30-");
+        check("CallAudioState.createFromParcel", "android.telecom.CallAudioState CREATOR:createFromParcel(android.os.Parcel) " +
+                "@bluetooth_audio 28-");
+        check("CallEndpoint.getEndpointName", "android.telecom.CallEndpoint getEndpointName() @bluetooth_audio 34-");
+        check("CallEndpoint.toString", "android.telecom.CallEndpoint toString() @bluetooth_audio 34-");
+        check("BluetoothAdapter.getProfileProxy", "android.bluetooth.BluetoothAdapter getProfileProxy(android.content.Context," +
+                "android.bluetooth.BluetoothProfile$ServiceListener,int) @bluetooth_profile 28-");
+        String bluetooth = "android.bluetooth.Bluetooth";
+        check("BluetoothA2dp.getActiveDevice", bluetooth + "A2dp getActiveDevice() @generic_null_value 28- optional");
+        check("BluetoothHeadset.getActiveDevice", bluetooth + "Headset getActiveDevice() @generic_null_value 28- optional");
+        check("BluetoothHearingAid.getActiveDevices", bluetooth + "HearingAid getActiveDevices() @generic_empty 28- optional");
+        check("BluetoothLeAudio.getActiveDevices", bluetooth + "LeAudio getActiveDevices() @generic_empty 31- optional");
+        check("BluetoothAdapter.getMostRecentlyConnectedDevices", bluetooth + "Adapter getMostRecentlyConnectedDevices() " +
+                "@generic_empty 30-32 optional");
+        check("WifiP2pGroup.createFromParcel/owner", "android.net.wifi.p2p.WifiP2pGroup CREATOR:createFromParcel(android.os.Parcel) " +
+                "@wifip2p_group 28-");
     }
 
     // The graphics chip by each version of OpenGL ES: GLES11 inherits glGetString of GLES10, GLES30 to GLES32 the one of
@@ -1445,6 +1616,12 @@ public class HookDefinitionsTest {
         check("InputDevice.getDevice", d + "getDevice(int) @input_devices 28-");
         for (String method : new String[]{"getName", "getVendorId", "getProductId", "getDescriptor", "toString"})
             check("InputDevice." + method, d + method + "() @input_devices 28-");
+        for (String method : new String[]{"getVendorId", "getProductId", "getDescriptor"})
+            check("InputDeviceIdentifier." + method, "android.hardware.input.InputDeviceIdentifier " + method +
+                    "() @input_devices 28- optional");
+        check("InputDeviceIdentifier.toString", "android.hardware.input.InputDeviceIdentifier toString() @input_devices 29- optional");
+        check("InputDeviceIdentifier.writeToParcel", "android.hardware.input.InputDeviceIdentifier " +
+                "writeToParcel(android.os.Parcel,int) @input_devices 28- optional");
     }
 
     // The full lists of sensors, which the getters read and apps can call by reflection, are empty, so Android answers
@@ -1531,6 +1708,8 @@ public class HookDefinitionsTest {
         check("BluetoothManager.getAdapter", "android.bluetooth.BluetoothManager getAdapter() @features 28-");
         check("NfcAdapter.getDefaultAdapter", "android.nfc.NfcAdapter getDefaultAdapter(android.content.Context) @features 28-");
         check("NfcManager.getDefaultAdapter", "android.nfc.NfcManager getDefaultAdapter() @features 28-");
+        check("NfcAdapter.getDefaultAdapter/hidden", "android.nfc.NfcAdapter getDefaultAdapter() @features 28- optional");
+        check("NfcAdapter.getNfcAdapter", "android.nfc.NfcAdapter getNfcAdapter(android.content.Context) @features 28- optional");
         check("WifiManager.isP2pSupported", "android.net.wifi.WifiManager isP2pSupported() @features 28-");
         check("WifiManager.isDeviceToApRttSupported", "android.net.wifi.WifiManager isDeviceToApRttSupported() @features 28-");
         check("WifiManager.isWifiDisplayR2Supported", "android.net.wifi.WifiManager isWifiDisplayR2Supported() @features 31-");
@@ -1554,7 +1733,7 @@ public class HookDefinitionsTest {
                 args + "boolean,int,int,java.lang.String) @receiver_skip 34-");
         for (String name : new String[]{"Context.getSystemService/features", "BluetoothAdapter.getDefaultAdapter",
                 "BluetoothManager.getAdapter", "NfcAdapter.getDefaultAdapter", "NfcManager.getDefaultAdapter",
-                "WifiManager.isP2pSupported", "WifiManager.isDeviceToApRttSupported", "WifiManager.isWifiDisplayR2Supported",
+                "NfcAdapter.getDefaultAdapter/hidden", "NfcAdapter.getNfcAdapter", "WifiManager.isP2pSupported", "WifiManager.isDeviceToApRttSupported", "WifiManager.isWifiDisplayR2Supported",
                 "WifiManager.isD2dSupportedWhenInfraStaDisabled", "ConsumerIrManager.hasIrEmitter",
                 "ConsumerIrManager.getCarrierFrequencies", "ConsumerIrManager.transmit", "Intent.createFromParcel/features",
                 "Context.registerReceiverInternal/features"}) {
@@ -1640,13 +1819,44 @@ public class HookDefinitionsTest {
         }
     }
 
+    // The settings and properties which tell the offset of the time zone, and the text of the next alarm for the language
+    @Test
+    public void localTimesAreHidden() throws Exception {
+        String s = "java.lang.String", get = "getStringForUser(android.content.ContentResolver," + s + ",int) " +
+                "@settingssecure_getstring 28- optional";
+        for (String table : new String[]{"System", "Global", "Secure"})
+            check("Settings." + table + ".getStringForUser/timezone", "android.provider.Settings$" + table + " " + get);
+        check("Settings.System.getStringForUser/alarm", "android.provider.Settings$System " + get);
+        assertEquals("Read.Locale", hook("Settings.System.getStringForUser/alarm").getString("group"));
+        String call = "call(" + s + "," + s + ",", b = "android.os.Bundle) @settingssecure_getstring ";
+        check("ContentResolver.call/timezone", "android.content.ContentResolver " + call + s + "," + b + "29-");
+        check("ContentProviderClient.call/timezone", "android.content.ContentProviderClient " + call + b + "28-28");
+        check("ContentProviderClient.call.authority/timezone",
+                "android.content.ContentProviderClient " + call + s + "," + b + "29-");
+        check("ContentResolver.call.uri/timezone",
+                "android.content.ContentResolver call(android.net.Uri," + s + "," + s + "," + b + "28-28");
+        String query = "query(android.net.Uri," + s + "[],android.os.Bundle,android.os.CancellationSignal) " +
+                "@settingssecure_getstring 28-";
+        check("ContentResolver.query26/timezone", "android.content.ContentResolver " + query);
+        check("ContentProviderClient.query26/timezone", "android.content.ContentProviderClient " + query);
+        check("ApplicationExitInfo.getTraceInputStream/timezone",
+                "android.app.ApplicationExitInfo getTraceInputStream() @exit_times 30-");
+        String properties = "android.os.SystemProperties ";
+        check("SystemProperties.getInt/timezone", properties + "getInt(" + s + ",int) @systemproperties_get 28-");
+        check("SystemProperties.getLong/timezone", properties + "getLong(" + s + ",long) @systemproperties_get 28-");
+        check("SystemProperties.native_get_int/timezone",
+                properties + "native_get_int(" + s + ",int) @systemproperties_get 28- optional");
+        check("SystemProperties.native_get_long/timezone",
+                properties + "native_get_long(" + s + ",long) @systemproperties_get 28- optional");
+    }
+
     // Reads of the settings provider by its binder, for each group which fakes settings, per version of the interface
     @Test
     public void settingsByTheirBinder() throws Exception {
         String p = "android.content.ContentProviderProxy ", s = "java.lang.String,", b = "android.os.Bundle";
         String q = "android.net.Uri,java.lang.String[],android.os.Bundle,android.os.ICancellationSignal";
         for (String variant : new String[]{"applications", "identifiers", "network", "tracking", "biometrics", "locale",
-                "vpn", "battery", "debugging", "settings"}) {
+                "vpn", "battery", "debugging", "settings", "timezone"}) {
             check("ContentProviderProxy.call28/" + variant, p + "call(" + s + s + s + b + ") @settings_direct 28-28 optional");
             check("ContentProviderProxy.call29/" + variant, p + "call(" + s + s + s + s + b + ") @settings_direct 29-29 optional");
             check("ContentProviderProxy.call30/" + variant, p + "call(" + s + s + s + s + s + b + ") @settings_direct 30-30 optional");
@@ -1877,10 +2087,19 @@ public class HookDefinitionsTest {
                 "getDevicesMatchingConnectionStates(int[]) @generic_empty 31-");
     }
 
-    // Routes to data of groups which other hooks of the groups leave open, found by an audit
+    // Routes to data of groups which other hooks of the groups leave open
     @Test
-    public void routesOfAudit() throws Exception {
+    public void routesOtherHooksLeaveOpen() throws Exception {
         String t = "android.telecom.TelecomManager ";
+        // The country of the location, and first of the mobile network and the SIM, which the service gives every app
+        for (String variant : new String[]{"", "/operator"}) {
+            String detector = "android.location.ICountryDetector$Stub$Proxy ";
+            check("ICountryDetector.detectCountry" + variant, detector + "detectCountry() @generic_null_value 28- optional");
+            check("ICountryDetector.addCountryListener" + variant, detector +
+                    "addCountryListener(android.location.ICountryListener) @generic_block 28- optional");
+            assertEquals(variant, variant.isEmpty() ? "Get.Location" : "Use.Tracking",
+                    hook("ICountryDetector.detectCountry" + variant).getString("group"));
+        }
         // The id of a SIM account is its serial number (ICC ID) until Android 13
         check("TelecomManager.getCallCapablePhoneAccounts", t + "getCallCapablePhoneAccounts() @generic_empty 28-32");
         // Hidden, which apps for Android 9 and before can call; getUserSelectedOutgoingPhoneAccount without a permission
@@ -2038,6 +2257,8 @@ public class HookDefinitionsTest {
         String imms = "com.android.internal.telephony.IMms$Stub$Proxy ";
         check("IMms.sendMessage", imms + "sendMessage(int," + str + "android.net.Uri," + str + "android.os.Bundle," + pi +
                 ") @generic_block 28-29 optional");
+        check("IMms.sendMessage35", imms + "sendMessage(int,int," + str + "android.net.Uri," + str + "android.os.Bundle," + pi +
+                ",long,java.lang.String) @generic_block 35- optional");
         check("IMms.sendStoredMessage", imms + "sendStoredMessage(int," + str + "android.net.Uri,android.os.Bundle," + pi +
                 ") @generic_block 28- optional");
         for (String name : new String[]{"SmsManager.sendTextMessageWithSelfPermissions", "MmsManager.sendMultimediaMessage",
@@ -2045,7 +2266,7 @@ public class HookDefinitionsTest {
                 "ISms.sendDataForSubscriber", "ISms.sendDataForSubscriberWithSelfPermissions", "ISms.sendTextForSubscriber",
                 "ISms.sendTextForSubscriberWithSelfPermissions", "ISms.sendTextForSubscriberWithOptions",
                 "ISms.sendMultipartTextForSubscriber", "ISms.sendMultipartTextForSubscriberWithOptions", "ISms.sendStoredText",
-                "ISms.sendStoredMultipartText", "IMms.sendMessage", "IMms.sendStoredMessage"}) {
+                "ISms.sendStoredMultipartText", "IMms.sendMessage", "IMms.sendMessage35", "IMms.sendStoredMessage"}) {
             assertEquals(name, "Send.Messages", hook(name).getString("group"));
         }
         // The name of the own device of Wi-Fi Direct
@@ -2087,7 +2308,7 @@ public class HookDefinitionsTest {
         check("TelephonyManager.getDeviceSoftwareVersion/slot", "android.telephony.TelephonyManager getDeviceSoftwareVersion(int) " +
                 "@value_device_svn 28- optional");
         // The type allocation code and manufacturer code of the fake IMEI and MEID, the SIM cards of the telephony provider
-        // and the merged subscriber ids (the audit of Read.Telephony)
+        // and the merged subscriber ids
         check("TelephonyManager.getTypeAllocationCode", "android.telephony.TelephonyManager getTypeAllocationCode() @value_device_code 29-");
         check("TelephonyManager.getManufacturerCode/slot", "android.telephony.TelephonyManager getManufacturerCode(int) @value_device_code 29-");
         check("ContentResolver.query26/siminfo", "android.content.ContentResolver query(android.net.Uri,java.lang.String[],android.os.Bundle," +
@@ -2223,7 +2444,9 @@ public class HookDefinitionsTest {
                         rankingConstructor.getInt("minSdk") + " " + rankingConstructor.getBoolean("optional"));
         // The media sessions at the hidden session services, which the managers call and apps reach by reflection
         String sessions = "android.media.session.ISessionManager$Stub$Proxy ";
-        check("ISessionManager.getSessions", sessions + "getSessions(android.content.ComponentName,int) @media_sessions 28- optional");
+        check("ISessionManager.getSessions", sessions + "getSessions(android.content.ComponentName,int) @media_sessions 28-36 optional");
+        check("ISessionManager.getSessions37", sessions +
+                "getSessions(android.content.ComponentName,int,java.lang.String) @media_sessions 37- optional");
         check("ISessionManager.getSession2Tokens", sessions + "getSession2Tokens(int) @media_sessions 29-30 optional");
         check("IMediaCommunicationService.getSession2Tokens", "android.media.IMediaCommunicationService$Stub$Proxy " +
                 "getSession2Tokens(int) @media_sessions 31- optional");
@@ -2231,11 +2454,22 @@ public class HookDefinitionsTest {
                 "@generic_empty_text 33- optional");
         check("ISessionManager.getMediaKeyEventSession", sessions + "getMediaKeyEventSession(java.lang.String) @generic_null_value 33- optional");
         check("ISessionManager.addSessionsListener", sessions + "addSessionsListener(android.media.session.IActiveSessionsListener," +
-                "android.content.ComponentName,int) @media_session_listener 28- optional");
+                "android.content.ComponentName,int) @media_session_listener 28-36 optional");
+        check("ISessionManager.addSessionsListener37", sessions + "addSessionsListener(android.media.session.IActiveSessionsListener," +
+                "android.content.ComponentName,int,java.lang.String) @media_session_listener 37- optional");
         check("ISessionManager.addSession2TokensListener", sessions + "addSession2TokensListener(android.media.session.ISession2TokensListener," +
                 "int) @media_session_listener 29- optional");
         check("ISessionManager.addOnMediaKeyEventSessionChangedListener", sessions + "addOnMediaKeyEventSessionChangedListener(" +
                 "android.media.session.IOnMediaKeyEventSessionChangedListener,java.lang.String) @media_session_listener 33- optional");
+        String managers = "android.media.session.MediaSessionManager ";
+        check("MediaSessionManager.addOnActiveSessionsChangedListener/userhandle", managers + "addOnActiveSessionsChangedListener(" +
+                "android.content.ComponentName,android.os.UserHandle,java.util.concurrent.Executor," +
+                "android.media.session.MediaSessionManager$OnActiveSessionsChangedListener) @media_session_listener 31- optional");
+        String tokens = "android.media.session.MediaSessionManager$OnSession2TokensChangedListener,";
+        check("MediaSessionManager.addOnSession2TokensChangedListener/user", managers + "addOnSession2TokensChangedListener(int," + tokens +
+                "android.os.Handler) @media_session_listener 29-30 optional");
+        check("MediaSessionManager.addOnSession2TokensChangedListener/userhandle", managers + "addOnSession2TokensChangedListener(" +
+                "android.os.UserHandle," + tokens + "java.util.concurrent.Executor) @media_session_listener 31- optional");
         // Install sessions and package changes name other apps
         String i = "android.content.pm.PackageInstaller ";
         check("PackageInstaller.getAllSessions", i + "getAllSessions() @install_sessions 28-");
@@ -2829,7 +3063,7 @@ public class HookDefinitionsTest {
         check("IntentSender.FinishedDispatcher.performReceive", "android.content.IntentSender$FinishedDispatcher " + f);
         check("PackageManager.getTargetSdkVersion", "android.content.pm.PackageManager getTargetSdkVersion(" + s +
                 ") @package_probe 31-");
-        // Which Android answers for a hidden app other than for a missing one (probe of the hooks audit, API 33)
+        // Which Android answers for a hidden app other than for a missing one, seen on a device
         check("PackageManager.isAutoRevokeWhitelisted", "android.content.pm.PackageManager isAutoRevokeWhitelisted(" + s +
                 ") @package_probe 30-");
         check("PackageManager.setAutoRevokeWhitelisted", "android.content.pm.PackageManager setAutoRevokeWhitelisted(" + s +
@@ -2849,7 +3083,43 @@ public class HookDefinitionsTest {
         check("NotificationManager.isNotificationListenerAccessGranted", "android.app.NotificationManager " +
                 "isNotificationListenerAccessGranted(" + c + ") @package_probe 28-");
         check("NotificationManager.isNotificationAssistantAccessGranted", "android.app.NotificationManager " +
-                "isNotificationAssistantAccessGranted(" + c + ") @package_probe 29- optional");
+                "isNotificationAssistantAccessGranted(" + c + ") @package_probe 28- optional");
+        check("NotificationManager.notifyAsPackage", "android.app.NotificationManager " +
+                "notifyAsPackage(" + s + "," + s + ",int,android.app.Notification) @package_probe 29-");
+        check("PackageManager.setComponentEnabledSettings", "android.content.pm.PackageManager " +
+                "setComponentEnabledSettings(java.util.List) @package_probe 33-");
+        check("AppWidgetManager.bindAppWidgetIdIfAllowed", "android.appwidget.AppWidgetManager " +
+                "bindAppWidgetIdIfAllowed(int,int," + c + ",android.os.Bundle) @package_probe 28- optional");
+        check("StorageManager.getManageSpaceActivityIntent", "android.os.storage.StorageManager " +
+                "getManageSpaceActivityIntent(" + s + ",int) @package_probe 31-");
+        String x = "android.app.ContextImpl ", u = "android.net.Uri";
+        check("Context.grantUriPermission/hidden", x + "grantUriPermission(" + s + "," + u + ",int) @package_probe 28-");
+        check("Context.startInstrumentation/hidden", x + "startInstrumentation(" + c + "," + s + ",android.os.Bundle) @package_probe 28-");
+        check("Context.checkContentUriPermissionFull/hidden", x + "checkContentUriPermissionFull(" + u + ",int,int,int) @provider_hidden " +
+                "34- optional");
+        // The permission of a slice by its user id, until Android 13 with a package too
+        String slices = "android.app.slice.SliceManager ";
+        check("SliceManager.checkSlicePermission", slices + "checkSlicePermission(" + u + ",int,int) @package_probe 28-");
+        check("SliceManager.enforceSlicePermission", slices + "enforceSlicePermission(" + u + "," + s + ",int,int," + s +
+                "[]) @package_probe 28-33 optional");
+        check("SliceManager.enforceSlicePermission.34", slices + "enforceSlicePermission(" + u + ",int,int," + s +
+                "[]) @package_probe 34- optional");
+        // Until Android 13 a uri without a provider fails in another way than one of an app which is installed
+        check("SliceManager.enforceSlicePermission/authority", slices + "enforceSlicePermission(" + u + "," + s + ",int,int," + s +
+                "[]) @provider_hidden 28-33 optional");
+        check("SliceManager.pinSlice", slices + "pinSlice(" + u + ",java.util.Set) @provider_hidden 28-33");
+        for (String method : new String[]{"unpinSlice", "getPinnedSpecs"})
+            check("SliceManager." + method, slices + method + "(" + u + ") @provider_hidden 28-33");
+        for (String method : new String[]{"grantSlicePermission", "revokeSlicePermission"})
+            check("SliceManager." + method, slices + method + "(" + s + "," + u + ") @provider_hidden 28-33");
+        // Which know the uri of a document the user picked, and ask for its provider by the authority alone
+        check("ContentResolver.applyBatch/hidden", "android.content.ContentResolver applyBatch(" + s +
+                ",java.util.ArrayList) @provider_hidden 28-");
+        check("ContentResolver.call.uri/hidden", "android.content.ContentResolver call(" + u + "," + s + "," + s +
+                ",android.os.Bundle) @provider_hidden 28-");
+        // Which skip the hook of the client of a provider they ask for, seen on a device
+        assertTrue(hook("ContentResolver.acquireUnstableContentProviderClient/hidden").getJSONArray("deoptimize").toString()
+                .contains("android.app.slice.SliceManager.bindSlice"));
         // API 29 (Vector)
         String d = "android.app.admin.DevicePolicyManager ";
         check("DevicePolicyManager.clearDeviceOwnerApp", d + "clearDeviceOwnerApp(" + s + ") @package_probe 28-");
@@ -2859,13 +3129,60 @@ public class HookDefinitionsTest {
             check("DevicePolicyManager." + owner + "/name.user", d + owner + "(" + c + "," + s + ",int) @package_probe 28-33 optional");
         check("DevicePolicyManager.setDeviceOwner/user", d + "setDeviceOwner(" + c + ",int) @package_probe 28- optional");
         check("DevicePolicyManager.setProfileOwner/user", d + "setProfileOwner(" + c + ",int) @package_probe 34- optional");
+        // Whether a display takes a screen, which tells whether the app is installed
+        check("ActivityManager.isActivityStartAllowedOnDisplay/hidden", "android.app.ActivityManager isActivityStartAllowedOnDisplay(" +
+                "android.content.Context,int,android.content.Intent) @component_hidden 29-");
+        // The calls which name apps by an attribution source
+        String source = "android.content.AttributionSource", checker = "android.permission.PermissionCheckerManager ";
+        check("PermissionCheckerManager.checkPermission", checker + "checkPermission(" + s + "," + source + "State," + s +
+                ",boolean,boolean,boolean,int) @package_probe 31- optional");
+        check("PermissionCheckerManager.checkOp", checker + "checkOp(int," + source + "State," + s + ",boolean,boolean) @package_probe " +
+                "31- optional");
+        String[][] calls = {{"noteProxyOpNoThrow/source", "int," + source + "," + s + ",boolean", "31-"},
+                {"startProxyOpNoThrow/source", "int," + source + "," + s + ",boolean,int,int,int", "31-32"},
+                {"startProxyOpNoThrow/source.33", "android.os.IBinder,int," + source + "," + s + ",boolean,int,int,int", "33-"},
+                {"checkOpNoThrow/source", "int," + source, "34-"}, {"unsafeCheckOpRawNoThrow/source", "int," + source, "34-"},
+                {"noteOpNoThrow/source", "int," + source + "," + s, "34-"},
+                {"startOpNoThrow/source", "android.os.IBinder,int," + source + ",boolean," + s + ",int,int", "34-"}};
+        for (String[] call : calls)
+            check("AppOpsManager." + call[0], "android.app.AppOpsManager " + call[0].replaceAll("/.*", "") + "(" + call[1] +
+                    ") @package_probe " + call[2] + " optional");
+        // How packages and user ids run, for apps with usage access
+        String am = "android.app.ActivityManager ", listener = "android.app.ActivityManager$OnUidImportanceListener,int";
+        check("ActivityManager.getPackageImportance", am + "getPackageImportance(" + s + ") @package_probe 28- optional");
+        check("ActivityManager.getUidImportance", am + "getUidImportance(int) @package_probe 28- optional");
+        check("ActivityManager.getUidProcessState", am + "getUidProcessState(int) @package_probe 31- optional");
+        check("ActivityManager.getUidProcessCapabilities", am + "getUidProcessCapabilities(int) @package_probe 31- optional");
+        check("ActivityManager.addOnUidImportanceListener", am + "addOnUidImportanceListener(" + listener + ") @package_probe 28-34 " +
+                "optional");
+        check("ActivityManager.addOnUidImportanceListener.34", am + "addOnUidImportanceListenerInternal(" + listener +
+                ",int[]) @package_probe 34- optional");
         // Of every version: a missing package is unknown (-3) also on Android 9 (CompatModePackages of AOSP pie)
         check("ActivityManager.getPackageScreenCompatMode", "android.app.ActivityManager getPackageScreenCompatMode(" + s +
                 ") @package_probe 28- optional");
-        // API 35
+        // API 34 to 36; Android 17 has another overload, which names no package
         for (String method : new String[]{"isAccessibilityTargetAllowed", "sendRestrictedDialogIntent"})
             check("AccessibilityManager." + method, "android.view.accessibility.AccessibilityManager " + method + "(" + s +
-                    ",int,int) @package_probe 34- optional");
+                    ",int,int) @package_probe 34-36 optional");
+        check("MediaStore.isCurrentSystemGallery", "android.provider.MediaStore isCurrentSystemGallery(" +
+                "android.content.ContentResolver,int," + s + ") @package_probe 31-");
+        // The sync calls which look for the sync adapter of an authority before they check the account
+        String sync = "android.content.ContentResolver ", account = "(android.accounts.Account," + s;
+        check("ContentResolver.getIsSyncable/authority", sync + "getIsSyncable" + account + ") @provider_hidden 34-");
+        for (String method : new String[]{"getSyncAutomatically", "getPeriodicSyncs"})
+            check("ContentResolver." + method + "/authority", sync + method + account + ") @provider_hidden 34-");
+        check("ContentResolver.getSyncStatus/authority", sync + "getSyncStatus" + account + ") @provider_hidden 34- optional");
+        // For an account the app made up, on all versions
+        check("ContentResolver.getIsSyncableAsUser/authority", sync + "getIsSyncableAsUser" + account + ",int) @provider_hidden 28- " +
+                "optional");
+        for (String method : new String[]{"getSyncAutomaticallyAsUser", "isSyncPendingAsUser", "getSyncStatusAsUser"})
+            check("ContentResolver." + method + "/authority", sync + method + account + ",int) @provider_hidden 34- optional");
+        check("ContentResolver.setIsSyncable/authority", sync + "setIsSyncable" + account + ",int) @provider_hidden 34-");
+        check("ContentResolver.setIsSyncableAsUser/authority", sync + "setIsSyncableAsUser" + account + ",int,int) @provider_hidden 34- " +
+                "optional");
+        check("ContentResolver.setSyncAutomatically/authority", sync + "setSyncAutomatically" + account + ",boolean) @provider_hidden 34-");
+        check("ContentResolver.setSyncAutomaticallyAsUser/authority", sync + "setSyncAutomaticallyAsUser" + account +
+                ",boolean,int) @provider_hidden 34- optional");
         check("PackageManager.isPackageQuarantined", "android.content.pm.PackageManager isPackageQuarantined(" + s +
                 ") @package_probe 34- optional");
         check("DevicePolicyManager.isPackageAllowedToAccessCalendar", d + "isPackageAllowedToAccessCalendar(" + s +
@@ -2968,9 +3285,9 @@ public class HookDefinitionsTest {
         }
     }
 
-    // Ways to hidden apps the audit of Get.Applications found without a hook: hidden overloads apps can call by
-    // reflection, newer public ones, binds and ordered broadcasts with a Handler or an app op, the current keyboard
-    // of a user, the spell checker of a session and the certificate of the store which installed the app
+    // Further ways to hidden apps: hidden overloads apps can call by reflection, newer public ones, binds and ordered
+    // broadcasts with a Handler or an app op, the current keyboard of a user, the spell checker of a session and the
+    // certificate of the store which installed the app
     @Test
     public void moreWaysToHiddenApps() throws Exception {
         String s = "java.lang.String", i = "android.content.Intent", u = "android.os.UserHandle";
@@ -2999,7 +3316,7 @@ public class HookDefinitionsTest {
         for (String method : new String[]{"noteOp", "noteOpNoThrow", "startOp", "startOpNoThrow"})
             check("AppOpsManager." + method + "/code", "android.app.AppOpsManager " + method + "(int,int," + s +
                     ") @package_probe 28- optional");
-        // The overloads by code which Android 17 answers MODE_IGNORED for a package it does not find (hooks audit)
+        // The overloads by code which Android 17 answers MODE_IGNORED for a package it does not find
         for (String method : new String[]{"checkAudioOp", "checkAudioOpNoThrow"})
             check("AppOpsManager." + method, "android.app.AppOpsManager " + method + "(int,int,int," + s +
                     ") @package_probe 28- optional");
@@ -3028,6 +3345,13 @@ public class HookDefinitionsTest {
                 i + "," + u + "," + s + ",int,android.os.Bundle," + r + ") @component_hidden 28- optional");
         check("InputMethodManager.getCurrentInputMethodInfoAsUser", "android.view.inputmethod.InputMethodManager " +
                 "getCurrentInputMethodInfoAsUser(" + u + ") @service_filter 34- optional");
+        // The lists for a user, which Android gives every app for its own user
+        String list = "InputMethodManager.getInputMethodListAsUser", enabled = "InputMethodManager.getEnabledInputMethodListAsUser";
+        String manager = "android.view.inputmethod.";
+        check(list, manager + list.replace('.', ' ') + "(int) @service_filter 29- optional");
+        check(list + "/directboot", manager + list.replace('.', ' ') + "(int,int) @service_filter 33- optional");
+        check(enabled, manager + enabled.replace('.', ' ') + "(int) @service_filter 29-34 optional");
+        check(enabled + "/user", manager + enabled.replace('.', ' ') + "(" + u + ") @service_filter 34- optional");
         check("SpellCheckerSession.getSpellChecker", "android.view.textservice.SpellCheckerSession getSpellChecker() " +
                 "@service_filter 28-");
         // Accessibility on, with the lists of the services empty
@@ -3067,6 +3391,8 @@ public class HookDefinitionsTest {
                 "int,int) @provider_hidden 28- optional");
         check("ContentResolver.notifyChange.uris/hidden", notify + "java.util.Collection,android.database.ContentObserver,int) " +
                 "@provider_hidden 30-");
+        check("ContentResolver.notifyChange.uris.user/hidden", notify + "android.net.Uri[],android.database.ContentObserver," +
+                "int,int) @provider_hidden 30- optional");
         check("PackageManager.resolveServiceAsUser", "android.content.pm.PackageManager resolveServiceAsUser(" + i +
                 ",int,int) @package_resolve 28- optional");
         check("PackageManager.resolveServiceAsUser/flags", "android.content.pm.PackageManager resolveServiceAsUser(" + i +
@@ -3083,6 +3409,10 @@ public class HookDefinitionsTest {
                 "@generic_filter_by_uid 28-");
         check("TelecomManager.getCallCapablePhoneAccounts/disabled/apps", telecom + "getCallCapablePhoneAccounts(boolean) " +
                 "@generic_filter_by_uid 28- optional");
+        check("TelecomManager.getCallCapablePhoneAccountsAcrossProfiles", telecom + "getCallCapablePhoneAccountsAcrossProfiles() " +
+                "@generic_filter_by_uid 34- optional");
+        check("TelecomManager.getCallCapablePhoneAccountsAcrossProfiles/disabled", telecom +
+                "getCallCapablePhoneAccountsAcrossProfiles(boolean) @generic_filter_by_uid 34- optional");
         check("TelecomManager.getDefaultOutgoingPhoneAccount/apps", telecom + "getDefaultOutgoingPhoneAccount(" + s +
                 ") @package_result 28-");
         check("TelecomManager.getUserSelectedOutgoingPhoneAccount/apps", telecom + "getUserSelectedOutgoingPhoneAccount() " +
@@ -3155,24 +3485,21 @@ public class HookDefinitionsTest {
                 ") @photo_location 28- optional");
     }
 
-    // Restricting Android itself or an app of the system applies every hook of a group; for Android the app warns that
-    // it can cause a bootloop
+    // Restricting an app applies every hook of a group, also for Android itself, where the app warns that it can cause a
+    // bootloop, and for the apps which own an identifier: an exception would give the real values without telling the user
     @Test
-    public void systemAppsAreNotExcluded() throws Exception {
+    public void noAppIsExcluded() throws Exception {
         List<String> errors = new ArrayList<>();
         for (JSONObject hook : hooks)
-            for (String regex : hook.optString("excludePackages", "").split(","))
-                for (String system : new String[]{"android", "com.android.phone", "com.android.settings",
-                        "com.android.systemui", "com.android.providers.media", "com.google.android.providers.media.module"})
-                    if (system.matches(regex))
-                        errors.add(hook.getString("name"));
-        assertTrue("Excluding system apps: " + errors, errors.isEmpty());
+            if (hook.has("excludePackages"))
+                errors.add(hook.getString("name"));
+        assertTrue("Excluding apps: " + errors, errors.isEmpty());
     }
 
-    // The ways around the hooks which audits found: file sizes and listings, sticky broadcasts, app ops, the kernel
+    // Ways around the hooks: file sizes and listings, sticky broadcasts, app ops, the kernel
     // in /proc, cameras, speech, HDR, partitions, GNSS status, VPN addresses and the MMS user agent of the carrier
     @Test
-    public void otherWaysOfAudits() throws Exception {
+    public void otherWaysAroundHooks() throws Exception {
         String s = "java.lang.String", f = "java.io.File", i = "android.content.Intent";
         for (String suffix : new String[]{"hardware_ids", "hardware_model", "fingerprint_sensor", "feature_files",
                 "privapp_files", "vpn_interfaces", "root"}) {
@@ -3280,13 +3607,19 @@ public class HookDefinitionsTest {
         check("Display.getShape", "android.view.Display getShape() @display_panel 34-");
         check("InsetsState.calculateRelativeDisplayShape",
                 "android.view.InsetsState calculateRelativeDisplayShape(android.graphics.Rect) @display_panel 34- optional");
-        for (String name : new String[]{"InsetsState.calculateRelativeRoundedCorners", "InsetsState.calculateRelativeDisplayShape"})
+        check("InsetsState.calculateRelativeRoundedCorners/host", "android.view.InsetsState calculateRelativeRoundedCorners(" +
+                "android.graphics.Rect,android.graphics.Rect) @display_panel 36- optional");
+        for (String name : new String[]{"InsetsState.calculateRelativeRoundedCorners", "InsetsState.calculateRelativeRoundedCorners/host",
+                "InsetsState.calculateRelativeDisplayShape"})
             assertEquals(name, "[\"android.view.InsetsState.calculateInsets\"]", hook(name).getJSONArray("deoptimize").toString());
         // The fingerprint made like its property, the base OS empty like not set
         check("Build.FINGERPRINT", "android.os.Build #FINGERPRINT() @systemproperties_get 28-");
         check("Build.VERSION.BASE_OS", "android.os.Build$VERSION #BASE_OS() @generic_empty_text 28-");
         check("LocationManager.registerGnssStatusCallback30", "android.location.LocationManager registerGnssStatusCallback(" +
                 "java.util.concurrent.Executor,android.location.GnssStatus$Callback) @gnss_register 30-");
+        check("LocationManager.registerGnssMeasurementsCallback30/request", "android.location.LocationManager " +
+                "registerGnssMeasurementsCallback(android.location.GnssRequest,java.util.concurrent.Executor," +
+                "android.location.GnssMeasurementsEvent$Callback) @gnss_register 30-30 optional");
         check("LinkProperties.getMtu/vpn", "android.net.LinkProperties getMtu() @vpn_addresses 28-");
         check("LinkProperties.getLinkAddresses/vpn", "android.net.LinkProperties getLinkAddresses() @vpn_addresses 28-");
         check("LinkProperties.getDnsServers/vpn", "android.net.LinkProperties getDnsServers() @vpn_addresses 28-");
@@ -3763,7 +4096,7 @@ public class HookDefinitionsTest {
         assertEquals(13, (int) found.get("libcore.io.BlockGuardOs stat"));
         assertEquals(11, (int) found.get("libcore.io.BlockGuardOs lstat"));
         assertEquals(13, (int) found.get("java.io.UnixFileSystem getLastModifiedTime"));
-        assertEquals(16, (int) found.get("android.content.Intent CREATOR:createFromParcel"));
+        assertEquals(17, (int) found.get("android.content.Intent CREATOR:createFromParcel"));
     }
 
     // The checks of access for running a program agree with its exec in every group which refuses it (see
@@ -3811,6 +4144,105 @@ public class HookDefinitionsTest {
             for (String name : new String[]{"UNIXProcess.forkAndExec", "Linux.execv", "Linux.execve"})
                 assertEquals(group[1], hook(name + suffix).getString("group"));
         }
+    }
+
+    // The types of the entries of contacts and the parts of messages, by every call of the provider and of ActivityManager,
+    // and the messages and the message center on the SIM by the service itself
+    @Test
+    public void typesOfRowsAreHidden() throws Exception {
+        String proxy = "android.content.ContentProviderProxy ", am = "android.app.IActivityManager$Stub$Proxy ";
+        String source = "(android.content.AttributionSource,", uri = "android.net.Uri", later = ",android.os.RemoteCallback) @";
+        for (String variant : new String[]{"contacts", "mmssms"}) {
+            String script = "provider_type ";
+            check("ContentProviderProxy.getType28/" + variant, proxy + "getType(" + uri + ") @" + script + "28-33 optional");
+            check("ContentProviderProxy.getType34/" + variant, proxy + "getType" + source + uri + ") @" + script + "34- optional");
+            check("ContentProviderProxy.getTypeAsync30/" + variant, proxy + "getTypeAsync(" + uri + later + script + "30-33 optional");
+            check("ContentProviderProxy.getTypeAsync34/" + variant, proxy + "getTypeAsync" + source + uri + later + script + "34- optional");
+            check("ContentProviderProxy.getTypeAnonymousAsync/" + variant,
+                    proxy + "getTypeAnonymousAsync(" + uri + later + script + "34- optional");
+            check("IActivityManager.getProviderMimeType/" + variant, am + "getProviderMimeType(" + uri + ",int) @" + script + "28-33 optional");
+            assertEquals(variant.equals("contacts") ? "Get.Contacts" : "Get.Messages",
+                    hook("ContentProviderProxy.getType34/" + variant).getString("group"));
+        }
+        for (String[] variant : new String[][]{{"contacts", "provider_type "}, {"mmssms", "provider_type "}, {"hidden", "provider_hidden "}}) {
+            check("IActivityManager.getProviderMimeTypeAsync/" + variant[0],
+                    am + "getProviderMimeTypeAsync(" + uri + ",int" + later + variant[1] + "30-33 optional");
+            check("IActivityManager.getMimeTypeFilterAsync/" + variant[0],
+                    am + "getMimeTypeFilterAsync(" + uri + ",int" + later + variant[1] + "34- optional");
+        }
+
+        String visual = "com.android.internal.telephony.ITelephony$Stub$Proxy sendVisualVoicemailSmsForSubscriber(java.lang.String,";
+        String rest = "int,java.lang.String,int,java.lang.String,android.app.PendingIntent) @voicemail_send ";
+        check("ITelephony.sendVisualVoicemailSmsForSubscriber28", visual + rest + "28-29 optional");
+        check("ITelephony.sendVisualVoicemailSmsForSubscriber30", visual + "java.lang.String," + rest + "30- optional");
+        String performed = "android.app.LoadedApk$ReceiverDispatcher performReceive(android.content.Intent,int,java.lang.String," +
+                "android.os.Bundle,boolean,boolean,";
+        check("ReceiverDispatcher.performReceive/battery", performed + "int) @receiver_skip 28-33");
+        check("ReceiverDispatcher.performReceive.sender/battery", performed + "boolean,int,int,java.lang.String) @receiver_skip 34-");
+
+        String sms = "com.android.internal.telephony.ISms$Stub$Proxy ";
+        check("ISms.getAllMessagesFromIccEfForSubscriber",
+                sms + "getAllMessagesFromIccEfForSubscriber(int,java.lang.String) @generic_empty 28- optional");
+        check("ISms.getSmsMessagesForFinancialApp", sms + "getSmsMessagesForFinancialApp(int,java.lang.String,android.os.Bundle," +
+                "android.telephony.IFinancialSmsCallback) @generic_block 29-29 optional");
+        check("ISms.getSmscAddressFromIccEfForSubscriber",
+                sms + "getSmscAddressFromIccEfForSubscriber(int,java.lang.String) @generic_null_value 30- optional");
+    }
+
+    // The languages of the device by the hidden services and in the texts the system translates (locale_text)
+    @Test
+    public void languagesByServicesAndTexts() throws Exception {
+        // The services themselves, of which Android 14 asks for the user and Android 17 packs the list
+        String service = "com.android.internal.view.IInputMethodManager$Stub$Proxy ";
+        for (String name : new String[]{"getCurrentInputMethodSubtype", "getLastInputMethodSubtype"}) {
+            check("IInputMethodManager." + name + "28", service + name + "() @locale 28-33 optional");
+            check("IInputMethodManager." + name + "34", service + name + "(int) @locale 34- optional");
+        }
+        String list = "IInputMethodManager.getEnabledInputMethodSubtypeList", of = "getEnabledInputMethodSubtypeList(java.lang.String,boolean";
+        check(list + "28", service + of + ") @locale 28-33 optional");
+        check(list + "34", service + of + ",int) @locale 34-36 optional");
+        check(list + ".packed", service + of + ",int) @locale 36- optional");
+        check("IInputMethodManager.getShortcutInputMethodsAndSubtypes", service +
+                "getShortcutInputMethodsAndSubtypes() @locale 28-28 optional");
+        check("ILocaleManager.getSystemLocales", "android.app.ILocaleManager$Stub$Proxy getSystemLocales() @locale 33- optional");
+        // The languages of the spell checker and of speech, and the country of the language
+        String spelling = "com.android.internal.textservice.ITextServicesManager$Stub$Proxy getCurrentSpellCheckerSubtype(";
+        check("ITextServicesManager.getCurrentSpellCheckerSubtype28", spelling + "java.lang.String,boolean) @locale 28-28 optional");
+        check("ITextServicesManager.getCurrentSpellCheckerSubtype29", spelling + "int,boolean) @locale 29- optional");
+        check("TextView.getTextServicesLocale", "android.widget.TextView getTextServicesLocale() @locale 28- optional");
+        check("RecognitionSupport.createFromParcel",
+                "android.speech.RecognitionSupport CREATOR:createFromParcel(android.os.Parcel) @locale 33-");
+        check("BroadcastReceiver.getResultExtras/locale", "android.content.BroadcastReceiver getResultExtras(boolean) @locale 28-");
+        check("PendingResult.getResultExtras/locale",
+                "android.content.BroadcastReceiver$PendingResult getResultExtras(boolean) @locale 28-");
+        check("Country.createFromParcel/locale",
+                "android.location.Country CREATOR:createFromParcel(android.os.Parcel) @locale 28- optional");
+        // The texts the system translates
+        String parcel = "(android.os.Parcel) @locale_text ", s1 = "(java.lang.String";
+        String auth = "android.hardware.biometrics.IAuthService$Stub$Proxy ";
+        check("DisplayInfo.readFromParcel/locale", "android.view.DisplayInfo readFromParcel" + parcel + "28- optional");
+        check("DisplayManagerGlobal.sInstance/locale",
+                "android.hardware.display.DisplayManagerGlobal #sInstance() @locale_text 28- optional");
+        check("Display.getName", "android.view.Display getName() @locale_text 28-");
+        check("StorageVolume.createFromParcel", "android.os.storage.StorageVolume CREATOR:createFromParcel" + parcel + "28-");
+        check("StorageVolume.getDescription", "android.os.storage.StorageVolume getDescription(android.content.Context) @locale_text 28-");
+        check("MediaRoute2Info.createFromParcel", "android.media.MediaRoute2Info CREATOR:createFromParcel" + parcel + "30-");
+        check("MediaRoute2Info.getName/locale", "android.media.MediaRoute2Info getName() @locale_text 30-");
+        check("SubscriptionInfo.getCarrierName/locale", "android.telephony.SubscriptionInfo getCarrierName() @locale_text 28-");
+        check("Intent.createFromParcel/locale", "android.content.Intent CREATOR:createFromParcel" + parcel + "28-");
+        for (String name : new String[]{"getButtonLabel", "getPromptMessage"}) {
+            check("IAuthService." + name + "/locale", auth + name + "(int,java.lang.String,int) @locale_text 31-36 optional");
+            check("IAuthService." + name + "37/locale", auth + name + "(int,java.lang.String,int,int) @locale_text 37- optional");
+        }
+        check("IAuthService.getSettingName/locale", auth + "getSettingName(int,java.lang.String,int) @locale_text 31- optional");
+        String voicemail = "com.android.internal.telephony.IPhoneSubInfo$Stub$Proxy getVoiceMailAlphaTag";
+        check("IPhoneSubInfo.getVoiceMailAlphaTag28/locale", voicemail + s1 + ") @locale_text 28-29 optional");
+        check("IPhoneSubInfo.getVoiceMailAlphaTag30/locale", voicemail + s1 + ",java.lang.String) @locale_text 30- optional");
+        check("IPhoneSubInfo.getVoiceMailAlphaTagForSubscriber28/locale", voicemail + "ForSubscriber(int,java.lang.String) @locale_text 28-29 optional");
+        check("IPhoneSubInfo.getVoiceMailAlphaTagForSubscriber30/locale", voicemail +
+                "ForSubscriber(int,java.lang.String,java.lang.String) @locale_text 30- optional");
+        for (String name : new String[]{"Display.getName", "StorageVolume.getDescription", "TextView.getTextServicesLocale"})
+            assertEquals(name, "Read.Locale", hook(name).getString("group"));
     }
 
     // The other ways to the values of fingerprints: the pages of memory, the hidden natives of the memory sizes,
@@ -3863,7 +4295,7 @@ public class HookDefinitionsTest {
                 assertEquals(name, getter.optString("excludePackages"), hook(name).optString("excludePackages"));
                 pairs++;
             }
-        assertEquals(15, pairs);
+        assertEquals(17, pairs);
         check("ITextToSpeechService.getClientDefaultLanguage", "android.speech.tts.ITextToSpeechService$Stub$Proxy " +
                 "getClientDefaultLanguage() @locale 28- optional");
         // The languages of the keyboards, by the same methods on all versions
@@ -3983,12 +4415,15 @@ public class HookDefinitionsTest {
                 {"IDevicePolicyManager.getPasswordComplexity/parent/lock", dpm + "getPasswordComplexity(boolean) @device_details 30- optional"},
                 {"IGateKeeperService.getSecureUserId/lock",
                         "android.service.gatekeeper.IGateKeeperService$Stub$Proxy getSecureUserId(int) @device_details 28- optional"},
-                {"IAuthService.canAuthenticate/lock", auth + "canAuthenticate(java.lang.String,int,int) @device_details 30- optional"},
+                {"IAuthService.canAuthenticate/lock", auth + "canAuthenticate(java.lang.String,int,int) @device_details 30-36 optional"},
+                {"IAuthService.canAuthenticate37/lock", auth + "canAuthenticate(java.lang.String,int,int,int) @device_details 37- optional"},
                 {"IAuthService.getAuthenticatorIds/lock", auth + "getAuthenticatorIds() @device_details 30-30 optional"},
                 {"IAuthService.getAuthenticatorIds/user/lock", auth + "getAuthenticatorIds(int) @device_details 31- optional"},
-                {"IAuthService.getLastAuthenticationTime/lock", auth + "getLastAuthenticationTime(int,int) @device_details 35- optional"},
-                {"IAuthService.getButtonLabel/lock", auth + "getButtonLabel(int,java.lang.String,int) @device_details 31- optional"},
-                {"IAuthService.getPromptMessage/lock", auth + "getPromptMessage(int,java.lang.String,int) @device_details 31- optional"},
+                {"IAuthService.getLastAuthenticationTime/lock", auth + "getLastAuthenticationTime(int,int) @device_details 34- optional"},
+                {"IAuthService.getButtonLabel/lock", auth + "getButtonLabel(int,java.lang.String,int) @device_details 31-36 optional"},
+                {"IAuthService.getPromptMessage/lock", auth + "getPromptMessage(int,java.lang.String,int) @device_details 31-36 optional"},
+                {"IAuthService.getButtonLabel37/lock", auth + "getButtonLabel(int,java.lang.String,int,int) @device_details 37- optional"},
+                {"IAuthService.getPromptMessage37/lock", auth + "getPromptMessage(int,java.lang.String,int,int) @device_details 37- optional"},
                 {"IFingerprintService.hasEnrolledFingerprints/lock", fs + "hasEnrolledFingerprints(int,java.lang.String) @device_details 28-30 optional"},
                 {"IFingerprintService.hasEnrolledFingerprintsDeprecated/lock",
                         fs + "hasEnrolledFingerprintsDeprecated(int,java.lang.String) @device_details 31-32 optional"},
@@ -4001,8 +4436,8 @@ public class HookDefinitionsTest {
             check(service[0], service[1]);
             assertEquals(service[0], "Use.Tracking", hook(service[0]).getString("group"));
         }
-        // The country of the network by the hidden getters which ask the telephony service on Android 9 and 10 (probe of
-        // the hooks audit, API 28 and 29); from Android 11 they read the telephony properties (systemproperties_get)
+        // The country of the network by the hidden getters which ask the telephony service on Android 9 and 10; from
+        // Android 11 they read the telephony properties (systemproperties_get)
         String tm = "android.telephony.TelephonyManager ";
         check("TelephonyManager.getNetworkCountryIso.30", tm + "getNetworkCountryIso(int) @test_network 28-");
         check("TelephonyManager.getNetworkCountryIsoForPhone",
@@ -4105,7 +4540,7 @@ public class HookDefinitionsTest {
     }
 
     // The prompt of biometrics, the developer options in the system settings, the torch, the recordings and the
-    // devices of audio, and the analytics of Kotlin apps (the audit of 2026-11-11)
+    // devices of audio, and the analytics of Kotlin apps
     @Test
     public void deviceStateAndMediaDefinitions() throws Exception {
         String s = "java.lang.String";
@@ -4121,12 +4556,15 @@ public class HookDefinitionsTest {
         check("BiometricManager.getAuthenticatorIds/user", biometric + "int) @biometrics 31- optional");
         // The auth service BiometricManager asks, which apps can ask by its field or name
         String auth = "android.hardware.biometrics.IAuthService$Stub$Proxy ";
-        check("IAuthService.canAuthenticate", auth + "canAuthenticate(java.lang.String,int,int) @biometrics 30- optional");
+        check("IAuthService.canAuthenticate", auth + "canAuthenticate(java.lang.String,int,int) @biometrics 30-36 optional");
+        check("IAuthService.canAuthenticate37", auth + "canAuthenticate(java.lang.String,int,int,int) @biometrics 37- optional");
+        for (String method : new String[]{"getButtonLabel", "getPromptMessage"})
+            check("IAuthService." + method + "37", auth + method + "(int,java.lang.String,int,int) @biometrics_credential 37- optional");
         check("IAuthService.getAuthenticatorIds", auth + "getAuthenticatorIds() @biometrics 30-30 optional");
         check("IAuthService.getAuthenticatorIds/user", auth + "getAuthenticatorIds(int) @biometrics 31- optional");
         for (String method : new String[]{"getButtonLabel", "getPromptMessage", "getSettingName"})
-            check("IAuthService." + method, auth + method + "(int,java.lang.String,int) @biometrics_credential 31- optional");
-        check("IAuthService.getLastAuthenticationTime", auth + "getLastAuthenticationTime(int,int) @biometrics_credential 35- optional");
+            check("IAuthService." + method, auth + method + "(int,java.lang.String,int) @biometrics_credential 31-" + (method.equals("getSettingName") ? "" : "36") + " optional");
+        check("IAuthService.getLastAuthenticationTime", auth + "getLastAuthenticationTime(int,int) @biometrics_credential 34- optional");
         for (String method : new String[]{"getService", "checkService"}) {
             check("ServiceManager." + method + "/biometrics", "android.os.ServiceManager " + method + "(" + s +
                     ") @biometrics 28- optional");
@@ -4253,23 +4691,45 @@ public class HookDefinitionsTest {
         check("Camera.native_setup/package", camera + "native_setup(" + o + ",int," + s + ") @camera_open 31-33 optional");
         check("Camera.native_setup/portrait", camera + "native_setup(" + o + ",int," + s + ",boolean,boolean) @camera_open 33-34 optional");
         check("Camera.native_setup/rotation", camera + "native_setup(" + o + ",int," + s + ",int,boolean,int,int) @camera_open 35-35 optional");
-        check("Camera.native_setup/attribution", camera + "native_setup(" + o + ",int,int,boolean," + parcel + ",int) @camera_open 36- optional");
+        check("Camera.native_setup/attribution", camera + "native_setup(" + o + ",int,int,boolean," + parcel + ",int) @camera_open 35- optional");
         check("Camera.native_setup/compat", camera + "native_setup(" + o + ",int," + compat + ",boolean," + parcel + ",int) @camera_open 36- optional");
         check("Camera._getCameraInfo", camera + "_getCameraInfo(int," + info + ") @camera_open 28-33 optional");
         check("Camera._getCameraInfo/portrait", camera + "_getCameraInfo(int,boolean," + info + ") @camera_open 33-34 optional");
         check("Camera._getCameraInfo/rotation", camera + "_getCameraInfo(int,int,int,int," + info + ") @camera_open 35-35 optional");
-        check("Camera._getCameraInfo/attribution", camera + "_getCameraInfo(int,int," + parcel + ",int," + info + ") @camera_open 36- optional");
+        check("Camera._getCameraInfo/attribution", camera + "_getCameraInfo(int,int," + parcel + ",int," + info + ") @camera_open 35- optional");
         check("Camera._getCameraInfo/compat", camera + "_getCameraInfo(int," + compat + "," + parcel + ",int," + info + ") @camera_open 36- optional");
         // The hidden binder of the camera service, per version of its interface (frameworks/av ICameraService.aidl)
         String service = "android.hardware.ICameraService$Stub$Proxy ", as = "android.content.AttributionSourceState";
         check("ICameraService.getNumberOfCameras/28", service + "getNumberOfCameras(int) @camera_service 28-34 optional");
-        check("ICameraService.getNumberOfCameras/36", service + "getNumberOfCameras(int," + as + ",int) @camera_service 36- optional");
+        check("ICameraService.getNumberOfCameras/36", service + "getNumberOfCameras(int," + as + ",int) @camera_service 35- optional");
         check("ICameraService.addListener", service + "addListener(android.hardware.ICameraServiceListener) @camera_service 28- optional");
         check("ICameraService.getCameraCharacteristics/31", service + "getCameraCharacteristics(" + s + ",int) @camera_service 31-33 optional");
         check("ICameraService.connectDevice/30", service + "connectDevice(android.hardware.camera2.ICameraDeviceCallbacks," + s + "," + s +
                 "," + s + ",int) @camera_service 30-30 optional");
         check("ICameraService.connect/36", service + "connect(android.hardware.ICameraClient,int,int,int,boolean," + as +
+                ",int) @camera_service 35- optional");
+        check("ICameraService.connectLegacy", service + "connectLegacy(android.hardware.ICameraClient,int,int," + s +
+                ",int) @camera_service 28-30 optional");
+        // The rotation as an object
+        check("ICameraService.connect/compat", service + "connect(android.hardware.ICameraClient,int,int," + compat + ",boolean," + as +
                 ",int) @camera_service 36- optional");
+        check("ICameraService.connectDevice/compat", service + "connectDevice(android.hardware.camera2.ICameraDeviceCallbacks," + s +
+                ",int,int," + compat + "," + as + ",int,boolean) @camera_service 36- optional");
+        check("ICameraService.getCameraInfo/compat", service + "getCameraInfo(int," + compat + "," + as + ",int) @camera_service 36- optional");
+        check("ICameraService.getCameraCharacteristics/compat", service + "getCameraCharacteristics(" + s + ",int," + compat + "," + as +
+                ",int) @camera_service 36- optional");
+        String session = "android.hardware.camera2.params.SessionConfiguration";
+        check("ICameraService.getSessionCharacteristics/compat", service + "getSessionCharacteristics(" + s + ",int," + compat + "," +
+                session + "," + as + ",int) @camera_service 36- optional");
+        check("ICameraService.getSessionCharacteristics/34", service + "getSessionCharacteristics(" + s + ",int,boolean," + session +
+                ") @camera_service 34-34 optional");
+        check("ICameraService.createDefaultRequest/34", service + "createDefaultRequest(" + s + ",int) @camera_service 34-34 optional");
+        check("ICameraService.isSessionConfigurationWithParametersSupported/34", service +
+                "isSessionConfigurationWithParametersSupported(" + s + "," + session + ") @camera_service 34-34 optional");
+        check("CameraManager2.getCameraCharacteristics/rotation", "android.hardware.camera2.CameraManager getCameraCharacteristics(" + s +
+                ",int) @camera2_open 35-36 optional");
+        check("CameraManager2.getCameraCharacteristics/compat", "android.hardware.camera2.CameraManager getCameraCharacteristics(" + s +
+                "," + compat + ") @camera2_open 36- optional");
         int services = 0;
         for (JSONObject each : hooks)
             if (each.getString("className").equals("android.hardware.ICameraService$Stub$Proxy")) {
@@ -4277,7 +4737,7 @@ public class HookDefinitionsTest {
                 assertEquals(each.getString("name"), "Use.Camera", each.getString("group"));
                 assertEquals(each.getString("name"), each.getString("methodName").startsWith("connect"), each.optBoolean("notify"));
             }
-        assertEquals(47, services);
+        assertEquals(56, services);
         // The camcorder profiles of a camera by its id
         String profile = "android.media.CamcorderProfile ";
         check("CamcorderProfile.get/camera", profile + "get(int,int) @camcorder_profile 28-");
@@ -4326,18 +4786,138 @@ public class HookDefinitionsTest {
 
     // The permission checks of contexts, the packages of the analytics, the transports of a VPN and the account types of apps
     @Test
-    public void secondAuditDefinitions() throws Exception {
+    public void waysBeneathHooks() throws Exception {
         String s = "java.lang.String";
         check("Context.checkPermission", "android.app.ContextImpl checkPermission(" + s + ",int,int) @package_resolve 28-");
         check("Context.checkPermission/token", "android.app.ContextImpl checkPermission(" + s + ",int,int,android.os.IBinder) " +
                 "@package_resolve 28-30");
         check("ActivityManager.checkComponentPermission", "android.app.ActivityManager checkComponentPermission(" + s +
                 ",int,int,boolean) @package_resolve 28- optional");
+        check("ActivityManager.checkUidPermission", "android.app.ActivityManager checkUidPermission(" + s + ",int) @package_resolve 28- " +
+                "optional");
+        check("ActivityManager.checkComponentPermission/device", "android.app.ActivityManager checkComponentPermission(" + s +
+                ",int,int,int,boolean) @package_resolve 35- optional");
+        check("AccessibilityManager.getEnabledAccessibilityServiceList/user", "android.view.accessibility.AccessibilityManager " +
+                "getEnabledAccessibilityServiceList(int,int) @service_filter 36- optional");
+        check("LocaleManager.setApplicationLocales/delegate", "android.app.LocaleManager setApplicationLocales(" + s +
+                ",android.os.LocaleList,boolean) @package_probe 34- optional");
+        for (String name : new String[]{"ContentResolver.call", "ContentProviderClient.call.authority"})
+            check(name + "/packages", "android.content." + name.split("\\.")[0] + " call(" + s + "," + s + "," + s +
+                    ",android.os.Bundle) @package_probe 31-");
+        for (String name : new String[]{"checkOpNoThrow", "unsafeCheckOpRawNoThrow"})
+            check("AppOpsManager." + name + "/code.device.35", "android.app.AppOpsManager " + name + "(int,int," + s + ",int) " +
+                    "@package_probe 35-35 optional");
+        check("InputMethodManager.getEnabledInputMethodSubtypeListAsUser.34/hidden", "android.view.inputmethod.InputMethodManager " +
+                "getEnabledInputMethodSubtypeListAsUser(" + s + ",boolean,int) @package_answer 34-34 optional");
+        check("TelephonyManager.call", "android.telephony.TelephonyManager call(" + s + "," + s + ") @package_probe 28- optional");
+        String rules = "android.app.NotificationManager ";
+        check("NotificationManager.addAutomaticZenRule", rules + "addAutomaticZenRule(android.app.AutomaticZenRule) @package_probe 28-");
+        check("NotificationManager.updateAutomaticZenRule", rules + "updateAutomaticZenRule(" + s +
+                ",android.app.AutomaticZenRule) @package_probe 28-");
+        check("NotificationManager.addAutomaticZenRule/user", rules + "addAutomaticZenRule(android.app.AutomaticZenRule,boolean) " +
+                "@package_probe 34- optional");
+        check("NotificationManager.updateAutomaticZenRule/user", rules + "updateAutomaticZenRule(" + s +
+                ",android.app.AutomaticZenRule,boolean) @package_probe 34- optional");
+        // What contexts and the package manager ask from Android 11, by the user id and the name of an app
+        String permission = "android.permission.PermissionManager ";
+        // What is set for an app which is installed only, or refused in another way for one
+        check("NotificationManager.setNotificationDelegate", "android.app.NotificationManager setNotificationDelegate(" + s + ") " +
+                "@package_probe 29-");
+        check("NotificationManager.getNotificationDelegate", "android.app.NotificationManager getNotificationDelegate() @package_result " +
+                "29-");
+        String jobs = "android.app.JobSchedulerImpl ";
+        check("JobScheduler.schedule", jobs + "schedule(android.app.job.JobInfo) @package_probe 28- optional");
+        check("JobScheduler.enqueue", jobs + "enqueue(android.app.job.JobInfo,android.app.job.JobWorkItem) @package_probe 28- optional");
+        check("PermissionManager.checkPermission/uid", permission + "checkPermission(" + s + ",int,int) @package_resolve 30-34 optional");
+        check("PermissionManager.checkPermission/uid.34", permission + "checkPermission(" + s +
+                ",int,int,int) @package_resolve 34- optional");
+        check("PermissionManager.checkPackageNamePermission", permission + "checkPackageNamePermission(" + s + "," + s +
+                ",int) @package_probe 30-34 optional");
+        check("PermissionManager.checkPackageNamePermission.34", permission + "checkPackageNamePermission(" + s + "," + s +
+                ",int,int) @package_probe 34- optional");
+        // Calls which tell about an app named by an object, and the payment app
+        String trusted = "isTrustedForMediaControl(android.media.session.MediaSessionManager$RemoteUserInfo) @package_answer ";
+        check("MediaSessionManager.isTrustedForMediaControl", "android.media.session.MediaSessionManager " + trusted + "28-");
+        check("MediaCommunicationManager.isTrustedForMediaControl", "android.media.MediaCommunicationManager " + trusted + "31- optional");
+        String keyboards = "android.view.inputmethod.InputMethodManager getEnabledInputMethodSubtypeList";
+        check("InputMethodManager.getEnabledInputMethodSubtypeList/hidden", keyboards +
+                "(android.view.inputmethod.InputMethodInfo,boolean) @package_answer 28-");
+        check("InputMethodManager.getEnabledInputMethodSubtypeListAsUser/hidden", keyboards + "AsUser(" + s +
+                ",boolean,android.os.UserHandle) @package_answer 34- optional");
+        check("SpeechRecognizer.createSpeechRecognizer/hidden", "android.speech.SpeechRecognizer createSpeechRecognizer(" +
+                "android.content.Context,android.content.ComponentName) @package_probe 31-");
+        String cards = "android.nfc.cardemulation.CardEmulation ";
+        for (String method : new String[]{"getDescriptionForPreferredPaymentService", "getAidsForPreferredPaymentService",
+                "getRouteDestinationForPreferredPaymentService"})
+            check("CardEmulation." + method, cards + method + "() @package_answer 30-");
+        for (String method : new String[]{"isDefaultServiceForCategory", "isDefaultServiceForAid"})
+            check("CardEmulation." + method, cards + method + "(android.content.ComponentName," + s + ") @package_probe 28-");
+        // The index of all apps, by the session of this user and of the work profile
+        String search = "android.app.appsearch.";
+        String document = "getByDocumentId(" + s + "," + s + ",android.app.appsearch.GetByDocumentIdRequest," +
+                "java.util.concurrent.Executor,android.app.appsearch.BatchResultCallback) @app_search ";
+        String schema = "getSchema(" + s + "," + s + ",java.util.concurrent.Executor,java.util.function.Consumer) @app_search ";
+        check("AppSearch.getResults", search + "SearchResultPage getResults() @app_search 31- optional");
+        check("AppSearch.getByDocumentId", search + "GlobalSearchSession " + document + "33-34");
+        check("AppSearch.getByDocumentId.34", search + "ReadOnlyGlobalSearchSession " + document + "34- optional");
+        check("AppSearch.getSchema", search + "GlobalSearchSession " + schema + "33-34");
+        check("AppSearch.getSchema.34", search + "ReadOnlyGlobalSearchSession " + schema + "34- optional");
+        check("AppSearch.registerObserverCallback", search + "GlobalSearchSession registerObserverCallback(" + s +
+                ",android.app.appsearch.observer.ObserverSpec,java.util.concurrent.Executor," +
+                "android.app.appsearch.observer.ObserverCallback) @app_search 33-");
+        check("AppSearch.getSchemas", search + "GetSchemaResponse getSchemas() @app_search 35-");
+        check("AppSearch.getPubliclyVisibleSchemas", search + "GetSchemaResponse getPubliclyVisibleSchemas() @app_search 35-");
+        // The virtual MIDI devices of apps
+        String midi = "android.media.midi.MidiManager", device = "(android.media.midi.MidiDeviceInfo) @midi_devices 28- optional";
+        check("MidiManager.getDevices", midi + " getDevices() @midi_devices 28-");
+        check("MidiManager.getDevicesForTransport", midi + " getDevicesForTransport(int) @midi_devices 33-");
+        check("MidiManager.DeviceListener.onDeviceAdded", midi + "$DeviceListener onDeviceAdded" + device);
+        check("MidiManager.DeviceListener.onDeviceRemoved", midi + "$DeviceListener onDeviceRemoved" + device);
+        check("MidiManager.DeviceListener.onDeviceStatusChanged", midi + "$DeviceListener onDeviceStatusChanged(" +
+                "android.media.midi.MidiDeviceStatus) @midi_devices 28- optional");
         // The binder proxies under the lookups of user ids and sync adapters, which apps call by reflection
         String pm = "android.content.pm.IPackageManager$Stub$Proxy ";
         check("IPackageManager.getPackagesForUid", pm + "getPackagesForUid(int) @package_resolve 28- optional");
         check("IPackageManager.getNameForUid", pm + "getNameForUid(int) @package_resolve 28- optional");
         check("IPackageManager.checkUidSignatures", pm + "checkUidSignatures(int,int) @package_resolve 28- optional");
+        String component = "android.content.ComponentName";
+        check("IPackageManager.isPackageAvailable", pm + "isPackageAvailable(" + s + ",int) @package_probe 28- optional");
+        check("IPackageManager.getInstallerPackageName", pm + "getInstallerPackageName(" + s + ") @package_probe 28- optional");
+        check("IPackageManager.getInstallerPackageName/result", pm + "getInstallerPackageName(" + s + ") @package_result 28- optional");
+        check("IPackageManager.getApplicationEnabledSetting", pm + "getApplicationEnabledSetting(" + s + ",int) @package_probe 28- " +
+                "optional");
+        check("IPackageManager.getComponentEnabledSetting", pm + "getComponentEnabledSetting(" + component + ",int) @package_probe 28- " +
+                "optional");
+        check("IPackageManager.getFlagsForUid", pm + "getFlagsForUid(int) @package_probe 28- optional");
+        check("IPackageManager.getActivityInfo", pm + "getActivityInfo(" + component + ",int,int) @package_probe 28-32 optional");
+        check("IPackageManager.checkSignatures", pm + "checkSignatures(" + s + "," + s + ") @package_probe 28-33 optional");
+        check("IPackageManager.getInstrumentationInfo", pm + "getInstrumentationInfo(" + component + ",int) @package_probe 28-33 optional");
+        check("IPackageManager.queryInstrumentation", pm + "queryInstrumentation(" + s + ",int) @generic_filter_by_uid 28-33 optional");
+        String am = "android.app.IActivityManager$Stub$Proxy ";
+        check("IActivityManager.getPackageProcessState", am + "getPackageProcessState(" + s + "," + s + ") @package_probe 28- optional");
+        check("IActivityManager.isAppForeground", am + "isAppForeground(int) @package_probe 28-28 optional");
+        check("IActivityManager.getIntentSender/hidden", am + "getIntentSender(int," + s + ",android.os.IBinder," + s +
+                ",int,android.content.Intent[]," + s + "[],int,android.os.Bundle,int) @package_probe 28-29 optional");
+        check("IActivityManager.getProviderMimeType/hidden", am + "getProviderMimeType(android.net.Uri,int) @provider_hidden 28-33 " +
+                "optional");
+        String account = "(android.accounts.Account," + s + ")", content = "android.content.IContentService$Stub$Proxy ";
+        check("IContentService.getIsSyncable", content + "getIsSyncable" + account + " @package_resolve 28- optional");
+        check("IContentService.getIsSyncable/authority", content + "getIsSyncable" + account + " @provider_hidden 34- optional");
+        String nm = "android.app.INotificationManager$Stub$Proxy ";
+        check("INotificationManager.cancelNotificationWithTag/hidden", nm + "cancelNotificationWithTag(" + s + "," + s +
+                ",int,int) @package_probe 28-29 optional");
+        check("INotificationManager.cancelNotificationWithTag/hidden.30", nm + "cancelNotificationWithTag(" + s + "," + s + "," + s +
+                ",int,int) @package_probe 30- optional");
+        check("INotificationManager.cancelAllNotifications/hidden", nm + "cancelAllNotifications(" + s + ",int) @package_probe 28- " +
+                "optional");
+        check("INotificationManager.areNotificationsEnabledForPackage", nm + "areNotificationsEnabledForPackage(" + s +
+                ",int) @package_probe 28- optional");
+        String usage = "android.app.usage.IUsageStatsManager$Stub$Proxy ";
+        check("IUsageStatsManager.queryUsageStats", usage + "queryUsageStats(int,long,long," + s + ") @usageevents_query 28-30 optional");
+        check("IUsageStatsManager.queryUsageStats.31", usage + "queryUsageStats(int,long,long," + s + ",int) @usageevents_query 31- " +
+                "optional");
+        check("IUsageStatsManager.queryConfigurationStats", usage + "queryConfigurationStats(int,long,long," + s +
+                ") @usageevents_query 28- optional");
         // And under the lookups and lists of packages, with flags of an int up to Android 12 and a long later
         // (IPackageManager.aidl of android12-release and android13-release)
         for (String[] version : new String[][]{{"", "int", "28-32"}, {".33", "long", "33-"}}) {
@@ -4409,6 +4989,14 @@ public class HookDefinitionsTest {
                 "java.lang.String[],android.accounts.AccountManagerCallback,android.os.Handler) @account_authenticators 28-");
         check("AccountManager.getAccountsAndVisibilityForPackage/apps", a +
                 "getAccountsAndVisibilityForPackage(java.lang.String,java.lang.String) @account_authenticators 28-");
+        check("AccountManager.getAuthenticatorTypesAsUser/apps", a + "getAuthenticatorTypesAsUser(int) @account_authenticators 28- " +
+                "optional");
+        String add = "(java.lang.String,java.lang.String,java.lang.String[],android.os.Bundle,android.app.Activity," +
+                "android.accounts.AccountManagerCallback,android.os.Handler";
+        check("AccountManager.addAccount/apps", a + "addAccount" + add + ") @account_authenticators 28-");
+        check("AccountManager.addAccountAsUser/apps", a + "addAccountAsUser" + add + ",android.os.UserHandle) @account_authenticators " +
+                "28- optional");
+        check("AccountManager.startAddAccountSession/apps", a + "startAddAccountSession" + add + ") @account_authenticators 28-");
         for (JSONObject hook : hooks)
             if ("@account_authenticators".equals(hook.getString("luaScript")))
                 assertEquals(hook.getString("name"), "Get.Applications", hook.getString("group"));

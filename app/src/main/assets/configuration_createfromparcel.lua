@@ -26,9 +26,11 @@
 -- Resources.mSystem) they get the codes by updateConfiguration, like locale pushes the languages, and from then on the
 -- codes are faked where the resources get a configuration (ResourcesImpl.updateConfiguration, also when they are made),
 -- as a copy, since the caller keeps its own.
--- shortcut: the configuration of the process, which apps read by reflection (ActivityThread.mConfiguration and
--- ResourcesManager.mResConfiguration) or from the activity manager (IActivityManager.getConfiguration), keeps the real
--- codes; upgrade like locale (processconfig) when apps are seen reading them.
+-- The configuration of the process, which apps read by reflection (ActivityThread.mConfiguration, of
+-- ConfigurationController from Android 12, and ResourcesManager.mResConfiguration), gets them once too (see
+-- processcodes): each later one comes from its parcel, like the one of the activity manager.
+-- The configuration of the first activity can be read from its parcel while the hooks are being installed, so the one of
+-- its display (Display.getDisplayAdjustments, hidden, but for every app) gets the codes when an app reads it.
 
 local MNC_ZERO = 0xffff
 
@@ -107,14 +109,58 @@ function push(param)
     return ok and changed
 end
 
--- A configuration made from its parcel (Configuration.CREATOR.createFromParcel), and once the field hook, which leaves
--- the field
+-- The field of a class, also a private one, nil when there is none
+function declared(class, name)
+    -- Lua sees a Class as its static members, so the methods of Class get the class as the object
+    local fields = luajava.bindClass('java.lang.Class').getDeclaredFields(class)
+    for index = 1, fields['length'] do
+        if fields[index]:getName() == name then
+            fields[index]:setAccessible(true)
+            return fields[index]
+        end
+    end
+    return nil
+end
+
+-- The configurations of the process, which are its own and not of a caller, with the fake codes in place; each apart, as
+-- a version can lack one of them
+function processcodes(param)
+    local function fake(class, name, owner)
+        pcall(function()
+            local found = luajava.bindClass(class)
+            local object = owner(found)
+            local field = object and declared(found, name)
+            local configuration = field and field:get(object)
+            local mcc, mnc = fakecodes(param, configuration)
+            if mcc ~= nil then
+                configuration.mcc = mcc
+                configuration.mnc = mnc
+            end
+        end)
+    end
+    local thread = function(class) return class:currentActivityThread() end
+    fake('android.app.ActivityThread', 'mConfiguration', thread)
+    fake('android.app.ConfigurationController', 'mConfiguration', function()
+        local class = luajava.bindClass('android.app.ActivityThread')
+        local field = declared(class, 'mConfigurationController')
+        return field and field:get(thread(class))
+    end)
+    fake('android.app.ResourcesManager', 'mResConfiguration', function(class) return class:getInstance() end)
+end
+
+-- A configuration made from its parcel (Configuration.CREATOR.createFromParcel) or read into one which is there already
+-- (readFromParcel), like the one in the information of a task (TaskInfo), the one of a display
+-- (DisplayAdjustments.getConfiguration), and once the field hook, which leaves the field
 function after(hook, param)
     if hook:getMethodName() == '#mSystem' then
         push(param)
+        processcodes(param)
         return false
     end
     local configuration = param:getResult()
+    if hook:getMethodName() == 'readFromParcel' then
+        configuration = param:getThis()
+    end
     local mcc, mnc = fakecodes(param, configuration)
     if mcc == nil then
         return false

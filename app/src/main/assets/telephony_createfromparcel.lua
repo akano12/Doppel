@@ -22,12 +22,11 @@
 -- Android 9 to 17 write these fields first, in the same order (the source of the PhoneAccount of Android 17 is not
 -- published yet), and the rest of the parcel is copied as it is; an object of which the fields read back other values,
 -- like of a ROM which writes other fields first, or which does not read back whole, stays as it is.
--- On Android 9 and 10 the card id or card string, which apps with the phone state permission get, is the ICCID of a SIM
--- card too, and is made none like the ICCID (see card).
+-- The card id or card string, which apps with the phone state permission get up to Android 10 and apps with identifier
+-- access later, is the ICCID of a SIM card too, and is made none like the ICCID (see card).
 -- With the variant settings the data roaming, see roaming.
--- shortcut: the EID of an eSIM in the card id or card string, the card string of Android 11 and later (which only apps
--- with identifier access get) and the group UUID of a SubscriptionInfo stay real in its parcel and fields, upgrade when
--- apps are seen reading them so.
+-- shortcut: the EID of an eSIM in the card id or card string and the group UUID of a SubscriptionInfo stay real in its
+-- parcel and fields, upgrade when apps are seen reading them so.
 
 function after(hook, param)
     local result = param:getResult()
@@ -153,17 +152,14 @@ function roaming(param, info, real, fake)
     return tostring(value), '0'
 end
 
--- The card id (Android 9) or the card string (Android 10) of a SubscriptionInfo, which Android writes after its number,
--- roaming, MCC, MNC, country, icon, whether it is embedded and its access rules, is the ICCID of a SIM card: none, like
--- the ICCID, and like Android 11 and later give apps without identifier access (clearCardString). Copies the fields
--- before it into the new parcel when it is the ICCID; an EID, other versions and a parcel which does not read so stay.
+-- The card id (Android 9) or the card string (later) of a SubscriptionInfo, which Android writes after its number,
+-- roaming, MCC, MNC, country, icon (up to Android 12), whether it is embedded and its access rules, is the ICCID of a
+-- SIM card: none, like the ICCID, and like Android 11 and later give apps without identifier access (clearCardString).
+-- Copies the fields before it into the new parcel when it is the ICCID; an EID and a parcel which does not read so stay.
 function card(real, fake, iccid)
     local after = real:dataPosition()
     local ok, at = pcall(function()
         local sdk = luajava.bindClass('android.os.Build$VERSION').SDK_INT
-        if sdk ~= 28 and sdk ~= 29 then
-            return nil
-        end
         real:readInt() -- the data roaming
         if sdk == 28 then
             real:readInt() -- the MCC
@@ -175,7 +171,7 @@ function card(real, fake, iccid)
         real:readString() -- the country
         if sdk == 28 then
             luajava.bindClass('android.graphics.Bitmap').CREATOR:createFromParcel(real)
-        else
+        elseif sdk < 33 then
             real:readParcelable(nil) -- the icon with the name of its class, or none
         end
         real:readInt() -- whether it is embedded

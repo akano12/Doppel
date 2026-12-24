@@ -22,7 +22,7 @@
 -- a folder (EISDIR), and on failure the FileNotFoundException of open0, the path of the app with the reason
 -- (io_util.c throwFileNotFoundException), without a cause, and the frames of open0: the native open0 on top of the
 -- frames of FileInputStream and the app below it, without those of the hook framework between them, which
--- XParam.withoutHookFrames does not know by their obfuscated names (seen on Android 9 with LSPosed).
+-- XParam.withoutHookFrames does not know by their obfuscated names.
 -- The field fd of FileInputStream, found once. Lua sees a Class as its static members, so the methods of Class get the
 -- class as the object; the fields are listed, which Android does not report as a use of a hidden API (see features)
 local found = {}

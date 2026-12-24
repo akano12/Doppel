@@ -120,6 +120,13 @@ class ModernBackend implements XBackend {
 
             Throwable hidden = null;
             StackTraceElement[] here = null;
+            // An exception whose constructor is hooked, like MediaCodec.CryptoException, has the frames too, though not thrown
+            if (thrown == null && !answered && chain.getThisObject() instanceof Throwable && member instanceof Constructor)
+                try {
+                    here = new Throwable().getStackTrace();
+                    hideMade((Throwable) chain.getThisObject(), member, here);
+                } catch (Throwable ignored) {
+                }
             for (int i = Math.min(last, callbacks.length - 1); ; i--) {
                 // Before after, so a copy a script makes of it, like with another message, has none either: setResult takes
                 // the frames of Doppel out of the copy by their names, after which the others are no longer found by their
@@ -196,12 +203,9 @@ class ModernBackend implements XBackend {
     // with here[0] the frame of the interceptor; the frames are found by their place, since the framework's
     // are obfuscated and a release build renames the synthetic ones of Doppel
     static StackTraceElement[] unhooked(StackTraceElement[] trace, StackTraceElement[] here, Member member) {
-        int interceptor = trace.length - here.length;
-        if (interceptor < 1)
+        if (!madeUnder(trace, here))
             return null;
-        for (int i = 1; i < here.length; i++)
-            if (!here[i].equals(trace[interceptor + i]))
-                return null;
+        int interceptor = trace.length - here.length;
 
         // The original method is the nearest frame above the interceptor which has its class and name
         boolean constructor = (member instanceof Constructor);
@@ -222,6 +226,36 @@ class ModernBackend implements XBackend {
         System.arraycopy(trace, 0, result, 0, original + 1);
         System.arraycopy(trace, trace.length - below, result, original + 1, below);
         return result;
+    }
+
+    // The trace of an exception starts below the frames of its own class and the classes it extends, like its constructors
+    static void hideMade(Throwable made, Member constructor, StackTraceElement[] here) {
+        StackTraceElement[] trace = made.getStackTrace();
+        int stub = stub(here, constructor);
+        if (stub < 0 || !madeUnder(trace, here))
+            return;
+        int from = trace.length - here.length + stub + 1;
+        while (from < trace.length && isClassOf(made, trace[from].getClassName()))
+            from++;
+        made.setStackTrace(Arrays.copyOfRange(trace, from, trace.length));
+    }
+
+    private static boolean isClassOf(Throwable made, String name) {
+        for (Class<?> cls = made.getClass(); cls != Object.class; cls = cls.getSuperclass())
+            if (cls.getName().equals(name))
+                return true;
+        return false;
+    }
+
+    // Whether the trace ends with the frames below here[0], the interceptor
+    private static boolean madeUnder(StackTraceElement[] trace, StackTraceElement[] here) {
+        int interceptor = trace.length - here.length;
+        if (interceptor < 1)
+            return false;
+        for (int i = 1; i < here.length; i++)
+            if (!here[i].equals(trace[interceptor + i]))
+                return false;
+        return true;
     }
 
     // The stub is the first frame below the interceptor of Doppel, whose name the interface of the framework fixes,

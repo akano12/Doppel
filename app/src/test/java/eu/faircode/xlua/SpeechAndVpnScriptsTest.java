@@ -27,10 +27,10 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
-// The scripts of ways around the hooks which audits found: the kernel in /proc, speech recognition, the addresses
-// of a VPN, blocked methods without a return type, the HDR luminance of the panel and the MMS user agent of the
-// carrier configuration; Android classes are Lua stand-ins
-public class AuditScriptsTest {
+// The scripts of speech recognition and of the addresses and properties of a VPN, and of the kernel in /proc, blocked
+// methods without a return type, the HDR luminance of the panel and the MMS user agent of the carrier configuration;
+// Android classes are Lua stand-ins
+public class SpeechAndVpnScriptsTest {
     private static final String STUBS = String.join("\n",
             "function hookof(method, types)",
             "  return { getMethodName = function(self) return method end,",
@@ -77,6 +77,48 @@ public class AuditScriptsTest {
 
     private static Globals load(String script) throws Exception {
         return Scripts.load(script, STUBS);
+    }
+
+    // The interface of a VPN is looked up by a name no device has, so Android gives its own answer for a missing one
+    @Test
+    public void interfacesOfVpnsAreNotFoundByName() throws Exception {
+        String ask = "local function ask(method, index, value)\n" +
+                "  local param = paramof(nil, { [index] = value })\n" +
+                "  param.setArgument = function(self, at, to) self.args[at] = to end\n" +
+                "  local changed = before(hookof(method), param)\n" +
+                "  return tostring(changed) .. ' ' .. tostring(param.args[index]) end\n";
+        Globals globals = load("vpn_lookup");
+        for (String method : new String[]{"getRxBytes", "getTxBytes", "getRxPackets", "getTxPackets", "getIfaceStats"}) {
+            assertEquals("true tun0-none", Scripts.run(globals, ask + "return ask('" + method + "', 0, 'tun0')").arg1().tojstring());
+            assertEquals("false wlan0", Scripts.run(globals, ask + "return ask('" + method + "', 0, 'wlan0')").arg1().tojstring());
+            assertEquals("false nil", Scripts.run(globals, ask + "return ask('" + method + "', 0, nil)").arg1().tojstring());
+        }
+        Varargs sockets = Scripts.run(globals, ask + "return ask('setsockoptIfreq', 3, 'wg0'), ask('setsockoptIfreq', 3, 'rmnet0')");
+        assertEquals("true wg0-none", sockets.arg1().tojstring());
+        assertEquals("false rmnet0", sockets.arg(2).tojstring());
+        Varargs addresses = Scripts.run(globals, ask + "return ask('android_getaddrinfo', 0, 'fe80::1%tun0'),\n" +
+                "  ask('android_getaddrinfo', 0, 'fe80::1%wlan0'), ask('android_getaddrinfo', 0, 'tun0.example.org')");
+        assertEquals("true fe80::1%tun0-none", addresses.arg1().tojstring());
+        assertEquals("false fe80::1%wlan0", addresses.arg(2).tojstring());
+        assertEquals("false tun0.example.org", addresses.arg(3).tojstring());
+        // Names the app resolves do not run the script
+        Varargs filters = Scripts.run(globals, "return filter(hookof('android_getaddrinfo'))[1], filter(hookof('getRxBytes'))");
+        assertEquals("*%*", filters.arg1().tojstring());
+        assertTrue(filters.arg(2).isnil());
+    }
+
+    @Test
+    public void networkOfTheTypeVpnIsMissing() throws Exception {
+        String ask = "local function ask(method, type)\n" +
+                "  local param = paramof('real', { [0] = type })\n" +
+                "  return before(hookof(method), param), param.set, param.result end\n";
+        for (String method : new String[]{"getNetworkForType", "getLinkPropertiesForType"}) {
+            Varargs vpn = Scripts.run(load("vpn_lookup"), ask + "return ask('" + method + "', 17)");
+            assertTrue(vpn.arg1().toboolean());
+            assertTrue(vpn.arg(2).toboolean());
+            assertTrue(vpn.arg(3).isnil());
+            assertFalse(Scripts.run(load("vpn_lookup"), ask + "return ask('" + method + "', 1)").arg1().toboolean());
+        }
     }
 
     // The kernel release and version of /proc like those of Os.uname, with the builder and compiler of the AOSP build

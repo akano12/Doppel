@@ -19,7 +19,7 @@
 -- in the text; the other fields stay:
 -- WifiInfo: the network name, the address of the access point, the MAC and IP address, the id of the saved network,
 -- the Passpoint provider and the multi-link information; its variant mac of Read.Identifiers only the MAC address
--- NetworkInfo: the extra info, which is the network name or the APN
+-- NetworkInfo: the extra info, which is the network name or the APN, also in its hidden short text, which it ends
 -- LinkProperties: the addresses of the device, the DNS servers, the domains, the DHCP server, the routes and the
 -- NAT64 prefix
 -- NetworkRegistrationInfo, also in the text of ServiceState: the cell
@@ -255,7 +255,11 @@ function after(hook, param)
 
     local fake, restricted
     local class = hook:getClassName()
-    if class == 'android.net.wifi.WifiInfo' and string.match(hook:getName(), '/(.*)$') == 'mac' then
+    if hook:getName() == 'NetworkInfo.toShortString' then
+        -- Empty, like the getter
+        local head, extra = string.match(result, '^(.* extra: )(.*)$')
+        fake, restricted = head, (extra ~= nil and extra ~= '')
+    elseif class == 'android.net.wifi.WifiInfo' and string.match(hook:getName(), '/(.*)$') == 'mac' then
         -- Read.Identifiers: only the MAC address, like getMacAddress, for an app which is not restricted in Read.Network
         fake, restricted = replace(result, ', MAC: ', ', ', HIDDEN_MAC, { ['00:00:00:00:00:00'] = true })
     elseif class == 'android.net.wifi.WifiInfo' then

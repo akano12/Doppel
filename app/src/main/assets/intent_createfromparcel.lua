@@ -53,6 +53,9 @@ local TYPE_VPN = 17
 local EXTRAS = {
     network = {
         ['android.net.conn.CONNECTIVITY_CHANGE'] = { 'extraInfo' },
+        -- The access point of the mobile data, which names the operator, like the extra info of its NetworkInfo: up to
+        -- Android 10 sticky for any app, later for apps which may read the phone state
+        ['android.intent.action.ANY_DATA_STATE'] = { 'apn' },
         -- The saved network that changed, with its name, of Android 9 to 10 for any app; without it, like the
         -- broadcast Android sends when several networks changed (multipleChanges)
         ['android.net.wifi.CONFIGURED_NETWORKS_CHANGE'] = { 'wifiConfiguration' },
@@ -497,8 +500,19 @@ function after(hook, param)
         extras:remove('address')
         intent:replaceExtras(extras)
         return true
-    elseif name == 'timezone' and action == 'android.intent.action.TIMEZONE_CHANGED' then
-        -- The new time zone of the device, which the fake one replaces, like timezone (setting value.timezone), for
+    elseif name == 'message' and action == 'android.provider.Telephony.SMS_CB_RECEIVED' then
+        -- An alert to all phones of a cell (SmsCbMessage), with the cell
+        local extras = intent:getExtras()
+        if extras == nil or not extras:containsKey('message') then
+            return false
+        end
+        extras:remove('message')
+        intent:replaceExtras(extras)
+        return true
+    elseif name == 'timezone' and (action == 'android.intent.action.TIMEZONE_CHANGED' or
+            action == 'android.intent.action.NETWORK_SET_TIMEZONE') then
+        -- The new time zone of the device, also the one of the mobile network, which Android 9 and 10 keep for every app
+        -- that registers for it (sticky), which the fake one replaces, like timezone (setting value.timezone), for
         -- the broadcasts which still reach a receiver (see receiver_skip)
         local extras = intent:getExtras()
         if extras == nil or not extras:containsKey('time-zone') then

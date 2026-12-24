@@ -441,6 +441,16 @@ public class IntentScriptTest {
         assertTrue(wifi.arg(4).toboolean());
         assertTrue(wifi.arg(5).isnil());
         assertEquals(1, wifi.arg(6).toint());
+        // The access point of the mobile data, which names the operator
+        Varargs data = run(
+                "local data = intentof('android.intent.action.ANY_DATA_STATE', { apn = 'epc.tmobile.com', apnType = 'default',\n" +
+                        "  state = 'CONNECTED' })\n" +
+                        "return after(hookof('Intent.createFromParcel/network'), paramof(data)), data.extras.apn,\n" +
+                        "  data.extras.apnType, data.extras.state");
+        assertTrue(data.arg(1).toboolean());
+        assertTrue(data.arg(2).isnil());
+        assertEquals("default", data.arg(3).tojstring());
+        assertEquals("CONNECTED", data.arg(4).tojstring());
         // The saved network that changed, like the broadcast of Android when several networks changed
         Varargs saved = run(
                 "local changed = intentof('android.net.wifi.CONFIGURED_NETWORKS_CHANGE', { wifiConfiguration = 'Home',\n" +
@@ -939,6 +949,20 @@ public class IntentScriptTest {
         assertEquals("[B", result.arg(3).tojstring());
     }
 
+    // An alert to all phones of a cell has the cell too
+    @Test
+    public void alertIsEmpty() {
+        Varargs result = run(
+                "local intent = intentof('android.provider.Telephony.SMS_CB_RECEIVED', { message = 'alert', phone = 1 })\n" +
+                        "local restricted = after(hookof('Intent.createFromParcel/message'), paramof(intent))\n" +
+                        "local again = after(hookof('Intent.createFromParcel/message'), paramof(intent))\n" +
+                        "return restricted, intent.extras.message, intent.extras.phone, again");
+        assertTrue(result.arg(1).toboolean());
+        assertTrue(result.arg(2).isnil());
+        assertEquals(1, result.arg(3).toint());
+        assertFalse(result.arg(4).toboolean());
+    }
+
     // The messages for the default SMS app are like the received ones
     @Test
     public void deliveredMessagesAreEmpty() {
@@ -977,6 +1001,13 @@ public class IntentScriptTest {
                         "after(hookof('Intent.createFromParcel/timezone'), paramof(intent))\n" +
                         "return intent.extras['time-zone']");
         assertEquals("UTC", utc.arg1().tojstring());
+
+        // The zone of the mobile network, which Android 9 and 10 give each app that registers for it
+        Varargs network = run(
+                "local intent = intentof('android.intent.action.NETWORK_SET_TIMEZONE', { ['time-zone'] = 'Europe/Amsterdam' })\n" +
+                        "after(hookof('Intent.createFromParcel/timezone'), paramof(intent))\n" +
+                        "return intent.extras['time-zone']");
+        assertEquals("UTC", network.arg1().tojstring());
     }
 
     // Huawei's documented activity callback action is skipped by the existing activity receiver hooks
@@ -1045,6 +1076,8 @@ public class IntentScriptTest {
                 {"dispatchof('ActivityThread.handleReceiver/timezone', 'handleReceiver', 1), { [0] = dataof(zone) }",
                         "true", "finish,skip"},
                 {"dispatchof('ActivityThread.handleReceiver/timezone', 'handleReceiver', 1), " +
+                        "{ [0] = dataof('android.intent.action.NETWORK_SET_TIMEZONE') }", "true", "finish,skip"},
+                {"dispatchof('ActivityThread.handleReceiver/timezone', 'handleReceiver', 1), " +
                         "{ [0] = dataof('android.intent.action.TIME_SET') }", "false", ""},
                 {"dispatchof('ActivityThread.handleReceiver/timezone', 'handleReceiver', 1), { [0] = nil }", "false", ""},
                 {"dispatchof('ActivityThread.handleReceiver/battery', 'handleReceiver', 1), { [0] = dataof(zone) }",
@@ -1091,7 +1124,15 @@ public class IntentScriptTest {
                 {"dispatchof('ReceiverDispatcher.performReceive.sender/message', 'performReceive', 10), { [0] = " +
                         "intentof('android.intent.action.DATA_SMS_RECEIVED', {}), [4] = false, [6] = true }", "true", "skip"},
                 {"dispatchof('ReceiverDispatcher.performReceive/message', 'performReceive', 7), { [0] = " +
-                        "intentof('android.provider.Telephony.WAP_PUSH_RECEIVED', {}), [4] = false, [5] = false }", "false", ""},
+                        "intentof('android.provider.Telephony.WAP_PUSH_RECEIVED', {}), [4] = false, [5] = false }", "true", "skip"},
+                {"dispatchof('ActivityThread.handleReceiver/message', 'handleReceiver', 1), " +
+                        "{ [0] = dataof('android.provider.Telephony.SMS_CB_RECEIVED') }", "true", "finish,skip"},
+                {"dispatchof('ReceiverDispatcher.performReceive/message', 'performReceive', 7), { [0] = " +
+                        "intentof('android.provider.Telephony.SIM_FULL', {}), [4] = false, [5] = false }", "false", ""},
+                {"dispatchof('ReceiverDispatcher.performReceive/battery', 'performReceive', 7), { [0] = " +
+                        "intentof('android.os.action.POWER_SAVE_MODE_CHANGED', {}), [4] = false, [5] = false }", "true", "skip"},
+                {"dispatchof('ReceiverDispatcher.performReceive/battery', 'performReceive', 7), { [0] = " +
+                        "intentof('android.intent.action.BATTERY_CHANGED', {}), [4] = false, [5] = false }", "false", ""},
         };
         for (String[] test : cases) {
             Varargs result = Scripts.run(skip, "return deliver(" + test[0] + ")");

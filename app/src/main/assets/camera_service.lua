@@ -20,7 +20,7 @@
 -- camera id goes to the service for an id no device has, so the app gets the answer of the service for that, with its
 -- own id in the message. CameraManager and Camera call the service themselves and have hooks of their own, see internal.
 local PROBE = '1234567' -- a number, since the service parses the ids as numbers (see camera2_open)
-local AT = { connect = 1, connectDevice = 1 } -- the argument with the id, else the first
+local AT = { connect = 1, connectLegacy = 1, connectDevice = 1 } -- the argument with the id, else the first
 local KEY = 'camera.service'
 
 function internal()

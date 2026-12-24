@@ -129,86 +129,36 @@ With *Use tracking*, restricted apps are not told about the other users and prof
 Restrictions
 ------------
 
-A restriction hides data (an empty list) or fakes it (an empty or fake value).
-An app restricted by *Run commands*, or by a group whose values commands could read, cannot run system programs or
-shells, like getprop, pm, cat or sh: each command fails like a program the app may not run (`IOException`, error=13,
-Permission denied), and `File.canExecute`, `Os.access` and `Files.isExecutable` say no for it too, so the values cannot be read past the fakes. Programs which come in the app's own native library folder still run: they are native code of the app,
-which Doppel does not cover anyway.
+A restriction hides data (an empty list) or fakes it (an empty or fake value). What you can choose yourself is in *Fake values*.
 The details are in [hooks.json](app/src/main/assets/hooks.json).
 
 <details>
 <summary><b>Who you are</b> · 5 groups</summary>
 
-* **Read account name**: fake name, also in contacts and calendars
-* **Read biometric sensors**: no fingerprint sensor, face or iris unlock, also in the prompt of biometrics
-* **Read identifiers**: serial unknown unless you set one, Android ID (one for each developer which stays the same, like Android gives it,
-  or new each boot if you choose so), DRM id (one for each app which stays the same, like the one of Widevine),
-  advertising and app set ID, MAC addresses, ids of file systems made of their UUID;
-  the permanent ids of the chip, SD card and storage in /sys do not exist, and neither do the advertising ids (OAID)
-  of the services of device makers (Samsung, Lenovo, Asus, OPPO, OnePlus, realme, Honor, Huawei, Coolpad, Nubia,
-  Freeme and 360, also any service with one of their interfaces), the ids they and SDKs keep in the settings
-  (Huawei, Honor, Xiaomi, OnePlus, Amazon Fire OS, Baidu) and the SIM serial in their system properties, nor does
-  the install referrer of the Play Store (the ad click the app's install came from);
-  the GSF id of Google services is hidden from every app but Play services and the services framework themselves,
-  also from the Play Store and the other apps of Google, which see none like on a device which never checked in and
-  may lose functions which need it;
-  the app set ID service of Play services cannot be bound, so its library makes an id of the app itself, like
-  without Play services
-* **Read telephony data**: no IMEI or MEID unless you set one (then each SIM slot has its own, of the same model),
-  no ESN, fake phone number and more, also in the phone accounts of the SIMs and in the calls of the call log; no SIM
-  serial (ICCID) or subscriber id (IMSI), like Android 11 and later give apps without privileges (Android 10 and later
-  for the SIM serial and IMSI); up to Android 12, where the phone account of a SIM is named by its serial, no SIMs are
-  listed, neither as subscriptions nor as phone accounts, like for an app whose phone state access is turned off, with
-  no service state and an unknown type of the mobile network, except to the phone process, Settings and the system UI,
-  while the ids, slots and states of the SIMs stay, and so do their rows in the telephony provider, without their
-  serial, card id and IMSI
-* **Use tracking**: fake device model and build (unknown, which Android gives for a value that is not set, with the
-  fingerprint Android makes of them and no fingerprints of the partitions), no security patch, also in the keys of
-  the app, and no key attestation, operator (the test network, or the one chosen by country in *Mobile operator* of
-  *Fake values*, as if its SIM were in the device at home, also in the configuration of the app), device name, WebView user agent, kernel (the release and build of the
-  newest AOSP kernel of the same version), install times of other apps,
-  boot id and the folder times and inodes that tell when the device was set up; the hardware files in /sys, the
-  property files of the partitions, the GPU drivers and the vendor's HAL manifests, SELinux contexts and display
-  configuration do not exist, nor do
-  the speeds, caches and idle states of the processors (8 equal processors in one cluster, also in /proc/cpuinfo and
-  their uevent and modalias files, each with the same common ARM core and only its instructions), and the fonts of
-  device makers are not listed,
-  also in the font configuration; codec names, the GPU and OpenGL extensions without the vendor of the chip, the camera
-  without the version of its hardware; the app's memory maps without the vendor's libraries and the mount tables and
-  file stores without the storage controller; other users and work profiles, user-installed certificates (also among
-  the issuers the app's trust manager accepts), the heat, the vibrator, the audio buffer, the rounded corners and the
-  shape of the screen like on a plain device, apart from the framework resources of the screen (see Limits); the
-  system certificates the user disabled are listed, and there is no screen lock and so no enrolled fingerprint or face,
-  so apps which need one refuse to work or to make keys that need it (keys made before keep working, unless *Read
-  biometric sensors* is restricted too, which ends the keys of a fingerprint or face); the device is never locked, like
-  a device without a lock, so an app may show its content on the locked screen, and an app may still see the lock in a
-  prompt that allows it
+* **Read account name**: a fake name, also in contacts and calendars
+* **Read biometric sensors**: no fingerprint sensor, face or iris unlock
+* **Read identifiers**: a fake Android ID and DRM id which stay the same, no serial number unless you set one; also hides
+  or fakes the advertising and app set ID, the ids of device makers (OAID), MAC addresses, the ids of storage and USB
+  devices and the install referrer of the Play Store
+* **Read telephony data**: no IMEI or MEID unless you set one, no SIM serial or subscriber id, a fake phone number;
+  up to Android 12 no SIMs are listed
+* **Use tracking**: an unknown device model and build, the operator you choose or the test network, and nothing that names
+  the maker in the hardware files, codecs, GPU, camera or fonts; also a fake device name, kernel, processor and
+  WebView user agent, no key attestation, user-installed certificates or work profiles. The device seems to have no
+  screen lock, so apps which need one refuse to work, and others may show their content on the locked screen
 
 </details>
 
 <details>
 <summary><b>Where you are</b> · 5 groups</summary>
 
-* **Determine activity**: fake unknown activity, detected at the moment the app reads it, no activity transitions or
-  sleep events of Play services, also in apps that obfuscated it; the requests of Play services for them, by its client
-  and by the older `ActivityRecognitionApi`, are accepted without registering, so nothing arrives when the user moves
-  or wakes up, and answer like without Doppel for an app without the permission (from Android 10 the one of Android,
-  before it the one of Play services), for an interval below 0 or on a device without Play services. The results of a
-  registration from before the restriction which the app does not repeat reach no receivers, except registered ones of
-  an ordered broadcast or, from Android 14, one Android waits for, which like a service get the fake unknown activity.
-  Requests of HMS still deliver, with the results faked; Awareness gives the fake unknown activity, and its activity
-  fences are true of it alone: those of the other activities and of the changes are false, also in the callbacks and
-  the queries of the app, which then agree with the snapshots
-* **Get location**: fake location, no geofence events (their receivers are not called, except registered ones of an ordered broadcast or, from Android 14, one Android waits for, which like a service get an event without a transition or fences), no NMEA messages or raw GNSS measurements, no location of Wi-Fi access points (RTT), and no location of photos and videos, except those the app ships in its own APK.
-  Do not restrict it for camera, gallery and photo editing apps whose photos should keep their location: what such
-  an app saves, like an edited copy, is saved without it
-* **Get sensors**: hide them, also as features of the device, and dynamic sensors, like the head tracker of headphones; the proximity sensor cannot turn the screen off
-* **Read languages**: fake languages, *Languages* in *Fake values*, default en-US, also in system properties,
-  the settings and the configuration of the app; no region of sale (Samsung, Xiaomi); only keyboard languages of the
-  fake ones, also in the settings; no broadcast when the languages change. The app keeps the language chosen for it,
-  else it shows its texts in a fake language
-* **Read time zone**: fake time zone, *Time zone* in *Fake values*, default UTC, also for the local time of native code,
-  like SQLite, Flutter and JNI libraries
+* **Determine activity**: an unknown activity, no activity transitions or sleep events
+* **Get location**: a fake location, no geofence events, satellite data or Wi-Fi positioning, and no location in photos and
+  videos. A camera or gallery app restricted with it also saves them without their location
+* **Get sensors**: no sensors; the proximity sensor cannot turn the screen off
+* **Read languages**: fake languages, en-US unless you choose others. The app keeps the language chosen for it, else it shows
+  its texts in a fake one
+* **Read time zone**: a fake time zone, UTC unless you choose another
 
 </details>
 
@@ -216,92 +166,60 @@ The details are in [hooks.json](app/src/main/assets/hooks.json).
 <summary><b>Your data</b> · 9 groups</summary>
 
 * **Get calendars**: hide them
-* **Get call log**: hide it, also the number of incoming and outgoing calls
+* **Get call log**: hide it
 * **Get contacts**: hide contacts, optionally except (non) starred ones, and blocked numbers
-* **Get messages**: hide SMS, MMS, SIM messages and voicemail
+* **Get messages**: hide SMS, MMS, SIM messages, voicemail and emergency alerts, also incoming ones
 * **Read clipboard**: nothing copied, except the app's own copies
-* **Learn typing**: ask the keyboard not to learn what is typed, like in incognito mode; keyboards can ignore it
+* **Learn typing**: ask the keyboard not to learn what is typed; keyboards can ignore it
 * **Read notifications**: hide the notifications and media sessions of other apps
 * **Detect screen sharing**: no screenshot callbacks (Android 14+), never in a screen recording (Android 15+), and no
-  displays other than the screens of the device, like a TV, monitor or wireless display the screen is cast or mirrored
-  to, except displays the app made or is shown on
-* **Read sync data**: hide sync data
+  screens the device is cast or mirrored to
+* **Read sync data**: hide it
 
 </details>
 
 <details>
 <summary><b>Your device and apps</b> · 8 groups</summary>
 
-* **Get applications**: hide other apps, except those in *Visible apps* (*Fake values*, chosen from a list or as
-  package names, a trailing `*` matching a prefix), their components, widgets, accounts, install sessions, package changes,
-  keyboards and accessibility services, also in the permission files of the system and the folders of system apps and
-  overlays; the current keyboard of a hidden app becomes the one Android would choose without it and its spell checker
-  the first one of the system, and when no keyboard is left the system keyboards are enabled, like Android enables them
-  then, else there is none; hidden apps cannot be reached, their providers cannot be observed, and they are not named as
-  the maker of a PendingIntent, as the default browser, as the autofill service (autofill is then off in the app, like
-  with none set) or as the users of a shared library; the installs, updates, removals, restarts and suspensions of other
-  apps, system apps too, send the app no broadcasts; usage access reads as not granted, so the usage statistics, events,
-  event counts and configurations are empty, the standby buckets and storage of other apps and the storage of the user
-  are refused, and the data usage has only the app's own traffic, with the device summary and other apps and the system
-  refused, like for an app without it, except that an app with usage access also gets none of its own events;
-  accessibility services of system apps are hidden too, also from the services and lookups of PackageManager, and so
-  are the accessibility shortcuts of Android itself, like color inversion, in the settings, and accessibility and touch
-  exploration are off when only hidden services turn them on
-* **Read battery**: level in steps of 10 percent, at least 15, no charge details but the time to full of a typical
-  charger instead of the real one, battery saver off
-* **Read debugging state**: developer options (also Stay awake and the log buffer sizes) and USB or wireless debugging off, a user build signed with release keys which is not debuggable, also in the build fingerprint; the files of su, Magisk and Xposed and the property files of the partitions do not exist
-* **Read device features**: only the features in *Shown device features* (*Fake values*), the ones Android adds on every device (the RAM class and app enumeration) and the ones apps see working anyway: the touch screen with multitouch, Wi-Fi, telephony (its radio, data, SIMs, calls and messages, but not eSIM or IMS) and WebView; without their features there is no Wi-Fi Direct, Aware, RTT or MIDI manager, consumer IR manager from Android 14, Bluetooth adapter or NFC adapter either, like on a device without them, WifiManager tells no Wi-Fi Direct or RTT, the IR manager of older versions no emitter and sends nothing, and their broadcasts reach no receiver; no external keyboards and game controllers, also not in the configuration (keys and navigation, like on a phone without them) and not in whether the device has a key; the feature and permission files of the system do not exist, but for the ones every Android has in /system/etc, like platform.xml and the files of the libraries of Android, and their folders, and the folders permissions of the other partitions with the files named after the features shown, like android.hardware.wifi.xml. The features of the camera, microphone, sensors and biometric sensors are left to *Use camera*, *Record audio*, *Get sensors* and *Read biometric sensors*
-* **Read device settings**: the values of a new device, like the animation scale and the screen timeout; no ringtone,
-  notification or alarm sound, like when None was chosen, also not in the copies Android plays them from
-* **Read memory and storage**: totals a fixed share below the sizes devices are sold with, the size of the device and
-  its advertised memory like Android derives them from these, without the memory size of the bootloader, free space
-  rounded down and never above its total, free memory rounded down in whole pages, the low memory thresholds Android
-  gives a device without the settings of its maker, and the memory apps may use rounded down to a common step
-* **Read network data**: hide cells, Wi-Fi networks, Bluetooth devices (also in broadcasts) and local network discovery,
-  fake Wi-Fi name up to Android 11 and none from Android 12
-* **Read VPN state**: no VPN, also without its routes and search domains and the settings of always-on VPN, also in
-  a parcel of the capabilities, network info or link properties of the network, which compare like that parcel; a VPN
-  app cannot start its tunnel, like one the user has not allowed, so with a restricted always-on VPN the traffic goes
-  out without the VPN, and with lockdown the device is offline; a platform (IKEv2) VPN made always-on, or started before
-  the restriction, still runs
+* **Get applications**: hide other apps, except those in *Visible apps*, with their widgets, accounts, keyboards,
+  accessibility services, usage statistics and package changes. Hidden apps cannot be reached either. System apps stay
+  visible in some places, see [Limits](#limits)
+* **Read battery**: the level in steps of 10 percent, at least 15, a typical charge time and battery saver off
+* **Read debugging state**: developer options and debugging off, a release build, and no files of su, Magisk or Xposed
+* **Read device features**: only the features in *Shown device features* and those every device has; without its feature there
+  is no Bluetooth or NFC adapter, for example. No external keyboards and game controllers
+* **Read device settings**: the values of a new device, and no ringtone, notification or alarm sound
+* **Read memory and storage**: common sizes, with the free memory and space rounded down
+* **Read network data**: hide cells, Wi-Fi networks, Bluetooth devices, local network discovery and the addresses of the
+  device; a fake Wi-Fi name up to Android 11, none from Android 12
+* **Read VPN state**: no VPN. A restricted VPN app cannot start its tunnel: the traffic goes out without it, or with
+  lockdown the device is offline
 
 </details>
 
 <details>
 <summary><b>Recording</b> · 3 groups</summary>
 
-* **Record audio**, **Record video**: prevent recording, also speech recognition; a started AudioRecord gives silence,
-  like a microphone another app took; of the audio devices only the built-in ones without a microphone are left,
-  also for calls; *Record audio* also hides the microphone feature, connected headsets and the screens of other apps
-  which record for the app, speech recognizers and sound recorders, also in a chooser or through a PendingIntent, like
-  on a device without one; a MediaRecorder recording ends like one which got no data: `stop()` throws `stop failed.`
-  (except for WebM, MPEG-2 TS and RTP), and an app which does not catch it crashes; *Record video* also prevents screen
-  capture: the app gets the answer of a user declining it, so it captures neither the screen nor the sound other apps
-  play
-* **Use camera**: no camera, also not as a feature of the device, and no torch; a MediaRecorder with the camera as
-  source throws `start failed.` at `start()`, like on a device without a camera
+* **Record audio**: silence instead of the microphone, no speech recognition, no sound recorders of other apps
+* **Record video**: no video recording and no screen capture, like after declining it
+* **Use camera**: no camera and no torch
+
+A `MediaRecorder` fails at its start or stop, like without a camera or without any data. An app which does not expect that can crash.
 
 </details>
 
 <details>
 <summary><b>Actions and analytics</b> · 3 groups</summary>
 
-* **Run commands**: commands fail, like `su`, `id` or `getprop`, except programs in the app's own native library
-  folder. *Read biometric sensors*, *Get sensors*, *Read identifiers*, *Use tracking*, *Read languages*, *Read time zone*,
-  *Get applications*, *Read debugging state*, *Read device features*, *Read memory and storage*, *Read network
-  data*, *Read telephony data* and *Read VPN state* refuse commands the same way, since commands could read their
-  values; only *Get applications*, *Read telephony data* and *Use tracking* also refuse, like *Run commands*, the
-  programs an app starts by reflection beneath ProcessBuilder and Os
+* **Run commands**: system programs and shells, like `su`, `getprop`, `pm` or `sh`, fail like programs the app may not run
+  (error=13, Permission denied). Programs in the app's own native library folder still run. The groups whose values
+  commands could read refuse them too: *Get applications*, *Get sensors*, *Read biometric sensors*, *Read debugging
+  state*, *Read device features*, *Read identifiers*, *Read languages*, *Read memory and storage*, *Read network data*,
+  *Read telephony data*, *Read time zone*, *Read VPN state* and *Use tracking*
 * **Send messages**: prevent sending SMS, MMS and data messages
-* **Use analytics**: Adjust, AppsFlyer, Facebook app events, Firebase Analytics (without consent, so no app
-  instance id), Crashlytics and Performance Monitoring, Google Analytics v4, Mixpanel, Segment, Amplitude, Branch,
-  Microsoft Clarity, Sentry, Singular, Umeng; Unity Ads without consent for personalized ads, AppLovin and LevelPlay
-  (ironSource) without it and with do not sell, Amazon Publisher Services without consent and location; OneSignal
-  requires consent and has none, so it sends nothing and the app gets no push messages through it either; Bugsnag
-  enables no release stage, so it sends no errors or sessions; the consent strings of IAB TCF and GPP a consent tool of
-  the app stored are not there, and GDPR applies wherever the tool stored any of them, so ad SDKs which read them have no
-  consent, and Amazon then reads no advertising id and keeps nothing stored; a consent tool which reads them back may
-  ask again
+* **Use analytics**: turn off or refuse consent for analytics, crash reporting and ad SDKs, like Firebase, Google Analytics,
+  Adjust, AppsFlyer, Amplitude, Mixpanel, Segment, Branch, Sentry, Bugsnag, Unity Ads and AppLovin; also the consent
+  strings of IAB and the topics of Android's ad services. Apps get no push messages through OneSignal
 
 </details>
 
@@ -310,106 +228,47 @@ The details are in [hooks.json](app/src/main/assets/hooks.json).
 <details>
 <summary>What Doppel cannot do</summary>
 
-* Xposed cannot hook native code: audio recorded with OpenSL ES or AAudio, like WhatsApp does, the camera opened by
-  native code (the NDK camera API) and files read natively are not restricted. Native code also sees the real system properties, languages, codecs, GPU, processors, fonts and
-  sensors, and can start processes itself, like `getprop`, which are not refused and see the real values too. Apps
-  reading the bytes of photos themselves still find their location. *Read time zone* gives native code the fake zone by
-  the variable `TZ`, which Java does not see; native code can still read `TZ`, which a device without Doppel does not
-  have, and the real zone in the system property, and the app's own programs get `TZ` too when the app gives them no
-  environment of its own.
-* Services an app runs in isolated processes, and its app zygote preload (Android 10 and later), get no hooks, since
-  the framework does not load modules there: they see the real `Build` values, like the model and fingerprint, and can
-  pass them to the app. The app's own `AppComponentFactory` runs before the hooks are installed and reads real values,
-  like those of `Build`.
-* A process gets the hooks of the app it was started for only. Apps which share a user id and a process, mostly parts of
-  Android, like the storage of the contacts and the one of the user dictionary, can run in the process of each other, and
-  then the restrictions of the other app are not applied there. The dialogs of Android which run in a process of their own
-  (`android:ui`), like the one to choose an app, do not get the restrictions of *Android* either.
-* Keys an app made with key attestation before it was restricted in *Use tracking* keep their certificates, which
-  the device signed with the real security patch. From Android 12 the keys of the app keep the real patch levels in
-  the authorizations keystore gives, which only an app that gets around the rules on hidden APIs reads.
-* The notch or punch hole of the screen stays: the window insets and the status bar, which layouts use to keep content
-  out of it, have its depth, and Android has no insets like these without a cutout, so the cutout itself, its place
-  and size, stays too. The framework resources of the screen, which an app can look up by name, still have the real
-  radius of its rounded corners and the real shape of the screen.
-* Pages in a WebView run in Chromium's native code too. In apps with androidx.webkit, *Use tracking* adds a script at
-  the start of each page that leaves out the WebGL extensions naming the GPU and its vendor or found only with a GL
-  extension of a vendor, which *Use tracking* also leaves out of glGetString, and the one that shows shaders as
-  translated for the GPU's driver, gives no WebGPU adapter, like on a GPU without WebGPU, without asking the browser for
-  one, and gives 8 processors to navigator.hardwareConcurrency. Workers, frames the page makes itself without loading
-  them, and apps without androidx.webkit still see the real GPU and number of processors, and the rest of WebGL, like
-  its limits and other extensions, stays the real one. The script's functions show the browser's own text to toString,
-  except in such a frame, but stacks captured while they run, also by the page's own code they call, show a frame of the
-  script. Apps without androidx.webkit also keep the real model in the client hints (navigator.userAgentData) when the
-  default user agent has no build in it, like the reduced one of Android 17. Pages' dates and `Intl` have the real time
-  zone, not the one of *Read time zone*.
-* *Use analytics* and some other hooks hook libraries inside apps, which only works when the app did not
-  [obfuscate](https://developer.android.com/studio/build/shrink-code.html) their names. An app that obfuscated
-  AndroidX ExifInterface reads the location of photos like one reading their bytes itself, and one that obfuscated
-  Play services gets the real activity of Awareness snapshots and fences and has its geofences watched at the real
-  region; it still gets no activity results or geofence events. Services of every app get the intents of those at the
-  time of each, with the fake unknown activity, no transitions and an event without fences.
-  The Firebase, Segment, Amazon, Facebook, AppLovin and OneSignal SDKs store the opt-outs and consents *Use analytics*
-  sets, so collection stays off after the restriction is removed, until the app turns it on again or its data is
-  cleared, and the crashes Crashlytics kept on the device are not sent by themselves; AppsFlyer stores that it was
-  stopped. The collection of Firebase Analytics itself is turned off by meta-data, which is not stored, but its consent
-  stays denied.
-  Branch and the legacy Amplitude SDK store an opt-out in place of an opt-in the app sets while restricted.
-* *Get applications* keeps the app itself, apps sharing its user id and system apps visible to lookups of single apps
-  and to the lists of components, like the activities for an intent, because the Android code running in apps, like
-  WebView, needs them, and so are their user ids, so the app can list the system apps by trying user ids. The lists of
-  whole apps, like the launchers, tasks, widgets, global searches and sync adapters, and the settings which name apps,
-  but the default SMS and phone apps and the autofill service, leave system apps out too, while the activities for an
-  intent, like the launchers for the home intent, still list them. The folders of system apps list without names,
-  while the folders in them, like `/system/priv-app/SettingsProvider`, stay, since these lookups give their paths.
-  Another app calling the app, like one bound to its service, stays hidden too: the app cannot look up who calls it, and
-  the permissions of that app read as denied to it. The checks Android itself makes of that app inside the app get the
-  real answers: of its permissions for a provider of the app and for a speech recognizer of the app (both until Android
-  11, the recognizer with its app op to record audio), of its packages for a media browser service of the app, and of
-  its name for the slice of the app which asks for the permission to show it (Android 9 and later). The app's own code
-  can run inside these checks, or make them run for any user id, and so still learn which packages and permissions other
-  apps have. Some calls still name that app:
-  `ContentProvider.getCallingPackage`, `getCallingPackageUnchecked` and `getCallingAttributionSource`, which
-  `AppOpsManager.checkPackage` confirms; `Activity.getCallingPackage`, `getCallingActivity` and `getReferrer`; for an
-  app which shares its identity, `Activity.getLaunchedFromPackage` and `BroadcastReceiver.getSentFromPackage` (Android
-  14 and later) and `ComponentCaller.getPackage` (Android 15 and later); and for the clients of a media browser service
-  and of a media session, `onGetRoot`, `getCurrentBrowserInfo` and `MediaSession.getCurrentControllerInfo`.
-* When only hidden accessibility services are on, *Get applications* tells the app that accessibility is off, but
-  Android's own views in the app still send their events to these services, and so do the app's own calls of
-  `AccessibilityManager.sendAccessibilityEvent` and `interrupt`, which do not stop with "Accessibility off" like on a
-  device without these services. The app can tell that accessibility is on in other ways too: the `AccessibilityDelegate`
-  and `onInitializeAccessibilityEvent` of its views still run for their events, a hidden screen reader which explores by
-  touch still turns its touches into hover events, its listeners of the accessibility state still hear it go on and
-  off, and its observers of the settings `accessibility_enabled` and `touch_exploration_enabled` still hear them change.
-  While a hidden service starts, and for up to a second after, the app sees accessibility on. Libraries in the app, like
-  androidx, Compose and WebView, see it off too, so a hidden screen reader or password manager may not work with what
-  they draw. This includes the services of system apps, like a preinstalled TalkBack: leave *Get applications* off for
-  apps you use with a screen reader. It includes the service Android reports for autofill in its compatibility mode
-  too, so a browser which a password manager fills in that mode may no longer be filled. The services of the package
-  info of a system app (`GET_SERVICES`) still list its accessibility service.
-* Without an IMEI or MEID set in *Fake values*, *Read telephony data* gives no type allocation code and no
-  manufacturer code, like a modem which reports no IMEI, while the phone type, the number of modems and the state of
-  the SIM, which apps read without any permission, stay those of the phone; a phone with a working modem does not give
-  both. Set an IMEI to get the type allocation code of the same model.
-* Discovery of local devices with the app's own sockets, like mDNS or SSDP, cannot be prevented.
-* *Read network data* hides the addresses of the device also where the Wi-Fi info from the connection info and the
-  network capabilities and link properties are written to a parcel or compared; from Android 12 that Wi-Fi info has no
-  network name, access point and network id at all, like for an app without the location permission. On Android 9
-  to 11 the parcel of the Wi-Fi info of apps with the location permission still has the real network name, access
-  point and network id; on every version network capabilities written to a parcel still have the address and the
-  network, and so does the parcel of the Wi-Fi info *Read VPN state* gives for a VPN over Wi-Fi, whose getters and
-  text from Android 12 have no network name, access point and network id, like the others. On Android 9 devices
-  whose link properties are written with other fields than Android's own, the parcel of a link keeps the real one.
-  Processes of Android itself, like phone or Bluetooth, keep the real link properties, which they send on.
-* The paths of other apps, like `/data/app/~~…==/com.example-…==/base.apk`, stay: Android reads their icons and labels
-  from these files inside the app. They differ per install, so restrict *Get applications* to hide other apps entirely.
-* The boot time is not faked: apps can work it out (the wall clock minus the time since boot) and use it to link
-  each other until the device restarts. Hooks on these clocks do not reach compiled app code on Android 12 and newer.
-* Apps which call a service of Android with `IBinder.transact` and a parcel they build themselves get past the hooks,
-  which see the methods of Android only, like the lookups of *Get applications*.
-* Restricted apps can still detect Doppel with code which runs before the hooks or a binder transaction of their own,
-  but cannot change anything, see [the FAQ](FAQ.md#user-content-faq21).
-* Apps with root access can get around any restriction.
+**What the hooks do not reach**
+
+* Native code: audio recorded with OpenSL ES or AAudio, like WhatsApp does, the NDK camera, files read natively, and the
+  real system properties, languages, processors, GPU and sensors. Native code can also start programs itself.
+* Services in isolated processes, the app zygote and an app's own `AppComponentFactory`, which run without or before the
+  hooks and see the real `Build` values.
+* Apps which call a service of Android with `IBinder.transact`, or get around the rules on hidden APIs.
+* Apps with root access.
+* Libraries inside an app which [obfuscated](https://developer.android.com/studio/build/shrink-code.html) their names, like
+  for *Use analytics*, the location of photos and the activity of Play services.
+* Web pages can still see the real time zone, and the GPU and processors in workers or in apps without androidx.webkit.
+* Discovery of local devices with the app's own sockets, like mDNS or SSDP.
+* Apps which share a process get only the hooks of the app it was started for.
+
+**What stays visible**
+
+* *Get applications*: system apps, in lookups of single apps and lists of components, because Android's own code in the app
+  needs them; an app which calls the restricted one; the paths of installed apps; and the apps named in data you let the
+  app read, like contacts, calendars, messages and calls.
+* *Use tracking*: the notch and the rounded corners of the screen, the numbers in the carrier configuration, the emergency
+  numbers, which tell the country, and the names of libraries in crash traces, which can name the maker.
+* *Read telephony data*: the phone type, number of modems and state of the SIM. A phone with a modem but no IMEI is unusual,
+  so set an IMEI if an app minds.
+* *Read network data* and *Use tracking*: some real values in the raw form (parcel) of network, cell and call objects, like
+  the Wi-Fi name on Android 9 to 11. Up to Android 13, apps with the Bluetooth permission get the address of a device
+  as the id of its media route.
+* *Read languages*: the installed voices for reading text aloud and the language the spell checker accepts.
+* The boot time, by which apps can link each other until the device restarts, the id of an SD card or USB drive in the
+  paths of its files, and the number of changes of the media database.
+* On userdebug ROMs like LineageOS, calls, signal and the use of GPS in system properties, unless *Read debugging state* is
+  restricted.
+* An app which may change contacts, calls or messages can tell by a change whether an entry exists.
+
+**What can surprise you**
+
+* With *Get applications*, a hidden screen reader or password manager may not work in the app, also when it fills through
+  autofill's compatibility mode, and the app can still notice that accessibility is on.
+* Some SDKs store the opt-out of *Use analytics*: collection stays off after you remove the restriction, until the app turns
+  it on again or its data is cleared.
+* Keys an app made before it was restricted in *Use tracking* keep their attestation.
+* Restricted apps can detect Doppel, see [the FAQ](FAQ.md#user-content-faq21).
 
 </details>
 
@@ -452,25 +311,16 @@ scripts/check-service.sh       # on a rooted device or emulator with Doppel: who
 
 How the code fits together (package `eu.faircode.xlua`, kept from XPrivacyLua):
 
-* Entry point: `XLuaModule` for the modern API (*META-INF/xposed/java_init.list*); it hands over to `XCore`,
-  through `ModernBackend`.
-* The service runs in system server: `XCore.hookSettings` hooks `call` and `query` of the settings provider, which
-  `XProvider` answers, with its database (`XDatabase`) in */data/system_de/0/xlua*, which no app can see, unlike a
-  folder in */data/system*. `XProvider.answers` decides who gets answers: system server, Doppel itself and restricted
-  apps for their own data; other apps get the answers of a device without Doppel. `scripts/check-service.sh` checks this on a device.
-* In each app in the scope, `XCore` asks the service (`Data`) for the hooks assigned to the app and installs them
-  before the app's own code runs, except its `AppComponentFactory`. A hook is a definition of [hooks.json](app/src/main/assets/hooks.json) with a Lua
-  script of *app/src/main/assets*, run by the LuaJ copy in *org.luaj* with `XHook` and `XParam`, see
-  [DEFINE.md](docs/DEFINE.md). The service compiles the built-in scripts once per boot, in the background, and sends
-  apps their bytecode, which loads much faster than the text compiles; scripts of users go as text. The definitions of
-  Downloads (*repo*) are packaged as *assets/repo*.
-* The screens (`Activity*`, `Fragment*`) are drawn with Kotlin and Jetpack Compose, in the palette, fonts and text styles of `DoppelTheme`, which also holds what they share (the icon of an app, the search field, the spinner of a screen which is loading and the text of one with nothing to show), and use the service through `Data` too; the hook engine, the service and the database stay in Java.
-* The unit tests run the scripts with Lua stand-ins for Android objects (`Scripts`) and check every definition
-  against the SDK (`HookDefinitionsTest`); a new or changed hook needs a test there.
-
-Not `./gradlew connectedDebugAndroidTest`: it uninstalls Doppel afterwards, which removes its restrictions, settings and LSPosed scope.
-
-*keystore.properties* (storeFile, storePassword, keyAlias, keyPassword) goes next to this file.
+* **Entry point:** `XLuaModule` (*META-INF/xposed/java_init.list*) hands over to `XCore`, the hook engine, through `ModernBackend`.
+* **Service:** runs in system server, where `XCore.hookSettings` hooks the settings provider. `XProvider` answers, with its
+  database (`XDatabase`) in */data/system_de/0/xlua*, and only system server, Doppel and restricted apps for their own data.
+* **In each app in the scope:** `XCore` asks the service for the hooks assigned to the app and installs them before the app's own
+  code runs.
+* **A hook:** a definition in [hooks.json](app/src/main/assets/hooks.json) with a Lua script of *app/src/main/assets*, run by the LuaJ
+  copy in *org.luaj*, see [DEFINE.md](docs/DEFINE.md). The definitions of Downloads are in *repo*.
+* **Screens:** `Activity*` and `Fragment*`, in Kotlin with Jetpack Compose and the look of `DoppelTheme`.
+* **Tests:** run the scripts with Lua stand-ins (`Scripts`) and check every definition against the SDK (`HookDefinitionsTest`). A new or
+  changed hook needs one.
 
 </details>
 

@@ -90,7 +90,7 @@ function after(hook, param)
             pcall(function()
                 local intent = param:plainIntent(param:getArgument(0))
                 if intent ~= nil then
-                    visibleof(param, param:getThis(), intent, param:getArgument(1))
+                    visibleof(param, param:getThis(), intent, lookupflags(param))
                 end
             end)
         end
@@ -250,18 +250,19 @@ function after(hook, param)
         end
         param:setResult(names)
         return true
-    elseif method == 'checkPermission' or method == 'checkComponentPermission' then
+    elseif method == 'checkPermission' or method == 'checkComponentPermission' or method == 'checkUidPermission' then
         -- A permission of a user id which is not in use is denied, which Android says for ones of hidden apps
         if result ~= 0 then
             return false
         end
         local permission = param:getArgument(0)
-        local uid = param:getArgument(2) -- permission, pid, uid
+        local uid = param:getArgument(method == 'checkUidPermission' and 1 or 2) -- permission, pid, uid or permission, uid
         if method == 'checkComponentPermission' then
-            -- Permission, uid, owning uid, exported: root, the system, no permission and the app which owns the component
-            -- are granted before Android asks the package manager, also for a user id which is not in use
+            -- Permission, uid, from Android 15 in one of the two the device, owning uid, exported: root, the system, no
+            -- permission and the app which owns the component are granted before Android asks the package manager, also for
+            -- a user id which is not in use
             uid = param:getArgument(1)
-            local owning = param:getArgument(2)
+            local owning = param:getArgument(type(param:getArgument(3)) == 'number' and 3 or 2)
             local app = uid % 100000 -- UserHandle.getAppId
             if app == 0 or app == 1000 or permission == nil or (owning >= 0 and app == owning % 100000) then
                 return false
@@ -276,11 +277,13 @@ function after(hook, param)
             param:setResult(-1) -- PackageManager.PERMISSION_DENIED
             return true, owner
         end
-        -- Until Android 11, Android checks the permission of the app calling a provider of the app inside the app
-        -- (ContentProvider.checkPermissionAndAppOp), and the one to record audio of the app calling a speech recognizer
-        -- of the app (RecognitionService.checkPermissions), and later in Android itself: the real answer, like Android
-        -- gives
+        -- Android checks the permission of the app calling a provider of the app inside the app, until Android 11 each
+        -- (ContentProvider.checkPermissionAndAppOp), later the ones without an app op, like a signature permission of
+        -- the app (ContentProvider.checkPermission, PermissionCheckerManager.checkPermission), and until Android 11 the
+        -- one to record audio of the app calling a speech recognizer of the app (RecognitionService.checkPermissions);
+        -- the others are checked in Android itself: the real answer, like Android gives
         if caller(uid, 'android.content.ContentProvider', 'checkPermissionAndAppOp') or
+                caller(uid, 'android.content.ContentProvider', 'checkPermission') or
                 (permission == 'android.permission.RECORD_AUDIO' and
                         caller(uid, 'android.speech.RecognitionService', 'checkPermissions')) then
             return false
@@ -289,6 +292,13 @@ function after(hook, param)
         return true, tostring(uid)
     elseif method == 'resolveContentProvider' or method == 'resolveContentProviderAsUser' then
         packageName = result.packageName -- ProviderInfo
+    elseif method == 'getSyncAdapterPackageAsUser' then
+        -- The app which syncs an authority for a type of account, of which only the app itself stays, like in the list
+        if param:isOwnPackage(result) then
+            return false
+        end
+        param:setResult(nil)
+        return true, result
     elseif method == 'getPermissionInfo' or method == 'getPermissionGroupInfo' then
         -- A permission which a hidden app defines is missing, which Android throws for; before has Android throw,
         -- this is for an app installed between the lookup of before and the call
@@ -347,7 +357,7 @@ function after(hook, param)
     local service = (method == 'resolveService' or method == 'resolveServiceAsUser')
     local hidden = (service and otheraccessibility(param, result.serviceInfo))
     if service and implicit(param:getArgument(0)) and (hidden or not param:isPackageVisible(packageName)) then
-        local pm, flags = param:getThis(), param:getArgument(1)
+        local pm, flags = param:getThis(), lookupflags(param)
         local ok, all = pcall(function()
             -- A copy of Android's own class, so no code of the app runs without the hooks; none when the type of its
             -- uri stays unknown (see XParam.plainIntent), and then the intent of the app with the hooks, so its code
@@ -426,6 +436,16 @@ end
 -- All occurrences of a text, without patterns: the characters which are magic in patterns are escaped
 function replace(text, old, new)
     return (string.gsub(text, (string.gsub(old, '%W', '%%%0')), (string.gsub(new, '%%', '%%%%'))))
+end
+
+-- The flags of a lookup of an intent: the second argument, or the third after the type of the data of the intent, which
+-- the methods of Android 16 and later beneath the others take
+function lookupflags(param)
+    local flags = param:getArgument(1)
+    if flags == nil or type(flags) == 'string' then
+        return param:getArgument(2)
+    end
+    return flags
 end
 
 -- Without a package or a component, like a link
@@ -545,7 +565,7 @@ function best(param, chooser)
     if hooked then
         intent = param:getArgument(0)
     end
-    local flags = param:getArgument(1)
+    local flags = lookupflags(param)
     local visible, hidden = visibleof(param, pm, intent, flags, nil, hooked)
     -- A link which only hidden apps are approved for, like the verified links of a hidden app, of which Android gives
     -- only those, also when asked for all: without them it gives the browsers, the default one or all of them

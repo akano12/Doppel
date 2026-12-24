@@ -71,8 +71,7 @@ function after(hook, param)
     end
 
     -- MediaSessionManager.getActiveSessionsForPackage: the tokens of the package asked for, which do not tell
-    -- their package themselves
-    -- shortcut: an ArrayList without the source of Android 17, use emptylike of generic_empty when its list is unmodifiable
+    -- their package themselves, in the ArrayList of the service
     if hook:getMethodName() == 'getActiveSessionsForPackage' then
         if param:getArgument(0) == own then
             return false

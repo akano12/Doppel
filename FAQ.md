@@ -191,7 +191,7 @@ If you removed it, restore it; else ask the developer of your ROM to add it.
 <a name="faq20"></a>
 **(20) Why can some incoming SMSes not be restricted?**
 
-*Get messages* empties the incoming SMS and MMS messages an app receives as a broadcast.
+*Get messages* keeps the broadcasts of incoming SMS and MMS messages from an app.
 An app can still get verification SMSes with the [SMS Retriever API](https://developer.android.com/identity/sms-retriever)
 of Google Play services, but only those meant for the app, so no restriction is needed for this.
 

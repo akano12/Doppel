@@ -171,6 +171,22 @@ public class OperatorTextScriptTest {
 
     // Without service the names are empty, a fake value would tell they are faked
     @Test
+    public void emergencyNumbersNameNoCountry() {
+        String name = "EmergencyNumber.toString/operator", type = "android.telephony.emergency.EmergencyNumber";
+        String[][] texts = {{"EmergencyNumber:Number-911|CountryIso-us|Mnc-260|ServiceCategories-0|Urns-[]|Sources-1|Routing-1",
+                "EmergencyNumber:Number-911|CountryIso-|Mnc-01|ServiceCategories-0|Urns-[]|Sources-1|Routing-1"},
+                {"[EmergencyNumber: 911, countryIso=us, mnc=, src=db , routing=emergency, categories=police , urns=]",
+                        "[EmergencyNumber: 911, countryIso=, mnc=, src=db , routing=emergency, categories=police , urns=]"}};
+        for (String[] text : texts) {
+            Varargs result = after(type, name, text[0]);
+            assertTrue(result.arg1().toboolean());
+            assertEquals(text[1], result.arg(2).tojstring());
+        }
+        assertFalse(after(type, name, "[EmergencyNumber: 112, countryIso=, mnc=, src=, routing=unknown, categories=, urns=]")
+                .arg1().toboolean());
+    }
+
+    @Test
     public void emptyValuesStay() {
         String text = "{mVoiceRegState=1(OUT_OF_SERVICE), mOperatorAlphaLong=, mOperatorAlphaShort=, " +
                 "isManualNetworkSelection=false(automatic)}";

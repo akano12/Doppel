@@ -16,7 +16,8 @@
 -- Copyright 2017-2019 Marcel Bokhorst (M66B)
 -- Copyright 2026 akano12
 
--- The registrations for the raw data of the GNSS (status, NMEA, measurements, navigation messages, the old GpsStatus)
+-- The registrations for the raw data of the GNSS (status, NMEA, measurements, navigation messages, the old GpsStatus),
+-- and for the infos of its antenna, which differ by the model of the device,
 -- are skipped, with the answer of Android, which then sends nothing more, like for a device without a fix. Where
 -- Android throws or refuses, which it does before it registers, the call runs: without ACCESS_FINE_LOCATION (false up
 -- to Android 11, a SecurityException from Android 12), for a null callback, executor or request
@@ -39,6 +40,9 @@ function before(hook, param)
             handler, hasHandler = value, true
         elseif value == nil then
             return false -- The callback or the request
+        elseif types[index] == 'android.location.GnssRequest' and value:isFullTracking() and
+                context:checkSelfPermission('android.permission.LOCATION_HARDWARE') ~= 0 then
+            return false -- A SecurityException of Android 11, whose request is hidden
         else
             callback = value
         end
@@ -46,7 +50,9 @@ function before(hook, param)
     if hasExecutor and executor == nil then
         return false
     end
-    if context:checkSelfPermission('android.permission.ACCESS_FINE_LOCATION') ~= 0 then
+    -- The infos of the antenna need no permission from Android 12
+    if (method ~= 'registerAntennaInfoListener' or sdk < 31) and
+            context:checkSelfPermission('android.permission.ACCESS_FINE_LOCATION') ~= 0 then
         return false
     end
     if method == 'addGpsStatusListener' then

@@ -570,6 +570,166 @@ public class LocaleScriptTest {
         assertEquals("de-DE", result.arg(8).tojstring());
     }
 
+    // The binders of the services answer like the methods of their managers, also with the list Android 17 packs and the
+    // list of the voice keyboards of Android 9
+    @Test
+    public void servicesHaveTheFakeLanguages() throws Exception {
+        Globals globals = load();
+        Varargs result = Scripts.run(globals,
+                "local real = luajava\n" +
+                        "local function item(kind, tag)\n" +
+                        "  return { kind = 'android.view.inputmethod.' .. kind,\n" +
+                        "    getLanguageTag = function() return tag end, getLocale = function() return '' end, tag = tag or 'keyboard' }\n" +
+                        "end\n" +
+                        "local function list(...)\n" +
+                        "  local items = { ... }\n" +
+                        "  items.length = select('#', ...)\n" +
+                        "  return { toArray = function() return items end }\n" +
+                        "end\n" +
+                        "local function names(list)\n" +
+                        "  local all = {}\n" +
+                        "  for index = 0, list:size() - 1 do all[#all + 1] = list:get(index).tag end\n" +
+                        "  return table.concat(all, ',')\n" +
+                        "end\n" +
+                        "local imm = 'com.android.internal.view.IInputMethodManager$Stub$Proxy'\n" +
+                        "local en, de = item('InputMethodSubtype', 'en-US'), item('InputMethodSubtype', 'de-DE')\n" +
+                        // The one in use, of which the manager of the app gives the enabled ones
+                        "local current = paramof(de)\n" +
+                        "current.getApplicationContext = function() return { getSystemService = function(self, name)\n" +
+                        "  return name == 'input_method' and { getEnabledInputMethodSubtypeList = function() return list(de, en) end } end } end\n" +
+                        "current.getThis = function() return {} end\n" +
+                        "after(hookof(imm, 'getCurrentInputMethodSubtype', 1), current)\n" +
+                        "luajava = setmetatable({ bindClass = function(name)\n" +
+                        "  return name == 'com.android.internal.inputmethod.InputMethodSubtypeSafeList' and\n" +
+                        "    { extractFrom = function(self, packed) return packed.list end,\n" +
+                        "      create = function(self, kept) return { packed = names(kept) } end } or real.bindClass(name) end }, { __index = real })\n" +
+                        "local packed = paramof({ list = list(de, en) })\n" +
+                        "after(hookof(imm, 'getEnabledInputMethodSubtypeList', 3, 'IInputMethodManager.getEnabledInputMethodSubtypeList.packed'), packed)\n" +
+                        "luajava = real\n" +
+                        "local function voices(list)\n" +
+                        "  local param = paramof(list)\n" +
+                        "  param.isInstance = function(self, object, class) return object.kind == class end\n" +
+                        "  return param, after(hookof(imm, 'getShortcutInputMethodsAndSubtypes', 0), param)\n" +
+                        "end\n" +
+                        "local voice = voices(list(item('InputMethodInfo'), de, en, item('InputMethodInfo'), de))\n" +
+                        "local _, same = voices(list(item('InputMethodInfo'), en))\n" +
+                        "return current.result.tag, packed.result.packed, names(voice.result), same");
+        assertEquals("en-US", result.arg(1).tojstring());
+        assertEquals("en-US", result.arg(2).tojstring());
+        assertEquals("keyboard,en-US", result.arg(3).tojstring());
+        assertFalse(result.arg(4).toboolean());
+    }
+
+    // The language of the spell checker is a fake one it knows, else none; the text views and the sessions of the app
+    // get the real one, so the texts the user writes are checked in their language
+    @Test
+    public void spellCheckerHasAFakeLanguage() throws Exception {
+        Globals globals = load();
+        Varargs result = Scripts.run(globals,
+                "local function subtypeof(tag)\n" +
+                        "  return { getLanguageTag = function() return tag end, getLocale = function() return '' end }\n" +
+                        "end\n" +
+                        "local function checked(real, class, method, ...)\n" +
+                        "  stack = { length = 1, [1] = frameof(class, method) }\n" +
+                        "  local known = { ... }\n" +
+                        "  local param = paramof(subtypeof(real))\n" +
+                        "  param.getApplicationContext = function() return { getSystemService = function()\n" +
+                        "    return { getCurrentSpellChecker = function() return { getSubtypeCount = function() return #known end,\n" +
+                        "      getSubtypeAt = function(self, index) return subtypeof(known[index + 1]) end } end } end } end\n" +
+                        "  after(hookof('ITextServicesManager', 'getCurrentSpellCheckerSubtype', 2), param)\n" +
+                        "  return param.result and param.result:getLanguageTag()\n" +
+                        "end\n" +
+                        "return checked('de-DE', 'com.example.app.Main', 'run', 'de-DE', 'fr-FR', 'en-US'),\n" +
+                        "  checked('de-DE', 'com.example.app.Main', 'run', 'de-DE'), checked('en-US', 'com.example.app.Main', 'run'),\n" +
+                        "  checked('de-DE', 'android.widget.TextView', 'updateTextServicesLocaleLocked', 'en-US'),\n" +
+                        "  checked('de-DE', 'android.view.textservice.TextServicesManager', 'newSpellCheckerSession', 'en-US')");
+        assertEquals("fr-FR", result.arg(1).tojstring());
+        assertTrue(result.arg(2).isnil());
+        assertEquals("en-US", result.arg(3).tojstring());
+        assertEquals("de-DE", result.arg(4).tojstring());
+        assertEquals("de-DE", result.arg(5).tojstring());
+
+        // TextView.getTextServicesLocale: the default language of the process instead of another one
+        java.util.Locale saved = java.util.Locale.getDefault();
+        try {
+            java.util.Locale.setDefault(java.util.Locale.JAPAN);
+            for (String[] tags : new String[][]{{"de-DE", "ja-JP"}, {"fr-FR", "fr-FR"}, {"ja-JP", "ja-JP"}})
+                assertEquals(tags[1], Scripts.run(globals, "local param = paramof(Locale:forLanguageTag('" + tags[0] + "'))\n" +
+                        "after(hookof('android.widget.TextView', 'getTextServicesLocale', 0), param)\n" +
+                        "return param.result:toLanguageTag()").arg1().tojstring());
+        } finally {
+            java.util.Locale.setDefault(saved);
+        }
+    }
+
+    // The languages of speech recognition: the ones installed and being installed only the fake ones, the others among
+    // those which can be installed; the language the recognizer answers with is the first fake one
+    @Test
+    public void speechHasTheFakeLanguages() throws Exception {
+        Globals globals = load();
+        String recognition = "local real, built = luajava, {}\n" +
+                "local function list(tags) local all = real.newInstance('java.util.ArrayList')\n" +
+                "  for _, tag in ipairs(split(tags)) do all:add(tag) end return all end\n" +
+                "local function text(list) return string.gsub(list:toString(), '[%%[%%] ]', '') end\n" +
+                "local builder = setmetatable({ build = function() return built end }, { __index = function(self, name)\n" +
+                "  return function(self, list) built[string.sub(name, 4)] = (text(list)) return self end end })\n" +
+                "luajava = setmetatable({ newInstance = function(name, ...)\n" +
+                "  return name == 'android.speech.RecognitionSupport$Builder' and builder or real.newInstance(name, ...) end },\n" +
+                "  { __index = real })\n" +
+                "local param = paramof({ getInstalledOnDeviceLanguages = function() return list('%s') end,\n" +
+                "  getPendingOnDeviceLanguages = function() return list('%s') end,\n" +
+                "  getSupportedOnDeviceLanguages = function() return list('it-IT,cs-CZ') end,\n" +
+                "  getOnlineLanguages = function() return list('de-DE,en-US') end })\n" +
+                "local changed = after(hookof('android.speech.RecognitionSupport', 'CREATOR:createFromParcel'), param)\n" +
+                "luajava = real\n" +
+                "return changed, built.InstalledOnDeviceLanguages, built.PendingOnDeviceLanguages, built.SupportedOnDeviceLanguages,\n" +
+                "  built.OnlineLanguages";
+        Varargs result = Scripts.run(globals, String.format(recognition, "de-DE,en-US", "tr-TR"));
+        assertTrue(result.arg(1).toboolean());
+        assertEquals("en-US", result.arg(2).tojstring());
+        assertEquals("", result.arg(3).tojstring());
+        assertEquals("cs-CZ,de-DE,it-IT,tr-TR", result.arg(4).tojstring());
+        assertEquals("de-DE,en-US", result.arg(5).tojstring());
+        assertFalse(Scripts.run(globals, String.format(recognition, "en-US", "")).arg1().toboolean());
+
+        String answer = "local texts = { ['android.speech.extra.LANGUAGE_PREFERENCE'] = %s }\n" +
+                "local extras = { getString = function(self, key) return texts[key] end,\n" +
+                "  putString = function(self, key, value) texts[key] = value end }\n" +
+                "return after(hookof('android.content.BroadcastReceiver', 'getResultExtras'), paramof(extras)),\n" +
+                "  texts['android.speech.extra.LANGUAGE_PREFERENCE']";
+        result = Scripts.run(globals, String.format(answer, "'de-DE'"));
+        assertTrue(result.arg(1).toboolean());
+        assertEquals("en-US", result.arg(2).tojstring());
+        assertFalse(Scripts.run(globals, String.format(answer, "'fr-FR'")).arg1().toboolean());
+        assertFalse(Scripts.run(globals, String.format(answer, "nil")).arg1().toboolean());
+        assertFalse(Scripts.run(globals, "return after(hookof('android.content.BroadcastReceiver', 'getResultExtras'), paramof(nil))")
+                .arg1().toboolean());
+    }
+
+    // The country of the language of the device becomes the one of the first fake language, one of a network stays
+    @Test
+    public void countryOfTheLanguage() throws Exception {
+        Globals globals = load();
+        String country = "local real = luajava\n" +
+                "luajava = setmetatable({ newInstance = function(name, iso, source)\n" +
+                "  if %b then error('hidden') end\n" +
+                "  return { iso = iso, source = source } end }, { __index = real })\n" +
+                "local param = paramof({ getCountryIso = function() return '%s' end, getSource = function() return %d end })\n" +
+                "local changed = after(hookof('android.location.Country', 'CREATOR:createFromParcel'), param)\n" +
+                "luajava = real\n" +
+                "return changed, param.result and param.result.iso, param.result and param.result.source";
+        Varargs result = Scripts.run(globals, String.format(country, false, "DE", 3));
+        assertTrue(result.arg(1).toboolean());
+        assertEquals("US", result.arg(2).tojstring());
+        assertEquals(3, result.arg(3).toint());
+        assertFalse(Scripts.run(globals, String.format(country, false, "DE", 0)).arg1().toboolean());
+        assertFalse(Scripts.run(globals, String.format(country, false, "US", 3)).arg1().toboolean());
+        // None when the hidden API rules refuse to make one
+        result = Scripts.run(globals, String.format(country, true, "DE", 3));
+        assertTrue(result.arg(1).toboolean());
+        assertTrue(result.arg(2).isnil());
+    }
+
     // The languages of the keyboards are only the fake ones; a language alone of a fake one and none count. The
     // keyboard in use gets its first enabled subtype with a fake language, else null, like a keyboard without
     // subtypes, and the one used last null; the voice keyboards keep the kind of map of their version.

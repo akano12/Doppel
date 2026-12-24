@@ -169,12 +169,14 @@ function before(hook, param)
     end
 
     -- The intent is the first argument of the methods of Context, the second of ActivityManager.AppTask.startActivity,
-    -- the fifth of Instrumentation.execStartActivity
+    -- the third of ActivityManager.isActivityStartAllowedOnDisplay, the fifth of Instrumentation.execStartActivity
     local index = 0
     if method == 'execStartActivity' then
         index = 4
     elseif method == 'startActivity' then
         index = 1
+    elseif method == 'isActivityStartAllowedOnDisplay' then
+        index = 2
     end
     local intent = param:getArgument(index)
     -- The selector of a service counts for an app targeting Android 4.4 or earlier only (see packageof); the methods

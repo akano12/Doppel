@@ -29,7 +29,8 @@ function after(hook, param)
         return false
     end
     local id
-    if hook:getMethodName() == 'getManufacturerCode' then
+    -- getManufacturerCodeForSlot of the hidden service too
+    if string.find(hook:getMethodName(), '^getManufacturerCode') then
         id = param:getSetting('value.meid')
     else
         id = param:getSetting('value.imei')

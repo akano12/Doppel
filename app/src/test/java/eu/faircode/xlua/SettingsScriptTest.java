@@ -114,6 +114,10 @@ public class SettingsScriptTest {
             "      queryBroadcastReceivers = function(self, intent, flags)",
             "        assert(intent.action == 'android.provider.Telephony.SMS_DELIVER', intent.action)",
             "        return { toArray = function(self) return receivers end }",
+            "      end,",
+            "      queryIntentServices = function(self, intent, flags)",
+            "        assert(intent.action == 'android.speech.RecognitionService', intent.action)",
+            "        return { toArray = function(self) return arrayof(table.unpack(recognizers)) end }",
             "      end }",
             "  end }",
             // The configuration of the system names an SMS app which is not installed
@@ -160,8 +164,10 @@ public class SettingsScriptTest {
             "end",
             "local java = luajava",
             "luajava = {",
-            "  newInstance = function(name, action)",
+            "  newInstance = function(name, action, class)",
             "    if name == 'android.content.Intent' then return { action = action } end",
+            "    if name == 'android.content.ComponentName' then",
+            "      return { flattenToShortString = function(self) return action .. '/' .. class end } end",
             "    if name == 'android.database.MatrixCursor' then return cursorof(action, {}) end",
             "    assert(name == 'java.util.ArrayList', name)",
             "    return listof()",
@@ -478,14 +484,42 @@ public class SettingsScriptTest {
         assertEquals("same", applications("input_method", "autofill_service",
                 "com.google.android.gms/com.google.android.gms.autofill.service.AutofillService"));
         assertEquals(null, applications("input_method", "autofill_service", "com.third.hidden/.Autofill"));
-        // Read by the framework to start speech recognition
-        assertTrue(run("return hooked('voice_recognition_service')").arg1().isboolean());
-        assertFalse(run("return hooked('voice_recognition_service')").arg1().toboolean());
+    }
+
+    // Android reads the engine and the recognizer in the app too, to speak and to recognize speech: those of the system
+    // stay, and hidden ones become what Android takes without them
+    @Test
+    public void speechServicesOfOtherAppsAreHidden() {
+        String google = "com.google.android.gms";
+        assertEquals("same", applications("input_method", "tts_default_synth", google));
+        assertEquals(null, applications("input_method", "tts_default_synth", "com.third.hidden"));
+        assertEquals(google + ":en_US", applications("input_method", "tts_default_locale", "com.third.hidden:de_DE," + google + ":en_US"));
+        assertEquals("same", applications("input_method", "voice_recognition_service", google + "/.Recognizer"));
+        run("recognizers = {}");
+        assertEquals("", applications("input_method", "voice_recognition_service", "com.third.hidden/.Recognizer"));
+        run("recognizers = { { serviceInfo = { name = '.Other', packageName = 'com.third.hidden', applicationInfo = { packageName = " +
+                "'com.third.hidden', flags = 0 } } }," +
+                " { serviceInfo = { name = '.Recognizer', packageName = '" + google + "', applicationInfo = { packageName = '" +
+                        google + "', system = true, flags = 1 } } } }");
+        assertEquals(google + "/.Recognizer", applications("input_method", "voice_recognition_service", "com.third.hidden/.Recognizer"));
+    }
+
+    // Quick settings tiles of apps name them, those of the system stay
+    @Test
+    public void tilesOfOtherAppsAreHidden() {
+        for (String key : new String[]{"sysui_qs_tiles", "qs_auto_tiles"}) {
+            assertEquals(key, "wifi,bt,custom(com.example.app/.Tile),dark", applications("input_method", key,
+                    "wifi,custom(com.third.hidden/.Tile),bt,custom(com.example.app/.Tile),dark"));
+            assertEquals(key, "same", applications("input_method", key, "wifi,bt"));
+        }
+        assertEquals("com.example.app", applications("input_method", "connected_apps_allowed_packages",
+                "com.third.hidden,com.example.app"));
+        for (String key : new String[]{"screensaver_active_component", "call_screening_default_component", "search_global_search_activity"})
+            assertEquals(key, null, applications("input_method", key, "com.third.hidden/.Service"));
     }
 
     // More settings name apps by their components: screen savers, disabled print services, the default payment app
-    // and the credential services; the Android code in apps does not read these, unlike voice_recognition_service and
-    // tts_default_synth, which speech recognition and text to speech read and which stay
+    // and the credential services; the Android code in apps does not read these
     @Test
     public void moreSettingsOfOtherAppsAreHidden() {
         for (String key : new String[]{"screensaver_components", "screensaver_default_component", "disabled_print_services",
@@ -493,7 +527,6 @@ public class SettingsScriptTest {
             assertTrue(key, run("return hooked('" + key + "')").arg1().toboolean());
             assertEquals(key, null, applications("input_method", key, "com.third.hidden/.Service"));
         }
-        assertFalse(run("return hooked('tts_default_synth')").arg1().toboolean());
     }
 
     // Screen savers are separated by commas, unlike the other lists (DreamManagerService.componentsFromString):
@@ -674,6 +707,13 @@ public class SettingsScriptTest {
         // Battery saver is off, also the one kept on after charging
         assertEquals("0", applications("battery", "low_power_sticky", "1"));
         assertEquals("same", applications("battery", "low_power_sticky", "0"));
+        // The estimates of the time left are not set
+        for (String key : new String[]{"battery_estimates_last_update_time", "time_remaining_estimate_millis",
+                "time_remaining_estimate_based_on_usage", "average_time_to_discharge"}) {
+            assertTrue(key, run("return hooked('" + key + "')").arg1().toboolean());
+            assertEquals(key, null, applications("battery", key, "86400000"));
+            assertEquals(key, "same", applications("settings", key, "86400000"));
+        }
     }
 
     // The options which Settings turns off with developer options are off too, like Show taps, and no app waits to be
@@ -690,6 +730,16 @@ public class SettingsScriptTest {
         assertEquals("same", run("local changed = fakesetting(paramof({}, {}, 10200), 'adb', 'show_touches', nil)\n" +
                 "return changed and 'changed' or 'same'").arg1().tojstring());
         assertEquals("same", applications("settings", "show_touches", "1"));
+        // Those most devices have no value for appear never set, and those every device has one for have it
+        for (String key : new String[]{"force_allow_on_external", "anr_show_background", "verifier_verify_adb_installs",
+                "hidden_api_policy", "gpu_debug_app", "debug.force_rtl"}) {
+            assertTrue(key, run("return hooked('" + key + "')").arg1().toboolean());
+            assertEquals(key, null, applications("adb", key, "1"));
+            assertEquals(key, "same", applications("settings", key, "1"));
+        }
+        assertEquals("1", applications("adb", "mobile_data_always_on", "0"));
+        assertEquals("same", applications("adb", "mobile_data_always_on", "1"));
+        assertEquals("0", applications("adb", "enable_non_resizable_multi_window", "1"));
     }
 
     // The languages the user chose (system_locales) are the fake ones by the settings provider too, for Read.Locale
@@ -703,6 +753,94 @@ public class SettingsScriptTest {
         assertEquals("de-DE,fr", run("return select(2, fakesetting(paramof({}, { ['value.locale'] = 'de-DE, fr,de-DE' }), " +
                 "'locale', 'system_locales', 'nl-NL'))").arg1().tojstring());
         assertTrue(run("return (fakeany(paramof({}, {}), 'locale', 'system_locales', 'nl-NL'))").arg1().toboolean());
+    }
+
+    // The languages the user chose for captions and for the spell checker are the ones of a new device for Read.Locale,
+    // which stay when none was chosen; apps which can change the settings get them as they are
+    @Test
+    public void languagesOfCaptionsAndSpellingAreNotSet() {
+        assertTrue(run("return hooked('accessibility_captioning_locale')").arg1().toboolean());
+        assertTrue(run("return hooked('selected_spell_checker_subtype')").arg1().toboolean());
+        String setting = "local param = paramof({}, {})\n" +
+                "param.getApplicationContext = function() return { checkSelfPermission = function() return %d end } end\n" +
+                "return fakesetting(param, '%s', '%s', %s)";
+        for (String[] test : new String[][]{{"accessibility_captioning_locale", "'de_DE'", "nil"},
+                {"selected_spell_checker_subtype", "'-1234567'", "0"}}) {
+            Varargs result = run(String.format(setting, -1, "locale", test[0], test[1]));
+            assertTrue(test[0], result.arg(1).toboolean());
+            assertEquals(test[0], test[2], result.arg(2).tojstring());
+            assertFalse(test[0], run(String.format(setting, 0, "locale", test[0], test[1])).arg1().toboolean());
+            assertFalse(test[0], run(String.format(setting, -1, "locale", test[0], "nil")).arg1().toboolean());
+            assertFalse(test[0], run(String.format(setting, -1, "locale", test[0], "''")).arg1().toboolean());
+            assertFalse(test[0], run(String.format(setting, -1, "network", test[0], test[1])).arg1().toboolean());
+        }
+        assertFalse(run(String.format(setting, -1, "locale", "selected_spell_checker_subtype", "'0'")).arg1().toboolean());
+    }
+
+    // The text of the next alarm is made again in the fake zone or language, like Android makes it, and local times are
+    // not set for Read.Timezone
+    @Test
+    public void alarmAndLocalTimesDoNotTellTheTimeZone() {
+        run(String.join("\n",
+                "local function zoneof(id) return { id = id } end",
+                "local function localeof(tag) return { tag = tag, toLanguageTag = function(self) return tag end } end",
+                "local info = { getTriggerTime = function(self) return 1735023600000 end }",
+                "function alarmof(settings, alarm, hours)",
+                "  local param = paramof({}, {})",
+                "  param.getSetting = function(self, name) return settings[name] end",
+                "  param.getApplicationContext = function(self) return { getSystemService = function(self, name)",
+                "    assert(name == 'alarm')",
+                "    return { getNextAlarmClock = function(self) return alarm and info or nil end } end } end",
+                "  luajava = {",
+                "    bindClass = function(name)",
+                "      if name == 'java.util.Locale' then",
+                "        return { getDefault = function(self) return localeof('nl-NL') end,",
+                "          forLanguageTag = function(self, tag) return localeof(tag) end }",
+                "      elseif name == 'java.util.TimeZone' then",
+                "        return { getDefault = function(self) return zoneof('Europe/Amsterdam') end,",
+                "          getTimeZone = function(self, id) return zoneof(id) end }",
+                "      end",
+                "      assert(name == 'android.text.format.DateFormat', name)",
+                "      return { is24HourFormat = function(self, context) return hours end,",
+                "        getBestDateTimePattern = function(self, locale, skeleton) return skeleton end }",
+                "    end,",
+                "    newInstance = function(name, first, second)",
+                "      if name == 'java.util.Date' then return first end",
+                "      assert(name == 'java.text.SimpleDateFormat', name)",
+                "      return { setTimeZone = function(self, zone) self.zone = zone end, format = function(self, time)",
+                "        return first .. ' ' .. second.tag .. ' ' .. self.zone.id .. ' ' .. string.format('%d', time) end }",
+                "    end }",
+                "  return param",
+                "end"));
+        String[][] cases = {
+                // variant, settings, alarm, 24 hours, expected
+                {"timezone", "{}", "true", "true", "EHm nl-NL UTC 1735023600000"},
+                {"timezone", "{ ['value.timezone'] = 'Asia/Tokyo' }", "true", "false", "Ehma nl-NL Asia/Tokyo 1735023600000"},
+                {"locale", "{ ['value.locale'] = 'de-DE' }", "true", "true", "EHm de-DE Europe/Amsterdam 1735023600000"},
+                {"alarm", "{}", "true", "true", "EHm en-US Europe/Amsterdam 1735023600000"},
+                {"timezone", "{}", "false", "true", ""}};
+        for (String[] c : cases) {
+            Varargs result = run("return fakesetting(alarmof(" + c[1] + ", " + c[2] + ", " + c[3] + "), '" + c[0] +
+                    "', 'next_alarm_formatted', 'do 07:00')");
+            assertTrue(c[0], result.arg1().toboolean());
+            assertEquals(c[0], c[4], result.arg(2).tojstring());
+        }
+        // No alarm, another group, and no text rather than the real one when it cannot be made
+        assertFalse(run("return fakesetting(alarmof({}, true, true), 'timezone', 'next_alarm_formatted', '')").arg1().toboolean());
+        assertFalse(run("return fakesetting(alarmof({}, true, true), 'battery', 'next_alarm_formatted', 'do 07:00')").arg1().toboolean());
+        Varargs none = run("local param = alarmof({}, true, true)\nparam.getApplicationContext = function() error('none') end\n" +
+                "return fakesetting(param, 'timezone', 'next_alarm_formatted', 'do 07:00')");
+        assertTrue(none.arg1().toboolean());
+        assertTrue(none.arg(2).isnil());
+
+        for (String key : new String[]{"network_watchlist_last_report_time", "night_display_last_activated_time"}) {
+            assertTrue(key, run("return hooked('" + key + "')").arg1().toboolean());
+            assertEquals(key, null, applications("timezone", key, "1798063200000"));
+            assertEquals(key, "same", applications("locale", key, "1798063200000"));
+        }
+        assertEquals("next_alarm_formatted", run("return table.concat(filter({\n" +
+                "  getMethodName = function(self) return 'getStringForUser' end,\n" +
+                "  getName = function(self) return 'Settings.System.getStringForUser/alarm' end }), ',')").arg1().tojstring());
     }
 
     // The subtypes of the keyboards in the secure settings, named by their hashCode, are only those of the fake languages
@@ -781,6 +919,14 @@ public class SettingsScriptTest {
     // The private DNS server, which names the account of the user, is none, like LinkProperties.getPrivateDnsServerName
     // gives it, and a mode by hostname is the automatic one; a mode which is off stays
     @Test
+    public void addressesOfPairedDevicesAreMissing() {
+        String key = "bluetooth_headset_priority_00:11:22:AA:BB:CC";
+        assertTrue(run("return hooked('" + key + "')").arg1().toboolean());
+        assertEquals(null, applications("network", key, "100"));
+        assertFalse(run("return hooked('bluetooth_disabled_profiles')").arg1().toboolean());
+    }
+
+    @Test
     public void privateDnsIsNone() {
         assertTrue(run("return hooked('private_dns_specifier')").arg1().toboolean());
         assertEquals(null, applications("network", "private_dns_specifier", "abc123.dns.nextdns.io"));
@@ -811,6 +957,23 @@ public class SettingsScriptTest {
     public void bootCountIsOne() {
         assertEquals("1", applications("boot_count", "boot_count", "287"));
         assertEquals("same", applications("boot_count", "boot_count", "1"));
+    }
+
+    // The build in the settings is the fake one of Build.ID; the times and counts of the use of the device are missing,
+    // also in the list of the provider, but only for the group which hides them
+    @Test
+    public void valuesOfTheDeviceItselfAreHidden() {
+        assertEquals("unknown", applications("device_name", "database_creation_buildid", "AP4A.250205.002"));
+        assertEquals("unknown", applications("device_name", "coversheet_id", "AP4A"));
+        assertEquals("same", applications("device_name", "coversheet_id", "unknown"));
+        for (String key : new String[]{"theme_customization_overlay_packages", "zen_mode_config_etag", "Phenotype_boot_count",
+                "night_display_last_activated_time", "skip_gesture_count", "network_watchlist_last_report_time"}) {
+            assertTrue(key, run("return hooked('" + key + "')").arg1().toboolean());
+            assertEquals(key, null, applications("device_name", key, "1735000000123"));
+            assertTrue(key, run("return (fakeany(paramof({}, {}), 'tracking', '" + key + "', '7'))").arg1().toboolean());
+            assertFalse(key, run("return (fakeany(paramof({}, {}), 'settings', '" + key + "', '7'))").arg1().toboolean());
+        }
+        assertEquals(null, applications("oaid", "logging_id", "3f1c9a7be2d40586"));
     }
 
     // Settings.Secure.getString calls the hooked getStringForUser, which already faked the value
@@ -1172,7 +1335,7 @@ public class SettingsScriptTest {
                 "  'touch_exploration_enabled', 'default_input_method', 'autofill_service', 'ringtone', 'data_roaming',\n" +
                 "  'data_roaming1', 'adb_enabled', 'debug_app', 'system_locales', 'selected_input_method_subtype',\n" +
                 "  'enabled_input_methods', 'low_power', 'low_power_sticky', 'private_dns_mode', 'private_dns_specifier',\n" +
-                "  'always_on_vpn_app', 'face_unlock_keyguard_enabled', 'screen_brightness' }\n" +
+                "  'always_on_vpn_app', 'face_unlock_keyguard_enabled', 'zen_mode_config_etag', 'screen_brightness' }\n" +
                 "local lists = {}\n" +
                 "for _, variant in ipairs(variants) do\n" +
                 "  local list, argument = filter(hookof('Settings.Secure.getStringForUser/' .. variant,\n" +

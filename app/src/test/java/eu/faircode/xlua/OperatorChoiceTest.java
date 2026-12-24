@@ -153,6 +153,85 @@ public class OperatorChoiceTest {
         assertEquals("00101", Scripts.run(test, "return operatorvalue(paramof(nil), 'gsm.operator.numeric')").arg1().tojstring());
     }
 
+    // The codes of the configuration, which Android 14 and later also set as properties for traces: numbers like
+    // Configuration.mcc and mnc, 0 without a SIM, an MNC of 00 as MNC_ZERO
+    @Test
+    public void codesForTracesAreOfTheOperator() throws Exception {
+        String run = "local param = paramof(nil)\n" +
+                "return operator(param, 'debug.tracing.mcc', '310'), operator(param, 'debug.tracing.mnc', '260'),\n" +
+                "  operator(param, 'debug.tracing.mcc', '0'), operator(param, 'debug.tracing.mnc', '0')";
+        String[][] cases = {{TELEKOM, "262", "1"}, {null, "1", "1"},
+                {"460\t00\tcn\t1435\t1435\tChina Mobile\tCHINA MOBILE", "460", "65535"}};
+        for (String[] c : cases) {
+            Varargs values = Scripts.run(load("systemproperties_get", c[0]), run);
+            assertEquals(c[0], c[1], values.arg(1).tojstring());
+            assertEquals(c[0], c[2], values.arg(2).tojstring());
+            assertEquals(c[0], "0", values.arg(3).tojstring());
+            assertEquals(c[0], "0", values.arg(4).tojstring());
+        }
+    }
+
+    // The rows of the providers of the phone, which need no permission: the state of the service, the carrier of a SIM and
+    // the keys of the carrier; names and codes which are not there stay, and so do the other columns and providers
+    @Test
+    public void rowsOfProvidersAreOfTheOperator() throws Exception {
+        String run = String.join("\n",
+                "local function cursorof(columns, rows)",
+                "  local cursor = { rows = rows, position = 0 }",
+                "  columns.length = #columns",
+                "  cursor.getColumnNames = function(self) return columns end",
+                "  cursor.getColumnCount = function(self) return #columns end",
+                "  cursor.moveToNext = function(self) self.position = self.position + 1 return self.position <= #self.rows end",
+                "  cursor.moveToPosition = function(self, position) self.position = position + 1 end",
+                "  cursor.getString = function(self, index) local v = rows[self.position][index + 1] return v ~= nil and tostring(v) or " +
+                        "nil end",
+                "  cursor.getLong = function(self, index) return rows[self.position][index + 1] end",
+                "  cursor.getType = function(self, index) local v = rows[self.position][index + 1]",
+                "    return v == nil and 0 or type(v) == 'number' and 1 or 3 end",
+                "  cursor.close = function(self) self.closed = true end",
+                "  cursor.newRow = function(self) local row, count = {}, 0 rows[#rows + 1] = row",
+                "    return { add = function(self, value) count = count + 1 row[count] = value end } end",
+                "  return cursor",
+                "end",
+                "local real = luajava",
+                "luajava = { newInstance = function(class, value)",
+                "  if class == 'java.lang.Long' then return value end",
+                "  assert(class == 'android.database.MatrixCursor', class)",
+                "  return cursorof(value, {}) end }",
+                "local function query(authority, columns, row)",
+                "  local cursor = cursorof(columns, { row })",
+                "  local param = paramof(cursor)",
+                "  param.getArgument = function(self, index) assert(index == 0) return { getAuthority = function() return authority end " +
+                        "} end",
+                "  param.isInstance = function(self, object, class) return false end",
+                "  local changed = after(hookof('query', 'android.content.ContentResolver'), param)",
+                "  local out = { tostring(changed), tostring(cursor.closed == true) }",
+                "  for index = 1, #columns do out[#out + 1] = tostring(param.result.rows[1][index]) end",
+                "  return table.concat(out, ' ')",
+                "end",
+                "local all = {",
+                "  query('service-state', { 'voice_reg_state', 'voice_operator_alpha_long', 'voice_operator_numeric' }, { 0, 'T-Mobile', " +
+                        "'310260' }),",
+                "  query('0@service-state', { 'voice_reg_state', 'voice_operator_numeric' }, { 1, nil }),",
+                "  query('carrier_id', { 'carrier_id', 'carrier_name' }, { 1, 'T-Mobile - US' }),",
+                "  query('carrier_id', { 'carrier_name', 'carrier_id' }, { nil, -1 }),",
+                "  query('carrier_information', { 'mcc', 'mnc', 'key_type' }, { '310', '260', 2 }),",
+                "  query('telephony', { 'mcc', 'mnc', 'iso_country_code', 'ehplmns' }, { 310, 260, 'us', '310260' }),",
+                "  query('settings', { 'mcc' }, { '310' }) }",
+                "luajava = real",
+                "return table.concat(all, '\\n')");
+        assertEquals(String.join("\n", "true true 0 Telekom.de 26201", "false false 1 nil", "true true 3 Telekom",
+                "true true Telekom 3", "true true 262 01 2", "true true 262 1 de ", "false false 310"),
+                Scripts.run(load("operator_rows", TELEKOM), run).arg1().tojstring());
+        String test = "Test Network, Used by GSM test equipment";
+        assertEquals(String.join("\n", "true true 0 unknown 00101", "false false 1 nil", "true true 1911 " + test,
+                "true true " + test + " 1911", "true true 001 01 2", "true true 1 1  ", "false false 310"),
+                Scripts.run(load("operator_rows", null), run).arg1().tojstring());
+        // Of a carrier Android does not know the id is -1 and the name none
+        assertEquals("true true -1 nil", Scripts.run(load("operator_rows", "262\t43\tde\t-1\t-1\t\tLycamobile"), run)
+                .arg1().tojstring().split("\n")[2]);
+    }
+
     // The texts of a service state and a subscription name the operator chosen too
     @Test
     public void textsAreOfTheOperator() throws Exception {
@@ -269,6 +348,38 @@ public class OperatorChoiceTest {
         assertTrue(result.arg(6).toboolean());
     }
 
+    // The configurations of the process, which the hooks find made already, get the codes in place: of ActivityThread up to
+    // Android 11, of its ConfigurationController from 12, and of ResourcesManager; without a SIM they stay
+    @Test
+    public void processGetsTheCodesOfTheOperator() throws Exception {
+        String run = String.join("\n",
+                "local real = luajava",
+                "local function fieldof(name, value) return { getName = function(self) return name end,",
+                "  setAccessible = function(self, on) end, get = function(self, object) assert(object ~= nil) return value end } end",
+                "local function process(sdk, mcc, mnc)",
+                "  local own, resources = { mcc = mcc, mnc = mnc }, { mcc = mcc, mnc = mnc }",
+                "  local controller = {}",
+                "  local classes = {",
+                "    ['android.app.ActivityThread'] = { currentActivityThread = function(self) return {} end,",
+                "      fields = sdk < 31 and { fieldof('mConfiguration', own) } or { fieldof('mConfigurationController', controller) } },",
+                "    ['android.app.ConfigurationController'] = sdk >= 31 and { fields = { fieldof('mConfiguration', own) } } or nil,",
+                "    ['android.app.ResourcesManager'] = { getInstance = function(self) return {} end,",
+                "      fields = { fieldof('mResConfiguration', resources) } },",
+                "    ['java.lang.Class'] = { getDeclaredFields = function(class) class.fields.length = #class.fields return class.fields " +
+                        "end } }",
+                "  luajava = { bindClass = function(name) return classes[name] or error(name) end }",
+                "  processcodes(paramof(nil))",
+                "  return own.mcc .. ' ' .. own.mnc .. ' ' .. resources.mcc .. ' ' .. resources.mnc",
+                "end",
+                "local old, new, none = process(30, 310, 260), process(31, 310, 260), process(34, 0, 0)",
+                "luajava = real",
+                "return old, new, none");
+        Varargs result = Scripts.run(load("configuration_createfromparcel", TELEKOM), run);
+        assertEquals("262 1 262 1", result.arg(1).tojstring());
+        assertEquals("262 1 262 1", result.arg(2).tojstring());
+        assertEquals("0 0 0 0", result.arg(3).tojstring());
+    }
+
     // An installed copy of Downloads of the definition of the configuration, which is built in now, is no definition of
     // its own anymore; the built-in one as its user edited it, which has no version, is, and so are others
     @Test
@@ -283,12 +394,82 @@ public class OperatorChoiceTest {
         assertFalse(XDatabase.isAdopted(new org.json.JSONObject(copy.toString()).put("name", "Intent.createFromParcel")));
     }
 
+    // The hidden service gives the carrier like the manager, whose subscription tells whether there is a SIM
+    @Test
+    public void carrierOfTheServiceIsOfTheOperator() throws Exception {
+        String run = "local function ask(method, result, context)\n" +
+                "  local param = paramof(result)\n" +
+                "  param.getThis = function(self) return {} end\n" +
+                "  param.getArgument = function(self, index) return 5 end\n" +
+                "  param.getApplicationContext = function(self) return context and { getSystemService = function(self, name)\n" +
+                "    return { createForSubscriptionId = function(self, id)\n" +
+                "      return { getSimOperator = function(self) return id == 5 and SIM or '' end } end } end } or nil end\n" +
+                "  after(hookof(method, 'com.android.internal.telephony.ITelephony$Stub$Proxy'), param)\n" +
+                "  return tostring(param.result) end\n" +
+                "SIM = '310260'\n" +
+                "local id, name = ask('getSubscriptionCarrierId', 1, true), ask('getSubscriptionCarrierName', 'T-Mobile - US', true)\n" +
+                "local special = ask('getSubscriptionSpecificCarrierId', -1, true)\n" +
+                "local country = ask('getNetworkCountryIsoForPhone', 'us', true)\n" +
+                "local early = ask('getSubscriptionCarrierId', 1, false)\n" +
+                "SIM = ''\n" +
+                "return id, name, special, country, early, ask('getSubscriptionCarrierId', -1, true)";
+        Varargs test = Scripts.run(load("test_network", null), run);
+        assertEquals("1911", test.arg1().tojstring());
+        assertEquals("Test Network, Used by GSM test equipment", test.arg(2).tojstring());
+        assertEquals("1911", test.arg(3).tojstring());
+        assertEquals("", test.arg(4).tojstring());
+        assertEquals("1911", test.arg(5).tojstring());
+        assertEquals("-1", test.arg(6).tojstring());
+        Varargs chosen = Scripts.run(load("test_network", TELEKOM), run);
+        assertEquals("3", chosen.arg1().tojstring());
+        assertEquals("Telekom", chosen.arg(2).tojstring());
+        assertEquals("de", chosen.arg(4).tojstring());
+    }
+
+    // A configuration in the parcel of a task has the codes of the SIM, like the one of the app
+    @Test
+    public void configurationsOfTasksAreOfTheOperator() throws Exception {
+        String run = "local configuration = { mcc = 310, mnc = 260 }\n" +
+                "local param = paramof(nil)\n" +
+                "param.getThis = function(self) return configuration end\n" +
+                "after(hookof('readFromParcel', 'android.content.res.Configuration'), param)\n" +
+                "return configuration.mcc, configuration.mnc";
+        Varargs chosen = Scripts.run(load("configuration_createfromparcel", TELEKOM), run);
+        assertEquals(262, chosen.arg1().toint());
+        assertEquals(1, chosen.arg(2).toint());
+    }
+
+    // The phone account of a SIM has the name of its subscription; its description too with one SIM, the slot with more
+    @Test
+    public void phoneAccountsHaveTheNameOfTheOperator() throws Exception {
+        String run = "local function accountof(package, id, label) return {\n" +
+                "  getLabel = function(self) return label end,\n" +
+                "  getAccountHandle = function(self) return { getId = function(self) return id end,\n" +
+                "    getComponentName = function(self) return { getPackageName = function(self) return package end } end } end } end\n" +
+                "local function ask(method, package, id, result)\n" +
+                "  local param = paramof(result)\n" +
+                "  param.getThis = function(self) return accountof(package, id, 'T-Mobile') end\n" +
+                "  param.unhooked = function(self, code) return code() end\n" +
+                "  after(hookof(method, 'android.telecom.PhoneAccount'), param)\n" +
+                "  return param:getResult() end\n" +
+                "return ask('getLabel', 'com.android.phone', '1', 'T-Mobile'), ask('getShortDescription', 'com.android.phone', '1', 'T-Mobile'),\n" +
+                "  ask('getShortDescription', 'com.android.phone', '1', 'SIM card, slot: 0'), ask('getLabel', 'com.android.phone', 'E', 'T-Mobile'),\n" +
+                "  ask('getLabel', 'org.calls', '1', 'T-Mobile')";
+        Varargs test = Scripts.run(load("phone_account_label", null), run);
+        assertEquals("unknown", test.arg1().tojstring());
+        assertEquals("unknown", test.arg(2).tojstring());
+        assertEquals("SIM card, slot: 0", test.arg(3).tojstring());
+        assertEquals("T-Mobile", test.arg(4).tojstring());
+        assertEquals("T-Mobile", test.arg(5).tojstring());
+        assertEquals("Telekom.de", Scripts.run(load("phone_account_label", TELEKOM), run).arg1().tojstring());
+    }
+
     // The scripts read the setting alike, by a copy of one function
     @Test
     public void scriptsReadTheSettingAlike() throws Exception {
         String chosen = Scripts.function("test_network", "chosen");
         for (String script : new String[]{"systemproperties_get", "operator_tostring", "intent_createfromparcel",
-                "configuration_createfromparcel"})
+                "configuration_createfromparcel", "operator_rows", "phone_account_label"})
             assertEquals(script, chosen, Scripts.function(script, "chosen"));
     }
 

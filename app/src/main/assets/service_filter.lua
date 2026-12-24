@@ -117,15 +117,15 @@ end
 -- isEnabled only in sendAccessibilityEvent and interrupt, which throw "Accessibility off" for it, in setStateLocked, also
 -- while it is made within the lookup of it by a context (SystemServiceRegistry.CachedServiceFetcher), and in
 -- notifyAccessibilityStateChanged, none of which returns the answer to the app, though notifyAccessibilityStateChanged
--- passes it to the app's listeners (see the shortcut above), and isTouchExplorationEnabled nowhere. A call by reflection is one of the app, also when a class of the framework makes it for the app, like
--- android.util.Property.of(AccessibilityManager.class, Boolean.class, "enabled"), since the framework calls these methods
--- itself. The frame is the first one from the top with the name of the method, since the hook engine can give it a class
--- of its own, with a random name, like LSPosed does, and further down the stack can be other methods of the name, like
--- View.isEnabled.
--- shortcut: while only hidden services are on, which includes a preinstalled screen reader, each call takes a whole stack
--- trace, also each call of the framework, like for each view of a list which scrolls, which was not measured; the walk
--- stops at the first frame below the hooked one, or past the frames of reflection; upgrade to a bounded check, like
--- java.lang.StackWalker of Android 14, if a device shows that it slows scrolling.
+-- passes it to the app's listeners (see the shortcut above), and isTouchExplorationEnabled nowhere. A call by
+-- reflection is one of the app, also when a class of the framework makes it for the app, like
+-- android.util.Property.of(AccessibilityManager.class, Boolean.class, "enabled"), since the framework calls these
+-- methods itself. The frame is the first one from the top with the name of the method, since the hook engine can give
+-- it a class of its own, with a random name, like LSPosed does, and further down the stack can be other methods of the
+-- name, like View.isEnabled. shortcut: while only hidden services are on, which includes a preinstalled screen reader,
+-- each call takes a whole stack trace, also each call of the framework, like for each view of a list which scrolls,
+-- which was not measured; the walk stops at the first frame below the hooked one, or past the frames of reflection;
+-- upgrade to a bounded check, like java.lang.StackWalker of Android 14, if a device shows that it slows scrolling.
 function calledbyframework(hook)
     local method, class = hook:getMethodName(), hook:getClassName()
     local frames = callers()
@@ -289,9 +289,8 @@ function after(hook, param)
     -- ones of the hidden keyboard (getCurrentInputMethodSubtype, getLastInputMethodSubtype,
     -- getEnabledInputMethodSubtypeList of no keyboard, selected_input_method_subtype) unless Read.Locale fakes them,
     -- since Read.Locale hooks the same methods and replaces the subtype from the real list (unhooked), so whichever
-    -- group runs second undoes the other, and the legacy backend leaves their order open (equal priorities); upgrade
-    -- with the subtype Android keeps from input_methods_subtype_history for the keyboard chosen here, else -1, in one
-    -- script which both groups use.
+    -- group runs second undoes the other; upgrade with the subtype Android keeps from input_methods_subtype_history for
+    -- the keyboard chosen here, else -1, in one script which both groups use.
     if method == 'getCurrentInputMethodInfo' or method == 'getCurrentInputMethodInfoAsUser' or
             method == 'getCurrentSpellChecker' or method == 'getCurrentSpellCheckerInfo' or method == 'getSpellChecker' then
         if visible(hook, param, result) then
@@ -317,7 +316,7 @@ function after(hook, param)
     if kept:size() == items['length'] then
         return false
     end
-    if method == 'getEnabledInputMethodList' then
+    if method == 'getEnabledInputMethodList' or method == 'getEnabledInputMethodListAsUser' then
         -- After them the keyboards Android enables when none is left, like enabled_input_methods names them (see keyboards)
         local ok, infos = pcall(keyboards, param, items)
         for index = kept:size() + 1, (ok and #infos or 0) do

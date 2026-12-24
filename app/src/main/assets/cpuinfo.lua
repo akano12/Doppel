@@ -331,7 +331,7 @@ function after(hook, param)
         return false
     end
     -- VintfRuntimeInfo.getCpuInfo, a hidden test API which apps reach by reflection where the hidden API rules let them,
-    -- gives the text of /proc/cpuinfo, which it reads natively (checked on Android 15: the 4 real processors before)
+    -- gives the text of /proc/cpuinfo, which it reads natively
     if hook:getClassName() == 'android.os.VintfRuntimeInfo' then
         local real = param:getResult()
         local text = processors((kept(real)))

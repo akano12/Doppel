@@ -85,9 +85,8 @@ local SHOWN = { 'android.hardware.touchscreen*', 'android.hardware.faketouch*', 
 -- runs over it, the Wi-Fi service clears the RTT of the chip without the feature of RTT,
 -- and the direct links without infrastructure of Android 15 are of Wi-Fi Direct and Aware, off in AOSP.
 -- shortcut: the hidden ways to the same objects stay, like the system services wifiscanner and rttmanager,
--- NfcAdapter.getNfcAdapter, getDefaultAdapter of NfcAdapter without a context, BluetoothAdapter.createAdapter and
--- BluetoothAdapter.sAdapter (max-target-o), upgrade when an app is seen to use one; the binders of ServiceManager
--- are hidden (see BINDERS).
+-- BluetoothAdapter.createAdapter and BluetoothAdapter.sAdapter (max-target-o), upgrade when an app is seen to use one;
+-- the binders of ServiceManager are hidden (see BINDERS).
 local SERVICES = {
     wifip2p = { ['android.hardware.wifi.direct'] = 28 },
     wifiaware = { ['android.hardware.wifi.aware'] = 28 },
@@ -655,12 +654,17 @@ function after(hook, param)
     end
 
     -- A manager or adapter which Android gives only with a feature (see SERVICES)
-    if method == 'getSystemService' or method == 'getAdapter' or method == 'getDefaultAdapter' then
+    if method == 'getSystemService' or method == 'getAdapter' or method == 'getDefaultAdapter' or method == 'getNfcAdapter' then
         local features = (method == 'getSystemService' and SERVICES[param:getArgument(0)]) or ADAPTERS[hook:getClassName()]
         if features == nil or not absent(features, hook:getGroup(), param) or calledbyframework(method, param) then
             return false
         end
-        param:setResult(nil)
+        if method == 'getNfcAdapter' or hook:getName() == 'NfcAdapter.getDefaultAdapter/hidden' then
+            -- NfcAdapter.getNfcAdapter throws without NFC, which only getDefaultAdapter with a context catches
+            param:setResult(luajava.newInstance('java.lang.UnsupportedOperationException'))
+        else
+            param:setResult(nil)
+        end
         return true, (method == 'getSystemService' and param:getArgument(0) or hook:getClassName()), nil
     end
 
