@@ -355,8 +355,7 @@ class ActivityValues : ActivityBase() {
     // What is entered, and how an identifier gets its value, by key, see FakeIds
     private val drafts = mutableStateMapOf<String, String>()
     private val modes = mutableStateMapOf<String, String>()
-    // The boot mode chosen last, which its choice keeps while the value is fixed or inherited, like the switch of
-    // the views did
+    // The boot mode chosen last, which its choice keeps while the value is fixed or inherited
     private val bootModes = mutableStateMapOf<String, String>()
     private val restricted = mutableStateListOf<String>()
     private var expanded by mutableStateOf<Set<String>>(emptySet()) // Rows open, also after the form is built again
@@ -580,7 +579,7 @@ class ActivityValues : ActivityBase() {
             drafts[field.key] = options[index].orEmpty()
         } else if (own) {
             opened = opened + field.key
-            // The field of a value switched on takes the keyboard, like it did for the views
+            // The field of a value switched on takes the keyboard
             focusKey = field.key
         } else {
             opened = opened - field.key

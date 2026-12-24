@@ -183,7 +183,7 @@ class ActivityHookEdit : ActivityBase() {
     private var loading by mutableStateOf(true) // Until the definition is loaded, saving cannot tell whether it is new
     private var refill = false // The fields are replaced by the definition loading, see delete
 
-    // The fields, as the views had them
+    // The fields
     private var collection by mutableStateOf("")
     private var group by mutableStateOf("")
     private var name by mutableStateOf("")
@@ -342,7 +342,6 @@ class ActivityHookEdit : ActivityBase() {
 
     // The number fields hold plain digits, see number, not numbers in the format of the language
     private fun fill(jhook: JSONObject) {
-        // Setting the text cleared the errors of the fields, as it did for the views
         errors.clear()
         collection = jhook.optString("collection")
         group = jhook.optString("group")

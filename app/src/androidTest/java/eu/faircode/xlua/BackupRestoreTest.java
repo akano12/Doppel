@@ -83,7 +83,7 @@ public class BackupRestoreTest {
         }
 
         try {
-            Backup.Result result = Backup.restore(context, Uri.fromFile(file));
+            Backup.Result result = restore(context, Uri.fromFile(file));
             assertEquals(1, result.settings);
             assertEquals(1, result.hooks);
             assertEquals(1, result.hooksFailed);
@@ -103,6 +103,12 @@ public class BackupRestoreTest {
 
     // An app every device has, like in AssignTest; it has no restrictions, else the test is skipped
     private static final String PACKAGE = "com.android.settings";
+
+    // Like the page of backup and restore does
+    private static Backup.Result restore(Context context, Uri uri) throws Throwable {
+        return Backup.restore(context, Backup.read(context, uri), (done, total, app) -> {
+        });
+    }
 
     // A backup restores what it saved: a setting and the restrictions of an app, removed after the backup.
     // Only these are restored, from a copy of the backup without the rest, which are the data of the user.
@@ -126,7 +132,7 @@ public class BackupRestoreTest {
         try {
             Data.putSetting(context, "global", SETTING, "2");
             assertEquals(2, Data.assignHooks(context, ids, PACKAGE, ai.uid, false, false, false));
-            Backup.save(context, uri);
+            Util.writeText(context, uri, Backup.text(Backup.build(context)));
             Data.putSetting(context, "global", SETTING, null);
             Data.clearApp(context, PACKAGE, ai.uid, false);
 
@@ -150,7 +156,7 @@ public class BackupRestoreTest {
             assertEquals(1, copy.getJSONArray("restrictions").length());
             Util.writeText(context, uri, Util.jsonText(copy));
 
-            Backup.Result result = Backup.restore(context, uri);
+            Backup.Result result = restore(context, uri);
             assertEquals(1, result.settings);
             assertEquals(1, result.apps);
             assertEquals(2, result.added);

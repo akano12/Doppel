@@ -50,7 +50,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -758,7 +757,7 @@ private fun AppScreen(
         state.searching = false
     }
 
-    // Back closes the search first, like it did for the views
+    // Back closes the search first
     BackCallback(dispatcher, state.searching) { closeSearch() }
 
     // A tap outside the bubble and back close it
@@ -796,7 +795,7 @@ private fun AppScreen(
         val index = withTimeoutOrNull(1000) {
             snapshotFlow { currentItems.indexOfFirst { it.key == key } }.first { it >= 0 }
         }
-        // The highlight starts with the scroll, like the animation of the views
+        // The highlight starts with the scroll
         state.highlight = id
         coroutineScope {
             if (index != null)
@@ -1701,8 +1700,7 @@ private fun HookRow(
 private fun InfoBubble(info: GroupInfo, onDismiss: () -> Unit) {
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
-    // The part of the window apps can draw in, like getWindowVisibleDisplayFrame of the views, without the system bars,
-    // the display cutouts and the keyboard
+    // The part of the window apps can draw in, without the system bars, the display cutouts and the keyboard
     val insets = screenInsets()
     val description = stringResource(R.string.title_described, info.title, info.description)
     // The arrow is placed from the left too, the text of the bubble follows the language

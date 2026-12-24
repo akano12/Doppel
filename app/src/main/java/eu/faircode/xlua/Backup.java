@@ -126,13 +126,6 @@ class Backup {
         final List<XApp> unscoped = new ArrayList<>(); // Restricted apps outside the scope of the framework, which no backup has
     }
 
-    // Counts of settings, custom definitions and restricted apps
-    static int[] save(Context context, Uri uri) throws Throwable {
-        JSONObject jroot = build(context);
-        Util.writeText(context, uri, text(jroot));
-        return counts(jroot);
-    }
-
     // The text of a backup file. Each app lists its hooks, which is 145 KB for an app restricted with all of them, so a few
     // hundred of these are more than a restore reads (Util.MAX_FILE). Above half of that each different list is written once,
     // as another format, which versions up to 2.4 refuse with a message, as they do a file which is too large.
@@ -554,10 +547,6 @@ class Backup {
 
     // Values with the same name are replaced, restrictions are added to the ones an app has;
     // apps of which restrictions were added are stopped when they are stopped automatically
-    static Result restore(Context context, Uri uri) throws Throwable {
-        return restore(context, new Live(context), read(context, uri));
-    }
-
     static Result restore(Context context, JSONObject jroot, Progress progress) throws Throwable {
         return restore(context, new Live(context), jroot, progress);
     }

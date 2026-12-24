@@ -357,7 +357,7 @@ class ActivityMain : ActivityBase(), Ui.Anchored {
     }
 }
 
-// A tab of the bar, in the order the menu had them
+// A tab of the bar, in the order of the bar
 private class NavTab(
     val id: Int,
     @DrawableRes val icon: Int,
@@ -399,7 +399,7 @@ private fun NavBar(
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
                 .padding(horizontal = dimensionResource(R.dimen.nav_floating_padding))
         ) {
-            // The anchor of messages: the bar, as it was for the view
+            // The anchor of messages: a view of the size of the bar, since a Snackbar takes a view only
             AndroidView(
                 factory = { context ->
                     View(context).apply {

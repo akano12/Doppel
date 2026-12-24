@@ -122,7 +122,7 @@ class FragmentLog : FragmentBase() {
     private var onlyUid = -1
     private var label: String? = null
     private lateinit var state: LogState
-    // Back closes the search of the tab shown only, like it did for the views
+    // Back closes the search of the tab shown only
     private var hiddenNow by mutableStateOf(false)
 
     companion object {
@@ -149,7 +149,7 @@ class FragmentLog : FragmentBase() {
             onlyUid = args.getInt(ARG_UID, -1)
             label = args.getString(ARG_LABEL)
         }
-        // Keeps the search and the rows shown in full when the screen is recreated, like the view state did
+        // Keeps the search and the rows shown in full when the screen is recreated
         state = ViewModelProvider(this)[LogState::class.java]
         hiddenNow = isHidden
     }
@@ -416,7 +416,7 @@ private fun LogScreen(
         state.updateSearchOpen(false)
     }
 
-    // Back closes the search first, like it did for the views
+    // Back closes the search first
     BackCallback(dispatcher, state.queryOpen && !hidden) { closeSearch() }
 
     SearchKeyboard(state.queryOpen, focusRequester)

@@ -312,7 +312,7 @@ class FragmentApps : FragmentBase() {
     }
 
     override fun onDestroyView() {
-        // Without telling the host, like the views of the sheet did; what changed is saved already
+        // Without a message with Undo; what changed is saved already
         groupsRow = null
         bulkApps = null
         super.onDestroyView()
@@ -625,7 +625,7 @@ private fun AppsScreen(
         state.searchOpen = false
     }
 
-    // Back closes the search first, like it did for the views
+    // Back closes the search first
     BackCallback(dispatcher, state.searchOpen && !hidden) { closeSearch() }
 
     SearchKeyboard(state.searchOpen, focusRequester)

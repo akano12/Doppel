@@ -119,7 +119,7 @@ class ActivityDownloads : ActivityBase() {
         private const val REPO = "repo/"
     }
 
-    // The repository and the definitions installed on the device, as the views had them
+    // The repository and the definitions installed on the device
     private var data by mutableStateOf(DownloadsData())
     private var loading by mutableStateOf(true)
     private var failure by mutableStateOf<String?>(null) // Why there is no list, see LoadFailed
@@ -546,7 +546,7 @@ private fun DownloadsScreen(
         }
     }
     val openSearch = { searchOpen = true }
-    // Back closes the search first, like it did for the views
+    // Back closes the search first
     BackCallback(dispatcher, searchOpen) { closeSearch() }
     SearchKeyboard(searchOpen, focusRequester)
 
