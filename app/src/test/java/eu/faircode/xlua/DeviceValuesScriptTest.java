@@ -3575,8 +3575,6 @@ public class DeviceValuesScriptTest {
         Scripts.run(globals, "luajava = { newInstance = function(name, ...) return { name = name, args = { ... } } end,\n" +
                 "  bindClass = function(name)\n" +
                 "    return { SDK_INT = 33, UUID_DEFAULT = { equals = function(self, other) return other == 'default' end },\n" +
-                "      allowThreadDiskReads = function(self) return 'policy' end,\n" +
-                "      setThreadPolicy = function(self, policy) assert(policy == 'policy') end,\n" +
                 "      getDataDirectory = function(self) return { getTotalSpace = function() return DATA end } end }\n" +
                 "  end }\n" +
                 "function call(name, method, result, this, uuid)\n" +
@@ -3652,7 +3650,6 @@ public class DeviceValuesScriptTest {
         Scripts.run(globals, "function totalbytes(sdk, data, system, uuid, result)\n" +
                 "  luajava.bindClass = function(name)\n" +
                 "    return { SDK_INT = sdk, UUID_DEFAULT = { equals = function(self, other) return other == 'default' end },\n" +
-                "      allowThreadDiskReads = function(self) return 'policy' end, setThreadPolicy = function(self, policy) end,\n" +
                 "      getDataDirectory = function(self) return { getTotalSpace = function() return data end } end,\n" +
                 "      getRootDirectory = function(self) return { getTotalSpace = function() return system end } end }\n" +
                 "  end\n" +
@@ -3995,8 +3992,7 @@ public class DeviceValuesScriptTest {
         Varargs result = Scripts.run(globals,
                 "luajava.bindClass = function(name)\n" +
                         "  return { _SC_PHYS_PAGES = 85, _SC_AVPHYS_PAGES = 86, _SC_PAGESIZE = 30,\n" +
-                        "    sysconf = function(self, name) assert(name == 30) return 4096 end,\n" +
-                        "    allowThreadDiskReads = function(self) return 'policy' end, setThreadPolicy = function(self, p) end }\n" +
+                        "    sysconf = function(self, name) assert(name == 30) return 4096 end }\n" +
                         "end\n" +
                         "local function read(param, text)\n" +
                         "  param.readFile = function(self, path) assert(path == '/proc/meminfo') return text end\n" +
@@ -4128,25 +4124,17 @@ public class DeviceValuesScriptTest {
                 "RbinTotal:        409600 kB",
                 "HugePages_Total:      12",
                 "");
-        result = Scripts.run(globals, "local strict = { allowThreadDiskReads = function(self) return 'policy' end,\n" +
-                "  setThreadPolicy = function(self, policy) assert(policy == 'policy') restored = true end }\n" +
-                "local prior = luajava.bindClass\n" +
-                "luajava.bindClass = function(name)\n" +
-                "  if name == 'android.os.StrictMode' then return strict end\n" +
-                "  return prior(name)\n" +
-                "end\n" +
-                "local function call(path)\n" +
+        result = Scripts.run(globals, "local function call(path)\n" +
                 "  local param = paramof(nil, { [0] = path, [1] = fields, [2] = out })\n" +
                 "  param.opens = function(self, file) return path == '/proc/self/root/proc/meminfo' end\n" +
                 "  param.readFile = function(self, file) assert(file == '/proc/meminfo') return [[" + text + "]] end\n" +
                 "  return after(hookof('Process.readProcLines/meminfo', 'readProcLines'), param)\n" +
                 "end\n" +
                 "return filter(hookof('Process.readProcLines/meminfo', 'readProcLines'))[1], call('/data/meminfo'),\n" +
-                "  call('/proc/self/root/proc/meminfo'), restored");
+                "  call('/proc/self/root/proc/meminfo')");
         assertEquals("*meminfo*", result.arg(1).tojstring());
         assertFalse(result.arg(2).toboolean());
         assertTrue(result.arg(3).toboolean());
-        assertTrue(result.arg(4).toboolean());
         assertArrayEquals(new long[]{3900688, 1500000, 0, 0, 146488, 12, 7}, out);
 
         // readProcFile: the faked file, without the line of the maker, and the format and arrays of the app go to the

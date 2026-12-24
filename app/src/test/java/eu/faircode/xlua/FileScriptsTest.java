@@ -227,24 +227,19 @@ public class FileScriptsTest {
     }
 
     // A SecureDirectoryStream opens /proc/meminfo by the descriptor of its folder and the name (openat), which the filter
-    // does not see: a name with meminfo is the file by the link of the descriptor opened, read without telling StrictMode;
+    // does not see: a name with meminfo is the file by the link of the descriptor opened;
     // another file named meminfo, other names, which are not looked up, and a link which cannot be read keep their text
     @Test
     public void meminfoOfASecureDirectoryStream() throws Exception {
         Globals globals = Scripts.load("resources", STUBS);
         Varargs result = Scripts.run(globals,
                 "local links = { [60] = '/proc/meminfo', [61] = '/data/user/0/test.app/files/meminfo' }\n" +
-                        "POLICY, READS = 'app', 0\n" +
+                        "READS = 0\n" +
                         "local make = luajava.newInstance\n" +
                         "luajava.bindClass = function(name)\n" +
-                        "  if name == 'android.os.StrictMode' then\n" +
-                        "    return { allowThreadDiskReads = function(self) local old = POLICY; POLICY = 'reads'; return old end,\n" +
-                        "      setThreadPolicy = function(self, policy) POLICY = policy end }\n" +
-                        "  end\n" +
                         "  if name == 'android.system.OsConstants' then return { _SC_PAGESIZE = 39 } end\n" +
                         "  assert(name == 'android.system.Os', name)\n" +
                         "  return { sysconf = function(self, name) return 4096 end, readlink = function(self, link)\n" +
-                        "    assert(POLICY == 'reads', POLICY)\n" +
                         "    READS = READS + 1\n" +
                         "    return links[tonumber(string.match(link, '^/proc/self/fd/(%d+)$'))] or error('ErrnoException')\n" +
                         "  end }\n" +
@@ -261,17 +256,16 @@ public class FileScriptsTest {
                         "  param.unhooked = function(self, fn) return fn() end\n" +
                         "  return tostring(after(hookof('openat'), param)) .. ':' .. tostring(param.set)\n" +
                         "end\n" +
-                        "return run('meminfo', 60), run('meminfo', 61), run('stat', 60), run('meminfo', 62), READS, POLICY,\n" +
+                        "return run('meminfo', 60), run('meminfo', 61), run('stat', 60), run('meminfo', 62), READS,\n" +
                         "  filter(hookof('openat')) == nil, run(nil, 60)");
         assertEquals("true:true", result.arg(1).tojstring());
         assertEquals("false:false", result.arg(2).tojstring());
         assertEquals("false:false", result.arg(3).tojstring());
         assertEquals("false:false", result.arg(4).tojstring());
         // No name, where Android throws itself: no script error
-        assertEquals("false:false", result.arg(8).tojstring());
+        assertEquals("false:false", result.arg(7).tojstring());
         assertEquals(3, result.arg(5).toint());
-        assertEquals("app", result.arg(6).tojstring());
-        assertTrue(result.arg(7).toboolean());
+        assertTrue(result.arg(6).toboolean());
     }
 
     // Sizes which are rounded already stay as they are

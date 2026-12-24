@@ -152,18 +152,12 @@ public class CursorAndPermissionScriptsTest {
             assertTrue(call, fails(globals, call, "StaleDataException"));
     }
 
-    // The permission file is read without the hooks of the app and without StrictMode, which is back after the read
-    // also when it fails
+    // The permission file is read without the hooks of the app, and one which cannot be read is of no other app
     @Test
-    public void permissionFileIsReadWithoutStrictMode() throws Exception {
+    public void permissionFileIsReadWithoutTheHooks() throws Exception {
         Globals globals = Scripts.load("hardware_files", null);
         Varargs result = Scripts.run(globals,
                 "log = {}\n" +
-                        "luajava.bindClass = function(name)\n" +
-                        "  assert(name == 'android.os.StrictMode')\n" +
-                        "  return { allowThreadDiskReads = function(self) log[#log + 1] = 'allow' return 'policy' end,\n" +
-                        "    setThreadPolicy = function(self, policy) log[#log + 1] = 'restore ' .. policy end }\n" +
-                        "end\n" +
                         "local function param(read)\n" +
                         "  return { unhooked = function(self, f) log[#log + 1] = 'unhooked' return f() end,\n" +
                         "    readFile = function(self, path) log[#log + 1] = 'read' return read() end,\n" +
@@ -177,8 +171,8 @@ public class CursorAndPermissionScriptsTest {
                         "local second = table.concat(log, ',')\n" +
                         "return named, first, broken, second");
         assertTrue(result.arg(1).toboolean());
-        assertEquals("unhooked,allow,read,restore policy", result.arg(2).tojstring());
+        assertEquals("unhooked,read", result.arg(2).tojstring());
         assertFalse(result.arg(3).toboolean());
-        assertEquals("unhooked,allow,read,restore policy", result.arg(4).tojstring());
+        assertEquals("unhooked,read", result.arg(4).tojstring());
     }
 }

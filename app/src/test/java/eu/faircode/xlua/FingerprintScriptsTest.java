@@ -1018,7 +1018,7 @@ public class FingerprintScriptsTest {
     }
 
     // Typeface looks up a family or alias the app reads without by a name no family has, which keeps the name of the app;
-    // the configuration is read once, without StrictMode, and the hooks of opening files keep their filter
+    // the configuration is read once, and the hooks of opening files keep their filter
     @Test
     public void typefaceLooksUpFamiliesOfMakersLikeUnknownOnes() throws Exception {
         Globals globals = load("font_config");
@@ -1040,9 +1040,7 @@ public class FingerprintScriptsTest {
         Varargs result = Scripts.run(globals,
                 "local files = { ['/system/etc/fonts.xml'] = [[" + fonts + "]],\n" +
                         "  ['/product/etc/fonts_customization.xml'] = [[" + customization + "]] }\n" +
-                        "local reads, policies = {}, {}\n" +
-                        "luajava.bindClass = function(name) return { allowThreadDiskReads = function(self) return 'old' end,\n" +
-                        "  setThreadPolicy = function(self, policy) policies[#policies + 1] = policy end } end\n" +
+                        "local reads = {}\n" +
                         "local function lookup(method, name)\n" +
                         "  local p = paramof(nil, { [0] = name })\n" +
                         "  p.readFile = function(self, path) reads[#reads + 1] = path return files[path] end\n" +
@@ -1053,7 +1051,7 @@ public class FingerprintScriptsTest {
                         "  lookup('create', 'google-sans'), lookup('setFallback', 'google-sans'),\n" +
                         "  lookup('setSystemFallback', 'sec-roboto-light'), lookup('hasFontFamily', 'google-sans'),\n" +
                         "  lookup('create', 'sans-serif-medium'), lookup('create', 'sans-serif-light'), lookup('create', nil),\n" +
-                        "  lookup('open', 'google-sans'), table.concat(reads, ' '), table.concat(policies, ' '),\n" +
+                        "  lookup('open', 'google-sans'), table.concat(reads, ' '),\n" +
                         "  filter(hookof('create')), filter(hookof('open'))[1], after(hookof('create'), paramof('typeface')),\n" +
                         "  lookup('create', 'roboto')");
         assertEquals("true:sec-roboto-light\0", result.arg(1).tojstring());
@@ -1068,12 +1066,11 @@ public class FingerprintScriptsTest {
         assertEquals("false:google-sans", result.arg(10).tojstring());
         assertEquals("/system/etc/fonts.xml /system/etc/font_fallback.xml /product/etc/fonts_customization.xml",
                 result.arg(11).tojstring());
-        assertEquals("old", result.arg(12).tojstring());
-        assertTrue(result.arg(13).isnil());
-        assertEquals("*etc/font*", result.arg(14).tojstring());
-        assertFalse(result.arg(15).toboolean());
+        assertTrue(result.arg(12).isnil());
+        assertEquals("*etc/font*", result.arg(13).tojstring());
+        assertFalse(result.arg(14).toboolean());
         // The roboto family of Android 16 and 17
-        assertEquals("false:roboto", result.arg(16).tojstring());
+        assertEquals("false:roboto", result.arg(15).tojstring());
     }
 
     // The GPS tags the app set on the object read back, also as the location; tags the media provider zeroed stay like

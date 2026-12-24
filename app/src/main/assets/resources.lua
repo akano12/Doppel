@@ -143,8 +143,7 @@ end
 
 -- Whether openat, by which a SecureDirectoryStream opens a file by the descriptor of its folder and its name, opened
 -- /proc/meminfo: for a name with meminfo, like the filter of open, the link of the descriptor it returned in
--- /proc/self/fd, which is the path of the file, whatever folder and name led to it; read without the hooks and without
--- telling StrictMode of a disk read, which openat of java.nio does not report
+-- /proc/self/fd, which is the path of the file, whatever folder and name led to it; read without the hooks
 function openedat(param)
     -- Android throws itself for no name
     if param:getArgument(1) == nil then
@@ -156,13 +155,7 @@ function openedat(param)
     end
     local ok, link = pcall(function()
         return param:unhooked(function()
-            local strict = luajava.bindClass('android.os.StrictMode')
-            local policy = strict:allowThreadDiskReads()
-            local done, value = pcall(function()
-                return luajava.bindClass('android.system.Os'):readlink('/proc/self/fd/' .. param:getResult())
-            end)
-            strict:setThreadPolicy(policy)
-            return done and value or nil
+            return luajava.bindClass('android.system.Os'):readlink('/proc/self/fd/' .. param:getResult())
         end)
     end)
     return ok and link == '/proc/meminfo'
@@ -260,15 +253,10 @@ function sdk()
 end
 
 -- The text of /proc/meminfo faked like for the app, for the natives which read the file themselves and the free memory of
--- getMemoryInfo: read without the hooks of the app and without StrictMode, which the native reads do not tell; nil when
--- it cannot be read
+-- getMemoryInfo: read without the hooks of the app; nil when it cannot be read
 function fakedmeminfo(param)
     local text = param:unhooked(function()
-        local strict = luajava.bindClass('android.os.StrictMode')
-        local policy = strict:allowThreadDiskReads()
-        local real = param:readFile('/proc/meminfo')
-        strict:setThreadPolicy(policy)
-        return real
+        return param:readFile('/proc/meminfo')
     end)
     if text == nil then
         return nil
@@ -399,14 +387,10 @@ function memoryfields(param, info)
     info.lowMemory = lowmemory(info.availMem, levels[1], levels[2])
 end
 
--- What fn gives, run without the hooks and without telling StrictMode of a disk read, which the call of the app told
--- already; nil when it fails
+-- What fn gives, run without the hooks; nil when it fails
 function quietly(param, fn)
     return param:unhooked(function()
-        local strict = luajava.bindClass('android.os.StrictMode')
-        local policy = strict:allowThreadDiskReads()
         local ok, value = pcall(fn)
-        strict:setThreadPolicy(policy)
         return ok and value or nil
     end)
 end

@@ -126,14 +126,11 @@ function configpath(path)
     return false
 end
 
--- The families of the font map which the app reads without, read without the hooks of the app and without
--- StrictMode, since a lookup of Typeface does not read a file
+-- The families of the font map which the app reads without, read without the hooks of the app
 function families(param)
     if FAMILIES == nil then
         local names = {}
         param:unhooked(function()
-            local strict = luajava.bindClass('android.os.StrictMode')
-            local policy = strict:allowThreadDiskReads()
             pcall(function()
                 for _, path in ipairs(MAP) do
                     local text = param:readFile(path)
@@ -145,7 +142,6 @@ function families(param)
                     end
                 end
             end)
-            strict:setThreadPolicy(policy)
         end)
         for _, name in ipairs(AOSP) do
             names[name] = nil
