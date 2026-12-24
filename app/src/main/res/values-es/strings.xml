@@ -28,7 +28,7 @@
     <string name="title_value_meid">MEID</string>
     <string name="title_value_phone_number">Número de teléfono</string>
     <string name="title_value_email">Nombre de la cuenta (correo)</string>
-    <string name="title_value_timezone">Zona horaria, como Europe/Madrid</string>
+    <string name="title_value_timezone">Zona horaria</string>
     <string name="title_value_locale">Idiomas, como es-ES,en-US</string>
     <string name="title_value_features">Funciones del dispositivo visibles</string>
     <string name="title_value_features_hint">Separadas por comas, como android.hardware.nfc*</string>
@@ -38,7 +38,28 @@
     <string name="title_value_contacts">Contactos</string>
     <string name="title_value_operator">Operador móvil</string>
     <string name="title_operator_default">Predeterminado (red de prueba)</string>
-    <string name="title_operator_country">País</string>
+    <string name="title_default">Predeterminado</string>
+    <string name="title_test_network">Red de prueba</string>
+    <string name="title_search_timezone">Ciudad, país o zona horaria</string>
+    <string name="title_search_operator">País, operador o código</string>
+    <string name="title_search_country_operator">Operador o código</string>
+    <string name="title_timezones_same_country">Mismo país que el operador móvil</string>
+    <string name="title_timezones_all">Todas las zonas horarias</string>
+    <string name="title_operator_countries">Países</string>
+    <string name="title_operators">Operadores</string>
+    <string-array name="timezone_areas">
+        <item>África</item>
+        <item>América</item>
+        <item>Antártida</item>
+        <item>Ártico</item>
+        <item>Asia</item>
+        <item>Atlántico</item>
+        <item>Australia</item>
+        <item>Europa</item>
+        <item>Océano Índico</item>
+        <item>Pacífico</item>
+        <item>Otras</item>
+    </string-array>
     <string name="title_value_packages">Apps visibles</string>
     <string name="title_value_packages_hint">Paquetes que las apps restringidas siguen viendo, separados por comas, como com.example.module*</string>
     <string name="title_choose_apps">Elegir apps</string>

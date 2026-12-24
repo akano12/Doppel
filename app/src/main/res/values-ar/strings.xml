@@ -28,7 +28,7 @@
     <string name="title_value_meid">MEID</string>
     <string name="title_value_phone_number">رقم الهاتف</string>
     <string name="title_value_email">اسم الحساب (البريد الإلكتروني)</string>
-    <string name="title_value_timezone">المنطقة الزمنية، مثل Asia/Riyadh</string>
+    <string name="title_value_timezone">المنطقة الزمنية</string>
     <string name="title_value_locale">اللغات، مثل ar-SA,en-US</string>
     <string name="title_value_features">ميزات الجهاز المعروضة</string>
     <string name="title_value_features_hint">مفصولة بفواصل، مثل android.hardware.nfc*</string>
@@ -38,7 +38,28 @@
     <string name="title_value_contacts">جهات الاتصال</string>
     <string name="title_value_operator">مشغّل الهاتف المحمول</string>
     <string name="title_operator_default">افتراضي (شبكة اختبار)</string>
-    <string name="title_operator_country">البلد</string>
+    <string name="title_default">افتراضي</string>
+    <string name="title_test_network">شبكة اختبار</string>
+    <string name="title_search_timezone">المدينة أو البلد أو المنطقة الزمنية</string>
+    <string name="title_search_operator">البلد أو المشغّل أو الرمز</string>
+    <string name="title_search_country_operator">المشغّل أو الرمز</string>
+    <string name="title_timezones_same_country">نفس بلد مشغّل الهاتف المحمول</string>
+    <string name="title_timezones_all">كل المناطق الزمنية</string>
+    <string name="title_operator_countries">البلدان</string>
+    <string name="title_operators">المشغّلون</string>
+    <string-array name="timezone_areas">
+        <item>أفريقيا</item>
+        <item>أمريكا</item>
+        <item>القارة القطبية الجنوبية</item>
+        <item>القطب الشمالي</item>
+        <item>آسيا</item>
+        <item>الأطلسي</item>
+        <item>أستراليا</item>
+        <item>أوروبا</item>
+        <item>المحيط الهندي</item>
+        <item>المحيط الهادئ</item>
+        <item>أخرى</item>
+    </string-array>
     <string name="title_value_packages">التطبيقات المرئية</string>
     <string name="title_value_packages_hint">حزم تظل التطبيقات المقيدة تراها، مفصولة بفواصل، مثل com.example.module*</string>
     <string name="title_choose_apps">اختيار التطبيقات</string>

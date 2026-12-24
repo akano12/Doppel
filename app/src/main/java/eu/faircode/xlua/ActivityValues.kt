@@ -24,6 +24,11 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.OnBackPressedCallback
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -88,6 +93,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -100,10 +106,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -129,7 +133,6 @@ import androidx.compose.ui.unit.sp
 import com.google.android.material.snackbar.Snackbar
 import java.security.SecureRandom
 import java.util.Locale
-import java.util.TimeZone
 import java.util.TreeSet
 import java.util.function.Consumer
 import kotlin.math.abs
@@ -152,9 +155,7 @@ class ActivityValues : ActivityBase() {
         private const val STATE_VALUES = "values"
         private const val STATE_EXPANDED = "expanded"
         private const val STATE_OPENED = "opened"
-
-        // The options of a menu from which on it is a lazy list, see SelectValue
-        private const val LONG_MENU = 50
+        private const val STATE_PICKER = "picker"
 
         private const val TYPE_TEXT = 0
         private const val TYPE_NUMBER = 1
@@ -162,11 +163,6 @@ class ActivityValues : ActivityBase() {
         private const val TYPE_LOCATION = 3
         private const val TYPE_CONTACTS = 4
         private const val TYPE_OPERATOR = 5
-
-        // The country of the editor of the mobile operator, which is not a setting of its own
-        private val OPERATOR_COUNTRY by lazy {
-            Field(Operators.SETTING + ".country", R.string.title_operator_country, TYPE_OPERATOR, null)
-        }
 
         private const val INHERIT = FakeIds.INHERIT
 
@@ -213,7 +209,7 @@ class ActivityValues : ActivityBase() {
             Field("location.longitude", R.string.title_value_longitude, TYPE_NUMBER, "0"),
             Field("location.accuracy", R.string.title_value_accuracy, TYPE_NUMBER, "10000"),
             Section(R.string.section_region),
-            Field("value.timezone", R.string.title_value_timezone, TYPE_TIMEZONE, "UTC"),
+            Field(TimeZones.SETTING, R.string.title_value_timezone, TYPE_TIMEZONE, "UTC"),
             Field("value.locale", R.string.title_value_locale, TYPE_TEXT, "en-US"),
             Field(Operators.SETTING, R.string.title_value_operator, TYPE_OPERATOR, null),
             Section(R.string.section_device),
@@ -261,17 +257,6 @@ class ActivityValues : ActivityBase() {
         // (SettingsProvider.java at android-7.1.2_r1, and at android-9.0.0_r1 the step of settings version 136)
         private val ANDROID_ID_RULE = Regex("[0-9a-f]{1,$ANDROID_ID_MAX}")
 
-        // The time zones of Java, which a call of getAvailableIDs would copy each time
-        private val TIMEZONES: List<String> by lazy { TimeZone.getAvailableIDs().asList() }
-
-        // The time zones for what is typed, also a city like new york; all of them while the field has one, so another can
-        // be chosen without clearing it
-        @JvmStatic
-        fun timezones(typed: String): List<String> {
-            val text = typed.trim().replace(' ', '_')
-            return if (text in TIMEZONES) TIMEZONES else TIMEZONES.filter { it.contains(text, ignoreCase = true) }
-        }
-
         @JvmStatic
         fun isValid(key: String, value: String): Boolean = try {
             when (key) {
@@ -281,7 +266,7 @@ class ActivityValues : ActivityBase() {
                 FakeIds.MEID -> value.matches(MEID_RULE)
                 "value.phone_number" -> value.matches(PHONE_RULE)
                 "value.email" -> value.length <= EMAIL_MAX && value.matches(EMAIL_RULE)
-                "value.timezone" -> value in TIMEZONES
+                TimeZones.SETTING -> value in TimeZones.ids
                 "value.locale" -> {
                     // Tags of languages (BCP 47) without repeats, like locale.lua reads them
                     val tags = HashSet<String>()
@@ -321,6 +306,9 @@ class ActivityValues : ActivityBase() {
 
         private fun isDropdown(field: Field): Boolean =
             field.type == TYPE_LOCATION || field.type == TYPE_CONTACTS || field.type == TYPE_OPERATOR
+
+        // Chosen on a page of its own, which the row opens, see ValuePicker.kt
+        private fun isPicked(field: Field): Boolean = field.type == TYPE_TIMEZONE || field.type == TYPE_OPERATOR
 
         // The location type which the script uses the value for, null when it is always used
         private fun locationTypeOf(key: String): String? = when (key) {
@@ -367,6 +355,7 @@ class ActivityValues : ActivityBase() {
     private var errorKey by mutableStateOf<String?>(null)
     private var errorText by mutableStateOf<String?>(null)
     private var focusKey by mutableStateOf<String?>(null) // A value switched on, whose field takes the keyboard
+    private var picker by mutableStateOf<String?>(null) // The value chosen on its page, which replaces the values
     // The apps of the picker of the visible apps while it is open, by label, see AppsPicker
     private var pickerApps by mutableStateOf<List<XApp>?>(null)
 
@@ -384,9 +373,10 @@ class ActivityValues : ActivityBase() {
                 restored = keys.indices.associateTo(HashMap()) { keys[it] to entered[it] }
             expanded = savedInstanceState.getStringArray(STATE_EXPANDED).orEmpty().toSet()
             restoredOpened = savedInstanceState.getStringArray(STATE_OPENED).orEmpty().toSet()
+            picker = savedInstanceState.getString(STATE_PICKER)
         }
 
-        // Changes which are not saved ask first; the search closes before, see ValuesScreen
+        // Changes which are not saved ask first; the search and the pages close before, see ValuesScreen and ValuePicker.kt
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (hasChanges()) confirmDiscard(this@ActivityValues::finish, null)
@@ -396,7 +386,7 @@ class ActivityValues : ActivityBase() {
 
         setContentView(ComposeView(this).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent { DoppelTheme { ValuesScreen() } }
+            setContent { DoppelTheme { ValuesPages() } }
         })
 
         load()
@@ -410,6 +400,7 @@ class ActivityValues : ActivityBase() {
         outState.putStringArray(STATE_VALUES, changes.values.toTypedArray())
         outState.putStringArray(STATE_EXPANDED, expanded.toTypedArray())
         outState.putStringArray(STATE_OPENED, (opened + restoredOpened).toTypedArray())
+        outState.putString(STATE_PICKER, picker)
     }
 
     // Also when the screen comes back, so the values of all apps, which it shows for an app, are those which another
@@ -556,7 +547,7 @@ class ActivityValues : ActivityBase() {
     private fun isOwn(field: Field): Boolean {
         if (category == GLOBAL) return true
         if (FakeIds.isId(field.key)) return modes[field.key] != INHERIT
-        return value(field) != null || (!isDropdown(field) && field.key in opened)
+        return value(field) != null || (!isDropdown(field) && !isPicked(field) && field.key in opened)
     }
 
     private fun ownCount(): Int =
@@ -564,12 +555,16 @@ class ActivityValues : ActivityBase() {
 
     // Switching on an own value of the app chooses Fixed, or the choice of all apps of a list, and opens the editor;
     // switching it off chooses the values of all apps, which empties the field, except for an identifier, which keeps
-    // what was entered until saved
+    // what was entered until saved. A value with a page of its own is switched on by the choice there
     private fun setOwn(field: Field, own: Boolean) {
+        if (own && isPicked(field)) {
+            picker = field.key
+            return
+        }
         if (FakeIds.isId(field.key))
             modes[field.key] = if (own) FakeIds.FIXED else INHERIT
-        else if (field.type == TYPE_OPERATOR)
-            drafts[field.key] = if (own) startOperator() else ""
+        else if (isPicked(field))
+            drafts[field.key] = ""
         else if (isDropdown(field)) {
             val options = dropdownValues(field)
             val index = if (own) {
@@ -627,15 +622,6 @@ class ActivityValues : ActivityBase() {
     private fun operatorLabel(value: String?): String =
         Operators.parse(value)?.let { Operators.label(this, it, appLocale()) }
             ?: getString(R.string.title_operator_default)
-
-    // The operator an app's own value starts with: the one of all apps, else the main one of the country of the
-    // language of the app, else the first of all
-    private fun startOperator(): String {
-        Operators.parse(globals[Operators.SETTING])?.let { return it.value }
-        val country = appLocale().country.lowercase(java.util.Locale.ROOT)
-        if (Operators.of(this, country).isNotEmpty()) return Operators.first(this, country).value
-        return Operators.table(this).operators.first().value
-    }
 
     private fun selectDropdown(field: Field, label: String) {
         val index = dropdownLabels(field).indexOf(label).coerceAtLeast(0)
@@ -885,6 +871,59 @@ class ActivityValues : ActivityBase() {
         setDraft(field, FakeIds.generate(field.key, random))
     }
 
+    // The values, or the page which chooses one of them, which comes from the side like a screen. The values keep their
+    // place and their search meanwhile
+    @Composable
+    private fun ValuesPages() {
+        val saved = rememberSaveableStateHolder()
+        // A form which could not load is told on the screen of the values
+        val shown = if (loading || form.isNotEmpty()) picker else null
+        AnimatedContent(
+            shown,
+            transitionSpec = {
+                val opens = targetState != null
+                val slide = if (opens) slideIntoContainer(SlideDirection.Start) togetherWith fadeOut()
+                else fadeIn() togetherWith slideOutOfContainer(SlideDirection.End)
+                // The page is above the values, also while it goes
+                slide.apply { targetContentZIndex = if (opens) 1f else 0f }
+            },
+            label = "page"
+        ) { key ->
+            val field = SECTIONS.firstOrNull { it is Field && it.key == key } as Field?
+            if (field == null) saved.SaveableStateProvider("values") { ValuesScreen() }
+            else if (loading) Box(Modifier.fillMaxSize()) { Loading(Modifier.align(Alignment.Center)) }
+            else ValuePage(field)
+        }
+    }
+
+    @Composable
+    private fun ValuePage(field: Field) {
+        val timezone = field.type == TYPE_TIMEZONE
+        // The first row is no value, which for an app means the value for all apps
+        val inherited = if (category == GLOBAL) null else globals[field.key]
+        val default = if (timezone) field.builtin.orEmpty() else getString(R.string.title_test_network)
+        val page = Picker(
+            title = fieldTitle(field),
+            none = getString(if (category == GLOBAL) R.string.title_default else R.string.title_all_apps),
+            noneText = when {
+                inherited == null -> default
+                timezone -> inherited
+                else -> operatorLabel(inherited)
+            },
+            dispatcher = onBackPressedDispatcher,
+            readers = { ReaderLine(field, null) },
+            onClose = { picker = null },
+            onPick = {
+                setDraft(field, it)
+                picker = null
+            }
+        )
+        if (timezone) {
+            val operator = drafts[Operators.SETTING].orEmpty().ifEmpty { globals[Operators.SETTING] }
+            TimeZonePicker(page, value(field), Operators.parse(operator)?.country)
+        } else OperatorPicker(page, value(field))
+    }
+
     @Composable
     private fun ValuesScreen() {
         val resources = LocalResources.current
@@ -981,11 +1020,13 @@ class ActivityValues : ActivityBase() {
                 .background(MaterialTheme.colorScheme.surface)
                 .windowInsetsPadding(screenInsets())
         ) {
-            ValuesToolbar(
+            SearchToolbar(
+                title = stringResource(R.string.title_values),
+                hint = stringResource(R.string.title_search_values),
                 searchOpen = searchOpen,
                 query = query,
-                summary = if (category == GLOBAL) stringResource(R.string.title_all_apps) else label,
-                summaryShown = scrolled,
+                // The summary of the top while that is scrolled away
+                summary = if (!scrolled) null else if (category == GLOBAL) stringResource(R.string.title_all_apps) else label,
                 focus = searchFocus,
                 onBack = { onBackPressedDispatcher.onBackPressed() },
                 onSearch = {
@@ -1105,58 +1146,6 @@ class ActivityValues : ActivityBase() {
     }
 
     @Composable
-    private fun ValuesToolbar(
-        searchOpen: Boolean,
-        query: String,
-        summary: String,
-        summaryShown: Boolean,
-        focus: FocusRequester,
-        onBack: () -> Unit,
-        onSearch: () -> Unit,
-        onQuery: (String) -> Unit
-    ) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 4.dp, end = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.title_back))
-            }
-            if (searchOpen)
-                SearchField(
-                    query = query,
-                    hint = stringResource(R.string.title_search_values),
-                    onQueryChange = onQuery,
-                    modifier = Modifier.weight(1f).padding(start = 4.dp),
-                    focusRequester = focus
-                )
-            else
-                Column(Modifier.weight(1f).padding(start = 16.dp)) {
-                    Text(
-                        stringResource(R.string.title_values),
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            color = MaterialTheme.colorScheme.onSurface
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    // The summary of the top while that is scrolled away
-                    if (summaryShown)
-                        Text(
-                            summary,
-                            Modifier.padding(top = 2.dp),
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                }
-            SearchToggleButton(searchOpen, onSearch)
-        }
-    }
-
-    @Composable
     private fun ValueSection(section: Section, fields: List<Field>, onPosition: (Int) -> Unit) {
         Column(Modifier.fillMaxWidth().onGloballyPositioned {
             onPosition(it.positionInParent().y.toInt())
@@ -1198,7 +1187,9 @@ class ActivityValues : ActivityBase() {
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 60.dp).alpha(if (dimmed) 0.6f else 1f)
                     .clickable {
-                        if (global || own)
+                        if (isPicked(field))
+                            picker = field.key
+                        else if (global || own)
                             expanded = if (open) expanded - field.key else expanded + field.key
                         else
                             setOwn(field, true)
@@ -1246,7 +1237,14 @@ class ActivityValues : ActivityBase() {
                 }
 
                 // An identifier on the screen of an app has no arrow: its row has the choice and the switch, for room
-                if (own && (global || !FakeIds.isId(field.key)))
+                if (isPicked(field))
+                    Icon(
+                        painterResource(R.drawable.ic_chevron_right),
+                        null,
+                        Modifier.padding(start = 8.dp).size(20.dp),
+                        tint = MaterialTheme.colorScheme.outline
+                    )
+                else if (own && (global || !FakeIds.isId(field.key)))
                     Icon(
                         painterResource(R.drawable.ic_expand),
                         null,
@@ -1266,27 +1264,16 @@ class ActivityValues : ActivityBase() {
                 }
             }
 
-            if (open && own) {
+            if (open && own && !isPicked(field)) {
                 Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
                     when {
                         FakeIds.isId(field.key) -> ModeEditor(field, mode, error)
-                        field.type == TYPE_OPERATOR -> OperatorValue(field, global, error)
                         isDropdown(field) -> SelectValue(
                             field,
                             dropdownLabels(field)[dropdownValues(field).indexOf(drafts[field.key].orEmpty())
                                 .coerceAtLeast(0)],
                             dropdownLabels(field),
-                            error,
-                            onPick = { selectDropdown(field, it) },
-                            onText = null
-                        )
-                        field.type == TYPE_TIMEZONE -> SelectValue(
-                            field,
-                            drafts[field.key].orEmpty(),
-                            timezones(drafts[field.key].orEmpty()),
-                            error,
-                            onPick = { setDraft(field, it) },
-                            onText = { setDraft(field, it) }
+                            onPick = { selectDropdown(field, it) }
                         )
                         field.key == XParam.VISIBLE_PACKAGES -> {
                             TextValue(field, drafts[field.key].orEmpty(), error, fieldHint(field))
@@ -1304,50 +1291,57 @@ class ActivityValues : ActivityBase() {
                         else -> TextValue(field, drafts[field.key].orEmpty(), error, fieldHint(field))
                     }
 
-                    // One line under the field: the groups which read the value, and Random for a fixed identifier
-                    val (readersText, unrestricted) = readerText(field)
-                    if (readersText != null || FakeIds.isId(field.key))
-                        Row(
-                            Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(start = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                readersText.orEmpty(),
-                                Modifier.weight(1f),
-                                style = MaterialTheme.typography.bodySmall.copy(
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            )
-                            if (!global && app != null && unrestricted.isNotEmpty()) {
-                                // Screen readers tell which groups a tap restricts
-                                val names = unrestricted.joinToString(resource.getString(R.string.title_list_separator)) {
-                                    Groups.getTitle(this@ActivityValues, it)
-                                }
-                                val description = resource.getString(
-                                    R.string.title_described,
-                                    resource.getString(R.string.title_restrict),
-                                    names
-                                )
-                                TextButton(
-                                    onClick = { unrestricted.forEach { restrict(it) } },
-                                    modifier = Modifier.semantics { contentDescription = description }
-                                ) { Text(stringResource(R.string.title_restrict)) }
-                            }
-                            if (FakeIds.isId(field.key) && mode == FakeIds.FIXED) {
-                                val description = resource.getString(R.string.title_randomize_field, title)
-                                TextButton(
-                                    onClick = { randomize(field) },
-                                    modifier = Modifier.semantics { contentDescription = description }
-                                ) {
-                                    Icon(painterResource(R.drawable.ic_shuffle), null, Modifier.size(18.dp))
-                                    Spacer(Modifier.size(4.dp))
-                                    Text(stringResource(R.string.title_random))
-                                }
-                            }
-                        }
+                    ReaderLine(field, mode)
                 }
             }
         }
+    }
+
+    // The groups which read a value, with Restrict for those which do not restrict the app, and Random for a fixed identifier
+    @Composable
+    private fun ReaderLine(field: Field, mode: String?) {
+        val global = category == GLOBAL
+        val resource = LocalResources.current
+        val (readersText, unrestricted) = readerText(field)
+        if (readersText != null || FakeIds.isId(field.key))
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(start = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    readersText.orEmpty(),
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                )
+                if (!global && app != null && unrestricted.isNotEmpty()) {
+                    // Screen readers tell which groups a tap restricts
+                    val names = unrestricted.joinToString(resource.getString(R.string.title_list_separator)) {
+                        Groups.getTitle(this@ActivityValues, it)
+                    }
+                    val description = resource.getString(
+                        R.string.title_described,
+                        resource.getString(R.string.title_restrict),
+                        names
+                    )
+                    TextButton(
+                        onClick = { unrestricted.forEach { restrict(it) } },
+                        modifier = Modifier.semantics { contentDescription = description }
+                    ) { Text(stringResource(R.string.title_restrict)) }
+                }
+                if (FakeIds.isId(field.key) && mode == FakeIds.FIXED) {
+                    val description = resource.getString(R.string.title_randomize_field, fieldTitle(field))
+                    TextButton(
+                        onClick = { randomize(field) },
+                        modifier = Modifier.semantics { contentDescription = description }
+                    ) {
+                        Icon(painterResource(R.drawable.ic_shuffle), null, Modifier.size(18.dp))
+                        Spacer(Modifier.size(4.dp))
+                        Text(stringResource(R.string.title_random))
+                    }
+                }
+            }
     }
 
     // The installed apps for the picker of the visible apps, by label, without the app itself, which sees itself
@@ -1673,62 +1667,39 @@ class ActivityValues : ActivityBase() {
         }
     }
 
-    // A choice of a list, or a value of a list of time zones, which is typed
+    // A choice of a short list
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     private fun SelectValue(
         field: Field,
         text: String,
         options: List<String>,
-        error: String?,
-        onPick: (String) -> Unit,
-        onText: ((String) -> Unit)?
+        onPick: (String) -> Unit
     ) {
         var menu by remember(field.key) { mutableStateOf(false) }
-        var width by remember(field.key) { mutableIntStateOf(0) }
         val label = fieldTitle(field)
-        val timezone = field.type == TYPE_TIMEZONE
-        val focus = remember(field.key) { FocusRequester() }
-        val view = remember(field.key) { BringIntoViewRequester() }
         ExposedDropdownMenuBox(
             expanded = menu,
-            onExpandedChange = { menu = if (menu) false else options.isNotEmpty() }
+            onExpandedChange = { menu = !menu }
         ) {
             OutlinedTextField(
                 value = text,
-                // Typing filters the options
-                onValueChange = { value ->
-                    onText?.invoke(value)
-                    menu = value.isNotEmpty()
-                },
+                onValueChange = {},
                 Modifier.fillMaxWidth().padding(top = 10.dp)
-                    .onSizeChanged { width = it.width }
-                    .bringIntoViewRequester(view)
-                    .focusRequester(focus)
-                    .menuAnchor(
-                        if (onText == null) ExposedDropdownMenuAnchorType.PrimaryNotEditable
-                        else ExposedDropdownMenuAnchorType.PrimaryEditable
-                    )
+                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
                     .semantics { contentDescription = label },
-                readOnly = onText == null,
-                supportingText = if (error == null) null else ({ Text(error) }),
-                isError = error != null,
+                readOnly = true,
                 singleLine = true,
-                textStyle = if (timezone) MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = Mono,
-                    textDirection = TextDirection.Ltr
-                ) else MaterialTheme.typography.bodyMedium,
+                textStyle = MaterialTheme.typography.bodyMedium,
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(menu) },
-                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                 shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    errorContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest
                 )
             )
             ExposedDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                val row: @Composable (String) -> Unit = { option ->
+                options.forEach { option ->
                     DropdownMenuItem(
                         text = { Text(option) },
                         onClick = {
@@ -1737,54 +1708,8 @@ class ActivityValues : ActivityBase() {
                         }
                     )
                 }
-                // Hundreds of time zones or countries, all of which laid out at once hold up the screen: the rows in view
-                // only. The menu asks for the width of its rows, which a lazy list cannot tell, so it has a size.
-                if (options.size > LONG_MENU)
-                    LazyColumn(Modifier.size(with(LocalDensity.current) { width.toDp() }, 288.dp)) {
-                        items(options) { row(it) }
-                    }
-                else
-                    options.forEach { row(it) }
             }
         }
-        if (onText != null)
-            TakeFocus(field, focus, view)
-    }
-
-    // A country, then one of its operators; choosing a country chooses its main operator, the first item of the
-    // countries is no value, which for an app means the value for all apps. Typing in the country filters the countries
-    @Composable
-    private fun OperatorValue(field: Field, global: Boolean, error: String?) {
-        val locale = appLocale()
-        val operator = Operators.parse(value(field))
-        val countries = Operators.countries(this, locale)
-        val inherited = if (global) null else Operators.parse(globals[field.key])
-        val none = if (inherited == null) getString(R.string.title_operator_default)
-        else getString(R.string.title_global, Operators.label(this, inherited, locale))
-        val labels = listOf(none) + countries.map { it.name }
-        var query by remember(field.key) { mutableStateOf<String?>(null) }
-        SelectValue(
-            OPERATOR_COUNTRY,
-            query ?: operator?.let { Operators.countryName(this, it.country, locale) } ?: none,
-            query?.let { typed -> labels.drop(1).filter { it.contains(typed.trim(), ignoreCase = true) } } ?: labels,
-            null,
-            onPick = { label ->
-                query = null
-                val index = labels.indexOf(label)
-                setDraft(field, if (index <= 0) null else Operators.first(this, countries[index - 1].code).value)
-            },
-            onText = { query = it }
-        )
-        if (operator == null) return
-        val operators = Operators.of(this, operator.country)
-        SelectValue(
-            field,
-            operator.label,
-            operators.map { it.label },
-            error,
-            onPick = { label -> operators.firstOrNull { it.label == label }?.let { setDraft(field, it.value) } },
-            onText = null
-        )
     }
 
     @Composable

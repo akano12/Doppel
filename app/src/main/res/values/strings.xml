@@ -51,7 +51,7 @@
     <string name="title_value_meid">MEID</string>
     <string name="title_value_phone_number">Phone number</string>
     <string name="title_value_email">Account name (email)</string>
-    <string name="title_value_timezone">Time zone, like Europe/Paris</string>
+    <string name="title_value_timezone">Time zone</string>
     <string name="title_value_locale">Languages, like en-US,de-DE</string>
     <string name="title_value_features">Shown device features</string>
     <string name="title_value_features_hint">Comma separated, like android.hardware.nfc*</string>
@@ -61,7 +61,29 @@
     <string name="title_value_contacts">Contacts</string>
     <string name="title_value_operator">Mobile operator</string>
     <string name="title_operator_default">Default (test network)</string>
-    <string name="title_operator_country">Country</string>
+    <string name="title_default">Default</string>
+    <string name="title_test_network">Test network</string>
+    <string name="title_search_timezone">City, country or time zone</string>
+    <string name="title_search_operator">Country, operator or code</string>
+    <string name="title_search_country_operator">Operator or code</string>
+    <string name="title_timezones_same_country">Same country as the mobile operator</string>
+    <string name="title_timezones_all">All time zones</string>
+    <string name="title_operator_countries">Countries</string>
+    <string name="title_operators">Operators</string>
+    <!-- The areas the names of time zones start with, like Indian/Maldives, and the rest, see TimeZones.AREAS -->
+    <string-array name="timezone_areas">
+        <item>Africa</item>
+        <item>America</item>
+        <item>Antarctica</item>
+        <item>Arctic</item>
+        <item>Asia</item>
+        <item>Atlantic</item>
+        <item>Australia</item>
+        <item>Europe</item>
+        <item>Indian Ocean</item>
+        <item>Pacific</item>
+        <item>Other</item>
+    </string-array>
     <string name="title_value_packages">Visible apps</string>
     <string name="title_value_packages_hint">Packages restricted apps still see, comma separated, like com.example.module*</string>
     <string name="title_choose_apps">Choose apps</string>

@@ -105,17 +105,6 @@ public class ActivityValuesTest {
                 assertTrue(key, ActivityValues.isValid(key, FakeIds.generate(key, random)));
     }
 
-    // The list of the time zones finds a city, also as it is written, and offers the others while a zone is chosen
-    @Test
-    public void timeZonesFound() {
-        assertTrue(ActivityValues.timezones("paris").contains("Europe/Paris"));
-        assertTrue(ActivityValues.timezones(" new york").contains("America/New_York"));
-        assertFalse(ActivityValues.timezones("paris").contains("Europe/Berlin"));
-        assertTrue(ActivityValues.timezones("Europe/Paris").contains("Europe/Berlin"));
-        assertTrue(ActivityValues.timezones("").contains("Europe/Berlin"));
-        assertTrue(ActivityValues.timezones("Europe/Foo").isEmpty());
-    }
-
     // The fields take only the characters of their form, also of a paste, in the case of the form
     @Test
     public void fieldCharacters() {

@@ -28,7 +28,7 @@
     <string name="title_value_meid">MEID</string>
     <string name="title_value_phone_number">Telefonnummer</string>
     <string name="title_value_email">Kontoname (E-Mail)</string>
-    <string name="title_value_timezone">Zeitzone, z. B. Europe/Paris</string>
+    <string name="title_value_timezone">Zeitzone</string>
     <string name="title_value_locale">Sprachen, z. B. en-US,de-DE</string>
     <string name="title_value_features">Angezeigte Gerätefunktionen</string>
     <string name="title_value_features_hint">Kommagetrennt, z. B. android.hardware.nfc*</string>
@@ -38,7 +38,28 @@
     <string name="title_value_contacts">Kontakte</string>
     <string name="title_value_operator">Mobilfunkanbieter</string>
     <string name="title_operator_default">Standard (Testnetz)</string>
-    <string name="title_operator_country">Land</string>
+    <string name="title_default">Standard</string>
+    <string name="title_test_network">Testnetz</string>
+    <string name="title_search_timezone">Stadt, Land oder Zeitzone</string>
+    <string name="title_search_operator">Land, Anbieter oder Code</string>
+    <string name="title_search_country_operator">Anbieter oder Code</string>
+    <string name="title_timezones_same_country">Gleiches Land wie der Mobilfunkanbieter</string>
+    <string name="title_timezones_all">Alle Zeitzonen</string>
+    <string name="title_operator_countries">Länder</string>
+    <string name="title_operators">Anbieter</string>
+    <string-array name="timezone_areas">
+        <item>Afrika</item>
+        <item>Amerika</item>
+        <item>Antarktis</item>
+        <item>Arktis</item>
+        <item>Asien</item>
+        <item>Atlantik</item>
+        <item>Australien</item>
+        <item>Europa</item>
+        <item>Indischer Ozean</item>
+        <item>Pazifik</item>
+        <item>Andere</item>
+    </string-array>
     <string name="title_value_packages">Sichtbare Apps</string>
     <string name="title_value_packages_hint">Pakete, die eingeschränkte Apps weiter sehen, durch Kommas getrennt, wie com.example.module*</string>
     <string name="title_choose_apps">Apps auswählen</string>

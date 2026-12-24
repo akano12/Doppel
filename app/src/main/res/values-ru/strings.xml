@@ -28,7 +28,7 @@
     <string name="title_value_meid">MEID</string>
     <string name="title_value_phone_number">Номер телефона</string>
     <string name="title_value_email">Имя аккаунта (email)</string>
-    <string name="title_value_timezone">Часовой пояс, например Europe/Moscow</string>
+    <string name="title_value_timezone">Часовой пояс</string>
     <string name="title_value_locale">Языки, например ru-RU,en-US</string>
     <string name="title_value_features">Показываемые функции устройства</string>
     <string name="title_value_features_hint">Через запятую, например android.hardware.nfc*</string>
@@ -38,7 +38,28 @@
     <string name="title_value_contacts">Контакты</string>
     <string name="title_value_operator">Мобильный оператор</string>
     <string name="title_operator_default">По умолчанию (тестовая сеть)</string>
-    <string name="title_operator_country">Страна</string>
+    <string name="title_default">По умолчанию</string>
+    <string name="title_test_network">Тестовая сеть</string>
+    <string name="title_search_timezone">Город, страна или часовой пояс</string>
+    <string name="title_search_operator">Страна, оператор или код</string>
+    <string name="title_search_country_operator">Оператор или код</string>
+    <string name="title_timezones_same_country">Та же страна, что у мобильного оператора</string>
+    <string name="title_timezones_all">Все часовые пояса</string>
+    <string name="title_operator_countries">Страны</string>
+    <string name="title_operators">Операторы</string>
+    <string-array name="timezone_areas">
+        <item>Африка</item>
+        <item>Америка</item>
+        <item>Антарктида</item>
+        <item>Арктика</item>
+        <item>Азия</item>
+        <item>Атлантика</item>
+        <item>Австралия</item>
+        <item>Европа</item>
+        <item>Индийский океан</item>
+        <item>Тихий океан</item>
+        <item>Другие</item>
+    </string-array>
     <string name="title_value_packages">Видимые приложения</string>
     <string name="title_value_packages_hint">Пакеты, которые ограниченные приложения всё ещё видят, через запятую, например com.example.module*</string>
     <string name="title_choose_apps">Выбрать приложения</string>

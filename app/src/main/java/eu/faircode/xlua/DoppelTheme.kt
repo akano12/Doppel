@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -354,6 +355,59 @@ internal fun SearchToggleButton(open: Boolean, onClick: () -> Unit) {
                 if (open) R.string.title_close_search else R.string.menu_search
             )
         )
+    }
+}
+
+// The toolbar of a screen with a way back: its title, with a summary below it when there is one, or its search
+@Composable
+internal fun SearchToolbar(
+    title: String,
+    hint: String,
+    searchOpen: Boolean,
+    query: String,
+    focus: FocusRequester,
+    onBack: () -> Unit,
+    onSearch: () -> Unit,
+    onQuery: (String) -> Unit,
+    summary: String? = null
+) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 4.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onBack) {
+            Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.title_back))
+        }
+        if (searchOpen)
+            SearchField(
+                query = query,
+                hint = hint,
+                onQueryChange = onQuery,
+                modifier = Modifier.weight(1f).padding(start = 4.dp),
+                focusRequester = focus
+            )
+        else
+            Column(Modifier.weight(1f).padding(start = 16.dp)) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        color = MaterialTheme.colorScheme.onSurface
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (summary != null)
+                    Text(
+                        summary,
+                        Modifier.padding(top = 2.dp),
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+            }
+        SearchToggleButton(searchOpen, onSearch)
     }
 }
 

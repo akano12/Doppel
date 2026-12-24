@@ -28,7 +28,7 @@
     <string name="title_value_meid">MEID</string>
     <string name="title_value_phone_number">Número de telefone</string>
     <string name="title_value_email">Nome da conta (e-mail)</string>
-    <string name="title_value_timezone">Fuso horário, como Europe/Lisbon</string>
+    <string name="title_value_timezone">Fuso horário</string>
     <string name="title_value_locale">Idiomas, como pt-BR,en-US</string>
     <string name="title_value_features">Recursos do dispositivo exibidos</string>
     <string name="title_value_features_hint">Separados por vírgula, como android.hardware.nfc*</string>
@@ -38,7 +38,28 @@
     <string name="title_value_contacts">Contatos</string>
     <string name="title_value_operator">Operadora móvel</string>
     <string name="title_operator_default">Padrão (rede de teste)</string>
-    <string name="title_operator_country">País</string>
+    <string name="title_default">Padrão</string>
+    <string name="title_test_network">Rede de teste</string>
+    <string name="title_search_timezone">Cidade, país ou fuso horário</string>
+    <string name="title_search_operator">País, operadora ou código</string>
+    <string name="title_search_country_operator">Operadora ou código</string>
+    <string name="title_timezones_same_country">Mesmo país da operadora móvel</string>
+    <string name="title_timezones_all">Todos os fusos horários</string>
+    <string name="title_operator_countries">Países</string>
+    <string name="title_operators">Operadoras</string>
+    <string-array name="timezone_areas">
+        <item>África</item>
+        <item>América</item>
+        <item>Antártida</item>
+        <item>Ártico</item>
+        <item>Ásia</item>
+        <item>Atlântico</item>
+        <item>Austrália</item>
+        <item>Europa</item>
+        <item>Oceano Índico</item>
+        <item>Pacífico</item>
+        <item>Outros</item>
+    </string-array>
     <string name="title_value_packages">Apps visíveis</string>
     <string name="title_value_packages_hint">Pacotes que os apps restritos ainda veem, separados por vírgulas, como com.example.module*</string>
     <string name="title_choose_apps">Escolher apps</string>

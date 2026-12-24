@@ -31,7 +31,7 @@ import java.util.Locale
 // (getCarrierIdFromSimMccMnc) and the name the SIM and the network give. The setting holds all of it, separated by tabs,
 // which no name has (MCC, MNC, country, id, id of the codes, carrier name, name), so the scripts need no list of their
 // own (see test_network, systemproperties_get, operator_tostring, intent_createfromparcel and
-// configuration_createfromparcel). The screen chooses a country and then one of its operators.
+// configuration_createfromparcel). See OperatorPicker for its page.
 internal object Operators {
     const val SETTING = "sim.operator"
 
@@ -43,6 +43,11 @@ internal object Operators {
 
         // Like "Telekom.de (262 01)"
         val label: String get() = "$name ($mcc $mnc)"
+
+        // With the codes also without the space between them
+        private val text by lazy(LazyThreadSafetyMode.NONE) { Ui.Haystack(name, "$mcc $mnc", mcc + mnc) }
+
+        fun matches(query: Ui.Query): Boolean = text.has(query)
     }
 
     class Country(val code: String, val name: String)
@@ -104,11 +109,12 @@ internal object Operators {
     fun of(context: Context, country: String): List<Operator> =
         table(context).operators.filter { it.country == country }.sortedBy { it.name.lowercase(Locale.ROOT) }
 
-    // The operator a country starts with: of those Android has a carrier for, the one of the lowest codes, mostly the
-    // first operator of the country, like Telekom.de (262 01) of Germany
-    fun first(context: Context, country: String): Operator =
-        table(context).operators.filter { it.country == country }
-            .minWith(compareBy<Operator>({ it.carrierId == -1 }, { it.mcc }, { it.mnc.toInt() }))
+    // The operators for what is typed, a name or the codes; the names which start with it come first
+    fun find(operators: List<Operator>, typed: String): List<Operator> {
+        val text = typed.trim()
+        val query = Ui.Query(text)
+        return operators.filter { it.matches(query) }.sortedByDescending { it.name.startsWith(text, ignoreCase = true) }
+    }
 
     // Like "Germany · Telekom.de (262 01)"
     fun label(context: Context, operator: Operator, locale: Locale): String =
