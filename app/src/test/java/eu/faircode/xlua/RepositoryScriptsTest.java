@@ -172,23 +172,70 @@ public class RepositoryScriptsTest {
         }
     }
 
-    // [50] A blacklisted property is faked also when its value is the default the app gives,
-    // else the app tests guesses of the value
+    // A blacklisted property answers like one which is not set: the default the app gives, or an empty text. Whatever its
+    // value is, the app gets that, so it cannot test guesses of the value
     @Test
-    public void propertyDefaultIsNoOracle() throws Exception {
-        Globals globals = load(51, String.join("\n",
-                "function log() end",
-                "param = {",
-                "  getResult = function(self) return 'orange' end,",
-                "  setResult = function(self, value) self.result = value end,",
-                "  getArgument = function(self, i) return ({ 'ro.boot.verifiedbootstate', 'orange' })[i + 1] end,",
-                "  getApplicationContext = function(self) return 'context' end,",
-                "  getValue = function(self) return nil end,",
-                "  putValue = function(self) end,",
-                "  getSetting = function(self) return 'ro.boot.' end }"));
-        Varargs result = Scripts.run(globals, "return after({}, param), param.result");
-        assertTrue("restricted", result.arg1().toboolean());
-        assertEquals("Private", result.arg(2).tojstring());
+    public void blacklistedPropertyIsNotSet() throws Exception {
+        String[][] cases = {
+                {"52", "'ro.boot.hwid'", "8d8fe", "true", ""},
+                {"52", "'ro.boot.hwid'", "", "false", ""},
+                {"52", "'ro.product.model'", "Pixel", "false", "Pixel"},
+                {"51", "'ro.boot.verifiedbootstate', 'orange'", "green", "true", "orange"},
+                {"51", "'ro.boot.verifiedbootstate', 'orange'", "orange", "false", "orange"},
+                {"51", "'ro.boot.verifiedbootstate', nil", "green", "true", ""},
+                {"51", "'ro.product.model', 'none'", "Pixel", "false", "Pixel"}};
+        for (String[] c : cases) {
+            Globals globals = load(Integer.parseInt(c[0]), String.join("\n",
+                    "function log() end",
+                    "hook = { getParameterTypes = function(self) return { length = " + (c[0].equals("51") ? 2 : 1) + " } end }",
+                    "param = { result = '" + c[2] + "',",
+                    "  getResult = function(self) return self.result end,",
+                    "  setResult = function(self, value) self.result = value end,",
+                    "  getArgument = function(self, i) return ({ " + c[1] + " })[i + 1] end,",
+                    "  getApplicationContext = function(self) return 'context' end,",
+                    "  getValue = function(self) return nil end,",
+                    "  putValue = function(self) end,",
+                    "  getSetting = function(self) return 'ro.boot. persist.' end }"));
+            Varargs result = Scripts.run(globals, "return after(hook, param), param.result");
+            assertEquals(String.join(" ", c), Boolean.parseBoolean(c[3]), result.arg1().toboolean());
+            assertEquals(String.join(" ", c), c[4], result.arg(2).tojstring());
+        }
+    }
+
+    // The wallpaper Android comes with instead of the one of the user, none of its own for the lock screen, and no file,
+    // whose real one is closed; an app which Android gives nothing gets nothing
+    @Test
+    public void wallpaperIsTheOneAndroidComesWith() throws Exception {
+        String stubs = String.join("\n",
+                "function call(count, which, result)",
+                "  local closed = 0",
+                "  local hook = { getParameterTypes = function(self) return { length = count } end }",
+                "  local param = { result = result and { close = function(self) closed = closed + 1 end } or nil,",
+                "    getResult = function(self) return self.result end,",
+                "    setResult = function(self, value) self.result = value end,",
+                "    getArgument = function(self, i) return i == 0 and which or nil end,",
+                "    getThis = function(self) return { getBuiltInDrawable = function(self) return 'standard' end } end }",
+                "  return after(hook, param), param.result, closed",
+                "end");
+        for (int id : new int[]{131, 185, 187, 188, 189, 190}) {
+            Globals globals = load(id, stubs);
+            Varargs result = Scripts.run(globals, "return call(0, nil, true)");
+            assertTrue("" + id, result.arg1().toboolean());
+            assertEquals("" + id, "standard", result.arg(2).tojstring());
+            assertEquals("" + id, "standard", Scripts.run(globals, "return call(1, 1, true)").arg(2).tojstring());
+            result = Scripts.run(globals, "return call(1, 2, true)");
+            assertTrue("" + id, result.arg1().toboolean());
+            assertTrue("" + id, result.arg(2).isnil());
+            assertFalse("" + id, Scripts.run(globals, "return call(0, nil, false)").arg1().toboolean());
+        }
+        for (int id : new int[]{191, 192}) {
+            Globals globals = load(id, stubs);
+            Varargs result = Scripts.run(globals, "return call(1, 1, true)");
+            assertTrue("" + id, result.arg1().toboolean());
+            assertTrue("" + id, result.arg(2).isnil());
+            assertEquals("" + id, 1, result.arg(3).toint());
+            assertFalse("" + id, Scripts.run(globals, "return call(1, 1, false)").arg1().toboolean());
+        }
     }
 
     // The definitions of get(key) and get(key, default) fake the same, so they have one script
