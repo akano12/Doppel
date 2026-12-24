@@ -9,7 +9,7 @@
 <li>Gerencie qualquer app de usuário ou de sistema</li>
 <li>Valores falsos para todos os apps ou por app; um ID do Android por desenvolvedor que não muda, nenhum IMEI, ou identificadores novos a cada inicialização, se você preferir</li>
 <li>Restrinja novos apps assim que forem instalados</li>
-<li>Um registro do que cada app tentou, com o valor real e o falso</li>
+<li>Veja o que foi ocultado por último de cada app, com o valor real e o falso</li>
 <li>Extensível com suas próprias definições de hooks e com as compartilhadas por outras pessoas</li>
 <li>Backup e restauração, também automaticamente para uma pasta</li>
 <li>Tema claro e escuro, cores de destaque, um fundo preto puro e opções de ícone do app</li>

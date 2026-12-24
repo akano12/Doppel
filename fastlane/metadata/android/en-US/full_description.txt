@@ -9,7 +9,7 @@
 <li>Manage any user or system app</li>
 <li>Fake values for all apps or per app; an Android ID of each developer which stays the same, no IMEI, or identifiers new each boot if you choose so</li>
 <li>Restrict new apps as soon as they are installed</li>
-<li>A log of what each app tried, with the real and the fake value</li>
+<li>See what was last kept from each app, with the real and the fake value</li>
 <li>Extensible with your own hook definitions and definitions shared by others</li>
 <li>Backup and restore, also automatically to a folder</li>
 <li>Light and dark theme, accent colors, a pure black background and a choice of app icons</li>

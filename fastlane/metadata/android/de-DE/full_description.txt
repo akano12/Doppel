@@ -9,7 +9,7 @@
 <li>Beliebige Benutzer- oder System-Apps verwalten</li>
 <li>Falsche Werte für alle Apps oder pro App; eine gleichbleibende Android-ID pro Entwickler, keine IMEI, oder auf Wunsch neue Kennungen bei jedem Gerätestart</li>
 <li>Neue Apps einschränken, sobald sie installiert werden</li>
-<li>Ein Protokoll dessen, was jede App versucht hat, mit dem echten und dem falschen Wert</li>
+<li>Anzeige, was jeder App zuletzt vorenthalten wurde, mit dem echten und dem falschen Wert</li>
 <li>Erweiterbar mit eigenen und von anderen geteilten Hook-Definitionen</li>
 <li>Sichern und wiederherstellen, auch automatisch in einen Ordner</li>
 <li>Helles und dunkles Design, Akzentfarben, ein rein schwarzer Hintergrund und eine Auswahl an App-Symbolen</li>

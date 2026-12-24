@@ -9,7 +9,7 @@
 <li>Gérez n’importe quelle appli utilisateur ou système</li>
 <li>Des valeurs fictives pour toutes les applis ou par appli ; un ID Android par développeur qui ne change pas, aucun IMEI, ou de nouveaux identifiants à chaque démarrage si vous le souhaitez</li>
 <li>Restreignez les nouvelles applis dès leur installation</li>
-<li>Un journal de ce que chaque appli a tenté, avec la valeur réelle et la valeur fictive</li>
+<li>Affichage de ce qui a été caché en dernier à chaque appli, avec la valeur réelle et la valeur fictive</li>
 <li>Extensible avec vos propres définitions de hooks et celles partagées par d’autres</li>
 <li>Sauvegarde et restauration, y compris automatiquement vers un dossier</li>
 <li>Thème clair et sombre, couleurs d’accentuation, fond noir pur et choix d’icônes de l’appli</li>
