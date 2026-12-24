@@ -213,7 +213,8 @@ class ActivityHookEdit : ActivityBase() {
 
     private var tab by mutableIntStateOf(0)
     private val errors = mutableStateMapOf<Field, String>()
-    private var checkResult by mutableStateOf<String?>(null)
+    // The target which was checked, see target, and what the check says; not shown for a target changed since
+    private var checked by mutableStateOf<Pair<List<String>, String>?>(null)
     private var spinner by mutableStateOf(false)
     private var groups by mutableStateOf<List<String>>(emptyList())
 
@@ -234,7 +235,12 @@ class ActivityHookEdit : ActivityBase() {
 
     private val exportLauncher: ActivityResultLauncher<String> = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
-    ) { uri -> if (uri != null) export(uri) }
+    ) { uri ->
+        // The file can come back to a screen which was created again and still loads its definition, on the same
+        // background thread; what has no field, like deoptimize, would be missing in the file
+        if (uri != null)
+            submit { runOnUiThread { if (hookId == null || !loading) export(uri) } }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -630,12 +636,16 @@ class ActivityHookEdit : ActivityBase() {
         val params = split(params)
         val returnType = returnType.trim()
         val context = applicationContext
-        checkResult = getString(R.string.title_checking)
+        val target = target()
+        checked = target to getString(R.string.title_checking)
         submit(Runnable {
             val result = getCheckResult(context, className, member, params, returnType)
-            runOnUiThread { checkResult = result }
+            runOnUiThread { checked = target to result }
         })
     }
+
+    // The fields which say what is hooked
+    private fun target(): List<String> = listOf(className, method, params, returnType)
 
     // With the resolution of the engine, see XResolver.resolveTarget, so what is found here is what is hooked
     private fun getCheckResult(
@@ -1191,7 +1201,8 @@ class ActivityHookEdit : ActivityBase() {
             maxLines = maxLines,
             textStyle = style,
             shape = RoundedCornerShape(12.dp),
-            keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+            // Only prose is corrected by the keyboard, which makes Java. of java. in the name of a class
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = !singleLine, keyboardType = keyboardType),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = Color.Transparent,
                 unfocusedContainerColor = Color.Transparent,
@@ -1204,7 +1215,8 @@ class ActivityHookEdit : ActivityBase() {
     private fun GroupField() {
         var expanded by remember { mutableStateOf(false) }
         val error = errors[Field.Group]
-        val matches = groups.filter { group.isEmpty() || it.startsWith(group, ignoreCase = true) }
+        // All groups while the field has one of them, so another can be chosen without clearing it
+        val matches = if (group in groups) groups else groups.filter { it.contains(group.trim(), ignoreCase = true) }
         val open = expanded && matches.isNotEmpty()
         ExposedDropdownMenuBox(
             expanded = open,
@@ -1232,7 +1244,7 @@ class ActivityHookEdit : ActivityBase() {
                 singleLine = true,
                 textStyle = MaterialTheme.typography.bodyMedium,
                 shape = RoundedCornerShape(12.dp),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Text),
                 trailingIcon = {
                     ExposedDropdownMenuDefaults.TrailingIcon(
                         expanded = open
@@ -1274,7 +1286,7 @@ class ActivityHookEdit : ActivityBase() {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                checkResult ?: stringResource(R.string.title_check_hint),
+                checked?.takeIf { it.first == target() }?.second ?: stringResource(R.string.title_check_hint),
                 Modifier
                     .weight(1f)
                     .padding(vertical = 6.dp)

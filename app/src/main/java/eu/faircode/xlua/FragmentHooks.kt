@@ -346,12 +346,21 @@ class FragmentHooks : FragmentBase() {
         val context = activity.applicationContext
         try {
             val imported = ArrayList<XHook>()
+            var failure = ""
             for (i in 0 until jarray.length())
-                imported.add(Data.putCustom(context, jarray.getJSONObject(i)))
+                try {
+                    imported.add(Data.putCustom(context, jarray.getJSONObject(i)))
+                } catch (ex: Throwable) {
+                    // The definitions before it are stored, which the message tells too
+                    if (imported.isEmpty())
+                        throw ex
+                    failure = Ui.failure(activity, TAG, ex) + "\n"
+                    break
+                }
             // Apps get the definitions when asked, like when installing from Downloads
             Ui.message(
                 activity,
-                activity.resources.getQuantityString(
+                failure + activity.resources.getQuantityString(
                     R.plurals.msg_hooks_imported,
                     imported.size,
                     imported.size
@@ -604,7 +613,8 @@ private fun HooksScreen(
             // only, not all of them when it opens
             groups.forEach { group ->
                 val expanded = isOpen(group.key)
-                item(key = group.key, contentType = "group") {
+                // With a prefix: a custom group can be named like the row of a hook in another group
+                item(key = "group:" + group.key, contentType = "group") {
                     HookGroupHeader(
                         group = group,
                         expanded = expanded,
@@ -631,6 +641,7 @@ private fun HooksScreen(
 
         if (compactAlpha > 0.01f)
             HooksCompactBar(
+                hasCustom = custom > 0,
                 title = stringResource(R.string.nav_hooks),
                 subtitle = compactSubtitle,
                 largeText = largeText,
@@ -746,7 +757,7 @@ private fun HooksHeader(
                         contentDescription = stringResource(R.string.title_more)
                     )
                 }
-                HooksMenu(menu, { menu = false }, onImport, onExport)
+                HooksMenu(menu, { menu = false }, counts[HookFilter.CUSTOM.ordinal] > 0, onImport, onExport)
             }
         }
 
@@ -778,6 +789,7 @@ private fun HooksHeader(
 private fun HooksMenu(
     expanded: Boolean,
     onDismiss: () -> Unit,
+    hasCustom: Boolean,
     onImport: () -> Unit,
     onExport: () -> Unit
 ) {
@@ -791,6 +803,8 @@ private fun HooksMenu(
         )
         DropdownMenuItem(
             text = { Text(stringResource(R.string.menu_export_custom)) },
+            // A file without any is not one which can be imported
+            enabled = hasCustom,
             onClick = {
                 onDismiss()
                 onExport()
@@ -1038,6 +1052,7 @@ private fun HookBadge(text: String, style: Ui.Badge) {
 
 @Composable
 private fun HooksCompactBar(
+    hasCustom: Boolean,
     title: String,
     subtitle: String,
     largeText: Boolean,
@@ -1116,7 +1131,7 @@ private fun HooksCompactBar(
                     contentDescription = stringResource(R.string.title_more)
                 )
             }
-            HooksMenu(moreMenu, { moreMenu = false }, onImport, onExport)
+            HooksMenu(moreMenu, { moreMenu = false }, hasCustom, onImport, onExport)
         }
     }
 }

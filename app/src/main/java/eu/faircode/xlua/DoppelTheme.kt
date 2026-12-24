@@ -316,7 +316,8 @@ internal fun SearchField(
             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest
         ),
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        // Not corrected, since names of packages and hooks are searched too
+        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() })
     )
 }

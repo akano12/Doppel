@@ -42,10 +42,11 @@ internal class LuaHighlighter(private val editText: EditText) {
         )
 
         // Strings and comments, in one pattern, so quotes in comments and dashes in strings are handled;
-        // long brackets with any level, like --[==[ ... ]==] and [[it's]]
-        private val STRING_COMMENT = Pattern.compile(
-            "--\\[(=*)\\[[\\s\\S]*?(?:\\]\\1\\]|$)|--[^\\n]*|\\[(=*)\\[[\\s\\S]*?(?:\\]\\2\\]|$)|\"" +
-                "(\\\\.|[^\"\\\\\\n])*\"?|'(\\\\.|[^'\\\\\\n])*'?"
+        // long brackets with any level, like --[==[ ... ]==] and [[it's]]. A string is matched in runs, not by character:
+        // a repeated choice keeps something for each character, which ends the search for a very long string
+        internal val STRING_COMMENT = Pattern.compile(
+            "--\\[(=*)\\[[\\s\\S]*?(?:\\]\\1\\]|$)|--[^\\n]*|\\[(=*)\\[[\\s\\S]*?(?:\\]\\2\\]|$)|" +
+                "\"[^\"\\\\\\n]*+(?:\\\\.[^\"\\\\\\n]*+)*+\"?|'[^'\\\\\\n]*+(?:\\\\.[^'\\\\\\n]*+)*+'?"
         )
 
         private fun lineStart(text: CharSequence, index: Int): Int {
