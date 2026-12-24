@@ -176,6 +176,10 @@ class FragmentLog : FragmentBase() {
                         onRefresh = {
                             state.refreshing = true
                             load()
+                        },
+                        onRetry = {
+                            state.failure = null
+                            load()
                         }
                     )
                 }
@@ -247,6 +251,7 @@ class FragmentLog : FragmentBase() {
                     state.entries = entries
                     state.errors = errors
                     state.loadedOnce = true
+                    state.failure = null
                     state.loading = false
                     state.refreshing = false
                 }
@@ -255,7 +260,7 @@ class FragmentLog : FragmentBase() {
                     state.loading = false
                     state.refreshing = false
                 }
-                loadError(TAG, ex)
+                loadError(TAG, ex, state.loadedOnce) { state.failure = it }
             }
         }
     }
@@ -308,6 +313,7 @@ class LogState(private val saved: SavedStateHandle) : ViewModel() {
     internal var queryOpen by mutableStateOf(saved.get<Boolean>(STATE_SEARCH) ?: false)
     internal var query by mutableStateOf(saved.get<String>(STATE_QUERY) ?: "")
     internal var loading by mutableStateOf(true)
+    internal var failure by mutableStateOf<String?>(null) // Why there is no log, see LoadFailed
     internal var refreshing by mutableStateOf(false)
     internal var loadedOnce by mutableStateOf(false)
     internal var entries by mutableStateOf<List<Entry>>(emptyList())
@@ -383,7 +389,8 @@ private fun LogScreen(
     hidden: Boolean,
     dispatcher: OnBackPressedDispatcher,
     onBack: () -> Unit,
-    onRefresh: () -> Unit
+    onRefresh: () -> Unit,
+    onRetry: () -> Unit
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -445,7 +452,8 @@ private fun LogScreen(
                         title = title,
                         data = data,
                         state = state,
-                        showOverview = showOverview,
+                        // Without a log its numbers would say that nothing was restricted
+                        showOverview = showOverview && state.failure == null,
                         largeText = largeText,
                         focusRequester = focusRequester,
                         onHeaderHeight = { height -> if (height != headerHeight) headerHeight = height },
@@ -522,8 +530,11 @@ private fun LogScreen(
             )
         }
 
+        val failure = state.failure
         if (state.loading)
             Loading(Modifier.align(Alignment.Center))
+        else if (failure != null)
+            LoadFailed(failure, onRetry, Modifier.align(Alignment.Center))
         else if (data.items.isEmpty())
             EmptyMessage(stringResource(data.emptyText), Modifier.align(Alignment.Center))
     }

@@ -346,6 +346,7 @@ class ActivityValues : ActivityBase() {
     private var opened by mutableStateOf<Set<String>>(emptySet()) // Own values switched on which are still empty
 
     private var loading by mutableStateOf(true)
+    private var failure by mutableStateOf<String?>(null) // Why there is no form, see LoadFailed
     private var saving by mutableStateOf(false)
     private var errorKey by mutableStateOf<String?>(null)
     private var errorText by mutableStateOf<String?>(null)
@@ -409,6 +410,7 @@ class ActivityValues : ActivityBase() {
         val global = requested == GLOBAL
         val context = applicationContext
         loading = form.isEmpty()
+        failure = null
         Ui.submit(Ui.Task {
             val settings = Data.getSettings(context, requested)
             val globalSettings = if (global) HashMap() else Data.getSettings(context, GLOBAL)
@@ -465,9 +467,15 @@ class ActivityValues : ActivityBase() {
                 loading = false
             }
         }, Consumer { ex ->
-            postUnlessGone { loading = false }
+            // Without the form there is nothing to show; the form shown before stays
+            val text = if (form.isEmpty()) Ui.failure(this, TAG, ex) else null
+            postUnlessGone {
+                loading = false
+                failure = text
+            }
             // This screen does not load again by itself
-            Ui.error(this, TAG, ex, Runnable { load() }, Snackbar.LENGTH_INDEFINITE)
+            if (text == null)
+                Ui.error(this, TAG, ex, Runnable { load() }, Snackbar.LENGTH_INDEFINITE)
         })
     }
 
@@ -1035,8 +1043,11 @@ class ActivityValues : ActivityBase() {
                         EmptyMessage(stringResource(R.string.title_no_matches), Modifier.fillMaxWidth())
                 }
 
+                val problem = failure
                 if (loading)
                     Loading(Modifier.align(Alignment.Center))
+                else if (problem != null)
+                    LoadFailed(problem, ::load, Modifier.align(Alignment.Center))
             }
 
             // The bar of the changes, while there are some, with how many values changed

@@ -91,6 +91,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -125,7 +126,9 @@ private data class HooksUi(
     val hooks: List<XHook> = emptyList(),
     val builtinIds: Set<String> = emptySet(),
     val collection: List<String> = emptyList(),
-    val loading: Boolean = true
+    val loading: Boolean = true,
+    val loaded: Boolean = false,
+    val failure: String? = null // Why there are no hooks, see LoadFailed
 )
 
 private data class HookGroup(
@@ -193,6 +196,10 @@ class FragmentHooks : FragmentBase() {
                         data = ui,
                         hidden = hidden,
                         dispatcher = requireActivity().onBackPressedDispatcher,
+                        onRetry = {
+                            ui = ui.copy(loading = true, failure = null)
+                            load()
+                        },
                         onAdd = {
                             startActivity(Intent(requireContext(), ActivityHookEdit::class.java))
                         },
@@ -245,11 +252,11 @@ class FragmentHooks : FragmentBase() {
                     if (c == 0) h1.name.compareTo(h2.name, ignoreCase = true) else c
                 }
                 post {
-                    ui = HooksUi(LoadedList(sorted), ids, collection, loading = false)
+                    ui = HooksUi(LoadedList(sorted), ids, collection, loading = false, loaded = true)
                 }
             } catch (ex: Throwable) {
                 post { ui = ui.copy(loading = false) }
-                loadError(TAG, ex)
+                loadError(TAG, ex, ui.loaded) { ui = ui.copy(failure = it) }
             }
         }
     }
@@ -451,6 +458,7 @@ private fun HooksScreen(
     data: HooksUi,
     hidden: Boolean,
     dispatcher: OnBackPressedDispatcher,
+    onRetry: () -> Unit,
     onAdd: () -> Unit,
     onDownloads: () -> Unit,
     onImport: () -> Unit,
@@ -643,6 +651,8 @@ private fun HooksScreen(
 
         if (data.loading)
             Loading(Modifier.align(Alignment.Center))
+        else if (data.failure != null)
+            LoadFailed(data.failure, onRetry, Modifier.align(Alignment.Center))
         else if (groups.isEmpty())
             EmptyMessage(stringResource(emptyText), Modifier.align(Alignment.Center))
 

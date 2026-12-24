@@ -118,6 +118,7 @@ class ActivityDownloads : ActivityBase() {
     // The repository and the definitions installed on the device, as the views had them
     private var data by mutableStateOf(DownloadsData())
     private var loading by mutableStateOf(true)
+    private var failure by mutableStateOf<String?>(null) // Why there is no list, see LoadFailed
 
     // The open collection and the descriptions shown in full stay open when the screen is recreated
     private var open by mutableStateOf<String?>(null) // null: the first collection, empty: none
@@ -138,6 +139,8 @@ class ActivityDownloads : ActivityBase() {
                     DownloadsScreen(
                         data = data,
                         loading = loading,
+                        failure = failure,
+                        onRetry = ::load,
                         open = open,
                         expanded = expanded,
                         installRequest = installRequest,
@@ -184,10 +187,11 @@ class ActivityDownloads : ActivityBase() {
         run(TAG, Ui.Task { showInstalled(context) })
     }
 
-    // An error offers a retry, since the screen shows nothing without the list
+    // An error is shown with a retry, since the screen has nothing to show without the list
     private fun load() {
         val context = applicationContext
         loading = true
+        failure = null
         Ui.submit(Ui.Task {
             // The list has the time of the update, the definition files, as installed, the rest
             val entries = ArrayList<DownloadEntry>()
@@ -233,8 +237,11 @@ class ActivityDownloads : ActivityBase() {
                 askAgain = -1
             }
         }, { ex ->
-            postUnlessGone { loading = false }
-            Ui.error(this, TAG, ex, this::load)
+            val text = Ui.failure(this, TAG, ex)
+            postUnlessGone {
+                loading = false
+                failure = text
+            }
         })
     }
 
@@ -493,6 +500,8 @@ private fun downloadOverlaps(
 private fun DownloadsScreen(
     data: DownloadsData,
     loading: Boolean,
+    failure: String?,
+    onRetry: () -> Unit,
     open: String?,
     expanded: Set<Int>,
     installRequest: InstallRequest?,
@@ -783,9 +792,10 @@ private fun DownloadsScreen(
                 }
             )
 
-        if (loading) {
+        if (loading)
             Loading(Modifier.align(Alignment.Center))
-        }
+        else if (failure != null)
+            LoadFailed(failure, onRetry, Modifier.align(Alignment.Center))
     }
 
     installRequest?.let { request ->

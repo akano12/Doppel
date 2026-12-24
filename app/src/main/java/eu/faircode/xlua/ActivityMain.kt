@@ -95,6 +95,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.ViewCompat
 import androidx.fragment.app.Fragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlin.math.min
 
 // Top level screens: apps, activity, hooks and settings
 class ActivityMain : ActivityBase(), Ui.Anchored {

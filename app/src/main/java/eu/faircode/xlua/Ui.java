@@ -188,6 +188,13 @@ final class Ui {
         return (message == null || message.trim().isEmpty() ? context.getString(R.string.msg_error_unknown) : message);
     }
 
+    // Log why a screen could not load when it has nothing to show yet: what it says then, see LoadFailed
+    static String failure(Context context, String tag, Throwable ex) {
+        Log.e(tag, Log.getStackTraceString(ex));
+        return (ex instanceof Data.ModuleVersionException
+                ? ex.getMessage() : context.getString(R.string.msg_error, describe(context, ex)));
+    }
+
     // Screens which do not load again by themselves keep the action until it is used: Snackbar.LENGTH_INDEFINITE
     static void error(Activity activity, String tag, Throwable ex, Runnable retry, int duration) {
         Log.e(tag, Log.getStackTraceString(ex));

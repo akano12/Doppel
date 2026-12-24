@@ -59,6 +59,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -460,6 +461,27 @@ internal fun EmptyMessage(text: String, modifier: Modifier = Modifier) {
         style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
         textAlign = TextAlign.Center
     )
+}
+
+// What a screen says in the middle of it when it could not load and has nothing to show, with a way to try again
+@Composable
+internal fun LoadFailed(text: String, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier
+            .verticalScroll(rememberScrollState())
+            .padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text,
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
+            textAlign = TextAlign.Center
+        )
+        OutlinedButton(onClick = onRetry, modifier = Modifier.padding(top = 12.dp)) {
+            Text(stringResource(R.string.title_retry))
+        }
+    }
 }
 
 // A round label of an app, like that it is a system app, of the shape of the pills beside it; codes, like its uid, in

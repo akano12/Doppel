@@ -24,6 +24,8 @@ import android.app.Dialog;
 
 import androidx.fragment.app.Fragment;
 
+import java.util.function.Consumer;
+
 // A tab of the main screen, or the log in ActivityLog, which reloads its data each time it becomes visible
 public abstract class FragmentBase extends Fragment {
     private volatile boolean destroyed = false;
@@ -90,12 +92,19 @@ public abstract class FragmentBase extends Fragment {
         Ui.error(getActivity(), tag, ex);
     }
 
-    // A failed load, with a retry, else the tab stays blank or shows what it showed before
-    protected void loadError(String tag, Throwable ex) {
-        Ui.error(getActivity(), tag, ex, () -> {
-            if (isAdded())
-                load();
-        });
+    // A failed load: a tab which shows something keeps it, with a message with a retry; else show gets what the tab says in
+    // the place of its content, see LoadFailed
+    protected void loadError(String tag, Throwable ex, boolean loaded, Consumer<String> show) {
+        Activity activity = getActivity();
+        if (loaded || activity == null)
+            Ui.error(activity, tag, ex, () -> {
+                if (isAdded())
+                    load();
+            });
+        else {
+            String failure = Ui.failure(activity, tag, ex);
+            post(() -> show.accept(failure));
+        }
     }
 
     // Run on the background thread, errors are shown; not anymore when the tab is gone, like for a late Undo

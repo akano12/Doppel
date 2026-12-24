@@ -159,6 +159,7 @@ class FragmentApps : FragmentBase() {
                         hidden = hiddenNow,
                         dispatcher = requireActivity().onBackPressedDispatcher,
                         onRefresh = { state.refreshing = true; load() },
+                        onRetry = { state.failure = null; state.loading = true; load() },
                         onApp = { app -> startActivity(ActivityApp.getIntent(context, app.packageName, app.uid)) },
                         onLaunch = { app -> Ui.launch(requireActivity(), app.packageName, app.getLabel()) },
                         onRestrictAll = ::confirmRestrictAll,
@@ -224,6 +225,7 @@ class FragmentApps : FragmentBase() {
                     state.collection = collection
                     state.scopeUnknown = scope == null
                     state.loaded = true
+                    state.failure = null
                     state.loading = false
                     state.refreshing = false
                     state.rows = rows
@@ -234,7 +236,7 @@ class FragmentApps : FragmentBase() {
                 }
             } catch (ex: Throwable) {
                 post { state.loading = false; state.refreshing = false }
-                loadError(TAG, ex)
+                loadError(TAG, ex, state.loaded) { state.failure = it }
             }
         }
     }
@@ -463,6 +465,7 @@ internal class AppsState(private val prefs: SharedPreferences) {
     var collection by mutableStateOf<List<String>>(emptyList())
     var loaded by mutableStateOf(false)
     var loading by mutableStateOf(true)
+    var failure by mutableStateOf<String?>(null) // Why there are no apps, see LoadFailed
     var refreshing by mutableStateOf(false)
     var scopeUnknown by mutableStateOf(false)
     var changes by mutableIntStateOf(0)
@@ -551,6 +554,7 @@ private fun AppsScreen(
     hidden: Boolean,
     dispatcher: OnBackPressedDispatcher,
     onRefresh: () -> Unit,
+    onRetry: () -> Unit,
     onApp: (XApp) -> Unit,
     onLaunch: (XApp) -> Unit,
     onRestrictAll: (AdapterApp.Row) -> Unit,
@@ -694,8 +698,11 @@ private fun AppsScreen(
                 onBulk = onBulk
             )
 
+        val failure = state.failure
         if (state.loading)
             Loading(Modifier.align(Alignment.Center))
+        else if (failure != null)
+            LoadFailed(failure, onRetry, Modifier.align(Alignment.Center))
         else if (state.loaded && items.isEmpty())
             EmptyMessage(
                 stringResource(

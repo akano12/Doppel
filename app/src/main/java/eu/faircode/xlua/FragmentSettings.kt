@@ -222,13 +222,11 @@ class FragmentSettings : FragmentBase() {
 
     override fun load() {
         val context = requireContext().applicationContext
-        submit { BackupState.loadAuto(context) }
         // A switch or theme tapped while this loads is stored after it, so what was read is older than what is shown
         val before = changes
         submit {
             try {
                 val version = Data.getVersion(context)
-                val available = Data.isAvailable(version)
                 val icon = LauncherIcons.getEnabled(context)
                 val hooks = Data.getAllHooks(context, null)
                 val known = TreeSet(String.CASE_INSENSITIVE_ORDER)
@@ -282,7 +280,7 @@ class FragmentSettings : FragmentBase() {
                     val dark = ApplicationEx.isNight(resources.configuration)
 
                     ui = ui.copy(
-                        statusRes = if (available) R.string.title_module_active else R.string.msg_no_service,
+                        statusRes = R.string.title_module_active,
                         stats = stats,
                         enabledCollections = enabled,
                         restrictNew = if (current) restrictNew else ui.restrictNew,
@@ -296,9 +294,13 @@ class FragmentSettings : FragmentBase() {
                     )
                 }
             } catch (ex: Throwable) {
-                loadError(TAG, ex)
+                // The rest of the tab does not need the service; the message tells why
+                post { if (!ui.loaded) ui = ui.copy(statusRes = R.string.msg_no_service) }
+                loadError(TAG, ex, true) { }
             }
         }
+        // Last, since it asks the app which provides the folder of the backups, which can take its time
+        submit { BackupState.loadAuto(context) }
     }
 
     private fun setRestrictNew(checked: Boolean) {

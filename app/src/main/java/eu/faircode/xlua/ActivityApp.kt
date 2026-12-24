@@ -182,6 +182,11 @@ class ActivityApp : ActivityBase() {
                         state = state,
                         dispatcher = onBackPressedDispatcher,
                         onBack = { onBackPressedDispatcher.onBackPressed() },
+                        onRetry = {
+                            state.failure = null
+                            state.loading = true
+                            load()
+                        },
                         onLog = {
                             startActivity(ActivityLog.getIntent(this@ActivityApp, state.packageName, state.uid, state.label))
                         },
@@ -239,7 +244,11 @@ class ActivityApp : ActivityBase() {
                             return@postUnlessGone
                         }
                         state.loading = false
-                        Ui.message(this, getString(R.string.msg_app_not_found, state.packageName))
+                        val text = getString(R.string.msg_app_not_found, state.packageName)
+                        if (state.loaded)
+                            Ui.message(this, text)
+                        else
+                            state.failure = text
                     }
                     return@submit
                 }
@@ -266,11 +275,17 @@ class ActivityApp : ActivityBase() {
                         show(app, hooks, notify, values, launchable, version, integrity)
                 }
             } catch (ex: Throwable) {
-                postUnlessGone { state.loading = false }
-                // Else a failed first load leaves the screen with its toolbar only
-                Ui.error(this, TAG, ex) {
-                    if (!isDestroyed)
-                        load()
+                if (state.loaded)
+                    Ui.error(this, TAG, ex) {
+                        if (!isDestroyed)
+                            load()
+                    }
+                else {
+                    val text = Ui.failure(this, TAG, ex)
+                    postUnlessGone {
+                        state.loading = false
+                        state.failure = text
+                    }
                 }
             }
         }
@@ -307,6 +322,7 @@ class ActivityApp : ActivityBase() {
         refreshScope()
         state.loading = false
         state.loaded = true
+        state.failure = null
         state.tick++
     }
 
@@ -584,6 +600,7 @@ private class AppState(val packageName: String, var uid: Int) {
     var scopeChecked by mutableStateOf(false)
     var loading by mutableStateOf(true)
     var loaded by mutableStateOf(false)
+    var failure by mutableStateOf<String?>(null) // Why the app is not shown, see LoadFailed
     var notify by mutableStateOf(false)
     var values by mutableIntStateOf(0)
     var hasValues by mutableStateOf(false)
@@ -679,6 +696,7 @@ private fun AppScreen(
     state: AppState,
     dispatcher: OnBackPressedDispatcher,
     onBack: () -> Unit,
+    onRetry: () -> Unit,
     onLog: () -> Unit,
     onAppInfo: () -> Unit,
     onLaunch: () -> Unit,
@@ -922,8 +940,11 @@ private fun AppScreen(
                     }
                 }
 
+            val failure = state.failure
             if (state.loading)
                 Loading(Modifier.align(Alignment.Center))
+            else if (failure != null)
+                LoadFailed(failure, onRetry, Modifier.align(Alignment.Center))
         }
     }
 
