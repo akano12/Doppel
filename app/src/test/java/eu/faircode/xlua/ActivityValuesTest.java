@@ -105,6 +105,17 @@ public class ActivityValuesTest {
                 assertTrue(key, ActivityValues.isValid(key, FakeIds.generate(key, random)));
     }
 
+    // The list of the time zones finds a city, also as it is written, and offers the others while a zone is chosen
+    @Test
+    public void timeZonesFound() {
+        assertTrue(ActivityValues.timezones("paris").contains("Europe/Paris"));
+        assertTrue(ActivityValues.timezones(" new york").contains("America/New_York"));
+        assertFalse(ActivityValues.timezones("paris").contains("Europe/Berlin"));
+        assertTrue(ActivityValues.timezones("Europe/Paris").contains("Europe/Berlin"));
+        assertTrue(ActivityValues.timezones("").contains("Europe/Berlin"));
+        assertTrue(ActivityValues.timezones("Europe/Foo").isEmpty());
+    }
+
     // The fields take only the characters of their form, also of a paste, in the case of the form
     @Test
     public void fieldCharacters() {
@@ -113,6 +124,10 @@ public class ActivityValuesTest {
         assertEquals("49015", ActivityValues.filtered(FakeIds.IMEI, "49 01 5x"));
         assertEquals("R58M41", ActivityValues.filtered(FakeIds.SERIAL, "r58-m41"));
         assertEquals("+4312", ActivityValues.filtered("value.phone_number", "+43 (1) 2"));
+        // A pasted number can start with a space, a bracket or the mark of its direction which some apps copy with it
+        assertEquals("+4312", ActivityValues.filtered("value.phone_number", " +43 12"));
+        assertEquals("+4312", ActivityValues.filtered("value.phone_number", "(+43) 12"));
+        assertEquals("+4312", ActivityValues.filtered("value.phone_number", "\u202A+43 12\u202C"));
         // A plus sign only in front, and no more digits than E.164 has, so what a field takes is valid
         assertEquals("4312", ActivityValues.filtered("value.phone_number", "43+12"));
         assertEquals("123456789012345", ActivityValues.filtered("value.phone_number", "1234567890123456"));

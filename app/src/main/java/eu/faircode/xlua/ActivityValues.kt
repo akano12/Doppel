@@ -47,6 +47,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -98,8 +100,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -148,6 +152,9 @@ class ActivityValues : ActivityBase() {
         private const val STATE_VALUES = "values"
         private const val STATE_EXPANDED = "expanded"
         private const val STATE_OPENED = "opened"
+
+        // The options of a menu from which on it is a lazy list, see SelectValue
+        private const val LONG_MENU = 50
 
         private const val TYPE_TEXT = 0
         private const val TYPE_NUMBER = 1
@@ -235,9 +242,11 @@ class ActivityValues : ActivityBase() {
             FakeIds.ANDROID_ID -> text.filter { it in HEX }.take(ANDROID_ID_MAX).lowercase(Locale.ROOT)
             FakeIds.IMEI -> text.filter { it in DIGITS }.take(IMEI_LENGTH)
             FakeIds.MEID -> text.filter { it in HEX }.take(MEID_LENGTH).uppercase(Locale.ROOT)
-            // A plus sign only in front, like E.164 writes it
+            // A plus sign only before the first digit, like E.164 writes it; a pasted number can start with a space or
+            // with the invisible mark of its direction
             "value.phone_number" ->
-                (if (text.startsWith('+')) "+" else "") + text.filter { it in DIGITS }.take(PHONE_MAX)
+                (if (text.firstOrNull { it == '+' || it in DIGITS } == '+') "+" else "") +
+                        text.filter { it in DIGITS }.take(PHONE_MAX)
             "value.email" -> text.take(EMAIL_MAX)
             else -> text
         }
@@ -254,6 +263,14 @@ class ActivityValues : ActivityBase() {
 
         // The time zones of Java, which a call of getAvailableIDs would copy each time
         private val TIMEZONES: List<String> by lazy { TimeZone.getAvailableIDs().asList() }
+
+        // The time zones for what is typed, also a city like new york; all of them while the field has one, so another can
+        // be chosen without clearing it
+        @JvmStatic
+        fun timezones(typed: String): List<String> {
+            val text = typed.trim().replace(' ', '_')
+            return if (text in TIMEZONES) TIMEZONES else TIMEZONES.filter { it.contains(text, ignoreCase = true) }
+        }
 
         @JvmStatic
         fun isValid(key: String, value: String): Boolean = try {
@@ -717,9 +734,10 @@ class ActivityValues : ActivityBase() {
         else -> null
     }
 
-    private fun validateAndSave() {
+    // Whether the values are valid; the field of the first one which is not takes the focus, which scrolls to it
+    private fun validateAndSave(): Boolean {
         // Not before the form is built and its values are read
-        if (loading) return
+        if (loading) return true
         errorKey = null
         errorText = null
         for (field in form.filterIsInstance<Field>()) {
@@ -734,14 +752,15 @@ class ActivityValues : ActivityBase() {
                 val rule = validationRule(field.key)
                 errorText = if (rule != null) getString(rule) else getString(R.string.msg_invalid, entered)
                 expanded = expanded + field.key
-                return
+                focusKey = field.key
+                return false
             }
         }
 
         val changed = getChanges()
         if (changed.isEmpty()) {
             Ui.message(this, getString(R.string.msg_no_changes))
-            return
+            return true
         }
 
         saving = true
@@ -774,6 +793,7 @@ class ActivityValues : ActivityBase() {
                 }
             ))
         })
+        return true
     }
 
     // All hooks of the group for the app, like the switch of the group on the screen of the app
@@ -1057,7 +1077,13 @@ class ActivityValues : ActivityBase() {
                     count = changed,
                     saving = saving,
                     onDiscard = { resetDrafts() },
-                    onSave = { validateAndSave() }
+                    onSave = {
+                        // The search and the filter can hide the row of the value which is not valid
+                        if (!validateAndSave() && visible.none { (_, fields) -> fields.any { it.key == errorKey } }) {
+                            closeSearch()
+                            ownOnly = false
+                        }
+                    }
                 )
         }
     }
@@ -1258,7 +1284,7 @@ class ActivityValues : ActivityBase() {
                         field.type == TYPE_TIMEZONE -> SelectValue(
                             field,
                             drafts[field.key].orEmpty(),
-                            TIMEZONES.filter { it.startsWith(drafts[field.key].orEmpty(), ignoreCase = true) },
+                            timezones(drafts[field.key].orEmpty()),
                             error,
                             onPick = { setDraft(field, it) },
                             onText = { setDraft(field, it) }
@@ -1347,9 +1373,10 @@ class ActivityValues : ActivityBase() {
         val installed = remember(apps) { apps.mapTo(HashSet()) { it.packageName } }
         var chosen by remember(text) { mutableStateOf(entries.filter { it in installed }.toSet()) }
         var query by remember { mutableStateOf("") }
+        val search = query.trim()
         val shown = apps.filter {
-            query.isBlank() || (it.label ?: "").contains(query, true) || it.packageName.contains(query, true) ||
-                    it.uid.toString() == query.trim()
+            search.isEmpty() || (it.label ?: "").contains(search, true) || it.packageName.contains(search, true) ||
+                    it.uid.toString() == search
         }
         AlertDialog(
             onDismissRequest = onDismiss,
@@ -1363,6 +1390,7 @@ class ActivityValues : ActivityBase() {
                         placeholder = { Text(stringResource(R.string.title_search_apps)) },
                         leadingIcon = { Icon(painterResource(R.drawable.ic_search), null) },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                         shape = RoundedCornerShape(14.dp)
                     )
                     LazyColumn(Modifier.padding(top = 8.dp).heightIn(max = 420.dp)) {
@@ -1572,13 +1600,13 @@ class ActivityValues : ActivityBase() {
     private fun TextValue(field: Field, text: String, error: String?, helper: String?) {
         val label = fieldTitle(field)
         val focus = remember(field.key) { FocusRequester() }
-        val keyboard = LocalSoftwareKeyboardController.current
+        val view = remember(field.key) { BringIntoViewRequester() }
         val limit = limitOf(field.key, text)
         val support = error ?: helper
         OutlinedTextField(
             value = text,
             onValueChange = { setDraft(field, filtered(field.key, it)) },
-            Modifier.fillMaxWidth().padding(top = 10.dp).focusRequester(focus).semantics {
+            Modifier.fillMaxWidth().padding(top = 10.dp).bringIntoViewRequester(view).focusRequester(focus).semantics {
                 contentDescription = label
             },
             placeholder = {
@@ -1602,7 +1630,10 @@ class ActivityValues : ActivityBase() {
                 { Text(stringResource(R.string.title_fraction, text.length, limit), style = MaterialTheme.typography.labelSmall) }
             } else null,
             shape = RoundedCornerShape(14.dp),
-            keyboardOptions = KeyboardOptions(keyboardType = when {
+            // Values are names and codes, which the correction of the keyboard would change
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = when {
+                // West and south are negative, which the keys of some keyboards leave out for a decimal without a sign
+                field.key == "location.latitude" || field.key == "location.longitude" -> KeyboardType.DecimalSigned
                 field.type == TYPE_NUMBER -> KeyboardType.Decimal
                 field.key == "value.phone_number" -> KeyboardType.Phone
                 field.key == "value.email" -> KeyboardType.Email
@@ -1625,12 +1656,19 @@ class ActivityValues : ActivityBase() {
                 }
             }
         )
-        LaunchedEffect(error) { if (error != null) focus.requestFocus() }
-        // A value switched on opens with the keyboard, like it did for the views
+        TakeFocus(field, focus, view)
+    }
+
+    // A value switched on opens with the keyboard, and so does one which is not valid, scrolled into view: its field can have
+    // the focus already
+    @Composable
+    private fun TakeFocus(field: Field, focus: FocusRequester, view: BringIntoViewRequester) {
+        val keyboard = LocalSoftwareKeyboardController.current
         LaunchedEffect(focusKey) {
             if (focusKey == field.key) {
                 focus.requestFocus()
                 keyboard?.show()
+                view.bringIntoView()
                 focusKey = null
             }
         }
@@ -1648,10 +1686,11 @@ class ActivityValues : ActivityBase() {
         onText: ((String) -> Unit)?
     ) {
         var menu by remember(field.key) { mutableStateOf(false) }
+        var width by remember(field.key) { mutableIntStateOf(0) }
         val label = fieldTitle(field)
         val timezone = field.type == TYPE_TIMEZONE
         val focus = remember(field.key) { FocusRequester() }
-        val keyboard = LocalSoftwareKeyboardController.current
+        val view = remember(field.key) { BringIntoViewRequester() }
         ExposedDropdownMenuBox(
             expanded = menu,
             onExpandedChange = { menu = if (menu) false else options.isNotEmpty() }
@@ -1664,6 +1703,8 @@ class ActivityValues : ActivityBase() {
                     menu = value.isNotEmpty()
                 },
                 Modifier.fillMaxWidth().padding(top = 10.dp)
+                    .onSizeChanged { width = it.width }
+                    .bringIntoViewRequester(view)
                     .focusRequester(focus)
                     .menuAnchor(
                         if (onText == null) ExposedDropdownMenuAnchorType.PrimaryNotEditable
@@ -1679,6 +1720,7 @@ class ActivityValues : ActivityBase() {
                     textDirection = TextDirection.Ltr
                 ) else MaterialTheme.typography.bodyMedium,
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(menu) },
+                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                 shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -1687,7 +1729,7 @@ class ActivityValues : ActivityBase() {
                 )
             )
             ExposedDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                options.forEach { option ->
+                val row: @Composable (String) -> Unit = { option ->
                     DropdownMenuItem(
                         text = { Text(option) },
                         onClick = {
@@ -1696,16 +1738,18 @@ class ActivityValues : ActivityBase() {
                         }
                     )
                 }
+                // Hundreds of time zones or countries, all of which laid out at once hold up the screen: the rows in view
+                // only. The menu asks for the width of its rows, which a lazy list cannot tell, so it has a size.
+                if (options.size > LONG_MENU)
+                    LazyColumn(Modifier.size(with(LocalDensity.current) { width.toDp() }, 288.dp)) {
+                        items(options) { row(it) }
+                    }
+                else
+                    options.forEach { row(it) }
             }
         }
-        // A value switched on, which is typed, opens with the keyboard too
-        LaunchedEffect(focusKey) {
-            if (focusKey == field.key && onText != null) {
-                focus.requestFocus()
-                keyboard?.show()
-                focusKey = null
-            }
-        }
+        if (onText != null)
+            TakeFocus(field, focus, view)
     }
 
     // A country, then one of its operators; choosing a country chooses its main operator, the first item of the
