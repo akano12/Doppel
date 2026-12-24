@@ -112,7 +112,8 @@ final class Data {
 
     static void requireSameVersion(int version, Context context) {
         if (!isAvailable(version))
-            throw new ModuleVersionException(context.getString(R.string.msg_module_version, version, BuildConfig.VERSION_CODE));
+            throw new ModuleVersionException(ApplicationEx.localized(context)
+                    .getString(R.string.msg_module_version, version, BuildConfig.VERSION_CODE));
     }
 
     // The service runs another version of the module than this app, or none; the message is for the user
@@ -311,9 +312,10 @@ final class Data {
     // and tell for how many apps
     static String restrictForGroups(Context context, List<XHook> hooks) {
         int apps = assignRestricting(context, getIds(hooks));
+        Context localized = ApplicationEx.localized(context);
         return (apps == 0
-                ? context.getString(R.string.msg_restricted_no_apps)
-                : context.getResources().getQuantityString(R.plurals.msg_restricted_apps, apps, apps));
+                ? localized.getString(R.string.msg_restricted_no_apps)
+                : localized.getResources().getQuantityString(R.plurals.msg_restricted_apps, apps, apps));
     }
 
     // Assign or remove hooks, which stops the app when it is stopped automatically, unless it is persistent

@@ -242,8 +242,9 @@ class FragmentHooks : FragmentBase() {
                 // In the order of the group titles shown, like Groups.sortByTitle;
                 // by group next, so the hooks of a custom group with the title of another group stay together
                 val titles = HashMap<String, String>()
-                for (hook in hooks)
-                    titles[hook.group] = Groups.getTitle(context, hook.group)
+                val localized = ApplicationEx.localized(context)
+                for (group in hooks.mapTo(HashSet()) { it.group })
+                    titles[group] = Groups.getTitle(localized, group)
                 val collator = Groups.collator()
                 val sorted = hooks.sortedWith { h1, h2 ->
                     var c = collator.compare(titles[h1.group], titles[h2.group])

@@ -427,7 +427,8 @@ class ActivityValues : ActivityBase() {
                     val groups = loadedReaders.getOrPut(name) { mutableListOf() }
                     if (hook.group !in groups) groups.add(hook.group)
                 }
-            loadedReaders.values.forEach { Groups.sortByTitle(context, it) }
+            val localized = ApplicationEx.localized(context)
+            loadedReaders.values.forEach { Groups.sortByTitle(localized, it) }
 
             // Whether the groups restrict the app, or how many apps they restrict
             val loadedRestricted = HashSet<String>()

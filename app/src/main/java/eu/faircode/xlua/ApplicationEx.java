@@ -28,6 +28,7 @@ import android.content.res.Resources;
 import android.util.Log;
 
 import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.content.ContextCompat;
 
 import java.util.Arrays;
 import java.util.Objects;
@@ -174,6 +175,12 @@ public class ApplicationEx extends Application {
     }
 
     // Same file as the former default shared preferences
+    // For a text made with the application context: before Android 13 AppCompat sets the language chosen for the app in its
+    // screens only, so the application context has the language of the device
+    static Context localized(Context context) {
+        return ContextCompat.getContextForLanguage(context);
+    }
+
     static SharedPreferences getPreferences(Context context) {
         return context.getSharedPreferences(context.getPackageName() + "_preferences", Context.MODE_PRIVATE);
     }

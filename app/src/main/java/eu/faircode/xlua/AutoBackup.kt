@@ -385,8 +385,8 @@ class AutoBackupReceiver : BroadcastReceiver() {
                 // The folder was deleted, its permission taken back, or its app cannot reach it now. When the service does
                 // not run, it cannot post this either
                 val reason = if (ex is FileNotFoundException || ex is SecurityException)
-                    app.getString(R.string.msg_auto_no_folder)
-                else Ui.describe(app, ex)
+                    ApplicationEx.localized(app).getString(R.string.msg_auto_no_folder)
+                else Ui.describe(ApplicationEx.localized(app), ex)
                 try {
                     Data.notifyBackup(app, reason)
                 } catch (nex: Throwable) {

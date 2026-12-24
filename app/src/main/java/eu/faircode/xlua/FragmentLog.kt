@@ -242,10 +242,11 @@ class FragmentLog : FragmentBase() {
                     }
                 }
                 errors.sortByDescending { it.time }
+                val localized = ApplicationEx.localized(appContext)
                 for (entry in entries)
-                    entry.prepare(appContext)
+                    entry.prepare(localized)
                 for (entry in errors)
-                    entry.prepare(appContext)
+                    entry.prepare(localized)
 
                 post {
                     state.entries = entries

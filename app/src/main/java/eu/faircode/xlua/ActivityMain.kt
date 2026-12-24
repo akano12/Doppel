@@ -22,7 +22,6 @@
 
 package eu.faircode.xlua
 
-import android.content.Context
 import android.os.Bundle
 import android.view.View
 import android.widget.FrameLayout
@@ -156,7 +155,7 @@ class ActivityMain : ActivityBase(), Ui.Anchored {
             val version = Data.getVersion(context)
             val serviceAvailable = Data.isAvailable(version)
             // Why not, as far as the app can tell; binder calls
-            val why = if (serviceAvailable) null else unavailable(context, version)
+            val why = if (serviceAvailable) null else unavailable(version)
             // The local copies of the colors do not exist yet after an update
             val colors = if (serviceAvailable) ApplicationEx.Colors.get(context) else null
             postUnlessGone {
@@ -197,9 +196,9 @@ class ActivityMain : ActivityBase(), Ui.Anchored {
         outState.putInt(STATE_SELECTED, selected)
     }
 
-    private fun unavailable(context: Context, version: Int): String {
+    private fun unavailable(version: Int): String {
         val bound = Scope.available()
-        return context.getString(
+        return getString(
             helpFor(version, bound, bound && Scope.inScope("system")),
             version,
             BuildConfig.VERSION_CODE
