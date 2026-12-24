@@ -21,6 +21,7 @@ package eu.faircode.xlua
 
 import android.content.Context
 import android.os.Bundle
+import android.text.BidiFormatter
 import android.text.format.DateUtils
 import androidx.activity.OnBackPressedDispatcher
 import androidx.annotation.StringRes
@@ -86,6 +87,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -97,8 +99,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
@@ -1257,15 +1261,17 @@ private fun DownloadItemRow(
         DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or
                 DateUtils.FORMAT_NO_MONTH_DAY or DateUtils.FORMAT_ABBREV_MONTH
     )
+    // Keeps the signs at the end of a Latin name, like of Fif_, in their place in Arabic
+    val bidi = BidiFormatter.getInstance(LocalLayoutDirection.current == LayoutDirection.Rtl)
     val meta = buildAnnotatedString {
         withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurface)) {
-            append(Groups.getTitle(context, entry.group))
+            append(bidi.unicodeWrap(Groups.getTitle(context, entry.group)))
         }
         append(" · ")
         append(
             stringResource(
                 R.string.title_download_meta,
-                entry.author,
+                bidi.unicodeWrap(entry.author),
                 entry.version,
                 date
             )
@@ -1350,9 +1356,11 @@ private fun DownloadItemRow(
                     if (hasDescription)
                         Text(
                             text = entry.description.trim(),
-                            modifier = Modifier.padding(top = 6.dp),
+                            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                             style = MaterialTheme.typography.bodySmall.copy(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                // The descriptions are in English in every language
+                                textDirection = TextDirection.Content
                             ),
                             maxLines = if (expanded) Int.MAX_VALUE else 2,
                             overflow = TextOverflow.Ellipsis

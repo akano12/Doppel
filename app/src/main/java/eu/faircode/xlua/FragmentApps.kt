@@ -1050,6 +1050,26 @@ private fun AppRow(
     )
     // Screen readers tell which app the button is for
     val actionDescription = stringResource(R.string.title_described, actionText, appName)
+    val review = item.section == AdapterApp.Section.ATTENTION || item.section == AdapterApp.Section.NEW
+    val action: @Composable () -> Unit = {
+        if (review)
+            Button(
+                onClick = { if (row.canRestrictAll()) onRestrictAll(row) else onApp(app) },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = scheme.primary,
+                    contentColor = scheme.onPrimary
+                ),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+            ) {
+                Text(
+                    actionText,
+                    Modifier.semantics { contentDescription = actionDescription },
+                    maxLines = if (largeText) 2 else 1
+                )
+            }
+        else
+            CoveragePill(row, coverage, showGroupsLabel) { onGroups(row) }
+    }
 
     Column(
         Modifier
@@ -1106,26 +1126,13 @@ private fun AppRow(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
+                    // Below the name with a large font, which it would leave a few letters a line beside it
+                    if (largeText)
+                        action()
                 }
-                if (item.section == AdapterApp.Section.ATTENTION || item.section == AdapterApp.Section.NEW) {
-                    Spacer(Modifier.width(10.dp))
-                    Button(
-                        onClick = { if (row.canRestrictAll()) onRestrictAll(row) else onApp(app) },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = scheme.primary,
-                            contentColor = scheme.onPrimary
-                        ),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
-                    ) {
-                        Text(
-                            actionText,
-                            Modifier.semantics { contentDescription = actionDescription },
-                            maxLines = if (largeText) 2 else 1
-                        )
-                    }
-                } else {
-                    Spacer(Modifier.width(2.dp))
-                    CoveragePill(row, coverage, showGroupsLabel) { onGroups(row) }
+                if (!largeText) {
+                    Spacer(Modifier.width(if (review) 10.dp else 2.dp))
+                    action()
                 }
             }
             // Persistent apps are system apps, so one badge

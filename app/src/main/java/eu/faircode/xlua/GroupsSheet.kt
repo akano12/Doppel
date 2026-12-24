@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.triStateToggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ElevatedCard
@@ -71,6 +72,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -453,7 +455,7 @@ private fun GroupRow(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
-            .clickable { onAssign(group.hooks, !on) }
+            .triStateToggleable(toggleState(on, partial), role = Role.Switch) { onAssign(group.hooks, !on) }
             .padding(start = 10.dp, top = 11.dp, end = 10.dp, bottom = 11.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -498,12 +500,7 @@ private fun GroupRow(
                     style = MaterialTheme.typography.labelMedium
                 )
         }
-        AppSwitch(
-            checked = on,
-            partial = partial,
-            description = group.title,
-            onCheckedChange = { onAssign(group.hooks, !on) }
-        )
+        AppSwitch(checked = on, partial = partial)
     }
 }
 

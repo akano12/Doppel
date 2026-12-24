@@ -72,6 +72,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -105,6 +106,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
@@ -534,19 +536,22 @@ internal fun AppBadge(text: String, description: String? = null, code: Boolean =
     }
 }
 
-// A switch of a group or a hook: part of a group shows the icon of a partial state on a track of its own
+// A switch of a group or a hook: part of a group shows the icon of a partial state on a track of its own. In a row which
+// toggles as a whole it has no description and no action, else screen readers get the row and the switch; it keeps the room
 @Composable
 internal fun AppSwitch(
     checked: Boolean,
     partial: Boolean,
-    description: String,
     modifier: Modifier = Modifier,
-    onCheckedChange: (Boolean) -> Unit
+    description: String? = null,
+    onCheckedChange: ((Boolean) -> Unit)? = null
 ) {
     Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
-        modifier = modifier.semantics { contentDescription = description },
+        modifier = modifier
+            .then(if (onCheckedChange == null) Modifier.minimumInteractiveComponentSize() else Modifier)
+            .then(if (description == null) Modifier else Modifier.semantics { contentDescription = description }),
         thumbContent = if (partial) {
             {
                 Icon(
@@ -563,6 +568,12 @@ internal fun AppSwitch(
                 MaterialTheme.colorScheme.primary
         )
     )
+}
+
+// Whether all, some or none of something is restricted, for a row which toggles it
+internal fun toggleState(checked: Boolean, partial: Boolean): ToggleableState = when {
+    partial -> ToggleableState.Indeterminate
+    else -> ToggleableState(checked)
 }
 
 // The color scheme of the screens: the roles of the XML theme, read once for a context and the light or dark theme

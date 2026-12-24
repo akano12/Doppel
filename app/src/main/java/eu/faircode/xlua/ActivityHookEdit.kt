@@ -38,13 +38,12 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -53,8 +52,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExposedDropdownMenu
@@ -68,7 +65,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -779,7 +775,7 @@ class ActivityHookEdit : ActivityBase() {
         Row(
             Modifier
                 .fillMaxWidth()
-                .height(56.dp)
+                .heightIn(min = 56.dp)
                 .padding(end = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -1087,72 +1083,46 @@ class ActivityHookEdit : ActivityBase() {
                 }
 
                 SectionTitle(R.string.title_section_behavior)
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
-                    ),
-                    elevation = CardDefaults.cardElevation(0.dp)
-                ) {
-                    Column(Modifier.fillMaxWidth()) {
-                        SwitchRow(
-                            title = R.string.title_hook_enabled,
-                            hint = R.string.title_hook_enabled_hint,
-                            checked = enabled,
-                            onCheckedChange = { enabled = it }
-                        )
-                        HorizontalDivider(
-                            thickness = 1.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant
-                        )
-                        SwitchRow(
-                            title = R.string.title_hook_optional,
-                            hint = R.string.title_hook_optional_hint,
-                            checked = optional,
-                            onCheckedChange = { optional = it }
-                        )
-                        HorizontalDivider(
-                            thickness = 1.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant
-                        )
-                        SwitchRow(
-                            title = R.string.title_hook_usage,
-                            hint = R.string.title_hook_usage_hint,
-                            checked = usage,
-                            onCheckedChange = { usage = it }
-                        )
-                        HorizontalDivider(
-                            thickness = 1.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant
-                        )
-                        SwitchRow(
-                            title = R.string.title_hook_notify,
-                            hint = R.string.title_hook_notify_hint,
-                            checked = notify,
-                            onCheckedChange = { notify = it }
-                        )
-                    }
+                SettingsCard {
+                    SettingsSwitchRow(
+                        title = R.string.title_hook_enabled,
+                        subtitle = R.string.title_hook_enabled_hint,
+                        checked = enabled,
+                        enabled = true,
+                        onChange = { enabled = it }
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    SettingsSwitchRow(
+                        title = R.string.title_hook_optional,
+                        subtitle = R.string.title_hook_optional_hint,
+                        checked = optional,
+                        enabled = true,
+                        onChange = { optional = it }
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    SettingsSwitchRow(
+                        title = R.string.title_hook_usage,
+                        subtitle = R.string.title_hook_usage_hint,
+                        checked = usage,
+                        enabled = true,
+                        onChange = { usage = it }
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    SettingsSwitchRow(
+                        title = R.string.title_hook_notify,
+                        subtitle = R.string.title_hook_notify_hint,
+                        checked = notify,
+                        enabled = true,
+                        onChange = { notify = it }
+                    )
                 }
             }
         }
     }
 
     @Composable
-    private fun SectionTitle(@StringRes title: Int) {
-        SectionLabel(stringResource(title), Modifier.padding(start = 4.dp, top = 20.dp, bottom = 6.dp))
-    }
-
-    @Composable
     private fun FormCard(content: @Composable () -> Unit) {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
-            ),
-            elevation = CardDefaults.cardElevation(0.dp)
-        ) {
+        SettingsCard {
             Column(
                 Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp)
             ) {
@@ -1303,105 +1273,74 @@ class ActivityHookEdit : ActivityBase() {
     }
 
     @Composable
-    private fun SwitchRow(
-        @StringRes title: Int,
-        @StringRes hint: Int,
-        checked: Boolean,
-        onCheckedChange: (Boolean) -> Unit
-    ) {
-        val description = stringResource(title)
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clickable { onCheckedChange(!checked) }
-                .heightIn(min = 56.dp)
-                .padding(start = 16.dp, top = 8.dp, end = 12.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(title), style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    stringResource(hint),
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                )
-            }
-            Switch(
-                checked = checked,
-                onCheckedChange = onCheckedChange,
-                modifier = Modifier.semantics { contentDescription = description }
-            )
-        }
-    }
-
-    @Composable
     private fun ScriptTab() {
         val error = errors[Field.Script]
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(16.dp)
-        ) {
-            Column(
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(colorResource(R.color.c_code_background))
-            ) {
-                Row(
+        BoxWithConstraints(Modifier.fillMaxSize().padding(16.dp)) {
+            // The list of functions scrolls when it is long, else a large font or a low window leaves no room for the script
+            val apiHeight = maxHeight * 0.4f
+            Column(Modifier.fillMaxSize()) {
+                Column(
                     Modifier
+                        .weight(1f)
                         .fillMaxWidth()
-                        .padding(start = 14.dp, top = 10.dp, end = 14.dp, bottom = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(colorResource(R.color.c_code_background))
                 ) {
-                    Text(
-                        stringResource(R.string.title_script_file),
-                        Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = Mono,
-                            fontSize = 12.sp,
-                            color = colorResource(R.color.c_code_comment)
-                        )
-                    )
-                    Text(
-                        scriptInfo(),
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = Mono,
-                            textDirection = TextDirection.Content,
-                            fontSize = 12.sp,
-                            color = colorResource(R.color.c_code_comment)
-                        )
-                    )
-                }
-                ScriptEditor(Modifier.weight(1f).fillMaxWidth())
-            }
-            if (error != null)
-                Text(
-                    error,
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp)
-                        .semantics { liveRegion = LiveRegionMode.Polite },
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        color = MaterialTheme.colorScheme.error
-                    )
-                )
-            if (!scriptFocused)
-                SelectionContainer {
-                    Text(
-                        stringResource(R.string.title_script_api),
+                    Row(
                         Modifier
                             .fillMaxWidth()
-                            .padding(top = 10.dp),
+                            .padding(start = 14.dp, top = 10.dp, end = 14.dp, bottom = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            stringResource(R.string.title_script_file),
+                            Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = Mono,
+                                fontSize = 12.sp,
+                                color = colorResource(R.color.c_code_comment)
+                            )
+                        )
+                        Text(
+                            scriptInfo(),
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = Mono,
+                                textDirection = TextDirection.Content,
+                                fontSize = 12.sp,
+                                color = colorResource(R.color.c_code_comment)
+                            )
+                        )
+                    }
+                    ScriptEditor(Modifier.weight(1f).fillMaxWidth())
+                }
+                if (error != null)
+                    Text(
+                        error,
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = Mono,
-                            textDirection = TextDirection.Content,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.error
                         )
                     )
-                }
+                if (!scriptFocused)
+                    SelectionContainer {
+                        Text(
+                            stringResource(R.string.title_script_api),
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(top = 10.dp)
+                                .heightIn(max = apiHeight)
+                                .verticalScroll(rememberScrollState()),
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = Mono,
+                                textDirection = TextDirection.Content,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        )
+                    }
+            }
         }
 
         LaunchedEffect(scriptFocusPending) {

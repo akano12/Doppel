@@ -47,6 +47,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -93,6 +94,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -100,6 +102,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -621,7 +624,7 @@ private fun LogHeader(
                 ),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
-                Column(Modifier.padding(start = 16.dp, top = 2.dp, end = 16.dp, bottom = 10.dp)) {
+                Column(Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 10.dp)) {
                     if (largeText)
                         Column(Modifier.fillMaxWidth()) {
                             CallsCount(data)
@@ -634,8 +637,8 @@ private fun LogHeader(
                             verticalAlignment = Alignment.Bottom
                         ) {
                             CallsCount(data)
-                            CallsLabel(data, Modifier.weight(1f))
-                            Stats(data, Modifier, state)
+                            CallsLabel(data, Modifier.weight(1f).padding(start = 8.dp))
+                            Stats(data, Modifier.padding(horizontal = 4.dp), state)
                         }
 
                     Bars(
@@ -654,16 +657,18 @@ private fun LogHeader(
                             .padding(top = 4.dp)
                             .clearAndSetSemantics {}
                     ) {
-                        data.axis.forEachIndexed { index, label ->
+                        // Two days share the width, which a large font needs
+                        val labels = data.axis.filterNotNull()
+                        labels.forEachIndexed { index, label ->
                             Text(
-                                text = label ?: "",
+                                text = label,
                                 modifier = Modifier.weight(1f),
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 ),
                                 textAlign = when (index) {
                                     0 -> TextAlign.Start
-                                    data.axis.lastIndex -> TextAlign.End
+                                    labels.lastIndex -> TextAlign.End
                                     else -> TextAlign.Center
                                 }
                             )
@@ -706,7 +711,7 @@ private fun CallsCount(data: ScreenData) {
 private fun CallsLabel(data: ScreenData, modifier: Modifier) {
     Text(
         text = data.callsLabel,
-        modifier = modifier.padding(start = 8.dp, bottom = 5.dp),
+        modifier = modifier.padding(bottom = 5.dp),
         style = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onSurface),
         maxLines = 3,
         overflow = TextOverflow.Ellipsis
@@ -721,9 +726,12 @@ private fun Stats(data: ScreenData, modifier: Modifier, state: LogState) {
             .heightIn(min = 48.dp)
             .clickable(
                 onClickLabel = stringResource(R.string.title_show_errors),
+                role = Role.Button,
                 onClick = { state.updateFilter(LogFilter.ERRORS) }
             )
-            .padding(start = 4.dp, end = 4.dp, bottom = 5.dp),
+            // On the line of the count, not at the top of the target of 48 dp
+            .wrapContentHeight(Alignment.Bottom)
+            .padding(bottom = 5.dp),
         style = MaterialTheme.typography.bodySmall.copy(
             color = if (data.statsError) MaterialTheme.colorScheme.error
             else MaterialTheme.colorScheme.onSurfaceVariant
@@ -1128,6 +1136,8 @@ internal fun share(room: Int, old: Int, new: Int): IntArray {
 @Composable
 private fun monoStrike() = MaterialTheme.typography.bodySmall.copy(
     fontFamily = Mono,
+    // Without it an ellipsis cuts off the start of a value in Arabic
+    textDirection = TextDirection.Content,
     color = MaterialTheme.colorScheme.onSurfaceVariant,
     textDecoration = TextDecoration.LineThrough
 )
@@ -1162,6 +1172,7 @@ private fun ValuePill(
             .padding(horizontal = 7.dp, vertical = 1.dp),
         style = MaterialTheme.typography.bodySmall.copy(
             fontFamily = Mono,
+            textDirection = TextDirection.Content,
             color = MaterialTheme.colorScheme.onSecondaryContainer
         ),
         maxLines = 1,

@@ -37,11 +37,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -54,6 +58,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.selection.triStateToggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -72,6 +78,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -82,6 +89,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -103,8 +111,10 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -991,7 +1001,7 @@ private fun AppBar(
     Row(
         Modifier
             .fillMaxWidth()
-            .height(56.dp)
+            .heightIn(min = 56.dp)
             .padding(end = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -1106,7 +1116,11 @@ private fun OverviewCard(
                             )
                         )
                     }
-                    Row(Modifier.padding(top = 6.dp)) {
+                    // On more lines with a large font, else the version is cut off
+                    FlowRow(
+                        Modifier.padding(top = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
                         AppBadge(stringResource(if (app.system) R.string.title_filter_system else R.string.title_filter_user))
                         AppBadge(stringResource(R.string.title_uid, app.uid), code = true)
                         state.version?.let { AppBadge(it, code = true) }
@@ -1124,7 +1138,11 @@ private fun OverviewCard(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = 64.dp)
-                    .clickable(onClick = onRestrictAll),
+                    .triStateToggleable(
+                        state = toggleState(restricted > 0, restricted > 0 && !complete),
+                        role = Role.Switch,
+                        onClick = onRestrictAll
+                    ),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
@@ -1158,9 +1176,7 @@ private fun OverviewCard(
                 AppSwitch(
                     checked = restricted > 0,
                     partial = restricted > 0 && !complete,
-                    description = stringResource(R.string.title_restrict_all_groups),
-                    modifier = Modifier.padding(start = 8.dp),
-                    onCheckedChange = { onRestrictAll() }
+                    modifier = Modifier.padding(start = 8.dp)
                 )
             }
         }
@@ -1179,9 +1195,6 @@ private fun OptionsCard(
     // The setting changes in the app itself, like its assignments, which tick tells; else the card would be skipped and
     // keep showing the setting of before
     val stops = remember(state.tick, app) { app.stopsAutomatically() }
-    val scopeDescription = stringResource(R.string.title_scope)
-    val stopDescription = stringResource(R.string.title_force_stop)
-    val notifyDescription = stringResource(R.string.title_notify_usage)
     Card(
         Modifier
             .fillMaxWidth()
@@ -1194,49 +1207,34 @@ private fun OptionsCard(
             // Add the app to Doppel's scope without opening the framework; shown when a framework with the
             // libxposed service is connected, not for system server or Doppel itself, see Scope and refreshScope
             if (state.scopeVisible)
-                OptionRow(
+                CheckRow(
                     title = stringResource(R.string.title_scope),
                     subtitle = stringResource(R.string.title_scope_hint),
-                    onClick = { onScope(!state.scopeChecked) }
-                ) {
-                    Checkbox(
-                        checked = state.scopeChecked,
-                        onCheckedChange = onScope,
-                        modifier = Modifier.semantics { contentDescription = scopeDescription }
-                    )
-                }
+                    checked = state.scopeChecked,
+                    onChange = onScope
+                )
 
             if (state.scopeVisible)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-            OptionRow(
+            CheckRow(
                 title = stringResource(R.string.title_force_stop),
                 subtitle = stringResource(
                     if (app.persistent) R.string.title_force_stop_persistent else R.string.title_force_stop_hint
                 ),
-                onClick = { if (!app.persistent) onForceStop(!stops) }
-            ) {
-                Checkbox(
-                    checked = stops,
-                    onCheckedChange = onForceStop,
-                    enabled = !app.persistent,
-                    modifier = Modifier.semantics { contentDescription = stopDescription }
-                )
-            }
+                checked = stops,
+                onChange = onForceStop,
+                enabled = !app.persistent
+            )
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-            OptionRow(
+            CheckRow(
                 title = stringResource(R.string.title_notify_usage),
                 subtitle = stringResource(R.string.title_notify_usage_hint),
-                onClick = { onNotify(!state.notify) }
-            ) {
-                Checkbox(
-                    checked = state.notify,
-                    onCheckedChange = onNotify,
-                    modifier = Modifier.semantics { contentDescription = notifyDescription }
-                )
-            }
+                checked = state.notify,
+                onChange = onNotify
+            )
 
             if (state.hasValues) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -1247,7 +1245,7 @@ private fun OptionsCard(
                 OptionRow(
                     title = stringResource(R.string.title_values_app),
                     subtitle = values,
-                    onClick = onValues
+                    modifier = Modifier.clickable(onClick = onValues)
                 ) {
                     Icon(
                         painterResource(R.drawable.ic_chevron_right),
@@ -1261,18 +1259,46 @@ private fun OptionsCard(
     }
 }
 
+// The row toggles, so screen readers get the box with its title and what it does
+@Composable
+private fun CheckRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+    enabled: Boolean = true
+) {
+    OptionRow(
+        title = title,
+        subtitle = subtitle,
+        modifier = Modifier.toggleable(
+            value = checked,
+            enabled = enabled,
+            role = Role.Checkbox,
+            onValueChange = onChange
+        )
+    ) {
+        Checkbox(
+            checked = checked,
+            onCheckedChange = null,
+            modifier = Modifier.minimumInteractiveComponentSize(),
+            enabled = enabled
+        )
+    }
+}
+
 @Composable
 private fun OptionRow(
     title: String,
     subtitle: String,
-    onClick: () -> Unit,
+    modifier: Modifier,
     trailing: @Composable () -> Unit
 ) {
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .clickable(onClick = onClick)
+            .then(modifier)
             .padding(start = 16.dp, top = 8.dp, end = 12.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -1349,26 +1375,32 @@ private fun SectionHeader(
         if (complete) R.string.title_section_none_of else R.string.title_section_all_of,
         title
     )
-    Row(
+    // The title has a line of its own with a large font, which breaks it in the middle of a word beside the button
+    val largeText = LocalDensity.current.fontScale > 1.3f
+    Column(
         Modifier
             .fillMaxWidth()
-            .padding(start = 4.dp, top = 20.dp, end = 4.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(start = 4.dp, top = 20.dp, end = 4.dp, bottom = 6.dp)
     ) {
-        SectionLabel(title, Modifier.weight(1f))
-        SectionLabel(
-            stringResource(R.string.title_of, restricted, allGroups.size),
-            Modifier.padding(start = 8.dp),
-            heading = false
-        )
-        OutlinedButton(
-            onClick = { onSection(allGroups) },
-            modifier = Modifier
-                .padding(start = 8.dp)
-                .semantics { contentDescription = described },
-            contentPadding = PaddingValues(horizontal = 12.dp)
-        ) {
-            Text(button)
+        if (largeText)
+            SectionLabel(title)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (!largeText)
+                SectionLabel(title, Modifier.weight(1f))
+            SectionLabel(
+                stringResource(R.string.title_of, restricted, allGroups.size),
+                if (largeText) Modifier.weight(1f) else Modifier.padding(start = 8.dp),
+                heading = false
+            )
+            OutlinedButton(
+                onClick = { onSection(allGroups) },
+                modifier = Modifier
+                    .padding(start = 8.dp)
+                    .semantics { contentDescription = described },
+                contentPadding = PaddingValues(horizontal = 12.dp)
+            ) {
+                Text(button)
+            }
         }
     }
 }
@@ -1622,7 +1654,7 @@ private fun HookRow(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
-                .clickable { onHook(group, hook, assignment == null) }
+                .toggleable(value = assignment != null, role = Role.Switch) { onHook(group, hook, it) }
                 .padding(start = 8.dp, top = 4.dp, end = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -1652,14 +1684,12 @@ private fun HookRow(
             AppSwitch(
                 checked = assignment != null,
                 partial = false,
-                description = hook.name,
                 modifier = Modifier
                     .padding(start = 8.dp)
                     .graphicsLayer {
                         scaleX = 0.75f
                         scaleY = 0.75f
-                    },
-                onCheckedChange = { onHook(group, hook, it) }
+                    }
             )
         }
     }
@@ -1674,7 +1704,9 @@ private fun InfoBubble(info: GroupInfo, onDismiss: () -> Unit) {
     // The part of the window apps can draw in, like getWindowVisibleDisplayFrame of the views, without the system bars,
     // the display cutouts and the keyboard
     val insets = screenInsets()
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val description = stringResource(R.string.title_described, info.title, info.description)
+    // The arrow is placed from the left too, the text of the bubble follows the language
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = AbsoluteAlignment.TopLeft) {
         val frameWidth = with(density) { maxWidth.toPx() }
         val frameHeight = with(density) { maxHeight.toPx() }
         val frameLeft = insets.getLeft(density, layoutDirection).toFloat()
@@ -1711,11 +1743,14 @@ private fun InfoBubble(info: GroupInfo, onDismiss: () -> Unit) {
         )
         Column(
             Modifier
-                .offset { IntOffset((x - leftInset).roundToInt(), y.roundToInt()) }
+                // The place of the icon counts from the left, also in languages written from right to left
+                .absoluteOffset { IntOffset((x - leftInset).roundToInt(), y.roundToInt()) }
                 .width(with(density) { (leftInset + bodyWidth + rightInset).toDp() })
                 .padding(start = with(density) { leftInset.toDp() }, end = with(density) { rightInset.toDp() })
                 .graphicsLayer { alpha = if (height > 0) 1f else 0f }
                 .onGloballyPositioned { height = it.size.height }
+                // Read by screen readers when it opens
+                .semantics { paneTitle = description }
         ) {
             Spacer(Modifier.height(with(density) { topInset.toDp() }))
             if (!above)
@@ -1753,12 +1788,12 @@ private fun InfoBubble(info: GroupInfo, onDismiss: () -> Unit) {
 
 @Composable
 private fun BubbleArrow(up: Boolean, offset: Dp) {
-    Box(Modifier.fillMaxWidth()) {
+    Box(Modifier.fillMaxWidth(), contentAlignment = AbsoluteAlignment.TopLeft) {
         Image(
             painterResource(R.drawable.bg_bubble_arrow),
             contentDescription = null,
             modifier = Modifier
-                .padding(start = offset)
+                .absolutePadding(left = offset)
                 .size(18.dp, 9.dp)
                 .rotate(if (up) 0f else 180f),
             colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.surfaceContainerHighest)

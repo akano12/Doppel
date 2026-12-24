@@ -52,6 +52,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -444,11 +445,14 @@ private fun NavBarItems(selected: Int, onSelect: (Int) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = with(density) { maxWidth.toPx() }
         val index = NavTabs.indexOfFirst { it.id == selected }.coerceAtLeast(0)
-        // The others share the rest of the width, like the weighted tabs of the view
-        val rest = (width - fullWidths[index]) / (NavTabs.size - 1)
+        // The others share the rest of the width, each at least the size of a touch target, which cuts a long label in a
+        // large font
+        val others = NavTabs.size - 1
+        val full = min(fullWidths[index], width - others * with(density) { 48.dp.toPx() })
+        val rest = (width - full) / others
         val widths = List(NavTabs.size) { i ->
             animateFloatAsState(
-                targetValue = if (i == index) fullWidths[i] else rest,
+                targetValue = if (i == index) full else rest,
                 animationSpec = tween(durationMillis = 300),
                 label = "tab width"
             )
@@ -507,7 +511,8 @@ private fun NavTabItem(
                     role = Role.Tab,
                     onClick = { if (!selected) onSelect() }
                 )
-                .padding(horizontal = dimensionResource(R.dimen.nav_item_padding)),
+                // The icon of the others is in the middle; the padding would leave it less than its size in a large font
+                .padding(horizontal = if (selected) dimensionResource(R.dimen.nav_item_padding) else 0.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -519,12 +524,15 @@ private fun NavTabItem(
             )
             if (selected) {
                 Spacer(Modifier.width(dimensionResource(R.dimen.nav_label_spacing)))
+                val style = MaterialTheme.typography.labelLarge
                 Text(
                     title,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = style,
                     color = content,
+                    // Smaller when the bar has no room for it, like a long label in a large font
+                    autoSize = TextAutoSize.StepBased(minFontSize = style.fontSize * 0.6f, maxFontSize = style.fontSize),
                     maxLines = 1,
-                    overflow = TextOverflow.Clip
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
