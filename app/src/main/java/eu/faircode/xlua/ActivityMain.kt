@@ -22,6 +22,7 @@
 
 package eu.faircode.xlua
 
+import android.content.SharedPreferences
 import android.os.Bundle
 import android.view.View
 import android.widget.FrameLayout
@@ -108,6 +109,10 @@ class ActivityMain : ActivityBase(), Ui.Anchored {
 
         private const val STATE_AVAILABLE = "available"
         private const val STATE_SELECTED = "selected"
+
+        private const val PREF_FIRST_RUN = "firstrun"
+        // Only between accepting the license and closing the first steps
+        private const val PREF_FIRST_STEPS = "firststeps"
 
         // What to do, for the cases the app can tell apart: the module of the service is of another version than the
         // app (older after an update, newer when an older app was installed after uninstalling, or with adb install -d;
@@ -324,25 +329,30 @@ class ActivityMain : ActivityBase(), Ui.Anchored {
         else -> FragmentApps()
     }
 
+    // The license and then the first steps; a recreation, like for dark mode, closes them, and each is shown again until
+    // it was answered
     private fun checkFirstRun() {
         val prefs = ApplicationEx.getPreferences(this)
-        if (!prefs.getBoolean("firstrun", true))
-            return
+        if (prefs.getBoolean(PREF_FIRST_RUN, true))
+            track(Ui.getLicenseDialog(this)
+                .setCancelable(false)
+                .setPositiveButton(R.string.title_accept) { _, _ ->
+                    prefs.edit { putBoolean(PREF_FIRST_RUN, false).putBoolean(PREF_FIRST_STEPS, true) }
+                    showFirstSteps(prefs)
+                }
+                .setNegativeButton(R.string.title_deny) { _, _ -> finishAffinity() }
+                .show())
+        else if (prefs.getBoolean(PREF_FIRST_STEPS, false))
+            showFirstSteps(prefs)
+    }
 
-        // A recreation closes them, and checkFirstRun shows the license again
-        track(Ui.getLicenseDialog(this)
-            .setCancelable(false)
-            .setPositiveButton(R.string.title_accept) { _, _ ->
-                prefs.edit { putBoolean("firstrun", false) }
-                // Once: restricting is not enough, the app must also be in the framework scope
-                track(MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.title_first_steps)
-                    .setMessage(R.string.msg_first_steps)
-                    .setPositiveButton(android.R.string.ok, null)
-                    .show())
-            }
-            .setNegativeButton(R.string.title_deny) { _, _ -> finishAffinity() }
-            .show())
+    // Once: restricting is not enough, the app must also be in the framework scope
+    private fun showFirstSteps(prefs: SharedPreferences) {
+        track(MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.title_first_steps)
+            .setMessage(R.string.msg_first_steps)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()) { prefs.edit { remove(PREF_FIRST_STEPS) } }
     }
 }
 
