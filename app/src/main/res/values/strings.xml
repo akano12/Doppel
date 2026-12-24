@@ -12,9 +12,12 @@
         <![CDATA[<br><br>]]>This program is distributed in the hope that it will be useful but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the <![CDATA[<a href="http://www.gnu.org/licenses/gpl.txt">GNU General Public License</a>]]> for more details.
         <![CDATA[<br><br><b>LuaJ</b><br>]]>Copyright 2007-2013 LuaJ. All rights reserved. See the <![CDATA[<a href="http://luaj.sourceforge.net/license.txt">license</a>]]>.
         <![CDATA[<br><br><b>AndroidX</b><br>]]>Copyright 2011 The Android Open Source Project. See the <![CDATA[<a href="https://android.googlesource.com/platform/frameworks/support/+/androidx-main/LICENSE.txt">license</a>]]>.
+        <![CDATA[<br><br><b>Material Components for Android</b><br>]]>Copyright Google LLC. See the <![CDATA[<a href="https://www.apache.org/licenses/LICENSE-2.0">license</a>]]> (Apache License 2.0).
+        <![CDATA[<br><br><b>Kotlin, coroutines and serialization</b><br>]]>Copyright JetBrains s.r.o. and contributors. See the <![CDATA[<a href="https://www.apache.org/licenses/LICENSE-2.0">license</a>]]> (Apache License 2.0).
         <![CDATA[<br><br><b>libxposed service</b><br>]]>See the <![CDATA[<a href="https://github.com/libxposed/service/blob/master/LICENSE">license</a>]]> (Apache License 2.0).
         <![CDATA[<br><br><b>IBM Plex</b><br>]]>Copyright 2017 IBM Corp. with Reserved Font Name \"Plex\". See the <![CDATA[<a href="https://github.com/IBM/plex/blob/master/LICENSE.txt">license</a>]]> (SIL Open Font License 1.1).
         <![CDATA[<br><br><b>Material Symbols</b><br>]]>Copyright Google LLC. See the <![CDATA[<a href="https://www.apache.org/licenses/LICENSE-2.0">license</a>]]> (Apache License 2.0).
+        <![CDATA[<br><br><b>Mobile operators</b><br>]]>The <![CDATA[<a href="https://mcc-mnc.com/">MCC-MNC database</a>]]> of interactive digital media GmbH and the carrier database of Android, copyright The Android Open Source Project. See the <![CDATA[<a href="https://www.apache.org/licenses/LICENSE-2.0">license</a>]]> (Apache License 2.0).
     </string>
     <string name="title_accept">I agree</string>
     <string name="title_deny">I disagree</string>
