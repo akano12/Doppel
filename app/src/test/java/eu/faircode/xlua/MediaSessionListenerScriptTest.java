@@ -48,7 +48,7 @@ public class MediaSessionListenerScriptTest {
             "manager = setmetatable({}, { __index = function(manager, name)",
             "  return function(self, listener) removed[#removed + 1] = { name, listener } end end })",
             "function paramof(args)",
-            "  return { args = args,",
+            "  return { args = args, getPackageName = function(self) return 'own.app' end,",
             "    getArgument = function(self, index) return self.args[index] end,",
             "    setArgument = function(self, index, value) self.args[index] = value end,",
             "    getThis = function(self) return manager end,",
@@ -270,5 +270,32 @@ public class MediaSessionListenerScriptTest {
             assertTrue(m[0], result.arg(10).toboolean());
             assertEquals(m[0], 1, result.arg(11).toint());
         }
+    }
+
+    // Android 17 tells a listener of the sessions of one package about that package only: the app's own is added as it
+    // is, also at the hidden service with a binder of the app, and the one of another app is not
+    @Test
+    public void listenerOfTheOwnSessionsIsAdded() {
+        String add = "hookof('addOnActiveSessionsForPackageChangedListener', 'java.lang.String', 'java.util.concurrent.Executor', '" +
+                ACTIVE + "')";
+        String service = "classhookof('android.media.session.ISessionManager$Stub$Proxy', 'addSessionsListener', " +
+                "'android.media.session.IActiveSessionsListener', 'android.content.ComponentName', 'int', 'java.lang.String')";
+        for (String name : new String[]{"own.app", "com.example.player"}) {
+            boolean own = name.equals("own.app");
+            Varargs result = Scripts.run(globals, "removed = {}\nlocal restricted, passed, method = call(" + add +
+                    ", { [0] = '" + name + "', [1] = executor, [2] = listener })\n" +
+                    "return restricted, passed[2] == listener, method");
+            assertEquals(name, !own, result.arg(1).toboolean());
+            assertEquals(name, own, result.arg(2).toboolean());
+            assertEquals(name, own, result.arg(3).isnil());
+            result = Scripts.run(globals, "removed = {}\nlocal restricted, passed, method = call(" + service +
+                    ", { [0] = listener, [1] = nil, [2] = 0, [3] = '" + name + "' })\n" +
+                    "return restricted, passed[0] == listener, method");
+            assertEquals(name, !own, result.arg(1).toboolean());
+            assertEquals(name, own, result.arg(2).toboolean());
+            assertEquals(name, own ? "nil" : "removeSessionsListenerForPackage", result.arg(3).tojstring());
+        }
+        // One of the sessions of all apps, which the service gets without a package, is not
+        assertTrue(Scripts.run(globals, "return (call(" + service + ", { [0] = listener, [2] = 0 }))").arg1().toboolean());
     }
 }

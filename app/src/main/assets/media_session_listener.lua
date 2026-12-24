@@ -24,14 +24,16 @@
 -- session. Android posts it itself, so the executor runs once, like without the hook, and an exception of the app's
 -- listener on an executor which runs at once leaves the call, like without the hook; the listener in between then
 -- stays added, like the app's would.
--- Android tells a new listener of the sessions, also of the ones of a package (Android 17), nothing at once.
+-- Android tells a new listener of the sessions, also of the ones of a package (Android 17), nothing at once. The one
+-- of the sessions of the app's own package is added: Android tells it about that package only, without any permission,
+-- which the app knows itself.
 -- The same at the hidden ISessionManager, which the managers call with listeners of Android, which their hooks handle,
 -- and apps by reflection with binders of their own, which Android then never calls: the listener in between is a binder
 -- which ignores the calls, also the first one of the media key session, so that listener hears nothing.
 function before(hook, param)
     local index = listenerIndex(hook)
     local listener = param:getArgument(index)
-    if listener == nil then
+    if listener == nil or packagefilter(hook, param) == param:getPackageName() then
         return false
     end
     local methods = {}
@@ -79,6 +81,16 @@ function after(hook, param)
     end
     manager[remove](manager, ignored)
     return false
+end
+
+-- The package whose sessions the listener is for (Android 17), nil for one of the sessions of all apps
+function packagefilter(hook, param)
+    if hook:getMethodName() == 'addOnActiveSessionsForPackageChangedListener' then
+        return param:getArgument(0)
+    elseif hook:getMethodName() == 'addSessionsListener' and hook:getParameterTypes()['length'] == 4 then
+        return param:getArgument(3)
+    end
+    return nil
 end
 
 -- The index of the listener among the arguments, the first or the last
