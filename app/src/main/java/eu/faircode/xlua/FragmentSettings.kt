@@ -192,10 +192,11 @@ class FragmentSettings : FragmentBase() {
                         },
                         onClear = {
                             track(
-                                Ui.areYouSure(
+                                Ui.areYouSureAfter(
                                     requireActivity(),
                                     getString(R.string.msg_clear_sure),
                                     R.string.title_reset,
+                                    5,
                                     ::clear
                                 ),
                                 Runnable {}

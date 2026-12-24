@@ -23,14 +23,20 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
+import android.icu.text.MeasureFormat;
+import android.icu.util.Measure;
+import android.icu.util.MeasureUnit;
 import android.net.Uri;
 import android.text.Html;
 import android.text.format.DateUtils;
 import android.text.method.LinkMovementMethod;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.Button;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -52,6 +58,7 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
+import java.util.function.IntFunction;
 
 // Small view helpers shared by the screens
 final class Ui {
@@ -363,6 +370,44 @@ final class Ui {
                 .setPositiveButton(positive, (dialog, which) -> onSure.run())
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
+    }
+
+    // For an action which loses everything: its button counts down first, so a tap too many does not confirm it
+    static AlertDialog areYouSureAfter(Context context, CharSequence question, @StringRes int positive, int seconds, Runnable onSure) {
+        AlertDialog dialog = areYouSure(context, question, positive, onSure);
+        Button button = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
+        CharSequence label = button.getText();
+        // Like Clear (5s), in the language of the app
+        MeasureFormat format = MeasureFormat.getInstance(
+                context.getResources().getConfiguration().getLocales().get(0), MeasureFormat.FormatWidth.NARROW);
+        IntFunction<String> counting = left -> label + " (" + format.format(new Measure(left, MeasureUnit.SECOND)) + ")";
+        // As wide as its longest text from the start, so neither the label nor Cancel moves while a finger is on its way
+        int width = 0;
+        for (int left = 1; left <= seconds; left++) {
+            button.setText(counting.apply(left));
+            button.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+            width = Math.max(width, button.getMeasuredWidth());
+        }
+        button.setMinWidth(width);
+        button.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        button.setEnabled(false);
+        new Runnable() {
+            private int left = seconds;
+
+            @Override
+            public void run() {
+                if (!dialog.isShowing())
+                    return;
+                if (left > 0) {
+                    button.setText(counting.apply(left--));
+                    button.postDelayed(this, 1000);
+                } else {
+                    button.setText(label);
+                    button.setEnabled(true);
+                }
+            }
+        }.run();
+        return dialog;
     }
 
     // Restricting all of system server can make the device boot loop, so it asks first; the question to track, or null
