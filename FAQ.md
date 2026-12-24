@@ -207,6 +207,10 @@ AppComponentFactory, or which talks to the Doppel service with a binder transact
 hooks and read the fake values for all apps, like the hooks do. Apps can also look for Xposed itself.
 They cannot change your settings or restrictions, nor read the restrictions of other apps.
 
+Doppel is an installed app like any other, so apps can see that it is there: up to Android 10 all of them,
+from Android 11 those which may see all apps or which look for the apps with a launcher entry.
+*Get applications* hides it from the apps you restrict.
+
 Doppel hides its own notifications from other apps with notification access, like the companion app of a watch,
 and from apps with usage access, and sends accessibility services no notification event of them.
 So a screen reader does not read them out when they arrive, also not to you.
