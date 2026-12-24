@@ -692,9 +692,14 @@ private fun DownloadsScreen(
             }
 
             item(key = "notice") {
-                DownloadsNotice(
-                    Modifier.padding(start = 16.dp, top = 10.dp, end = 16.dp, bottom = 10.dp)
-                )
+                Column(
+                    Modifier.padding(start = 16.dp, top = 10.dp, end = 16.dp, bottom = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Notice(R.string.title_downloads_notice)
+                    if (!Data.canChangeHooks())
+                        Notice(R.string.msg_hooks_owner)
+                }
             }
 
             if (updates > 0)
@@ -1022,27 +1027,6 @@ private fun downloadFilterLabel(
 }
 
 @Composable
-private fun DownloadsNotice(modifier: Modifier) {
-    Row(
-        modifier.padding(horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            painterResource(R.drawable.ic_info),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = stringResource(R.string.title_downloads_notice),
-            style = MaterialTheme.typography.bodySmall.copy(
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        )
-    }
-}
-
-@Composable
 private fun UpdatesBanner(
     updates: Int,
     onUpdateAll: () -> Unit,
@@ -1092,6 +1076,7 @@ private fun UpdatesBanner(
         }
         Button(
             onClick = onUpdateAll,
+            enabled = Data.canChangeHooks(),
             modifier = Modifier.padding(start = 8.dp)
         ) {
             Text(stringResource(R.string.title_update_all))
@@ -1390,10 +1375,12 @@ private fun DownloadItemRow(
                             badges.forEach { (text, style) -> DownloadBadge(text, style) }
                         }
 
+                        val canChange = Data.canChangeHooks()
                         // Installed definitions can be removed, also when there is an update
                         if (state != DownloadState.AVAILABLE)
                             TextButton(
                                 onClick = onRemove,
+                                enabled = canChange,
                                 modifier = Modifier
                                     .padding(start = 6.dp)
                                     .semantics { contentDescription = removeDescription }
@@ -1405,6 +1392,7 @@ private fun DownloadItemRow(
                         if (state == DownloadState.AVAILABLE)
                             FilledTonalButton(
                                 onClick = onInstall,
+                                enabled = canChange,
                                 modifier = Modifier.semantics {
                                     contentDescription = installDescription
                                 }
@@ -1414,6 +1402,7 @@ private fun DownloadItemRow(
                         if (state == DownloadState.UPDATE)
                             Button(
                                 onClick = onInstall,
+                                enabled = canChange,
                                 modifier = Modifier.semantics {
                                     contentDescription = updateDescription
                                 }

@@ -57,13 +57,17 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -609,6 +613,14 @@ private fun HooksScreen(
                 )
             }
 
+            if (!Data.canChangeHooks())
+                item(key = "owner") {
+                    Notice(
+                        R.string.msg_hooks_owner,
+                        Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
+                    )
+                }
+
             // A group is a card of rows, each an item of the list, so a group of hundreds of hooks lays out the rows in view
             // only, not all of them when it opens
             groups.forEach { group ->
@@ -668,21 +680,32 @@ private fun HooksScreen(
         else if (groups.isEmpty())
             EmptyMessage(stringResource(emptyText), Modifier.align(Alignment.Center))
 
-        ExtendedFloatingActionButton(
-            text = { Text(stringResource(R.string.menu_add)) },
-            icon = {
-                Icon(
-                    painterResource(R.drawable.ic_add),
-                    // The extended button hides its text from screen readers, so the icon names it
-                    contentDescription = stringResource(R.string.menu_add)
-                )
-            },
-            onClick = onAdd,
-            expanded = fabExpanded,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 16.dp, bottom = 16.dp + navSpace)
-        )
+        val canAdd = Data.canChangeHooks()
+        val scheme = MaterialTheme.colorScheme
+        // This button cannot be switched off, so it gets the colors of one which is, and neither a ripple nor an action
+        CompositionLocalProvider(
+            LocalRippleConfiguration provides if (canAdd) LocalRippleConfiguration.current else null
+        ) {
+            ExtendedFloatingActionButton(
+                text = { Text(stringResource(R.string.menu_add)) },
+                icon = {
+                    Icon(
+                        painterResource(R.drawable.ic_add),
+                        // The extended button hides its text from screen readers, so the icon names it
+                        contentDescription = stringResource(R.string.menu_add)
+                    )
+                },
+                onClick = { if (canAdd) onAdd() },
+                expanded = fabExpanded,
+                containerColor = if (canAdd) FloatingActionButtonDefaults.containerColor else scheme.surfaceContainerHighest,
+                contentColor = if (canAdd) contentColorFor(FloatingActionButtonDefaults.containerColor)
+                else scheme.onSurface.copy(alpha = 0.38f),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 16.dp, bottom = 16.dp + navSpace)
+                    .semantics { if (!canAdd) disabled() }
+            )
+        }
     }
 }
 
@@ -796,6 +819,7 @@ private fun HooksMenu(
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
         DropdownMenuItem(
             text = { Text(stringResource(R.string.menu_import)) },
+            enabled = Data.canChangeHooks(),
             onClick = {
                 onDismiss()
                 onImport()

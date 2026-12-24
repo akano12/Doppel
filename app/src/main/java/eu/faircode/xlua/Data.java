@@ -252,8 +252,16 @@ final class Data {
         return jhooks;
     }
 
+    // All users share the definitions, so the service takes them from the owner only, without an answer to the others: the
+    // screens of a second user or a work profile say so and switch off what would change them
+    static boolean canChangeHooks() {
+        return Util.getUserId(Process.myUid()) == 0;
+    }
+
     // A null definition deletes a custom hook, which restores the built-in hook with the same id
     static void putHook(Context context, String id, String definition) {
+        if (!canChangeHooks())
+            throw new IllegalStateException(ApplicationEx.localized(context).getString(R.string.msg_hooks_owner));
         Bundle args = new Bundle();
         args.putString("id", id);
         args.putString("definition", definition);

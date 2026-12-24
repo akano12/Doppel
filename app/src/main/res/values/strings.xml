@@ -127,6 +127,7 @@
         <item quantity="other">%1$d custom hooks this version cannot read, left out</item>
     </plurals>
     <string name="title_restore_owner">Custom hooks and restrictions of Android itself were left out: only the main user of the device can restore them</string>
+    <string name="msg_hooks_owner">Only the main user of the device can add, change or remove hooks</string>
     <plurals name="title_restore_failed">
         <item quantity="one">%1$d setting or app which cannot be read, left out</item>
         <item quantity="other">%1$d settings or apps which cannot be read, left out</item>

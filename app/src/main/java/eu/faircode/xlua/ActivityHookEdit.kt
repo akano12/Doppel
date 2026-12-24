@@ -812,7 +812,7 @@ class ActivityHookEdit : ActivityBase() {
             }
             IconButton(
                 onClick = { save() },
-                enabled = hookId == null || !loading
+                enabled = (hookId == null || !loading) && Data.canChangeHooks()
             ) {
                 Icon(
                     painterResource(R.drawable.ic_check),
@@ -851,6 +851,7 @@ class ActivityHookEdit : ActivityBase() {
                                         )
                                     )
                                 },
+                                enabled = Data.canChangeHooks(),
                                 onClick = {
                                     menu = false
                                     delete()
@@ -879,7 +880,9 @@ class ActivityHookEdit : ActivityBase() {
             Column(
                 Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
             ) {
-                if (hook?.isBuiltin == true) {
+                if (!Data.canChangeHooks())
+                    Notice(R.string.msg_hooks_owner, Modifier.padding(top = 12.dp))
+                else if (hook?.isBuiltin == true) {
                     Box(
                         Modifier
                             .fillMaxWidth()

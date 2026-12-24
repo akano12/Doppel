@@ -120,6 +120,8 @@ cannot read those of another one. For a profile or user:
 2. In the framework, enable Doppel for that user and add its apps to the scope; *System Framework* of the owner is enough
 3. Open Doppel in the profile or user (the one with the briefcase for a work profile) to restrict its apps
 
+Hook definitions are shared by all users, so only the main user can add, change or remove them, also from *Downloads*.
+
 With *Use tracking*, restricted apps are not told about the other users and profiles of the device.
 
 > [!WARNING]
