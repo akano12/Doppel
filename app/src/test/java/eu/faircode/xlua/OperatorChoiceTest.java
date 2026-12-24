@@ -394,6 +394,34 @@ public class OperatorChoiceTest {
         assertFalse(XDatabase.isAdopted(new org.json.JSONObject(copy.toString()).put("name", "Intent.createFromParcel")));
     }
 
+    // Each adopted definition of Downloads is built in now, else its copies would be removed without one which takes over.
+    // The ones of 2.0 (adopted-hooks.json) go as they were published, and stay with anything the user changed, also when
+    // the version is the same
+    @Test
+    public void adoptedDefinitionsAreBuiltIn() throws Exception {
+        HookDefinitionsTest.load();
+        for (Object[] adopted : XDatabase.ADOPTED) {
+            String name = (String) adopted[0];
+            assertNotNull(name, HookDefinitionsTest.hook(name));
+        }
+        org.json.JSONArray copies = new org.json.JSONArray(new String(java.nio.file.Files.readAllBytes(
+                new java.io.File("src/test/resources/adopted-hooks.json").toPath()), java.nio.charset.StandardCharsets.UTF_8));
+        assertEquals(XDatabase.ADOPTED.length - 1, copies.length());
+        for (int i = 0; i < copies.length(); i++) {
+            org.json.JSONObject copy = copies.getJSONObject(i);
+            String name = copy.getString("name"), text = copy.toString();
+            assertTrue(name, XDatabase.isAdopted(copy));
+            // Like the service stores it
+            assertTrue(name, XDatabase.isAdopted(new org.json.JSONObject(XHook.fromJSONObject(copy).toJSON())));
+            assertFalse(name, XDatabase.isAdopted(new org.json.JSONObject(text).put("version", copy.getInt("version") + 1)));
+            assertFalse(name, XDatabase.isAdopted(new org.json.JSONObject(text).put("version", 0)));
+            assertFalse(name, XDatabase.isAdopted(new org.json.JSONObject(text).put("group", "My.Group")));
+            assertFalse(name, XDatabase.isAdopted(new org.json.JSONObject(text).put("settings", new org.json.JSONArray("[\"mine\"]"))));
+            assertFalse(name, XDatabase.isAdopted(new org.json.JSONObject(text)
+                    .put("luaScript", copy.getString("luaScript").replace("return true", "return  true") + " ")));
+        }
+    }
+
     // The hidden service gives the carrier like the manager, whose subscription tells whether there is a SIM
     @Test
     public void carrierOfTheServiceIsOfTheOperator() throws Exception {

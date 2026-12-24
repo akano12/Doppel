@@ -193,8 +193,7 @@ class XDatabase {
             {"SubscriptionInfo.getMnc", "Use.Tracking"},
             {"SubscriptionInfo.getMncString", "Use.Tracking"},
             {"SubscriptionInfo.toString/plmn", "Use.Tracking"},
-            // These left out all packages of Google and com.android.* before, now Play services and the services
-            // framework only
+            // These left out all packages of Google and com.android.* before, now none
             {"ContentResolver.query26/gsf_id", "Read.Identifiers", "com\\.android\\..*,com\\.google\\.android\\..*"},
             {"ContentProviderClient.query26/gsf_id", "Read.Identifiers", "com\\.android\\..*,com\\.google\\.android\\..*"},
     };
@@ -405,19 +404,43 @@ class XDatabase {
     // Definitions of Downloads which are built-in definitions of the same id now: name and the last version of Downloads.
     // An installed copy of such a version would replace the built-in definition (see XProvider.loadHooks), so it is
     // removed on each start, and a backup does not restore it (see Backup.plan); its assignments, which are of the same
-    // id, stay. A copy of a higher version, which its user made, stays.
+    // id, stay. A copy of a higher version, which its user made, stays, and one with other contents than the published one,
+    // where there is a third value, see contents.
     static final Object[][] ADOPTED = new Object[][]{
             // The configuration has the codes of the operator of Mobile operator, see configuration_createfromparcel
-            {"Configuration.createFromParcel", 5}
+            {"Configuration.createFromParcel", 5},
+            // The ones of 2.0, which fake less, like always the same name of the Wi-Fi network, and of which the ones of
+            // the MAC addresses are of Use.Tracking, so they stay real for an app which restricts Read.Identifiers only
+            {"WifiInfo.getSSID", 1, -1254293117},
+            {"WifiInfo.getBSSID", 1, -885757995},
+            {"WifiInfo.getMacAddress", 1, -604020633},
+            {"WifiInfo.getIpAddress", 1, -853394428},
+            {"BluetoothAdapter.getAddress", 1, -31510136},
+            {"BluetoothAdapter.getName", 1, -270848841},
+            {"NetworkInterface.getHardwareAddress", 1, -1545839230},
+            {"NetworkInterface.getInetAddresses", 1, -605749650},
+            {"SubscriptionInfo.getCountryIso", 1, 465896091},
+            {"TelephonyManager.getCellLocation", 4, -1542139258}
     };
 
     // Whether a definition is an installed copy of Downloads of one which is built in now, see ADOPTED
     static boolean isAdopted(JSONObject jhook) {
         for (Object[] adopted : ADOPTED)
             if (isDownloaded(jhook.optString("collection"), jhook.optInt("version", 0)) &&
-                    adopted[0].equals(jhook.optString("name")) && jhook.optInt("version", 0) <= (int) adopted[1])
+                    adopted[0].equals(jhook.optString("name")) && jhook.optInt("version", 0) <= (int) adopted[1] &&
+                    (adopted.length < 3 || contents(jhook) == (int) adopted[2]))
                 return true;
         return false;
+    }
+
+    // What a user can change of a definition without raising its version, as one number
+    static int contents(JSONObject jhook) {
+        StringBuilder text = new StringBuilder();
+        for (String field : new String[]{"group", "author", "description", "className", "methodName", "parameterTypes",
+                "returnType", "minSdk", "maxSdk", "excludePackages", "enabled", "optional", "usage", "notify", "luaScript",
+                "settings"})
+            text.append(jhook.isNull(field) ? "" : jhook.opt(field)).append('\n');
+        return text.toString().hashCode();
     }
 
     // Whether a definition with the id of a built-in one was installed from Downloads, where each has a version; a built-in
