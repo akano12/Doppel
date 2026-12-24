@@ -106,6 +106,7 @@ internal data class AutoUi(
     val time: Int = 0, // Minutes of the day
     val keep: Int = 0,
     val last: Long = 0,
+    val checked: Long = 0, // When an automatic backup found nothing new, 0 when it wrote the last one
     val next: Long = 0,
     val backups: List<AutoBackup.Entry> = emptyList()
 )
@@ -148,6 +149,11 @@ internal object BackupState {
         }) { ex -> Ui.error(activity, tag, ex) }
     }
 
+    // An automatic backup ran: a screen which is open shows it, see OnWorkDone
+    fun autoDone() {
+        Ui.submit { ended++ }
+    }
+
     // On the background thread. The folder can be gone or its permission taken back, which shows as a folder without
     // name and backups
     fun loadAuto(context: Context) {
@@ -161,7 +167,8 @@ internal object BackupState {
             emptyList()
         }
         auto = AutoUi(
-            state.on, folder != null, name, state.days, state.time, state.keep, state.last, state.next, backups
+            state.on, folder != null, name, state.days, state.time, state.keep, state.last, state.checked, state.next,
+            backups
         )
     }
 }
@@ -452,7 +459,8 @@ private fun BackupScreen(
                     title = R.string.title_auto_backup,
                     subtitle = R.string.title_auto_backup_hint,
                     checked = auto.on,
-                    enabled = auto.folder != null,
+                    // Also switched off when the folder is gone, without which each backup fails
+                    enabled = auto.on || auto.folder != null,
                     onChange = onAuto
                 )
                 if (auto.on) {
@@ -477,12 +485,18 @@ private fun BackupScreen(
                     )
                     RowDivider()
                     // When the alarm writes the next one
+                    val times = stringResource(
+                        R.string.title_pair,
+                        if (auto.last > 0) stringResource(R.string.title_auto_last, Ui.ago(context, auto.last))
+                        else stringResource(R.string.title_auto_never),
+                        stringResource(R.string.title_auto_next, nextText(context, auto.next))
+                    )
                     Text(
-                        text = stringResource(
-                            R.string.title_pair,
-                            if (auto.last > 0) stringResource(R.string.title_auto_last, Ui.ago(context, auto.last))
-                            else stringResource(R.string.title_auto_never),
-                            stringResource(R.string.title_auto_next, nextText(context, auto.next))
+                        text = if (auto.checked == 0L) times
+                        else times + "\n" + stringResource(
+                            R.string.title_auto_on,
+                            Ui.ago(context, auto.checked),
+                            stringResource(R.string.msg_auto_unchanged)
                         ),
                         modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 12.dp, bottom = 14.dp),
                         style = MaterialTheme.typography.bodySmall.copy(
@@ -540,12 +554,17 @@ private fun nextText(context: Context, next: Long): String {
             context, next,
             DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_WEEKDAY or DateUtils.FORMAT_SHOW_TIME
         )
-    val format = RelativeDateTimeFormatter.getInstance(context.resources.configuration.locales[0])
-    return format.combineDateAndTime(
-        format.format(RelativeDateTimeFormatter.Direction.THIS, RelativeDateTimeFormatter.AbsoluteUnit.DAY),
-        DateUtils.formatDateTime(context, next, DateUtils.FORMAT_SHOW_TIME)
+    return relativeFormat(context).combineDateAndTime(
+        todayText(context), DateUtils.formatDateTime(context, next, DateUtils.FORMAT_SHOW_TIME)
     )
 }
+
+private fun relativeFormat(context: Context) =
+    RelativeDateTimeFormatter.getInstance(context.resources.configuration.locales[0])
+
+// The word for today within a sentence
+internal fun todayText(context: Context): String =
+    relativeFormat(context).format(RelativeDateTimeFormatter.Direction.THIS, RelativeDateTimeFormatter.AbsoluteUnit.DAY)
 
 // The circles of the days, which the choices of Keep line up with
 private val DAY_SIZE = 32.dp
@@ -631,9 +650,9 @@ private fun TimeDialog(minutes: Int, onDismiss: () -> Unit, onTime: (Int) -> Uni
 
 // The date of a backup in the folder, else its name
 private fun backupTitle(context: Context, backup: AutoBackup.Entry): String =
-    if (backup.modified > 0)
+    if (backup.time > 0)
         DateUtils.formatDateTime(
-            context, backup.modified,
+            context, backup.time,
             DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH
         )
     else backup.name

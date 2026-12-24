@@ -30,7 +30,7 @@ which has all restrictions, settings and custom hook definitions:
 * *Back up automatically* runs on the days and at the time you choose, or up to 10 minutes later, since an exact time needs a permission
   which you would have to grant. When the device is in deep sleep ([Doze](https://developer.android.com/training/monitoring-device-state/doze-standby))
   it runs when the device wakes up, and when the device was off, when it is on again.
-* A backup which is the same as the last one is not written again.
+* A backup which is the same as the last one is not written again. *Back up automatically* then shows that nothing changed.
 * *Keep* deletes the oldest automatic backups (*doppel-auto-…*) after a new one, never the ones of *Back up now* (*doppel-backup-…*).
 * *Restore* reads a backup file from anywhere. Or swipe a backup in the list to the right to restore it, to the left to delete it.
   It replaces the settings and custom definitions with the same names and adds the restrictions to the present ones.

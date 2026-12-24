@@ -187,4 +187,16 @@ public class AutoBackupTest {
         assertFalse(auto.isBackup("doppel-hooks-2026-12-17.json"));
         assertFalse(auto.isBackup("doppel-auto-2026-12-17-213744.json.tmp"));
     }
+
+    @Test
+    public void timeOfBackupIsInItsName() throws Throwable {
+        long made = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT).parse("2026-12-17 21:37:44").getTime();
+        long copied = made + 86400000L;
+        assertEquals(made, auto.timeOf("doppel-auto-2026-12-17-213744.json", copied));
+        assertEquals(made, auto.timeOf("doppel-backup-2026-12-17-213744 (1).json", copied));
+        // Names without a time, or with one which is none, have the time of the file
+        assertEquals(copied, auto.timeOf("doppel-backup-old phone.json", copied));
+        assertEquals(copied, auto.timeOf("doppel-backup-2026-13-41-256199.json", copied));
+        assertEquals(0, auto.timeOf("doppel-backup-2026-12-17.json", 0));
+    }
 }

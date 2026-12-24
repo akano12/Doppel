@@ -32,6 +32,7 @@ import androidx.core.net.toUri
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.security.MessageDigest
+import java.text.ParsePosition
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -53,6 +54,7 @@ internal object AutoBackup {
     private const val PREF_TIME = "auto_backup_time"
     private const val PREF_KEEP = "auto_backup_keep"
     private const val PREF_LAST = "auto_backup_last"
+    private const val PREF_CHECKED = "auto_backup_checked" // When the alarm last found nothing new to back up
     private const val PREF_HASH = "auto_backup_hash"
     private const val PREF_NAME = "auto_backup_name"
     private const val PREF_NEXT = "auto_backup_next" // The time of the alarm, see schedule
@@ -66,6 +68,10 @@ internal object AutoBackup {
     // the user allows it, so it comes within this window, or, when the device sleeps (Doze), at its next maintenance window
     private const val WINDOW = 10L * 60 * 1000
 
+    // The time a backup was made, as its name has it
+    private const val NAME_TIME = "yyyy-MM-dd-HHmmss"
+    private val TIME = Regex("\\d{4}-\\d{2}-\\d{2}-\\d{6}")
+
     // The names of automatic backups, not a copy the user gave a name of their own, which Keep would delete
     private val AUTOMATIC = Regex("$PREFIX\\d{4}-\\d{2}-\\d{2}-\\d{6}\\$SUFFIX")
 
@@ -73,9 +79,13 @@ internal object AutoBackup {
     val KEEPS = intArrayOf(3, 5, 10, 0)
     private const val DEFAULT_KEEP = 5
 
-    class State(val on: Boolean, val folder: Uri?, val days: Int, val time: Int, val keep: Int, val last: Long, val next: Long)
+    class State(
+        val on: Boolean, val folder: Uri?, val days: Int, val time: Int, val keep: Int,
+        val last: Long, val checked: Long, val next: Long
+    )
 
-    class Entry(val name: String, val uri: Uri, val modified: Long) {
+    // The time is when the backup was made, 0 when it is not known
+    class Entry(val name: String, val uri: Uri, val time: Long) {
         val automatic get() = name.startsWith(PREFIX)
     }
 
@@ -90,6 +100,7 @@ internal object AutoBackup {
             prefs.getInt(PREF_TIME, DEFAULT_TIME),
             prefs.getInt(PREF_KEEP, DEFAULT_KEEP),
             prefs.getLong(PREF_LAST, 0),
+            prefs.getLong(PREF_CHECKED, 0),
             prefs.getLong(PREF_NEXT, 0)
         )
     }
@@ -112,6 +123,7 @@ internal object AutoBackup {
             putString(PREF_FOLDER, folder.toString())
             putBoolean(PREF_ON, on)
             remove(PREF_LAST)
+            remove(PREF_CHECKED)
             remove(PREF_HASH)
             remove(PREF_NAME)
             remove(PREF_WRITING)
@@ -198,7 +210,7 @@ internal object AutoBackup {
         throw IllegalStateException("No next day")
     }
 
-    // Writes a backup unless it is the same as the last one, which is still there; the counts of Backup.save when
+    // Writes a backup unless it is the same as the last one, which is still there; what it holds, see Backup.counts, when
     // written, else null. Of the alarm, automatic, and of Back up now, which is named like a backup made by hand, so
     // Keep does not delete it; one at a time.
     @Synchronized
@@ -215,17 +227,23 @@ internal object AutoBackup {
         val jroot = Backup.build(context)
         val json = Backup.text(jroot)
         val hash = sha256(json)
-        if (hash == prefs.getString(PREF_HASH, null) && documents.names().contains(prefs.getString(PREF_NAME, null)))
+        if (hash == prefs.getString(PREF_HASH, null) && documents.names().contains(prefs.getString(PREF_NAME, null))) {
+            Log.i(TAG, "Nothing changed since the last backup")
+            // Shown on the page, else a backup which was due looks like one which did not run
+            if (automatic)
+                prefs.edit { putLong(PREF_CHECKED, System.currentTimeMillis()) }
             return null
+        }
 
         val name = (if (automatic) PREFIX else MANUAL_PREFIX) +
-                SimpleDateFormat("yyyy-MM-dd-HHmmss", Locale.ROOT).format(Date()) + SUFFIX
+                SimpleDateFormat(NAME_TIME, Locale.ROOT).format(Date()) + SUFFIX
         prefs.edit(commit = true) { putString(PREF_WRITING, name) }
         val written = store(documents, name, json, prefs.getInt(PREF_KEEP, DEFAULT_KEEP)) {
             prefs.edit { remove(PREF_WRITING) }
         }
         prefs.edit {
             putLong(PREF_LAST, written)
+            remove(PREF_CHECKED)
             putString(PREF_HASH, hash)
             putString(PREF_NAME, name)
         }
@@ -334,12 +352,20 @@ internal object AutoBackup {
                         Entry(
                             name,
                             DocumentsContract.buildDocumentUriUsingTree(folder, cursor.getString(0)),
-                            cursor.getLong(2)
+                            timeOf(name, cursor.getLong(2))
                         )
                     )
             }
         }
-        return result.sortedByDescending { it.modified }
+        return result.sortedByDescending { it.time }
+    }
+
+    // When a backup was made: by its name, since a copy, like on a new phone, has the time of the copying; else, for a name
+    // the user chose, the time of the file
+    fun timeOf(name: String, modified: Long): Long {
+        val time = TIME.find(name)?.value ?: return modified
+        return SimpleDateFormat(NAME_TIME, Locale.ROOT).apply { isLenient = false }
+            .parse(time, ParsePosition(0))?.time ?: modified
     }
 
     fun isBackup(name: String) = (name.startsWith(PREFIX) || name.startsWith(MANUAL_PREFIX)) && name.endsWith(SUFFIX)
@@ -394,6 +420,7 @@ class AutoBackupReceiver : BroadcastReceiver() {
                 }
             } finally {
                 AutoBackup.schedule(app, true)
+                BackupState.autoDone()
                 pending.finish()
             }
         }, "XLua.AutoBackup").start()

@@ -28,6 +28,7 @@ import android.os.Build
 import android.os.Bundle
 import android.icu.text.DateFormatSymbols
 import android.text.format.DateFormat
+import android.text.format.DateUtils
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.View
@@ -806,7 +807,9 @@ internal fun timeText(context: Context, minutes: Int): String {
 private fun autoSummary(auto: AutoUi): String {
     if (!auto.on)
         return stringResource(R.string.title_auto_off)
-    val days = if (auto.days == 0x7f) stringResource(R.string.title_auto_every_day)
+    // Today by name while its backup is to come, like on the page of the backups
+    val days = if (DateUtils.isToday(auto.next)) todayText(LocalContext.current)
+    else if (auto.days == 0x7f) stringResource(R.string.title_auto_every_day)
     else {
         val names = dayNames(DateFormatSymbols.ABBREVIATED)
         weekDays().filter { auto.days and (1 shl (it - 1)) != 0 }
