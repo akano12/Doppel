@@ -396,6 +396,19 @@ public class XCoreTest {
         }
     }
 
+    // The violation of a report loses the frames of the hooks before the report is made, and so does the stack of the call
+    // which is added to a report of another process
+    @Test
+    public void reportsOfStrictModeAreCleaned() throws Throwable {
+        core.hideReports(getClass().getClassLoader());
+        assertEquals(Arrays.asList("android.os.StrictMode$ViolationInfo", "addLocalStack"), names(members));
+        Throwable violation = new Throwable();
+        callbacks.get(0).before(new XCall(members.get(0), null, new Object[]{violation, 0}));
+        Throwable call = new Throwable();
+        callbacks.get(1).before(new XCall(members.get(1), null, new Object[]{call}));
+        assertEquals(Arrays.asList(violation, call), cleaned);
+    }
+
     // The app's own code gets the answers of the settings provider: its call of the method of the service gets another
     // method, and its query of a column a sort order which the hook of the settings provider leaves to the settings
     // provider without asking the service; the engine's own, inside enterService, stay as they are
@@ -634,6 +647,7 @@ public class XCoreTest {
     private final List<Member> members = Collections.synchronizedList(new ArrayList<>());
     private final List<XBackend.Callback> callbacks = Collections.synchronizedList(new ArrayList<>());
     private final List<Member> deoptimized = new ArrayList<>();
+    private final List<Throwable> cleaned = new ArrayList<>(); // By hideHooks
     private boolean cannotDeoptimize = false;
     private final List<String> logged = Collections.synchronizedList(new ArrayList<>());
     // Run by the backend before it hooks a method, which tests make wait for other threads
@@ -758,6 +772,11 @@ public class XCoreTest {
             @Override
             public int hookAll(Class<?> cls, String name, Callback callback) throws Throwable {
                 return (noMethods ? 0 : XBackend.super.hookAll(cls, name, callback));
+            }
+
+            @Override
+            public void hideHooks(Throwable ex) {
+                cleaned.add(ex);
             }
 
             @Override
@@ -1868,7 +1887,7 @@ public class XCoreTest {
         };
 
         hookPackage("android");
-        assertTrue(members.isEmpty());
+        assertFalse(members.contains(get));
         assertTrue(waitFor(() -> members.contains(get)));
         assertEquals(4, tries.get());
         assertTrue(waitFor(() -> sent.size() == 1));

@@ -425,6 +425,75 @@ public class ModernBackendTest {
                 ModernBackend.unhooked(once, here(trace, DOPPEL), File.class.getMethod("getCanonicalFile")));
     }
 
+    // The frames of a hook under Vector on Android 12, which calls the original method by reflection, in the report of
+    // StrictMode of a call: found without the stack of the call, for a method and a constructor, one inside the other
+    private static final StackTraceElement[] VECTOR_ABOVE = {
+            new StackTraceElement("java.lang.reflect.Method", "invoke", "Method.java", -2),
+            new StackTraceElement("zMn.LkwadgWN.Re.HookBridge", "invokeOriginalMethod", null, -2),
+            new StackTraceElement("c3.a", "a", "r8-map-id-5f3c", 8),
+            new StackTraceElement("e2.b", "b", "r8-map-id-5f3c", 20),
+            new StackTraceElement("e2.b", "proceed", "r8-map-id-5f3c", 6),
+            DOPPEL,
+            new StackTraceElement("e2.b", "b", "r8-map-id-5f3c", 58),
+            new StackTraceElement("e2.b", "proceed", "r8-map-id-5f3c", 11),
+            new StackTraceElement("c3", "callback", "r8-map-id-5f3c", 106),
+    };
+
+    private static StackTraceElement vectorStub(String method) {
+        return new StackTraceElement("Vector_", method, null, 8);
+    }
+
+    private void hookAlso(Executable member) {
+        method = member;
+        backend.hook(member, new XBackend.Callback() {
+        });
+    }
+
+    @Test
+    public void hookFramesOfReport() throws Throwable {
+        hookAlso(File.class.getMethod("exists"));
+        hookAlso(FileInputStream.class.getConstructor(File.class));
+        StackTraceElement[] top = {
+                new StackTraceElement("android.os.StrictMode$AndroidBlockGuardPolicy", "onReadFromDisk", "StrictMode.java", 1659),
+                new StackTraceElement("libcore.io.BlockGuardOs", "access", "BlockGuardOs.java", 74),
+        };
+        StackTraceElement exists = new StackTraceElement("java.io.File", "exists", "File.java", 813);
+        StackTraceElement init = new StackTraceElement("java.io.FileInputStream", "<init>", "FileInputStream.java", 160);
+
+        assertArrayEquals(frames(top, exists, CALLER),
+                backend.unhooked(frames(top, exists, VECTOR_ABOVE, vectorStub("exists"), CALLER)));
+        assertArrayEquals(frames(top, init, CALLER),
+                backend.unhooked(frames(top, init, VECTOR_ABOVE, vectorStub("constructor"), CALLER)));
+        assertArrayEquals(frames(top, exists, init, CALLER), backend.unhooked(frames(top, exists, VECTOR_ABOVE, vectorStub("exists"),
+                init, VECTOR_ABOVE, vectorStub("constructor"), CALLER)));
+        // Under LSPosed
+        assertArrayEquals(frames(top, exists, CALLER), backend.unhooked(frames(top, exists, HOOK_BRIDGE, PROCEED_ORIGINAL,
+                PROCEED_HOOKER, DOPPEL, PROCEED_CHAIN, CALLBACK, stub("exists"), CALLER)));
+
+        // One without a hook stays as it is, also with the reflection of the app
+        StackTraceElement[] plain = frames(top, exists, VECTOR_ABOVE[0], CALLER);
+        assertArrayEquals(plain, backend.unhooked(plain));
+        // Of a script, which has no frame of the original method, the names of Doppel and LuaJ go
+        StackTraceElement[] script = backend.unhooked(frames(top, new StackTraceElement("org.luaj.vm2.lib.jse.LuajavaLib", "invoke", "LuajavaLib.java", 200),
+                DOPPEL, PROCEED_CHAIN, CALLBACK, stub("exists"), CALLER));
+        assertArrayEquals(frames(top, PROCEED_CHAIN, CALLBACK, stub("exists"), CALLER), script);
+    }
+
+    // The cause of a report is the trace of the call which opened what was not closed, whose stack is gone
+    @Test
+    public void hookFramesOfCauseOfReport() throws Throwable {
+        hookAlso(File.class.getMethod("exists"));
+        StackTraceElement exists = new StackTraceElement("java.io.File", "exists", "File.java", 813);
+        Throwable opened = new Throwable("Explicit termination method 'close' not called");
+        opened.setStackTrace(frames(exists, VECTOR_ABOVE, vectorStub("exists"), CALLER));
+        StackTraceElement[] finalizer = {new StackTraceElement("java.lang.Daemons$FinalizerDaemon", "doFinalize", "Daemons.java", 291)};
+        Throwable report = new Throwable("report", opened);
+        report.setStackTrace(finalizer);
+        backend.hideHooks(report);
+        assertArrayEquals(finalizer, report.getStackTrace());
+        assertArrayEquals(frames(exists, CALLER), opened.getStackTrace());
+    }
+
     // An exception made by a script has no frame of the method, one made under an earlier call of the hook from
     // elsewhere in the app does not end with the frames below this call
     @Test

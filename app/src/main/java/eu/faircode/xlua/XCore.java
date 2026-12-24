@@ -452,6 +452,34 @@ class XCore {
     // The sort order of a query and the method of a call of the app's own code, which the settings provider ignores
     static final String OWN = XProvider.COLUMN + "own";
 
+    // StrictMode gives an app the stack of its own call which read a file or left one open, in a listener (Android 9 and
+    // later) and in the log. Inside a hooked method that stack has the frames of the hook, which name Doppel. All reports
+    // of a process, also those it sends to the caller of a binder call, are made by this constructor, before anyone gets
+    // them, and the stack of the caller is added to a report of another process by addLocalStack. Both run for a report
+    // only, so other calls cost nothing.
+    void hideReports(ClassLoader classLoader) throws Throwable {
+        // https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android16-release/core/java/android/os/StrictMode.java
+        Class<?> cls = XResolver.resolveClass("android.os.StrictMode$ViolationInfo", classLoader);
+        Class<?> violation = XResolver.resolveClass("android.os.strictmode.Violation", classLoader);
+        XBackend.Callback hide = new XBackend.Callback() {
+            @Override
+            void before(XCall call) {
+                try {
+                    backend.hideHooks((Throwable) call.args[0]);
+                } catch (Throwable ex) {
+                    log(ex);
+                }
+            }
+        };
+        backend.hook(cls.getDeclaredConstructor(violation, int.class), hide);
+        backend.hook(cls.getDeclaredMethod("addLocalStack", Throwable.class), hide);
+        // The compiler puts addLocalStack into its only caller, which would then go past the hook; the caller itself runs
+        // only for a binder call which came back with reports
+        for (Method method : XResolver.resolveClass("android.os.StrictMode", classLoader).getDeclaredMethods())
+            if ("readAndHandleBinderCallViolations".equals(method.getName()) && !backend.deoptimize(method))
+                XLog.w(TAG, "Cannot deoptimize " + method);
+    }
+
     // The service answers the engine only: a query of its columns or a call of its method by the code of the app, outside
     // enterService, is marked on its way to the settings provider, where hookSettings leaves it to the settings provider,
     // so the app gets the error or the null of a device without Doppel. A query in a batch does not pass here, and
@@ -797,6 +825,13 @@ class XCore {
 
     // Whether the app has hooks, which are installed now
     private boolean hookPackage(final String packageName, int uid, final Context context) throws Throwable {
+        // Also in system server, which sends the reports of its hooked settings provider to the app which called it
+        try {
+            hideReports(context.getClassLoader());
+        } catch (Throwable ex) {
+            log(ex);
+        }
+
         // Before the first query of the engine; an app whose code cannot be kept from the service still gets its hooks.
         // System server has no code of an app, and its settings provider is its own, reached without a proxy.
         if (!"android".equals(packageName))

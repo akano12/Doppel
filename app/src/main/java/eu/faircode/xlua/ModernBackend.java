@@ -24,7 +24,9 @@ import android.util.Log;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Executable;
 import java.lang.reflect.Member;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -190,7 +192,8 @@ class ModernBackend implements XBackend {
     // of which this one names Doppel, and the stub which LSPlant made to stand in for the method. An exception made
     // under this call, so its trace ends with the frames below here, loses them, and so do its causes and suppressed ones.
     // shortcut: an exception a script makes has no frame of the method to keep and keeps its frames, and so does a trace
-    // taken inside the method, like by a callback of the app it calls, upgrade when an app is seen looking at them
+    // taken inside the method, like by a callback of the app it calls, upgrade when an app is seen looking at them; the
+    // reports of StrictMode, which are such traces, lose them in hideHooks
     static void hideHook(Throwable ex, Member member, StackTraceElement[] here) {
         for (Throwable next : Util.withCauses(ex)) {
             StackTraceElement[] trace = unhooked(next.getStackTrace(), here, member);
@@ -226,6 +229,62 @@ class ModernBackend implements XBackend {
         System.arraycopy(trace, 0, result, 0, original + 1);
         System.arraycopy(trace, trace.length - below, result, original + 1, below);
         return result;
+    }
+
+    // A trace which is not made under a call the caller knows: the one of a report of StrictMode has the frames of each
+    // hooked method on the stack, and its cause can be the trace of an earlier call, like the one which opened a file
+    // which was not closed
+    @Override
+    public void hideHooks(Throwable ex) {
+        for (Throwable next : Util.withCauses(ex)) {
+            StackTraceElement[] trace = next.getStackTrace();
+            StackTraceElement[] kept = unhooked(trace);
+            if (kept.length != trace.length)
+                next.setStackTrace(kept);
+        }
+    }
+
+    // The trace without the frames of all hooks in it. Around each interceptor of Doppel, up to the next one, the original
+    // method above it and the stub below it are the nearest frames with the same name of which the upper one is of a
+    // hooked method: the frames of the framework repeat names too. Frames of a hook without both, like those of a trace a
+    // script made, go by their names.
+    StackTraceElement[] unhooked(StackTraceElement[] trace) {
+        List<StackTraceElement> kept = new ArrayList<>();
+        int from = 0; // The first frame which is not kept or left out yet
+        for (int i = 0; i < trace.length; i++) {
+            if (!isInterceptor(trace[i]))
+                continue;
+            for (int stub = i + 1, original = -1; original < 0 && stub < trace.length && !isInterceptor(trace[stub]); stub++) {
+                original = original(trace, from, i, trace[stub].getMethodName());
+                if (original >= 0) {
+                    kept.addAll(Arrays.asList(trace).subList(from, original + 1));
+                    from = stub + 1;
+                }
+            }
+        }
+        kept.addAll(Arrays.asList(trace).subList(from, trace.length));
+        return XParam.withoutHookFrames(kept.toArray(new StackTraceElement[0]));
+    }
+
+    private static boolean isInterceptor(StackTraceElement frame) {
+        return "intercept".equals(frame.getMethodName()) && Hooks.class.getName().equals(frame.getClassName());
+    }
+
+    // The nearest frame of a hooked method above the interceptor whose stub has this name, or -1
+    private int original(StackTraceElement[] trace, int from, int interceptor, String stub) {
+        String name = ("constructor".equals(stub) ? "<init>" : stub);
+        for (int i = interceptor - 1; i >= from && !isInterceptor(trace[i]); i--)
+            if (name.equals(trace[i].getMethodName()) && isHooked(trace[i].getClassName(), name))
+                return i;
+        return -1;
+    }
+
+    private boolean isHooked(String cls, String name) {
+        for (Member member : hooked.keySet())
+            if (cls.equals(member.getDeclaringClass().getName()) &&
+                    name.equals(member instanceof Constructor ? "<init>" : member.getName()))
+                return true;
+        return false;
     }
 
     // The trace of an exception starts below the frames of its own class and the classes it extends, like its constructors

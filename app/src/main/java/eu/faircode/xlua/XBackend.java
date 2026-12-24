@@ -35,6 +35,10 @@ interface XBackend {
         return false;
     }
 
+    // Takes the frames of the hooks out of the stack trace of an exception and of its causes, wherever it was made
+    default void hideHooks(Throwable ex) {
+    }
+
     // The key which the manager left with the framework for the processes the framework loads the module into, which no
     // other app can read, see XProvider.joinScope; null when there is none
     default String getScopeKey() {
