@@ -19,6 +19,7 @@
 
 package eu.faircode.xlua
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -190,14 +191,7 @@ class ActivityApp : ActivityBase() {
                         onLog = {
                             startActivity(ActivityLog.getIntent(this@ActivityApp, state.packageName, state.uid, state.label))
                         },
-                        onAppInfo = {
-                            startActivity(
-                                Intent(
-                                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                    Uri.fromParts("package", state.packageName, null)
-                                )
-                            )
-                        },
+                        onAppInfo = ::showAppInfo,
                         onLaunch = { Ui.launch(this@ActivityApp, state.packageName, state.label) },
                         onValues = {
                             state.app?.let { app ->
@@ -374,7 +368,7 @@ class ActivityApp : ActivityBase() {
                             return@postUnlessGone
                         setScope(nowInScope)
                         if (nowInScope) {
-                            state.dirty = state.dirty || !app.stopsAutomatically()
+                            state.dirty = !app.stopsAutomatically()
                             state.tick++
                         } else if (failure != null)
                             Ui.message(this, getString(R.string.msg_scope_failed, failure))
@@ -399,7 +393,7 @@ class ActivityApp : ActivityBase() {
     // change when it is stopped automatically, else the restart hint shows
     private fun scopeChanged(change: () -> Unit) {
         val app = state.app ?: return
-        state.dirty = state.dirty || !app.stopsAutomatically()
+        state.dirty = !app.stopsAutomatically()
         state.tick++
         val context = applicationContext
         run(TAG) {
@@ -439,6 +433,20 @@ class ActivityApp : ActivityBase() {
                 postUnlessGone { load() }
                 throw ex
             }
+        }
+    }
+
+    // The screen of Android about the app, which a device may not have, see the documentation of the action
+    private fun showAppInfo() {
+        try {
+            startActivity(
+                Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", state.packageName, null)
+                )
+            )
+        } catch (_: ActivityNotFoundException) {
+            Ui.message(this, getString(R.string.msg_cannot_open, state.label))
         }
     }
 
@@ -503,7 +511,9 @@ class ActivityApp : ActivityBase() {
         if (hooks.isEmpty())
             return
 
-        state.dirty = state.dirty || !app.stopsAutomatically()
+        // An app which is stopped after the change also starts with the changes made before, when it was not stopped
+        val pending = state.dirty
+        state.dirty = !app.stopsAutomatically()
         state.changes++
         val context = applicationContext
         run(TAG) {
@@ -511,7 +521,10 @@ class ActivityApp : ActivityBase() {
                 Data.assign(context, app, hooks, assign)
             } catch (ex: Throwable) {
                 // Else the switches show the change which was not stored; only then, as the screen shows it already
-                postUnlessGone { load() }
+                postUnlessGone {
+                    state.dirty = pending
+                    load()
+                }
                 throw ex
             }
         }
@@ -888,7 +901,8 @@ private fun AppScreen(
                                         text = stringResource(R.string.title_integrity_protection)
                                     )
 
-                                if (state.dirty && !app.stopsAutomatically())
+                                // Also once the app is stopped automatically, which the next change does
+                                if (state.dirty)
                                     Banner(
                                         icon = R.drawable.ic_restart,
                                         text = stringResource(

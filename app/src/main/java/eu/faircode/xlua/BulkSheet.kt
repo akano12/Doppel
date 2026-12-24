@@ -59,6 +59,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -97,7 +98,12 @@ internal fun BulkSheet(
             }
         }
     }
-    var chosen by remember(sections) { mutableStateOf(emptyList<BulkGroup>()) }
+    // By name, so the choice stays when the apps load again and when the screen is recreated, like for dark mode
+    var names by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    val chosen = remember(sections, names) {
+        val groups = sections.flatMap { it.second }.associateBy { it.name }
+        names.mapNotNull { groups[it] }
+    }
     // Whether the question is open, and for adding or removing
     var asking by remember { mutableStateOf<Boolean?>(null) }
     val sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
@@ -157,7 +163,7 @@ internal fun BulkSheet(
                                 if (index > 0)
                                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                                 BulkGroupRow(group, group in chosen, apps.size) { on ->
-                                    chosen = if (on) chosen + group else chosen - group
+                                    names = if (on) names + group.name else names - group.name
                                 }
                             }
                         }
@@ -196,7 +202,6 @@ internal fun BulkSheet(
 
     asking?.let { assign ->
         val targets = if (assign) adding else restricting
-        val names = chosen.map { it.name }
         val title = chosen.joinToString(separator) { it.title }
         BulkQuestion(
             assign = assign,
@@ -205,7 +210,7 @@ internal fun BulkSheet(
             onDismiss = { asking = null },
             onConfirm = {
                 asking = null
-                close { onApply(names, title, targets, assign) }
+                close { onApply(chosen.map { it.name }, title, targets, assign) }
             }
         )
     }

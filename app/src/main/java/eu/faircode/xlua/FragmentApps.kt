@@ -122,6 +122,9 @@ private const val PREF_SORT = "apps_sort"
 // Collapsed sections, comma separated; at first none, else a first start, with all apps the only section, shows no app
 private const val PREF_COLLAPSED = "apps_collapsed"
 
+private const val STATE_GROUPS = "apps_groups"
+private const val STATE_BULK = "apps_bulk"
+
 class FragmentApps : FragmentBase() {
     private lateinit var state: AppsState
     private var hiddenNow by mutableStateOf(false)
@@ -129,17 +132,24 @@ class FragmentApps : FragmentBase() {
     private var groupsRow by mutableStateOf<AdapterApp.Row?>(null)
     // The shown apps of the sheet of groups for them, while it is open
     private var bulkApps by mutableStateOf<List<XApp>?>(null)
+    // The sheet which was open before a recreation, like for dark mode, opened again once the apps are loaded
+    private var reopenGroups: String? = null // The app, see AppsState.key
+    private var reopenBulk = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         state = AppsState(ApplicationEx.getPreferences(requireContext())).apply {
             savedInstanceState?.let { restore(it) }
         }
+        reopenGroups = savedInstanceState?.getString(STATE_GROUPS)
+        reopenBulk = savedInstanceState?.getBoolean(STATE_BULK) ?: false
         hiddenNow = isHidden
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         state.save(outState)
+        outState.putString(STATE_GROUPS, groupsRow?.let(state::key) ?: reopenGroups)
+        outState.putBoolean(STATE_BULK, bulkApps != null || reopenBulk)
         super.onSaveInstanceState(outState)
     }
 
@@ -229,6 +239,7 @@ class FragmentApps : FragmentBase() {
                     state.loading = false
                     state.refreshing = false
                     state.rows = rows
+                    reopenSheet()
                     // The framework connected while this loaded, which it does at each start of the app: the rows get
                     // the scope, instead of a load of all apps again
                     if (scope == null && Scope.available())
@@ -317,6 +328,17 @@ class FragmentApps : FragmentBase() {
         groupsRow = row
     }
 
+    private fun reopenSheet() {
+        val groups = reopenGroups
+        val bulk = reopenBulk
+        reopenGroups = null
+        reopenBulk = false
+        if (groups != null)
+            state.rows.firstOrNull { state.key(it) == groups }?.let(::showGroups)
+        else if (bulk)
+            bulk()
+    }
+
     // The sheet closed after changes, with the hooks assigned before and now
     private fun sheetChanged(app: XApp, before: Set<String>, after: Set<String>, available: List<XHook>) {
         val activity = requireActivity()
@@ -387,17 +409,26 @@ class FragmentApps : FragmentBase() {
         run(TAG) {
             try {
                 val done = ArrayList<Bulked>()
+                var failure = ""
                 for (app in apps) {
                     val available = groups.flatMap { Data.getAvailable(hooks, app, collection, it) }
                     if (available.isNotEmpty()) {
                         val was = app.assignments.mapTo(HashSet()) { it.id }
                         val now = if (assign) available.mapTo(HashSet()) { it.id } else HashSet()
-                        Data.assign(context, app, available, assign)
+                        try {
+                            Data.assign(context, app, available, assign)
+                        } catch (ex: Throwable) {
+                            // The apps before it are changed, which the message tells too and can undo
+                            if (done.isEmpty())
+                                throw ex
+                            failure = Ui.failure(activity, TAG, ex) + "\n"
+                            break
+                        }
                         done.add(Bulked(app, available, was, now))
                     }
                 }
                 val undo = {
-                    Ui.message(activity, activity.resources.getQuantityString(
+                    Ui.message(activity, failure + activity.resources.getQuantityString(
                         if (assign) R.plurals.msg_bulk_added else R.plurals.msg_bulk_removed, done.size, title, done.size),
                         activity.getString(R.string.title_undo)) {
                         done.forEach { assigned(it.app, it.available, it.before) }
@@ -521,6 +552,9 @@ internal class AppsState(private val prefs: SharedPreferences) {
     }
 
     fun shownRows(): List<AdapterApp.Row> = rows.filter(shows())
+
+    // An app by name and uid, which the same app of another profile does not share
+    fun key(row: AdapterApp.Row): String = row.app.packageName + ":" + row.app.uid
 
     // The list of the sections the rows are in, see AdapterApp.bySection, which the filter and the search leave rows out of
     fun data(sections: Map<AdapterApp.Section, List<AdapterApp.Row>>): List<AppListItem> {
