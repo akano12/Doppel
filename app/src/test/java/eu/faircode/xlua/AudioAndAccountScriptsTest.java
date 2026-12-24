@@ -651,16 +651,22 @@ public class AudioAndAccountScriptsTest {
     public void startedRecordTellsItsPosition() throws Exception {
         Globals globals = Scripts.load("audio_record", PARAM);
         Varargs result = Scripts.run(globals,
-                // The proxy as Lua sees it, see cellInfoRequestIsAnswered
-                "luajava = setmetatable({ createProxy = function(name, object) return object end }, { __index = luajava })\n" +
-                        "now = 1000\n" +
+                "now = 1000\n" +
                         "function clock() return now end\n" +
                         "local values = {}\n" +
                         "local sent, posted, waits = {}, nil, {}\n" +
+                        // The ticks wait in a handler of their own, on the same looper: this one holds its record
                         "local handler = { obtainMessage = function(self, what) return what end,\n" +
                         "  sendMessage = function(self, what) table.insert(sent, what) end,\n" +
-                        "  post = function(self, r) posted = r end,\n" +
+                        "  getLooper = function() return 'looper' end }\n" +
+                        "local own = { post = function(self, r) posted = r end,\n" +
                         "  postDelayed = function(self, r, wait) posted = r; table.insert(waits, wait) end }\n" +
+                        // The proxy as Lua sees it, see cellInfoRequestIsAnswered
+                        "local real = luajava\n" +
+                        "luajava = setmetatable({ createProxy = function(name, object) return object end,\n" +
+                        "  newInstance = function(name, value)\n" +
+                        "    if name == 'android.os.Handler' and value == 'looper' then return own end\n" +
+                        "    return real.newInstance(name, value) end }, { __index = real })\n" +
                         "function eventfield() return { get = function(self, record) return handler end } end\n" +
                         "local record = { getState = function() return 1 end, getAudioFormat = function() return 2 end,\n" +
                         "  getChannelCount = function() return 1 end, getSampleRate = function() return 16000 end,\n" +
@@ -673,7 +679,10 @@ public class AudioAndAccountScriptsTest {
                         "  param.getValue = function(self, key, scope) return values[key] end\n" +
                         "  local hook = { getMethodName = function() return name end, getName = function() return name end,\n" +
                         "    getParameterTypes = function() return { length = 0 } end }\n" +
-                        "  return before(hook, param) end\n" +
+                        "  local result = before(hook, param)\n" +
+                        // The pace, which the looper of the app holds, must not hold the call, which has the record
+                        "  param.getValue = function() error('call kept') end\n" +
+                        "  return result end\n" +
                         "local function tick() local r = posted; posted = nil; r:run() end\n" +
                         "call('startRecording')\n" +
                         // The looper runs the first tick late: the periods count from the start all the same

@@ -44,7 +44,9 @@ function before(hook, param)
     -- the status of a start which worked (SUCCESS), the reads take whether they block instead of a mode
     if method == 'startRecording' or method == 'native_start' then
         local start = clock()
-        local token = luajava.newInstance('java.lang.Object')
+        -- Marked when the record stops or starts again, which ends its pace
+        local token = {}
+        finish(param, record)
         param:putValue('audio.start', start, record)
         param:putValue('audio.frames', 0, record)
         param:putValue('audio.pace', token, record)
@@ -57,6 +59,7 @@ function before(hook, param)
         if tick ~= nil then
             tick:run()
         end
+        finish(param, record)
         param:putValue('audio.start', nil, record)
         param:putValue('audio.pace', nil, record)
         param:putValue('audio.tick', nil, record)
@@ -138,6 +141,14 @@ function before(hook, param)
     return true
 end
 
+-- Ends the pace of the last start of the record
+function finish(param, record)
+    local token = param:getValue('audio.pace', record)
+    if token ~= nil then
+        token.finished = true
+    end
+end
+
 -- Android's native record posts the events of the position to the handler of the listener, which tells it on its
 -- looper: the marker once each start when the frames since the start reach it, and each period of frames (checked on
 -- Android 15: 9 periods and a marker in 1 s, again after a new start). This posts them, on that handler, at the pace of
@@ -148,7 +159,8 @@ function pace(param, record, start, token)
     if field == nil or field:get(record) == nil then
         return
     end
-    -- Weakly, so a record the app drops without stopping it is collected, like Android's
+    -- Weakly, so a record the app drops without stopping it is collected, like Android's; step does not use param either,
+    -- which holds the record of the call
     local ref = luajava.newInstance('java.lang.ref.WeakReference', record)
     local rate = record:getSampleRate()
     -- The first period counts from the start, like AudioRecord::start sets it, also when the looper runs the tick late
@@ -157,7 +169,7 @@ function pace(param, record, start, token)
     local tick
     local function step()
         local current = ref:get()
-        if current == nil or current:getState() ~= STATE_INITIALIZED or param:getValue('audio.pace', current) ~= token then
+        if current == nil or current:getState() ~= STATE_INITIALIZED or token.finished then
             return
         end
         local handler = field:get(current)
@@ -170,7 +182,7 @@ function pace(param, record, start, token)
         for _, what in ipairs(events) do
             handler:sendMessage(handler:obtainMessage(what))
         end
-        handler:postDelayed(tick, wait)
+        ticker(handler):postDelayed(tick, wait)
     end
     -- An error ends the pace instead of reaching the looper of the app, which it would crash
     -- shortcut: a stop on another thread while a tick runs may tell one period twice, upgrade if apps are seen to count
@@ -178,7 +190,13 @@ function pace(param, record, start, token)
         pcall(step)
     end })
     param:putValue('audio.tick', tick, record)
-    field:get(record):post(tick)
+    ticker(field:get(record)):post(tick)
+end
+
+-- A handler for the ticks on the looper of the listener: the handler of the listener holds its record, which a waiting
+-- tick would keep in memory for good
+function ticker(handler)
+    return luajava.newInstance('android.os.Handler', handler:getLooper())
 end
 
 -- The events due at the position, in frames since the start, like AudioRecord::processAudioBuffer: the marker once,
