@@ -187,9 +187,12 @@ class ActivityBackup : ActivityBase() {
     companion object {
         private const val TAG = "XLua.BackupPage"
         private const val STATE_RESTORING = "restoring"
+        private const val STATE_DELETING = "deleting"
     }
 
-    private var restoring: Uri? = null // The file of a restore which waits for its confirmation, asked again after a recreation
+    // The files of a restore and of a deletion which wait for their confirmation, asked again after a recreation
+    private var restoring: Uri? = null
+    private var deleting: Uri? = null
 
     private val restoreLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -225,11 +228,16 @@ class ActivityBackup : ActivityBase() {
             }
         })
         savedInstanceState?.getString(STATE_RESTORING)?.let { confirmRestore(it.toUri()) }
+        // Without the list, like in a new process, it is not asked again: nothing was deleted
+        savedInstanceState?.getString(STATE_DELETING)?.let { uri ->
+            BackupState.auto.backups.firstOrNull { it.uri.toString() == uri }?.let(::confirmDelete)
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         restoring?.let { outState.putString(STATE_RESTORING, it.toString()) }
+        deleting?.let { outState.putString(STATE_DELETING, it.toString()) }
     }
 
     override fun onResume() {
@@ -266,6 +274,7 @@ class ActivityBackup : ActivityBase() {
 
     private fun confirmDelete(backup: AutoBackup.Entry) {
         val context = applicationContext
+        deleting = backup.uri
         track(
             Ui.areYouSure(
                 this,
@@ -276,7 +285,8 @@ class ActivityBackup : ActivityBase() {
                     AutoBackup.delete(context, backup.uri)
                     BackupState.loadAuto(context)
                 })
-            }
+            },
+            Runnable { deleting = null }
         )
     }
 
