@@ -19,7 +19,9 @@
 
 package eu.faircode.xlua
 
+import android.content.Context
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.util.Log
 import java.io.File
 import java.util.zip.ZipFile
@@ -33,6 +35,14 @@ object Protection {
 
     // The native library of pairip
     internal const val LIBRARY = "libpairipcore.so"
+
+    // Reads the APKs of the app, so not on the main thread
+    fun detects(context: Context, packageName: String): Boolean =
+        try {
+            detects(Util.getApplicationInfo(context.packageManager, packageName, 0))
+        } catch (ignored: PackageManager.NameNotFoundException) {
+            false
+        }
 
     fun detects(app: ApplicationInfo): Boolean =
         detects(app.nativeLibraryDir, listOfNotNull(app.sourceDir) + (app.splitSourceDirs?.toList() ?: emptyList()))

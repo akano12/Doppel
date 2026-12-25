@@ -121,12 +121,6 @@
         <item quantity="many">Ограничивает %1$d приложений</item>
         <item quantity="other">Ограничивает %1$d приложения</item>
     </plurals>
-    <plurals name="msg_groups_restricted">
-        <item quantity="one">%1$s: ограничена %2$d из %3$d группы</item>
-        <item quantity="few">%1$s: ограничено %2$d из %3$d групп</item>
-        <item quantity="many">%1$s: ограничено %2$d из %3$d групп</item>
-        <item quantity="other">%1$s: ограничено %2$d из %3$d групп</item>
-    </plurals>
     <plurals name="title_changes">
         <item quantity="one">%d изменение</item>
         <item quantity="few">%d изменения</item>
@@ -238,7 +232,7 @@
     <string name="title_installed_ago">Установлено · %1$s</string>
     <string name="title_review">Проверить</string>
     <string name="title_restrictions_added">Ограничения добавлены</string>
-    <string name="title_last_call">последний вызов %1$s, %2$s</string>
+    <string name="title_last_call">Последний вызов: %1$s, %2$s</string>
     <string name="title_uid">uid %1$d</string>
     <string name="title_of">%1$d из %2$d</string>
     <string name="title_values_none">Всё из значений для всех приложений</string>
@@ -290,6 +284,7 @@
     <string name="title_expand">Развернуть</string>
     <string name="title_collapse">Свернуть</string>
     <string name="msg_restricted_all">%1$s: все группы ограничены</string>
+    <string name="msg_removed_all">%1$s: все группы сняты</string>
     <string name="title_undo">Отменить</string>
     <string name="menu_search">Поиск</string>
     <string name="title_close_search">Закрыть поиск</string>
@@ -386,13 +381,9 @@
     </plurals>
 
     <string name="title_restrict_all_groups">Ограничить все</string>
-    <string name="title_remove_all">Снять все</string>
-    <string name="title_groups">Группы</string>
-    <string name="title_show_groups">Показать группы</string>
-    <string name="title_done">Готово</string>
     <string name="title_sheet_more">Открыть страницу приложения</string>
     <string name="title_section_all">Все</string>
-    <string name="title_section_none">Ничего</string>
+    <string name="title_section_none">Снять</string>
     <string name="title_section_all_of">Ограничить всё в разделе %1$s</string>
     <string name="title_section_none_of">Снять всё в разделе %1$s</string>
     <plurals name="title_groups_restricted">
@@ -403,7 +394,12 @@
     </plurals>
     <string name="title_bootloop">Ограничение может вызвать бутлуп</string>
     <string name="title_integrity_protection">В приложении есть защита целостности Google Play, из-за которой оно может аварийно завершаться, как только окажется в области действия фреймворка, даже без ограничений</string>
+    <string name="title_integrity_protection_apps">В этих приложениях есть защита целостности Google Play, из-за которой они могут аварийно завершаться, как только окажутся в области действия фреймворка, даже без ограничений</string>
+    <string name="title_leave_out">Пропустить</string>
     <string name="title_scope">В области действия фреймворка</string>
+    <!-- Below the name of an app in the list -->
+    <string name="title_scope_waiting">Ждёт вашего одобрения</string>
+    <string name="title_nothing_applied">Пока ничего не применяется</string>
     <string name="title_scope_hint">Загружать Doppel в приложение, чтобы его ограничения применялись</string>
     <string name="msg_scope_requested">Подтвердите запрос фреймворка на добавление приложения</string>
     <string name="msg_scope_failed">Не удалось изменить область действия: %1$s</string>
@@ -418,7 +414,7 @@
         <item quantity="other">Ограниченные приложения вне области действия фреймворка: %2$d. К ним ничего не применяется. Добавить их в область?</item>
     </plurals>
     <string name="title_first_steps">Прежде чем начать</string>
-    <string name="msg_first_steps">Приложение защищено, когда оно ограничено здесь и также добавлено в область действия Doppel во фреймворке (LSPosed). Приложения вне области отмечены в списке как «Вне области».</string>
+    <string name="msg_first_steps">Приложение защищено, когда оно ограничено здесь и также добавлено в область действия Doppel во фреймворке (LSPosed). Нажмите «Ограничить» рядом с приложением и одобрите запрос фреймворка.</string>
     <string name="title_force_stop">Останавливать автоматически</string>
     <string name="title_force_stop_hint">Останавливать приложение, чтобы изменения применились сразу</string>
     <string name="title_notify_usage">Уведомлять об ограничении</string>
@@ -716,25 +712,9 @@
         <item quantity="many">%1$s · %2$d приложений</item>
         <item quantity="other">%1$s · %2$d приложения</item>
     </plurals>
-    <string name="title_groups_of">Группы</string>
     <string name="title_fraction">%1$d/%2$d</string>
     <string name="title_expanded">Развёрнуто</string>
     <string name="title_collapsed">Свёрнуто</string>
-    <plurals name="title_section_all_restricted">
-        <item quantity="one">Ограничены все %1$d</item>
-        <item quantity="few">Ограничены все %1$d</item>
-        <item quantity="many">Ограничены все %1$d</item>
-        <item quantity="other">Ограничены все %1$d</item>
-    </plurals>
-    <string name="title_section_none_restricted">Ничего не ограничено</string>
-    <string name="title_section_let_through">%1$d из %2$d · пропускается %3$s</string>
-    <string name="title_all_groups_restricted">Все группы ограничены</string>
-    <plurals name="title_groups_let_through">
-        <item quantity="one">Пропускается групп: %1$d</item>
-        <item quantity="few">Пропускается групп: %1$d</item>
-        <item quantity="many">Пропускается групп: %1$d</item>
-        <item quantity="other">Пропускается групп: %1$d</item>
-    </plurals>
     <string name="msg_group_restricted">%1$s ограничено для %2$s</string>
     <string name="title_value_used_with">Используется, только когда местоположение: %1$s</string>
 

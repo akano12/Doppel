@@ -127,14 +127,6 @@
         <item quantity="many">التطبيقات المقيدة: %1$d</item>
         <item quantity="other">التطبيقات المقيدة: %1$d</item>
     </plurals>
-    <plurals name="msg_groups_restricted">
-        <item quantity="zero">%1$s: الفئات المقيدة %2$d من %3$d</item>
-        <item quantity="one">%1$s: الفئات المقيدة %2$d من %3$d</item>
-        <item quantity="two">%1$s: الفئات المقيدة %2$d من %3$d</item>
-        <item quantity="few">%1$s: الفئات المقيدة %2$d من %3$d</item>
-        <item quantity="many">%1$s: الفئات المقيدة %2$d من %3$d</item>
-        <item quantity="other">%1$s: الفئات المقيدة %2$d من %3$d</item>
-    </plurals>
     <plurals name="title_changes">
         <item quantity="zero">لا تغييرات</item>
         <item quantity="one">تغيير واحد</item>
@@ -268,7 +260,7 @@
     <string name="title_installed_ago">تم التثبيت %1$s</string>
     <string name="title_review">مراجعة</string>
     <string name="title_restrictions_added">تمت إضافة القيود</string>
-    <string name="title_last_call">آخر استدعاء %1$s، %2$s</string>
+    <string name="title_last_call">آخر استدعاء: %1$s، %2$s</string>
     <string name="title_uid">uid %1$d</string>
     <string name="title_of">%1$d من %2$d</string>
     <string name="title_values_none">كلها من قيم كل التطبيقات</string>
@@ -332,6 +324,7 @@
     <string name="title_expand">توسيع</string>
     <string name="title_collapse">طي</string>
     <string name="msg_restricted_all">%1$s: كل الفئات مقيدة</string>
+    <string name="msg_removed_all">%1$s: أُزيلت كل الفئات</string>
     <string name="title_undo">تراجع</string>
     <string name="menu_search">بحث</string>
     <string name="title_close_search">إغلاق البحث</string>
@@ -452,13 +445,9 @@
     </plurals>
 
     <string name="title_restrict_all_groups">تقييد الكل</string>
-    <string name="title_remove_all">إزالة الكل</string>
-    <string name="title_groups">الفئات</string>
-    <string name="title_show_groups">عرض الفئات</string>
-    <string name="title_done">تم</string>
     <string name="title_sheet_more">فتح صفحة التطبيق</string>
     <string name="title_section_all">الكل</string>
-    <string name="title_section_none">لا شيء</string>
+    <string name="title_section_none">إزالة</string>
     <string name="title_section_all_of">تقييد كل %1$s</string>
     <string name="title_section_none_of">إزالة كل %1$s</string>
     <plurals name="title_groups_restricted">
@@ -471,7 +460,12 @@
     </plurals>
     <string name="title_bootloop">قد يتسبب التقييد في حلقة إقلاع</string>
     <string name="title_integrity_protection">يحتوي هذا التطبيق على حماية السلامة من Google Play، وقد تجعله يتعطل بمجرد إضافته إلى نطاق إطار العمل، حتى دون قيود</string>
+    <string name="title_integrity_protection_apps">تحتوي هذه التطبيقات على حماية السلامة من Google Play، وقد تجعلها تتعطل بمجرد إضافتها إلى نطاق إطار العمل، حتى دون قيود</string>
+    <string name="title_leave_out">استبعاد</string>
     <string name="title_scope">ضمن نطاق إطار العمل</string>
+    <!-- Below the name of an app in the list -->
+    <string name="title_scope_waiting">بانتظار موافقتك</string>
+    <string name="title_nothing_applied">لا يُطبَّق أي شيء بعد</string>
     <string name="title_scope_hint">تحميل Doppel في التطبيق لتُطبَّق قيوده</string>
     <string name="msg_scope_requested">وافق على طلب إطار العمل لإضافة التطبيق</string>
     <string name="msg_scope_failed">تعذّر تغيير النطاق: %1$s</string>
@@ -488,7 +482,7 @@
         <item quantity="other">%2$d تطبيق مقيد لكنها خارج نطاق إطار العمل، لذا لا يُطبَّق عليها شيء. إضافتها إلى النطاق؟</item>
     </plurals>
     <string name="title_first_steps">قبل أن تبدأ</string>
-    <string name="msg_first_steps">يكون التطبيق محميًا عندما يُقيَّد هنا ويُضاف أيضًا إلى نطاق Doppel في إطار العمل (LSPosed). تظهر التطبيقات خارج النطاق بعبارة «خارج النطاق» في القائمة.</string>
+    <string name="msg_first_steps">يكون التطبيق محميًا عندما يُقيَّد هنا ويُضاف أيضًا إلى نطاق Doppel في إطار العمل (LSPosed). انقر على «تقييد» بجانب التطبيق ووافق على طلب إطار العمل.</string>
     <string name="title_force_stop">الإيقاف تلقائيًا</string>
     <string name="title_force_stop_hint">إيقاف التطبيق لتطبيق التغييرات فورًا</string>
     <string name="title_notify_usage">الإشعار عند التقييد</string>
@@ -823,29 +817,9 @@
         <item quantity="many">%1$s · %2$d تطبيقًا</item>
         <item quantity="other">%1$s · %2$d تطبيق</item>
     </plurals>
-    <string name="title_groups_of">فئات</string>
     <string name="title_fraction">%1$d/%2$d</string>
     <string name="title_expanded">موسّع</string>
     <string name="title_collapsed">مطوي</string>
-    <plurals name="title_section_all_restricted">
-        <item quantity="zero">كلها مقيدة (%1$d)</item>
-        <item quantity="one">مقيد (%1$d)</item>
-        <item quantity="two">كلاهما مقيد (%1$d)</item>
-        <item quantity="few">كلها مقيدة (%1$d)</item>
-        <item quantity="many">كلها مقيدة (%1$d)</item>
-        <item quantity="other">كلها مقيدة (%1$d)</item>
-    </plurals>
-    <string name="title_section_none_restricted">لا شيء مقيد</string>
-    <string name="title_section_let_through">%1$d من %2$d · %3$s مسموح بها</string>
-    <string name="title_all_groups_restricted">كل الفئات مقيدة</string>
-    <plurals name="title_groups_let_through">
-        <item quantity="zero">فئات مسموح بها: %1$d</item>
-        <item quantity="one">فئات مسموح بها: %1$d</item>
-        <item quantity="two">فئات مسموح بها: %1$d</item>
-        <item quantity="few">فئات مسموح بها: %1$d</item>
-        <item quantity="many">فئات مسموح بها: %1$d</item>
-        <item quantity="other">فئات مسموح بها: %1$d</item>
-    </plurals>
     <string name="msg_group_restricted">تم تقييد %1$s لـ %2$s</string>
     <string name="title_value_used_with">يُستخدم فقط عندما يكون الموقع %1$s</string>
 

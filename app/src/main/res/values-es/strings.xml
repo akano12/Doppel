@@ -118,11 +118,6 @@
         <item quantity="many">Restringe %1$d apps</item>
         <item quantity="other">Restringe %1$d apps</item>
     </plurals>
-    <plurals name="msg_groups_restricted">
-        <item quantity="one">%1$s: %2$d de %3$d grupo restringido</item>
-        <item quantity="many">%1$s: %2$d de %3$d grupos restringidos</item>
-        <item quantity="other">%1$s: %2$d de %3$d grupos restringidos</item>
-    </plurals>
     <plurals name="title_changes">
         <item quantity="one">%d cambio</item>
         <item quantity="many">%d cambios</item>
@@ -223,7 +218,7 @@
     <string name="title_installed_ago">Instalada · %1$s</string>
     <string name="title_review">Revisar</string>
     <string name="title_restrictions_added">Restricciones añadidas</string>
-    <string name="title_last_call">última llamada %1$s, %2$s</string>
+    <string name="title_last_call">Última llamada: %1$s, %2$s</string>
     <string name="title_uid">uid %1$d</string>
     <string name="title_of">%1$d de %2$d</string>
     <string name="title_values_none">Todos de los valores para todas las apps</string>
@@ -269,6 +264,7 @@
     <string name="title_expand">Mostrar</string>
     <string name="title_collapse">Ocultar</string>
     <string name="msg_restricted_all">%1$s: todos los grupos restringidos</string>
+    <string name="msg_removed_all">%1$s: todos los grupos quitados</string>
     <string name="title_undo">Deshacer</string>
     <string name="menu_search">Buscar</string>
     <string name="title_close_search">Cerrar la búsqueda</string>
@@ -353,13 +349,9 @@
     </plurals>
 
     <string name="title_restrict_all_groups">Restringir todo</string>
-    <string name="title_remove_all">Quitar todo</string>
-    <string name="title_groups">Grupos</string>
-    <string name="title_show_groups">Mostrar los grupos</string>
-    <string name="title_done">Listo</string>
     <string name="title_sheet_more">Abrir la página de la app</string>
     <string name="title_section_all">Todos</string>
-    <string name="title_section_none">Ninguno</string>
+    <string name="title_section_none">Quitar</string>
     <string name="title_section_all_of">Restringir todo en %1$s</string>
     <string name="title_section_none_of">Quitar todo en %1$s</string>
     <plurals name="title_groups_restricted">
@@ -369,7 +361,12 @@
     </plurals>
     <string name="title_bootloop">Restringir puede provocar un bucle de reinicio</string>
     <string name="title_integrity_protection">Esta app tiene la protección de integridad de Google Play, que puede hacer que se cierre en cuanto esté en el ámbito del framework, incluso sin restricciones</string>
+    <string name="title_integrity_protection_apps">Estas apps tienen la protección de integridad de Google Play, que puede hacer que se cierren en cuanto estén en el ámbito del framework, incluso sin restricciones</string>
+    <string name="title_leave_out">Omitir</string>
     <string name="title_scope">En el ámbito del framework</string>
+    <!-- Below the name of an app in the list -->
+    <string name="title_scope_waiting">Esperando tu aprobación</string>
+    <string name="title_nothing_applied">Aún no se aplica nada</string>
     <string name="title_scope_hint">Cargar Doppel en la app para que se apliquen sus restricciones</string>
     <string name="msg_scope_requested">Aprueba la solicitud del framework para añadir la app</string>
     <string name="msg_scope_failed">No se ha podido cambiar el ámbito: %1$s</string>
@@ -383,7 +380,7 @@
         <item quantity="other">%2$d apps están restringidas, pero fuera del ámbito del framework, así que no se les aplica nada. ¿Añadirlas al ámbito?</item>
     </plurals>
     <string name="title_first_steps">Antes de empezar</string>
-    <string name="msg_first_steps">Una app está protegida cuando se restringe aquí y además se añade al ámbito de Doppel en el framework (LSPosed). Las apps fuera del ámbito muestran «Sin ámbito» en la lista.</string>
+    <string name="msg_first_steps">Una app está protegida cuando se restringe aquí y además se añade al ámbito de Doppel en el framework (LSPosed). Toca «Restringir» junto a una app y aprueba la solicitud del framework.</string>
     <string name="title_force_stop">Detener automáticamente</string>
     <string name="title_force_stop_hint">Detener la app para aplicar los cambios de inmediato</string>
     <string name="title_notify_usage">Notificar al restringir</string>
@@ -657,23 +654,9 @@
         <item quantity="many">%1$s · %2$d apps</item>
         <item quantity="other">%1$s · %2$d apps</item>
     </plurals>
-    <string name="title_groups_of">Grupos de</string>
     <string name="title_fraction">%1$d/%2$d</string>
     <string name="title_expanded">Desplegado</string>
     <string name="title_collapsed">Plegado</string>
-    <plurals name="title_section_all_restricted">
-        <item quantity="one">%1$d restringido</item>
-        <item quantity="many">Los %1$d restringidos</item>
-        <item quantity="other">Los %1$d restringidos</item>
-    </plurals>
-    <string name="title_section_none_restricted">Ninguno restringido</string>
-    <string name="title_section_let_through">%1$d de %2$d · se permite %3$s</string>
-    <string name="title_all_groups_restricted">Todos los grupos restringidos</string>
-    <plurals name="title_groups_let_through">
-        <item quantity="one">%1$d grupo permitido</item>
-        <item quantity="many">%1$d grupos permitidos</item>
-        <item quantity="other">%1$d grupos permitidos</item>
-    </plurals>
     <string name="msg_group_restricted">%1$s: restringido para %2$s</string>
     <string name="title_value_used_with">Solo se usa cuando Ubicación es «%1$s»</string>
 

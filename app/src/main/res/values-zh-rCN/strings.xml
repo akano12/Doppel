@@ -112,9 +112,6 @@
     <plurals name="title_restore_restricts">
         <item quantity="other">限制 %1$d 个应用</item>
     </plurals>
-    <plurals name="msg_groups_restricted">
-        <item quantity="other">%1$s：已限制 %2$d/%3$d 个分组</item>
-    </plurals>
     <plurals name="title_changes">
         <item quantity="other">%d 项更改</item>
     </plurals>
@@ -193,7 +190,7 @@
     <string name="title_installed_ago">安装时间：%1$s</string>
     <string name="title_review">检查</string>
     <string name="title_restrictions_added">已添加限制</string>
-    <string name="title_last_call">上次调用 %1$s，%2$s</string>
+    <string name="title_last_call">上次调用：%1$s，%2$s</string>
     <string name="title_uid">uid %1$d</string>
     <string name="title_of">%1$d/%2$d</string>
     <string name="title_values_none">全部来自所有应用的值</string>
@@ -227,6 +224,7 @@
     <string name="title_expand">展开</string>
     <string name="title_collapse">收起</string>
     <string name="msg_restricted_all">%1$s：已限制所有分组</string>
+    <string name="msg_removed_all">%1$s：已移除所有分组</string>
     <string name="title_undo">撤消</string>
     <string name="menu_search">搜索</string>
     <string name="title_close_search">关闭搜索</string>
@@ -287,13 +285,9 @@
     </plurals>
 
     <string name="title_restrict_all_groups">全部限制</string>
-    <string name="title_remove_all">全部移除</string>
-    <string name="title_groups">分组</string>
-    <string name="title_show_groups">显示分组</string>
-    <string name="title_done">完成</string>
     <string name="title_sheet_more">打开应用页面</string>
     <string name="title_section_all">全部</string>
-    <string name="title_section_none">无</string>
+    <string name="title_section_none">移除</string>
     <string name="title_section_all_of">限制 %1$s 的全部</string>
     <string name="title_section_none_of">移除 %1$s 的全部</string>
     <plurals name="title_groups_restricted">
@@ -301,7 +295,12 @@
     </plurals>
     <string name="title_bootloop">限制可能导致无限重启</string>
     <string name="title_integrity_protection">此应用带有 Google Play 的完整性保护，一旦加入框架作用域就可能崩溃，即使没有任何限制</string>
+    <string name="title_integrity_protection_apps">这些应用带有 Google Play 的完整性保护，一旦加入框架作用域就可能崩溃，即使没有任何限制</string>
+    <string name="title_leave_out">排除</string>
     <string name="title_scope">在框架作用域中</string>
+    <!-- Below the name of an app in the list -->
+    <string name="title_scope_waiting">等待你的批准</string>
+    <string name="title_nothing_applied">尚未应用任何限制</string>
     <string name="title_scope_hint">将 Doppel 加载到应用中，使其限制生效</string>
     <string name="msg_scope_requested">请批准框架添加该应用的请求</string>
     <string name="msg_scope_failed">无法更改作用域：%1$s</string>
@@ -313,7 +312,7 @@
         <item quantity="other">%2$d 个应用已被限制，但不在框架作用域中，因此不会对其应用任何限制。要将它们添加到作用域吗？</item>
     </plurals>
     <string name="title_first_steps">开始之前</string>
-    <string name="msg_first_steps">当应用在此处被限制，并且在框架（LSPosed）中被加入 Doppel 的作用域时，它才受到保护。不在作用域中的应用会在列表中显示“无作用域”。</string>
+    <string name="msg_first_steps">当应用在此处被限制，并且在框架（LSPosed）中被加入 Doppel 的作用域时，它才受到保护。点按应用旁边的“限制”，然后批准框架的请求。</string>
     <string name="title_force_stop">自动停止</string>
     <string name="title_force_stop_hint">停止应用以立即应用更改</string>
     <string name="title_notify_usage">限制时通知</string>
@@ -548,19 +547,9 @@
     <plurals name="title_reader_apps">
         <item quantity="other">%1$s · %2$d 个应用</item>
     </plurals>
-    <string name="title_groups_of">分组</string>
     <string name="title_fraction">%1$d/%2$d</string>
     <string name="title_expanded">已展开</string>
     <string name="title_collapsed">已收起</string>
-    <plurals name="title_section_all_restricted">
-        <item quantity="other">已全部限制 %1$d 个</item>
-    </plurals>
-    <string name="title_section_none_restricted">未限制任何项</string>
-    <string name="title_section_let_through">%1$d/%2$d · 放行 %3$s</string>
-    <string name="title_all_groups_restricted">已限制所有分组</string>
-    <plurals name="title_groups_let_through">
-        <item quantity="other">放行 %1$d 个分组</item>
-    </plurals>
     <string name="msg_group_restricted">已为 %2$s 限制 %1$s</string>
     <string name="title_value_used_with">仅当位置为“%1$s”时使用</string>
 

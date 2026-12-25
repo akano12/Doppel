@@ -133,7 +133,7 @@ Android checks the calls of such an app more, which does not go together with ho
 does not have these checks.
 
 If you think a restriction itself has a bug, open an [issue](https://github.com/akano12/Doppel/issues) with a problem report:
-open the app in Doppel, then *Problem report* in the menu at the top. The one in *Settings*, under *About*, is about all restricted apps.
+open the app in Doppel, then tap the bug at the top. The one in *Settings*, under *About*, is about all restricted apps.
 A report has the crashes Android recorded with their errors, the restrictions, the hooks which failed and the versions of the app, Doppel,
 Android and the framework. It does not have real or fake values, device IDs, accounts or the model of the phone.
 Doppel hides what looks personal in the error messages, but these are texts of the app, so read the report before you share it.

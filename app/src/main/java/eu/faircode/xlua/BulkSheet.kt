@@ -21,6 +21,7 @@
 
 package eu.faircode.xlua
 
+import android.content.Context
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -344,3 +345,16 @@ private fun bulkMeta() = MaterialTheme.typography.bodySmall.copy(color = Materia
 
 // restricting: of the shown apps, how many have a hook of the group
 private class BulkGroup(val name: String, val title: String, @DrawableRes val icon: Int, val restricting: Int)
+
+// The groups by section, in the order of the sections, each by title, which the screen of the app uses too
+internal fun groupsBySection(context: Context, groups: Collection<String>): Map<Int, List<String>> {
+    val ordered = LinkedHashMap<Int, List<String>>()
+    for (section in Groups.SECTIONS) {
+        val names = groups.filter { Groups.getSection(it) == section }.toMutableList()
+        if (names.isEmpty())
+            continue
+        Groups.sortByTitle(context, names)
+        ordered[section] = names
+    }
+    return ordered
+}

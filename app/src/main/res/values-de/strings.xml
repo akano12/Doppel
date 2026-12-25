@@ -115,10 +115,6 @@
         <item quantity="one">Schränkt %1$d App ein</item>
         <item quantity="other">Schränkt %1$d Apps ein</item>
     </plurals>
-    <plurals name="msg_groups_restricted">
-        <item quantity="one">%1$s: %2$d von %3$d Gruppe eingeschränkt</item>
-        <item quantity="other">%1$s: %2$d von %3$d Gruppen eingeschränkt</item>
-    </plurals>
     <plurals name="title_changes">
         <item quantity="one">%d Änderung</item>
         <item quantity="other">%d Änderungen</item>
@@ -208,7 +204,7 @@
     <string name="title_installed_ago">Installiert · %1$s</string>
     <string name="title_review">Prüfen</string>
     <string name="title_restrictions_added">Einschränkungen hinzugefügt</string>
-    <string name="title_last_call">letzter Aufruf %1$s, %2$s</string>
+    <string name="title_last_call">Letzter Aufruf: %1$s, %2$s</string>
     <string name="title_uid">UID %1$d</string>
     <string name="title_of">%1$d von %2$d</string>
     <string name="title_values_none">Alle aus den Werten für alle Apps</string>
@@ -248,6 +244,7 @@
     <string name="title_expand">Ausklappen</string>
     <string name="title_collapse">Einklappen</string>
     <string name="msg_restricted_all">%1$s: alle Gruppen eingeschränkt</string>
+    <string name="msg_removed_all">%1$s: alle Gruppen entfernt</string>
     <string name="title_undo">Rückgängig</string>
     <string name="menu_search">Suchen</string>
     <string name="title_close_search">Suche schließen</string>
@@ -320,13 +317,9 @@
     </plurals>
 
     <string name="title_restrict_all_groups">Alle einschränken</string>
-    <string name="title_remove_all">Alle entfernen</string>
-    <string name="title_groups">Gruppen</string>
-    <string name="title_show_groups">Gruppen anzeigen</string>
-    <string name="title_done">Fertig</string>
     <string name="title_sheet_more">App-Seite öffnen</string>
     <string name="title_section_all">Alle</string>
-    <string name="title_section_none">Keine</string>
+    <string name="title_section_none">Entfernen</string>
     <string name="title_section_all_of">Alle von %1$s einschränken</string>
     <string name="title_section_none_of">Alle von %1$s entfernen</string>
     <plurals name="title_groups_restricted">
@@ -335,7 +328,12 @@
     </plurals>
     <string name="title_bootloop">Einschränken kann einen Bootloop verursachen</string>
     <string name="title_integrity_protection">Diese App hat den Integritätsschutz von Google Play, der sie abstürzen lassen kann, sobald sie im Framework-Geltungsbereich ist, auch ohne Einschränkungen</string>
+    <string name="title_integrity_protection_apps">Diese Apps haben den Integritätsschutz von Google Play, der sie abstürzen lassen kann, sobald sie im Framework-Geltungsbereich sind, auch ohne Einschränkungen</string>
+    <string name="title_leave_out">Auslassen</string>
     <string name="title_scope">Im Framework-Geltungsbereich</string>
+    <!-- Below the name of an app in the list -->
+    <string name="title_scope_waiting">Wartet auf deine Zustimmung</string>
+    <string name="title_nothing_applied">Noch nichts angewendet</string>
     <string name="title_scope_hint">Doppel in die App laden, damit ihre Einschränkungen gelten</string>
     <string name="msg_scope_requested">Bestätige die Anfrage des Frameworks, die App hinzuzufügen</string>
     <string name="msg_scope_failed">Der Geltungsbereich konnte nicht geändert werden: %1$s</string>
@@ -348,7 +346,7 @@
         <item quantity="other">%2$d Apps sind eingeschränkt, aber nicht im Framework-Geltungsbereich, daher wird nichts auf sie angewendet. Zum Geltungsbereich hinzufügen?</item>
     </plurals>
     <string name="title_first_steps">Bevor du anfängst</string>
-    <string name="msg_first_steps">Eine App ist geschützt, wenn sie hier eingeschränkt und außerdem im Framework (LSPosed) zum Geltungsbereich von Doppel hinzugefügt ist. Apps außerhalb des Geltungsbereichs zeigen „Kein Bereich“ in der Liste.</string>
+    <string name="msg_first_steps">Eine App ist geschützt, wenn sie hier eingeschränkt und außerdem im Framework (LSPosed) zum Geltungsbereich von Doppel hinzugefügt ist. Tippe neben einer App auf „Einschränken“ und genehmige die Anfrage des Frameworks.</string>
     <string name="title_force_stop">Automatisch beenden</string>
     <string name="title_force_stop_hint">Die App beenden, um Änderungen sofort anzuwenden</string>
     <string name="title_notify_usage">Bei Einschränkung benachrichtigen</string>
@@ -603,21 +601,9 @@
         <item quantity="one">%1$s · %2$d App</item>
         <item quantity="other">%1$s · %2$d Apps</item>
     </plurals>
-    <string name="title_groups_of">Gruppen von</string>
     <string name="title_fraction">%1$d/%2$d</string>
     <string name="title_expanded">Ausgeklappt</string>
     <string name="title_collapsed">Eingeklappt</string>
-    <plurals name="title_section_all_restricted">
-        <item quantity="one">%1$d eingeschränkt</item>
-        <item quantity="other">Alle %1$d eingeschränkt</item>
-    </plurals>
-    <string name="title_section_none_restricted">Keine eingeschränkt</string>
-    <string name="title_section_let_through">%1$d von %2$d · %3$s durchgelassen</string>
-    <string name="title_all_groups_restricted">Alle Gruppen eingeschränkt</string>
-    <plurals name="title_groups_let_through">
-        <item quantity="one">%1$d Gruppe durchgelassen</item>
-        <item quantity="other">%1$d Gruppen durchgelassen</item>
-    </plurals>
     <string name="msg_group_restricted">%1$s für %2$s eingeschränkt</string>
     <string name="title_value_used_with">Nur verwendet, wenn „Standort“ auf „%1$s“ steht</string>
 

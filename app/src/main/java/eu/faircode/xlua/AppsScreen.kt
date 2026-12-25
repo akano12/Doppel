@@ -23,6 +23,7 @@ import androidx.activity.OnBackPressedDispatcher
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -43,6 +44,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.triStateToggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -74,6 +76,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
@@ -83,15 +86,16 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
@@ -111,8 +115,7 @@ internal fun AppsScreen(
     onRetry: () -> Unit,
     onApp: (XApp) -> Unit,
     onLaunch: (XApp) -> Unit,
-    onRestrictAll: (AdapterApp.Row) -> Unit,
-    onGroups: (AdapterApp.Row) -> Unit,
+    onRestrict: (AdapterApp.Row) -> Unit,
     onBulk: () -> Unit
 ) {
     val context = LocalContext.current
@@ -124,6 +127,7 @@ internal fun AppsScreen(
     val focusRequester = remember { FocusRequester() }
     val navSpace = rememberNavSpace()
     val largeText = density.fontScale > 1.3f
+    val buttonWidth = rememberRowButtonWidth()
     val showOverview = remember(configuration) { resources.getBoolean(R.bool.show_overview) }
 
     // The order of the rows, which a letter typed in the search does not change
@@ -223,10 +227,11 @@ internal fun AppsScreen(
                             is AppListItem.App -> AppRow(
                                 item = item,
                                 largeText = largeText,
+                                buttonWidth = buttonWidth,
+                                waiting = item.row.app.packageName in state.waiting && item.row.inScope == false,
                                 onApp = onApp,
                                 onLaunch = onLaunch,
-                                onRestrictAll = onRestrictAll,
-                                onGroups = onGroups
+                                onRestrict = onRestrict
                             )
                         }
                     }
@@ -518,10 +523,11 @@ private fun SectionHeader(item: AppListItem.Header, onToggle: () -> Unit) {
 private fun AppRow(
     item: AppListItem.App,
     largeText: Boolean,
+    buttonWidth: Dp,
+    waiting: Boolean,
     onApp: (XApp) -> Unit,
     onLaunch: (XApp) -> Unit,
-    onRestrictAll: (AdapterApp.Row) -> Unit,
-    onGroups: (AdapterApp.Row) -> Unit
+    onRestrict: (AdapterApp.Row) -> Unit
 ) {
     val row = item.row
     val app = row.app
@@ -537,11 +543,15 @@ private fun AppRow(
     }
     val shape = blockShape(item.first, item.last)
     val appName = app.getLabel()
-    val summary = when (item.section) {
-        AdapterApp.Section.ATTENTION, AdapterApp.Section.NEW ->
+    val review = item.section == AdapterApp.Section.ATTENTION || item.section == AdapterApp.Section.NEW
+    val summary = when {
+        // Until the framework added it to the scope, nothing is restricted
+        waiting -> stringResource(R.string.title_scope_waiting)
+        review ->
             if (row.error) stringResource(R.string.title_review_error)
             else stringResource(R.string.title_installed_ago, Ui.ago(context, app.installed))
-        AdapterApp.Section.RECENT ->
+        row.unscoped -> stringResource(R.string.title_nothing_applied)
+        item.section == AdapterApp.Section.RECENT ->
             // What was restricted last, else that the app was restricted, and when
             stringResource(
                 R.string.title_pair,
@@ -549,35 +559,25 @@ private fun AppRow(
                 else stringResource(R.string.title_restrictions_added),
                 Ui.ago(context, row.getRecent())
             )
-        AdapterApp.Section.ALL -> when {
-            row.restricted == 0 -> stringResource(R.string.title_not_restricted)
-            row.used > 0 -> stringResource(
-                R.string.title_pair,
-                Groups.getTitle(context, row.usedGroup),
-                Ui.ago(context, row.used)
-            )
-            else -> stringResource(R.string.title_no_calls)
-        }
-    }
-    val coverage = when {
         row.restricted == 0 -> stringResource(R.string.title_not_restricted)
-        row.unscoped -> stringResource(R.string.title_not_in_scope_hint)
-        else -> pluralStringResource(R.plurals.title_groups_restricted, row.groups, row.restricted, row.groups)
+        row.used > 0 -> stringResource(
+            R.string.title_pair,
+            Groups.getTitle(context, row.usedGroup),
+            Ui.ago(context, row.used)
+        )
+        else -> stringResource(R.string.title_no_calls)
     }
     val persistentLabel = stringResource(R.string.badge_persistent)
     val launchLabel = stringResource(R.string.menu_launch)
-    val groupsLabel = stringResource(R.string.title_groups)
-    val showGroupsLabel = stringResource(R.string.title_show_groups)
     val actionText = stringResource(
         if (row.canRestrictAll()) R.string.title_restrict_all_groups else R.string.title_review
     )
     // Screen readers tell which app the button is for
     val actionDescription = stringResource(R.string.title_described, actionText, appName)
-    val review = item.section == AdapterApp.Section.ATTENTION || item.section == AdapterApp.Section.NEW
     val action: @Composable () -> Unit = {
         if (review)
             Button(
-                onClick = { if (row.canRestrictAll()) onRestrictAll(row) else onApp(app) },
+                onClick = { if (row.canRestrictAll()) onRestrict(row) else onApp(app) },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = scheme.primary,
                     contentColor = scheme.onPrimary
@@ -591,7 +591,10 @@ private fun AppRow(
                 )
             }
         else
-            CoveragePill(row, coverage, showGroupsLabel) { onGroups(row) }
+            RestrictButton(row, buttonWidth) {
+                // Restricting all of system server can cause a bootloop, so not with one tap
+                if (app.isSystemServer() || row.groups == 0) onApp(app) else onRestrict(row)
+            }
     }
 
     Column(
@@ -617,25 +620,22 @@ private fun AppRow(
                     onLongClickLabel = launchLabel,
                     onLongClick = { onLaunch(app) }
                 )
-                .semantics {
-                    // Screen readers offer the groups of the app too
-                    customActions = listOf(
-                        CustomAccessibilityAction(groupsLabel) {
-                            onGroups(row)
-                            true
-                        }
-                    )
-                }
         ) {
             Row(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = 66.dp)
-                    .padding(start = 16.dp, top = if (badge) 18.dp else 11.dp, end = 14.dp, bottom = 11.dp),
+                    .padding(
+                        start = 16.dp,
+                        top = if (badge) 18.dp else 4.dp,
+                        // The button has a space of its own around it
+                        end = if (review || largeText) 14.dp else 6.dp,
+                        bottom = 4.dp
+                    ),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 AppIcon(app.packageName, app.icon, 42.dp)
-                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Column(Modifier.weight(1f).padding(start = 12.dp, top = 7.dp, bottom = 7.dp)) {
                     Text(
                         appName,
                         style = MaterialTheme.typography.titleMedium.copy(color = scheme.onSurface),
@@ -696,54 +696,105 @@ private fun CornerBadge(text: String, modifier: Modifier, description: String? =
     )
 }
 
-// How much of the app is restricted: all groups on the secondary color, some on the warning color, none in grey;
-// screen readers get the words, and tapping it shows the groups of the app, see GroupsSheet
 @Composable
-private fun CoveragePill(
-    row: AdapterApp.Row,
-    description: String,
-    showGroups: String,
-    onClick: () -> Unit
-) {
-    // An app outside the scope is not restricted at all, like one which restricts some groups only
-    val (background, foreground) = when {
-        row.restricted == 0 ->
-            MaterialTheme.colorScheme.surfaceContainerHigh to MaterialTheme.colorScheme.onSurfaceVariant
-        !row.unscoped && row.restricted >= row.groups ->
-            MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
-        else -> themeColor(R.attr.colorWarningContainer) to themeColor(R.attr.colorOnWarningContainer)
+private fun rowButtonStyle() = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium)
+
+// The width of the longest word below the button, the same in all rows, so they line up in each language
+@Composable
+private fun rememberRowButtonWidth(): Dp {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val style = rowButtonStyle()
+    val restrict = stringResource(R.string.title_restrict)
+    val unscoped = stringResource(R.string.title_not_in_scope)
+    return remember(restrict, unscoped, style, density) {
+        val longest = listOf(restrict, unscoped, "88/88").maxOf { measurer.measure(it, style, maxLines = 1).size.width }
+        with(density) { longest.toDp() + 10.dp }.coerceAtLeast(56.dp)
     }
-    val text = when {
-        row.restricted == 0 -> stringResource(R.string.title_off)
+}
+
+// How much of the app is restricted: a shield in a pill with a word below it. The colors tell about the scope: grey for an
+// app outside it, the primary one for an app in it, filled when all groups are restricted, and the warning color for a
+// restricted app outside it, for which nothing is applied. What a tap does, see FragmentApps.toggle
+@Composable
+private fun RestrictButton(row: AdapterApp.Row, width: Dp, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val warning = themeColor(R.attr.colorOnWarningContainer)
+    val opensPage = row.app.isSystemServer() || row.groups == 0
+    val outside = row.restricted == 0 && row.inScope != true
+    val (background, foreground, outline) = when {
+        row.unscoped -> Triple(themeColor(R.attr.colorWarningContainer), warning, warning)
+        outside -> Triple(Color.Transparent, scheme.onSurfaceVariant, scheme.outline)
+        row.allRestricted() ->
+            Triple(scheme.secondaryContainer, scheme.onSecondaryContainer, scheme.secondaryContainer)
+        else -> Triple(Color.Transparent, scheme.primary, scheme.primary)
+    }
+    val word = when {
         row.unscoped -> stringResource(R.string.title_not_in_scope)
-        // The digits of the language shown, read so the pill follows a change of the language
+        outside && !opensPage -> stringResource(R.string.title_restrict)
+        // The digits of the language shown, read so the count follows a change of the language
         else -> String.format(LocalConfiguration.current.locales[0], "%d/%d", row.restricted, row.groups)
     }
-    val described = stringResource(R.string.title_described, description, showGroups)
-    Box(
+    val described = stringResource(
+        R.string.title_described,
+        when {
+            row.unscoped -> stringResource(R.string.title_not_in_scope_hint)
+            outside -> stringResource(R.string.title_not_restricted)
+            else -> pluralStringResource(R.plurals.title_groups_restricted, row.groups, row.restricted, row.groups)
+        },
+        row.app.getLabel()
+    )
+    Column(
         Modifier
-            .heightIn(min = 48.dp)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics(mergeDescendants = true) { contentDescription = described },
-        contentAlignment = Alignment.Center
+            .clip(RoundedCornerShape(12.dp))
+            .then(
+                if (opensPage || row.inScope == false) Modifier.clickable(
+                    role = Role.Button,
+                    onClickLabel = stringResource(
+                        if (opensPage) R.string.title_sheet_more else R.string.title_add_to_scope
+                    ),
+                    onClick = onClick
+                )
+                else Modifier.triStateToggleable(
+                    state = when {
+                        row.restricted == 0 -> ToggleableState.Off
+                        row.allRestricted() -> ToggleableState.On
+                        else -> ToggleableState.Indeterminate
+                    },
+                    role = Role.Checkbox,
+                    onClick = onClick
+                )
+            )
+            .semantics { contentDescription = described }
+            .width(width)
+            .heightIn(min = 52.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
         Box(
             Modifier
-                .heightIn(min = 26.dp)
+                .size(44.dp, 26.dp)
                 .clip(CircleShape)
                 .background(background)
-                .clearAndSetSemantics {}
-                .padding(horizontal = 10.dp, vertical = 2.dp),
+                .border(1.dp, outline, CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text,
-                style = MaterialTheme.typography.labelMedium.copy(
-                    color = foreground,
-                    fontWeight = FontWeight.Bold
-                )
+            Icon(
+                painterResource(R.drawable.ic_shield),
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = foreground
             )
         }
+        Text(
+            word,
+            Modifier.padding(top = 3.dp).clearAndSetSemantics {},
+            style = rowButtonStyle().copy(
+                color = if (row.unscoped || !row.allRestricted()) foreground else scheme.onSurface
+            ),
+            maxLines = 1,
+            softWrap = false
+        )
     }
 }
 

@@ -37,7 +37,7 @@ class AppsFilterTest {
             }
             groups = 29
             this.restricted = restricted
-            this.unscoped = unscoped
+            inScope = !unscoped
         }
 
     private val rows = listOf(

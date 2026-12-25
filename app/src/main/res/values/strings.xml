@@ -145,10 +145,6 @@
         <item quantity="one">Restricts %1$d app</item>
         <item quantity="other">Restricts %1$d apps</item>
     </plurals>
-    <plurals name="msg_groups_restricted">
-        <item quantity="one">%1$s: %2$d of %3$d group restricted</item>
-        <item quantity="other">%1$s: %2$d of %3$d groups restricted</item>
-    </plurals>
     <plurals name="title_changes">
         <item quantity="one">%d change</item>
         <item quantity="other">%d changes</item>
@@ -241,7 +237,7 @@
     <string name="title_installed_ago">Installed %1$s</string>
     <string name="title_review">Review</string>
     <string name="title_restrictions_added">Restrictions added</string>
-    <string name="title_last_call">last call %1$s, %2$s</string>
+    <string name="title_last_call">Last call: %1$s, %2$s</string>
     <string name="title_uid">uid %1$d</string>
     <string name="title_of">%1$d of %2$d</string>
     <string name="title_values_none">All from the values for all apps</string>
@@ -281,6 +277,7 @@
     <string name="title_expand">Expand</string>
     <string name="title_collapse">Collapse</string>
     <string name="msg_restricted_all">%1$s: all groups restricted</string>
+    <string name="msg_removed_all">%1$s: all groups removed</string>
     <string name="title_undo">Undo</string>
     <string name="menu_search">Search</string>
     <string name="title_close_search">Close search</string>
@@ -361,13 +358,9 @@
 
     <!-- Restrictions of an app -->
     <string name="title_restrict_all_groups">Restrict all</string>
-    <string name="title_remove_all">Remove all</string>
-    <string name="title_groups">Groups</string>
-    <string name="title_show_groups">Show the groups</string>
-    <string name="title_done">Done</string>
     <string name="title_sheet_more">Open app page</string>
     <string name="title_section_all">All</string>
-    <string name="title_section_none">None</string>
+    <string name="title_section_none">Remove</string>
     <string name="title_section_all_of">Restrict all of %1$s</string>
     <string name="title_section_none_of">Remove all of %1$s</string>
     <!-- The quantity is the number of groups -->
@@ -379,7 +372,12 @@
     <!-- Its native library (libpairipcore.so) checks the process when the app starts and crashes it on purpose
          when it finds a hooking framework, before any hook of Doppel runs, see Protection -->
     <string name="title_integrity_protection">This app has the integrity protection of Google Play, which can crash it as soon as it is in the framework scope, also without restrictions</string>
+    <string name="title_integrity_protection_apps">These apps have the integrity protection of Google Play, which can crash them as soon as they are in the framework scope, also without restrictions</string>
+    <string name="title_leave_out">Leave out</string>
     <string name="title_scope">In framework scope</string>
+    <!-- Below the name of an app in the list -->
+    <string name="title_scope_waiting">Waiting for your approval</string>
+    <string name="title_nothing_applied">Nothing is applied yet</string>
     <string name="title_scope_hint">Load Doppel into the app so its restrictions apply</string>
     <string name="msg_scope_requested">Approve the request from the framework to add the app</string>
     <string name="msg_scope_failed">Could not change the scope: %1$s</string>
@@ -392,7 +390,7 @@
         <item quantity="other">%2$d apps are restricted but not in the framework scope, so nothing is applied to them. Add them to the scope?</item>
     </plurals>
     <string name="title_first_steps">Before you start</string>
-    <string name="msg_first_steps">An app is protected when it is restricted here and also added to Doppel\'s scope in the framework (LSPosed). Apps outside the scope show \"No scope\" in the list.</string>
+    <string name="msg_first_steps">An app is protected when it is restricted here and also added to Doppel\'s scope in the framework (LSPosed). Tap \"Restrict\" next to an app and approve the request from the framework.</string>
     <string name="title_force_stop">Stop automatically</string>
     <string name="title_force_stop_hint">Stop the app to apply changes right away</string>
     <string name="title_notify_usage">Notify on restriction</string>
@@ -662,22 +660,9 @@
         <item quantity="one">%1$s · %2$d app</item>
         <item quantity="other">%1$s · %2$d apps</item>
     </plurals>
-    <!-- Groups sheet: the sections fold, each with a switch for all of its groups -->
-    <string name="title_groups_of">Groups of</string>
     <string name="title_fraction">%1$d/%2$d</string>
     <string name="title_expanded">Expanded</string>
     <string name="title_collapsed">Collapsed</string>
-    <plurals name="title_section_all_restricted">
-        <item quantity="one">%1$d restricted</item>
-        <item quantity="other">All %1$d restricted</item>
-    </plurals>
-    <string name="title_section_none_restricted">None restricted</string>
-    <string name="title_section_let_through">%1$d of %2$d · %3$s let through</string>
-    <string name="title_all_groups_restricted">All groups restricted</string>
-    <plurals name="title_groups_let_through">
-        <item quantity="one">%1$d group let through</item>
-        <item quantity="other">%1$d groups let through</item>
-    </plurals>
     <string name="msg_group_restricted">%1$s restricted for %2$s</string>
     <string name="title_value_used_with">Used only when Location is %1$s</string>
 

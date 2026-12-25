@@ -88,10 +88,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalConfiguration
@@ -114,6 +120,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.core.graphics.createBitmap
@@ -590,7 +597,8 @@ internal fun AppBadge(text: String, description: String? = null, code: Boolean =
     }
 }
 
-// A switch of a group or a hook: part of a group shows the icon of a partial state on a track of its own. In a row which
+// A switch of a group or a hook: part of a group shows the icon of a partial state on a track of its own, and one which
+// waits for the scope a dashed outline. In a row which
 // toggles as a whole it has no description and no action, else screen readers get the row and the switch; it keeps the room
 @Composable
 internal fun AppSwitch(
@@ -598,14 +606,18 @@ internal fun AppSwitch(
     partial: Boolean,
     modifier: Modifier = Modifier,
     description: String? = null,
+    waiting: Boolean = false,
     onCheckedChange: ((Boolean) -> Unit)? = null
 ) {
+    val primary = MaterialTheme.colorScheme.primary
+    val waits = waiting && !checked
     Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
         modifier = modifier
             .then(if (onCheckedChange == null) Modifier.minimumInteractiveComponentSize() else Modifier)
-            .then(if (description == null) Modifier else Modifier.semantics { contentDescription = description }),
+            .then(if (description == null) Modifier else Modifier.semantics { contentDescription = description })
+            .then(if (waits) Modifier.dashedOutline(primary, DpSize(52.dp, 32.dp), 16.dp) else Modifier),
         thumbContent = if (partial) {
             {
                 Icon(
@@ -615,12 +627,27 @@ internal fun AppSwitch(
                 )
             }
         } else null,
-        colors = SwitchDefaults.colors(
-            checkedTrackColor = if (partial)
-                MaterialTheme.colorScheme.primary.copy(alpha = 0x80 / 255f)
-            else
-                MaterialTheme.colorScheme.primary
+        colors = if (waits) SwitchDefaults.colors(
+            uncheckedThumbColor = primary,
+            uncheckedTrackColor = Color.Transparent,
+            uncheckedBorderColor = Color.Transparent
+        ) else SwitchDefaults.colors(
+            checkedTrackColor = if (partial) primary.copy(alpha = 0x80 / 255f) else primary
         )
+    )
+}
+
+// The outline of a switch or box which waits for an answer, in the middle of it, since its touch target is larger
+internal fun Modifier.dashedOutline(color: Color, outline: DpSize, radius: Dp): Modifier = drawWithContent {
+    drawContent()
+    val stroke = 2.dp.toPx()
+    val box = Size(outline.width.toPx() - stroke, outline.height.toPx() - stroke)
+    drawRoundRect(
+        color = color,
+        topLeft = Offset((size.width - box.width) / 2, (size.height - box.height) / 2),
+        size = box,
+        cornerRadius = CornerRadius(radius.toPx() - stroke / 2),
+        style = Stroke(stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())))
     )
 }
 

@@ -150,11 +150,16 @@ class Scope {
         }
     }
 
-    // Whether the app is outside the scope read by getScope (null: not known); not for system server or Doppel itself,
-    // whose scope the toggle does not offer either
+    // Whether the app is in the scope read by getScope; null when that is not known (null), and for system server and
+    // Doppel itself, whose scope the toggle does not offer either
+    static Boolean isIn(XApp app, Set<String> scope) {
+        if (scope == null || app.isSystemServer() || BuildConfig.APPLICATION_ID.equals(app.packageName))
+            return null;
+        return scope.contains(app.packageName);
+    }
+
     static boolean isMissing(XApp app, Set<String> scope) {
-        return (scope != null && !app.isSystemServer() && !BuildConfig.APPLICATION_ID.equals(app.packageName) &&
-                !scope.contains(app.packageName));
+        return Boolean.FALSE.equals(isIn(app, scope));
     }
 
     // Tell the service the scope of the framework, after a change or when the framework connects; blocking

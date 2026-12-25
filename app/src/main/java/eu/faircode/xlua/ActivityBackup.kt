@@ -812,7 +812,9 @@ internal fun showRestored(activity: Activity, theme: String?): AlertDialog? {
     else {
         // The scope of the framework is in no backup, so on another device nothing is applied yet
         lines.add(scopeOffer(context, r.unscoped))
-        builder.setPositiveButton(R.string.title_add_to_scope) { _, _ -> addToScope(activity, r.unscoped) {} }
+        builder.setPositiveButton(R.string.title_add_to_scope) { _, _ ->
+            addToScope(activity, r.unscoped) { _, failure -> failure?.let { Ui.message(activity, it) } }
+        }
             .setNegativeButton(R.string.title_not_now, null)
     }
     return builder.setMessage(lines.joinToString("\n\n")).show()
@@ -824,8 +826,9 @@ internal fun scopeOffer(context: Context, apps: List<XApp>): String = context.re
 )
 
 // Asks the framework to add the apps to its scope, which asks the user, and stops the added ones, so they start in it.
-// The framework answers when it likes, also when the screen is gone
-internal fun addToScope(activity: Activity, apps: List<XApp>, answered: () -> Unit) {
+// The framework answers when it likes, also when the screen is gone, and maybe more than once, see Scope.add: answered gets
+// the packages it added, or why it failed, to show
+internal fun addToScope(activity: Activity, apps: List<XApp>, answered: (added: List<String>, failure: String?) -> Unit) {
     val context = activity.applicationContext
     Ui.message(activity, activity.getString(R.string.msg_scope_requested))
     Ui.submit(Ui.Task {
@@ -833,15 +836,13 @@ internal fun addToScope(activity: Activity, apps: List<XApp>, answered: () -> Un
             apps.filter { it.packageName in added && it.stopsAutomatically() }.forEach { app ->
                 runCatching { Data.forceStop(context, app) }.onFailure { ex -> Ui.error(activity, "XLua.Scope", ex) }
             }
-            if (failure != null)
-                Ui.message(activity, activity.getString(R.string.msg_scope_failed, failure))
-            answered()
+            answered(added, failure?.let { activity.getString(R.string.msg_scope_failed, it) })
         }
     }) { ex -> Ui.error(activity, "XLua.Scope", ex) }
 }
 
 // At most a few names, which can be many, like the apps of another device
-private fun names(context: Context, names: List<String>): String {
+internal fun names(context: Context, names: List<String>): String {
     val max = 5
     val separator = context.getString(R.string.title_list_separator)
     val shown = names.take(max).joinToString(separator)

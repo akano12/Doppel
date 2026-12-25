@@ -54,33 +54,28 @@ private const val PREF_SORT = "apps_sort"
 // Collapsed sections, comma separated; at first none, else a first start, with all apps the only section, shows no app
 private const val PREF_COLLAPSED = "apps_collapsed"
 
-private const val STATE_GROUPS = "apps_groups"
 private const val STATE_BULK = "apps_bulk"
 
 class FragmentApps : FragmentBase() {
     private lateinit var state: AppsState
     private var hiddenNow by mutableStateOf(false)
-    // The row of the sheet of the groups of an app, while it is open
-    private var groupsRow by mutableStateOf<AdapterApp.Row?>(null)
     // The shown apps of the sheet of groups for them, while it is open
     private var bulkApps by mutableStateOf<List<XApp>?>(null)
-    // The sheet which was open before a recreation, like for dark mode, opened again once the apps are loaded
-    private var reopenGroups: String? = null // The app, see AppsState.key
+    // The sheet was open before a recreation, like for dark mode, and is opened again once the apps are loaded
     private var reopenBulk = false
+    private val scopeRequests = ScopeRequests()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         state = AppsState(ApplicationEx.getPreferences(requireContext())).apply {
             savedInstanceState?.let { restore(it) }
         }
-        reopenGroups = savedInstanceState?.getString(STATE_GROUPS)
         reopenBulk = savedInstanceState?.getBoolean(STATE_BULK) ?: false
         hiddenNow = isHidden
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         state.save(outState)
-        outState.putString(STATE_GROUPS, groupsRow?.let(state::key) ?: reopenGroups)
         outState.putBoolean(STATE_BULK, bulkApps != null || reopenBulk)
         super.onSaveInstanceState(outState)
     }
@@ -104,31 +99,9 @@ class FragmentApps : FragmentBase() {
                         onRetry = { state.failure = null; state.loading = true; load() },
                         onApp = { app -> startActivity(ActivityApp.getIntent(context, app.packageName, app.uid)) },
                         onLaunch = { app -> Ui.launch(requireActivity(), app.packageName, app.getLabel()) },
-                        onRestrictAll = ::confirmRestrictAll,
-                        onGroups = ::showGroups,
+                        onRestrict = ::toggle,
                         onBulk = ::bulk
                     )
-                    val sheetRow = groupsRow
-                    if (sheetRow != null)
-                        GroupsSheet(
-                            activity = requireActivity(),
-                            app = sheetRow.app,
-                            hooks = state.hooks,
-                            collection = state.collection,
-                            unscoped = sheetRow.unscoped,
-                            onBackground = { run(TAG, it) },
-                            onDialog = ::track,
-                            onChanged = { before, after, available ->
-                                sheetChanged(sheetRow.app, before, after, available)
-                            },
-                            onMore = {
-                                groupsRow = null
-                                startActivity(
-                                    ActivityApp.getIntent(context, sheetRow.app.packageName, sheetRow.app.uid)
-                                )
-                            },
-                            onClosed = { groupsRow = null }
-                        )
                     bulkApps?.let { apps ->
                         BulkSheet(
                             apps = apps,
@@ -154,7 +127,7 @@ class FragmentApps : FragmentBase() {
                 val availability = AdapterApp.Availability(hooks, collection)
                 val rows = Data.getApps(context).map { app ->
                     AdapterApp.Row.summarize(app, availability).apply {
-                        unscoped = restricted > 0 && Scope.isMissing(app, scope)
+                        inScope = Scope.isIn(app, scope)
                     }
                 }
                 Log.i(TAG, "Loaded apps=${rows.size} hooks=${hooks.size}")
@@ -202,7 +175,7 @@ class FragmentApps : FragmentBase() {
     }
 
     // The scope, which the rows did not have, because the framework connected after the apps were read: only whether
-    // each restricted app is in it changes
+    // each app is in it changes
     private fun refreshScope() {
         submit {
             val scope = Scope.getScope() ?: return@submit
@@ -210,9 +183,7 @@ class FragmentApps : FragmentBase() {
                 if (!state.scopeUnknown)
                     return@post
                 state.scopeUnknown = false
-                state.rows = state.rows.map { row ->
-                    row.withUnscoped(row.restricted > 0 && Scope.isMissing(row.app, scope))
-                }
+                state.rows = state.rows.map { row -> row.withScope(Scope.isIn(row.app, scope)) }
             }
         }
     }
@@ -244,75 +215,157 @@ class FragmentApps : FragmentBase() {
     }
 
     override fun onDestroyView() {
-        // Without a message with Undo; what changed is saved already
-        groupsRow = null
         bulkApps = null
         super.onDestroyView()
     }
 
-    private fun confirmRestrictAll(row: AdapterApp.Row) {
-        val app = row.app
-        Ui.restrictAll(requireContext(), app) { restrictAll(app) }?.let(::track)
-    }
-
-    private fun showGroups(row: AdapterApp.Row) {
-        if (groupsRow != null) return
-        groupsRow = row
-    }
-
     private fun reopenSheet() {
-        val groups = reopenGroups
-        val bulk = reopenBulk
-        reopenGroups = null
-        reopenBulk = false
-        if (groups != null)
-            state.rows.firstOrNull { state.key(it) == groups }?.let(::showGroups)
-        else if (bulk)
+        if (reopenBulk) {
+            reopenBulk = false
             bulk()
+        }
     }
 
-    // The sheet closed after changes, with the hooks assigned before and now
-    private fun sheetChanged(app: XApp, before: Set<String>, after: Set<String>, available: List<XHook>) {
-        val activity = requireActivity()
-        val groups = available.mapTo(HashSet()) { it.group }
-        val restricted = available.filter { after.contains(it.id) }.mapTo(HashSet()) { it.group }
-        assigned(app, available, after)
-        run(TAG) { post { load() } }
-        val text = resources.getQuantityString(R.plurals.msg_groups_restricted, groups.size,
-            app.getLabel(), restricted.size, groups.size)
-        val undo = { showUndo(activity, text, app, after, before, available) }
-        if (after.isNotEmpty()) run(TAG) { offerScope(activity, listOf(app), undo) } else undo()
+    // The button of a row. The scope comes first: a restriction does nothing outside it, so the framework is asked to add
+    // the app and nothing is restricted before it did. In the scope, or when that cannot be told, all groups are
+    // restricted, or the restrictions removed when all are. The app stays in the scope without them, so restricting it
+    // again needs no approval
+    private fun toggle(row: AdapterApp.Row) {
+        if (row.inScope == false) {
+            askOrWarn(listOf(row.app))
+            return
+        }
+        val restrict = !row.allRestricted()
+        val text = if (restrict) R.string.msg_restricted_all else R.string.msg_removed_all
+        apply(listOf(changed(row.app, restrict)), getString(text, row.app.getLabel()))
     }
 
-    private fun restrictAll(app: XApp) {
+    // Asks for the scope of apps, to restrict all their groups or the given ones once they are in it. An app with the
+    // integrity protection of Google Play can crash in the scope, which its page tells too, so that comes before the
+    // request, and the other apps can be asked for without it. cancelled runs when nothing is asked
+    private fun askOrWarn(apps: List<XApp>, groups: Set<String>? = null, cancelled: () -> Unit = {}) {
+        val context = requireContext().applicationContext
+        val waiting = state.waiting
+        run(TAG) {
+            val warned = apps.filter { it.packageName !in waiting && Protection.detects(context, it.packageName) }
+            post {
+                if (warned.isEmpty())
+                    askScope(apps, groups)
+                else if (hasDialog())
+                    cancelled()
+                else {
+                    val others = apps.filter { it !in warned }
+                    var asked = false
+                    fun ask(chosen: List<XApp>) {
+                        asked = true
+                        askScope(chosen, groups)
+                    }
+
+                    val labels = warned.map { it.getLabel() }
+                    val dialog = MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(labels.singleOrNull())
+                        .setMessage(
+                            if (labels.size == 1) getString(R.string.title_integrity_protection)
+                            else getString(R.string.title_integrity_protection_apps) + "\n\n" + names(requireContext(), labels)
+                        )
+                        .setPositiveButton(R.string.title_restrict) { _, _ -> ask(apps) }
+                        .setNegativeButton(if (others.isEmpty()) android.R.string.cancel else R.string.title_leave_out) { _, _ ->
+                            if (others.isNotEmpty())
+                                ask(others)
+                        }
+                        .show()
+                    track(dialog) { if (!asked) cancelled() }
+                }
+            }
+        }
+    }
+
+    private fun askScope(apps: List<XApp>, groups: Set<String>?) {
         val activity = requireActivity()
-        val context = activity.applicationContext
+        val request = scopeRequests.ask(apps, groups)
+        state.waiting = scopeRequests.packages()
+        addToScope(activity, request.apps) { added, failure ->
+            post {
+                if (failure == null)
+                    approved(scopeRequests.added(added))
+                else if (scopeRequests.failed(request))
+                    Ui.message(activity, failure)
+                state.waiting = scopeRequests.packages()
+            }
+        }
+    }
+
+    // The framework added the apps to the scope, so now they are restricted. One which had restrictions already, like of a
+    // restored backup, keeps them as they are when all groups were asked for, and gets the groups chosen for it in addition
+    private fun approved(apps: List<ScopeRequests.Wanted>) {
+        val wanted = apps.associateBy { it.app.packageName }
+        state.changes++
+        state.rows = state.rows.map { if (it.app.packageName in wanted) it.withScope(true) else it }
+        // By the rows of now, since the apps can be loaded again while the request is open
+        val restrict = state.rows.mapNotNull { row ->
+            val app = wanted[row.app.packageName]?.takeIf { it.app.uid == row.app.uid }
+            when {
+                app == null -> null
+                app.all && row.restricted == 0 -> changed(row.app, true)
+                app.groups.isNotEmpty() -> changed(row.app, true, app.groups)
+                else -> null
+            }
+        }.filterNot { it.before.containsAll(it.after) }
+        if (restrict.isEmpty()) {
+            load()
+            return
+        }
+        val text = if (apps.any { it.all })
+            getString(R.string.msg_restricted_all, names(requireContext(), restrict.map { it.app.getLabel() }))
+        else {
+            val groups = apps.flatMapTo(LinkedHashSet()) { it.groups }.map { Groups.getTitle(requireContext(), it) }
+            resources.getQuantityString(R.plurals.msg_bulk_added, restrict.size, names(requireContext(), groups), restrict.size)
+        }
+        apply(restrict, text)
+    }
+
+    // All groups of an app restricted, or none; or only the given groups, the others stay as they are
+    private fun changed(app: XApp, restrict: Boolean, groups: Set<String>? = null): Changed {
         val available = Data.getAvailable(state.hooks, app, state.collection, null)
-        val before = app.assignments.mapTo(HashSet()) { it.id }
-        val after = available.mapTo(HashSet()) { it.id }
-        val text = getString(R.string.msg_restricted_all, app.getLabel())
-        assigned(app, available, after)
+            .filter { groups == null || it.group in groups }
+        return Changed(
+            app, available, app.assignments.mapTo(HashSet()) { it.id },
+            if (restrict) available.mapTo(HashSet()) { it.id } else HashSet()
+        )
+    }
+
+    private fun apply(changes: List<Changed>, text: String) {
+        val activity = requireActivity()
+        show(changes) { it.after }
         run(TAG) {
             try {
-                change(context, app, available, before, after)
-                offerScope(activity, listOf(app)) { showUndo(activity, text, app, after, before, available) }
+                changes.forEach { change(activity.applicationContext, it.app, it.available, it.before, it.after) }
+                showUndo(activity, text, changes)
             } finally { post { load() } }
         }
     }
 
-    private fun showUndo(activity: Activity, text: String, app: XApp, after: Set<String>, before: Set<String>, available: List<XHook>) {
+    private fun showUndo(activity: Activity, text: String, changes: List<Changed>) {
         Ui.message(activity, text, activity.getString(R.string.title_undo)) {
-            assigned(app, available, before)
+            show(changes) { it.before }
             run(TAG) {
-                try { change(activity.applicationContext, app, available, after, before) }
+                try { changes.forEach { change(activity.applicationContext, it.app, it.available, it.after, it.before) } }
                 finally { post { load() } }
             }
         }
     }
 
-    private fun assigned(app: XApp, available: List<XHook>, to: Set<String>) {
+    // The rows show changes at once, not only when they are saved and all apps are loaded again. By name and uid, since the
+    // apps can be loaded again before an Undo
+    private fun show(changes: List<Changed>, to: (Changed) -> Set<String>) {
         state.changes++
-        AdapterApp.setAssigned(app, available, to)
+        val byApp = changes.associateBy { it.app.packageName to it.app.uid }
+        val availability = AdapterApp.Availability(state.hooks, state.collection)
+        state.rows = state.rows.map { row ->
+            val change = byApp[row.app.packageName to row.app.uid] ?: return@map row
+            AdapterApp.setAssigned(row.app, change.available, to(change))
+            AdapterApp.Row.summarize(row.app, availability).withScope(row.inScope)
+        }
     }
 
     private fun change(context: Context, app: XApp, available: List<XHook>, from: Set<String>, to: Set<String>) {
@@ -333,6 +386,8 @@ class FragmentApps : FragmentBase() {
             bulkApps = state.shownRows().map { it.app }
     }
 
+    // Like the button of a row: apps outside the scope are asked for first, once for all of them, and the others are
+    // restricted at once. Removing needs no scope
     private fun bulk(groups: List<String>, title: String, apps: List<XApp>, assign: Boolean) {
         val activity = requireActivity()
         val context = activity.applicationContext
@@ -340,9 +395,12 @@ class FragmentApps : FragmentBase() {
         val collection = state.collection
         run(TAG) {
             try {
-                val done = ArrayList<Bulked>()
+                val scope = if (assign) Scope.getScope() else null
+                val (outside, others) = apps.partition { Scope.isMissing(it, scope) }
+                val ask = outside.filter { app -> groups.any { Data.getAvailable(hooks, app, collection, it).isNotEmpty() } }
+                val done = ArrayList<Changed>()
                 var failure = ""
-                for (app in apps) {
+                for (app in others) {
                     val available = groups.flatMap { Data.getAvailable(hooks, app, collection, it) }
                     if (available.isNotEmpty()) {
                         val was = app.assignments.mapTo(HashSet()) { it.id }
@@ -356,54 +414,71 @@ class FragmentApps : FragmentBase() {
                             failure = Ui.failure(activity, TAG, ex) + "\n"
                             break
                         }
-                        done.add(Bulked(app, available, was, now))
+                        done.add(Changed(app, available, was, now))
                     }
                 }
                 val undo = {
-                    Ui.message(activity, failure + activity.resources.getQuantityString(
-                        if (assign) R.plurals.msg_bulk_added else R.plurals.msg_bulk_removed, done.size, title, done.size),
-                        activity.getString(R.string.title_undo)) {
-                        done.forEach { assigned(it.app, it.available, it.before) }
-                        run(TAG) {
-                            try { done.forEach { change(context, it.app, it.available, it.after, it.before) } }
-                            finally { post { load() } }
-                        }
-                    }
+                    showUndo(activity, failure + activity.resources.getQuantityString(
+                        if (assign) R.plurals.msg_bulk_added else R.plurals.msg_bulk_removed, done.size, title, done.size), done)
                 }
-                if (assign) offerScope(activity, done.map { it.app }, undo) else undo()
+                if (ask.isEmpty() || failure.isNotEmpty())
+                    undo()
+                else
+                    activity.runOnUiThread {
+                        // The message with Undo comes when nothing is asked, else what to do next shows in its place. A tab
+                        // without its view cannot ask, see FragmentBase.track
+                        val undoDone = { if (done.isNotEmpty()) undo() }
+                        if (activity.isFinishing || activity.isDestroyed || view == null)
+                            undoDone()
+                        else
+                            askOrWarn(ask, groups.toSet(), undoDone)
+                    }
             } finally { post { load() } }
         }
     }
 
-    // The message with Undo follows the question, which would cover it until it times out; adding to the scope shows
-    // what to do next in its place
-    private fun offerScope(activity: Activity, apps: List<XApp>, undo: () -> Unit) {
-        val scope = Scope.getScope()
-        val missing = apps.filter { Scope.isMissing(it, scope) }
-        if (missing.isEmpty()) {
-            undo()
-            return
+    // The hooks assigned to an app before and after a change of the available ones
+    private class Changed(val app: XApp, val available: List<XHook>, val before: Set<String>, val after: Set<String>)
+}
+
+// The apps the framework was asked to add to the scope and gave no answer for yet. It drops a request which is still open
+// when a newer one comes, so each request has the apps of the ones before it too: tapping several apps in a row asks for all
+// of them, and one approval adds them all. Used on the main thread
+internal class ScopeRequests {
+    class Request(val number: Int, val apps: List<XApp>)
+
+    // What to restrict in an app once it is in the scope: all groups, these groups, or both when it was asked for twice
+    class Wanted(val app: XApp, val all: Boolean, val groups: Set<String>)
+
+    private val open = LinkedHashMap<String, Wanted>()
+    private val declined = HashMap<String, Wanted>()
+    private var last = 0
+
+    fun packages(): Set<String> = open.keys.toSet()
+
+    // For all groups without groups
+    fun ask(apps: List<XApp>, groups: Set<String>? = null): Request {
+        for (app in apps) {
+            val before = open[app.packageName]
+            open[app.packageName] =
+                Wanted(app, groups == null || before?.all == true, before?.groups.orEmpty() + groups.orEmpty())
+            declined.remove(app.packageName)
         }
-        activity.runOnUiThread {
-            // Not for a tab without its view, whose dialog would not be closed with it, see FragmentBase.track
-            if (activity.isFinishing || activity.isDestroyed || view == null) {
-                undo()
-                return@runOnUiThread
-            }
-            var adding = false
-            val dialog = MaterialAlertDialogBuilder(activity)
-                .setMessage(scopeOffer(activity, missing))
-                .setPositiveButton(R.string.title_add_to_scope) { _, _ ->
-                    adding = true
-                    addToScope(activity, missing) { post { load() } }
-                }
-                .setNegativeButton(R.string.title_not_now, null)
-                .show()
-            track(dialog) { if (!adding) undo() }
-        }
+        return Request(++last, open.values.map { it.app })
     }
 
-    private data class Bulked(val app: XApp, val available: List<XHook>, val before: Set<String>, val after: Set<String>)
+    // The apps which waited for an answer that added packages, which can be some of those asked for, see Scope.add
+    fun added(packages: List<String>): List<Wanted> = packages.mapNotNull { open.remove(it) ?: declined.remove(it) }
+
+    // No app of a failed request waits anymore; false for a dropped request, for whose apps the newer one asks. Vector fails
+    // a request for each app declined, without telling which, and can still add the others, so what they get is kept
+    fun failed(request: Request): Boolean {
+        if (request.number != last)
+            return false
+        declined.putAll(open)
+        open.clear()
+        return true
+    }
 }
 
 // What a preference stored as the name of a value, or the default when it has none or the value no longer exists
@@ -432,6 +507,7 @@ internal class AppsState(private val prefs: SharedPreferences) {
     var refreshing by mutableStateOf(false)
     var scopeUnknown by mutableStateOf(false)
     var changes by mutableIntStateOf(0)
+    var waiting by mutableStateOf<Set<String>>(emptySet()) // The packages the framework was asked to add to the scope
     // A stored filter which no longer exists falls back to user apps, like the former filter restricted
     var filter by mutableStateOf(prefs.getEnum(PREF_FILTER, AdapterApp.Filter.USER))
         private set
@@ -484,9 +560,6 @@ internal class AppsState(private val prefs: SharedPreferences) {
     }
 
     fun shownRows(): List<AdapterApp.Row> = rows.filter(shows())
-
-    // An app by name and uid, which the same app of another profile does not share
-    fun key(row: AdapterApp.Row): String = row.app.packageName + ":" + row.app.uid
 
     // The list of the sections the rows are in, see AdapterApp.bySection, which the filter and the search leave rows out of
     fun data(sections: Map<AdapterApp.Section, List<AdapterApp.Row>>): List<AppListItem> {

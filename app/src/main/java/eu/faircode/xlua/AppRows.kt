@@ -91,18 +91,24 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-// The title of a section, with how many of its groups are restricted and a button for all of them, above its card
+// The title of a section, with how many of its groups are restricted and a button for all of them, above its card. Only the
+// title when a search leaves groups out, which the button would change too without showing them
 @Composable
 internal fun AppSectionHeader(
     section: Int,
     allGroups: List<String>,
+    whole: Boolean,
     lookup: AssignmentIndex,
     onSection: (List<String>) -> Unit
 ) {
     val title = stringResource(section)
+    if (!whole) {
+        SectionLabel(title, Modifier.padding(start = 4.dp, top = 20.dp, end = 4.dp, bottom = 10.dp))
+        return
+    }
     val restricted = allGroups.count { lookup.of(it).isNotEmpty() }
     val complete = lookup.isComplete(allGroups)
-    val button = stringResource(if (complete) R.string.title_section_none else R.string.title_section_all)
+    val button = stringResource(if (complete) R.string.title_section_none else R.string.title_restrict)
     val described = stringResource(
         if (complete) R.string.title_section_none_of else R.string.title_section_all_of,
         title
@@ -204,15 +210,21 @@ internal fun AppGroupRow(
         restricted -> MaterialTheme.colorScheme.onSecondaryContainer
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
+    // Turned on outside the scope: restricted once the framework adds the app
+    val waits = hooks.any { it.id in state.waiting }
     val metaColor = when {
+        waits -> MaterialTheme.colorScheme.primary
         failed -> MaterialTheme.colorScheme.error
+        restricted && state.outside -> themeColor(R.attr.colorWarning)
         restricted -> MaterialTheme.colorScheme.primary
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     // A restricted group which did not restrict anything yet has nothing to say, the switch tells
     val meta = when {
+        waits -> stringResource(R.string.title_scope_waiting)
         assignments.isEmpty() -> stringResource(R.string.title_not_restricted)
         failed -> stringResource(R.string.title_group_error)
+        state.outside -> stringResource(R.string.title_nothing_applied)
         assignments.size < hooks.size -> pluralStringResource(
             R.plurals.title_group_partial, hooks.size, assignments.size, hooks.size
         )
@@ -295,7 +307,8 @@ internal fun AppGroupRow(
                         style = MaterialTheme.typography.bodySmall.copy(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         ),
-                        maxLines = 1,
+                        // All of it once the group is open
+                        maxLines = if (open) Int.MAX_VALUE else 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 if (meta != null)
@@ -333,6 +346,7 @@ internal fun AppGroupRow(
                 checked = restricted,
                 partial = restricted && assignments.size < hooks.size,
                 description = switchDescription,
+                waiting = waits,
                 onCheckedChange = { onGroup(group) }
             )
         }
@@ -341,14 +355,15 @@ internal fun AppGroupRow(
 
 @Composable
 internal fun AppHookRow(
-    group: String,
     hook: XHook,
     assignment: XAssignment?,
     state: AppState,
-    onHook: (String, XHook, Boolean) -> Unit
+    onHook: (XHook, Boolean) -> Unit
 ) {
     val context = LocalContext.current
+    val waits = hook.id in state.waiting
     val color = when {
+        waits -> MaterialTheme.colorScheme.primary
         assignment == null -> MaterialTheme.colorScheme.onSurfaceVariant
         assignment.exception != null -> MaterialTheme.colorScheme.error
         assignment.restricted && assignment.used > 0 -> MaterialTheme.colorScheme.primary
@@ -357,6 +372,7 @@ internal fun AppHookRow(
     // The dot of a hook which is not restricted is fainter than its text
     val dot = if (assignment == null) MaterialTheme.colorScheme.outline else color
     val status = when {
+        waits -> stringResource(R.string.title_scope_waiting)
         assignment == null -> stringResource(R.string.title_not_restricted)
         assignment.exception != null -> stringResource(R.string.title_hook_state_failed)
         assignment.restricted && assignment.used > 0 ->
@@ -386,7 +402,7 @@ internal fun AppHookRow(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
-                .toggleable(value = assignment != null, role = Role.Switch) { onHook(group, hook, it) }
+                .toggleable(value = assignment != null, role = Role.Switch) { onHook(hook, it) }
                 .padding(start = 8.dp, top = 4.dp, end = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -416,6 +432,7 @@ internal fun AppHookRow(
             AppSwitch(
                 checked = assignment != null,
                 partial = false,
+                waiting = waits,
                 modifier = Modifier
                     .padding(start = 8.dp)
                     .graphicsLayer {

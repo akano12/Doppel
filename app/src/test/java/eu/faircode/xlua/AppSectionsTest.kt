@@ -20,6 +20,8 @@
 package eu.faircode.xlua
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.text.Collator
@@ -100,6 +102,31 @@ class AppSectionsTest {
         assertEquals(NOW, app.assignments[app.assignments.indexOf(kept)].used)
         AdapterApp.setAssigned(app, available, emptySet())
         assertEquals(listOf(XAssignment(other)), app.assignments)
+    }
+
+    @Test fun scopeOfAnApp() {
+        val row = row()
+        val scope = setOf("com.example", "com.example.other")
+        assertEquals(true, Scope.isIn(row.app, scope))
+        assertEquals(false, Scope.isIn(row.app, emptySet()))
+        // Not known without a framework, and not offered for system server and Doppel itself
+        assertNull(Scope.isIn(row.app, null))
+        for (name in listOf("android", BuildConfig.APPLICATION_ID))
+            assertNull(Scope.isIn(XApp().apply { packageName = name }, scope))
+    }
+
+    @Test fun onlyARestrictedAppNeedsTheScope() {
+        val row = row()
+        assertFalse(row.withScope(false).unscoped)
+        row.restricted = 3
+        assertTrue(row.withScope(false).unscoped)
+        assertFalse(row.withScope(true).unscoped)
+        assertFalse(row.withScope(null).unscoped)
+        assertFalse(row.allRestricted())
+        row.restricted = 29
+        assertTrue(row.withScope(false).allRestricted())
+        // An app no hook is available for
+        assertFalse(AdapterApp.Row().allRestricted())
     }
 
     @Test fun overviewCountsTheFilter() {

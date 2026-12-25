@@ -50,9 +50,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -74,6 +73,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -81,9 +81,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -118,7 +120,9 @@ internal sealed class AppItem(val key: String, val type: String) {
     object Overview : AppItem("overview", "overview")
     object Options : AppItem("options", "options")
     object Banners : AppItem("banners", "banners")
-    class Section(val title: Int, val groups: List<String>) : AppItem("section:$title", "section")
+
+    // whole when all its groups are shown, not only the ones a search finds
+    class Section(val title: Int, val groups: List<String>, val whole: Boolean) : AppItem("section:$title", "section")
     class Group(val group: String, val first: Boolean, val last: Boolean, val open: Boolean) :
         AppItem("group:$group", "group")
 
@@ -131,12 +135,15 @@ internal sealed class AppItem(val key: String, val type: String) {
 private fun hookKey(group: String, id: String) = "hook:$group/$id"
 
 // The rows shown: the groups the search finds, a group found by its hooks with these, the hooks of the open groups in
-// the order of their names
+// the order of their names. The search takes the place of the cards above the groups, else its results would be below them,
+// behind the keyboard
 private fun appItems(context: Context, state: AppState): List<AppItem> {
     val items = ArrayList<AppItem>()
-    items.add(AppItem.Overview)
-    items.add(AppItem.Options)
-    items.add(AppItem.Banners)
+    if (!state.searching) {
+        items.add(AppItem.Overview)
+        items.add(AppItem.Options)
+        items.add(AppItem.Banners)
+    }
     var any = false
     val query = if (state.query.isEmpty()) null else Ui.Query(state.query)
     for ((section, allGroups) in state.sections) {
@@ -145,7 +152,7 @@ private fun appItems(context: Context, state: AppState): List<AppItem> {
         if (visible.isEmpty())
             continue
         any = true
-        items.add(AppItem.Section(section, allGroups))
+        items.add(AppItem.Section(section, allGroups, query == null))
         visible.forEachIndexed { index, group ->
             val byHooks = found[group]
             // A group the search found by its hooks is open and shows those
@@ -181,7 +188,7 @@ internal fun AppScreen(
     onSection: (List<String>) -> Unit,
     onToggle: (String) -> Unit,
     onGroup: (String) -> Unit,
-    onHook: (String, XHook, Boolean) -> Unit,
+    onHook: (XHook, Boolean) -> Unit,
     onScope: (Boolean) -> Unit,
     onForceStop: (Boolean) -> Unit,
     onNotify: (Boolean) -> Unit,
@@ -200,7 +207,9 @@ internal fun AppScreen(
     }
 
     // The rows, made again when what they show changes; not for each change of a switch, which the rows read themselves
-    val items = remember(context, state.sections, state.grouped, state.query, state.expanded, state.toggled) {
+    val items = remember(
+        context, state.sections, state.grouped, state.searching, state.query, state.expanded, state.toggled
+    ) {
         appItems(context, state)
     }
     val currentItems by rememberUpdatedState(items)
@@ -226,6 +235,14 @@ internal fun AppScreen(
         state.reveal?.let { id ->
             revealId = id
             state.reveal = null
+        }
+    }
+    // The results show from the first one, and the cards again once the search is closed: the list would stay at the row
+    // it was at. Not for a hook tapped in the log, which closes the search and is scrolled to
+    LaunchedEffect(Unit) {
+        snapshotFlow { state.searching to state.query }.drop(1).collect {
+            if (revealId == null)
+                listState.scrollToItem(0)
         }
     }
     LaunchedEffect(revealId) {
@@ -291,15 +308,12 @@ internal fun AppScreen(
         else
             null
     }
-    val summary = if (lastCall == null) baseSummary else stringResource(
-        R.string.title_pair,
-        baseSummary,
-        stringResource(
-            R.string.title_last_call,
-            Groups.getTitle(context, lastCall.second),
-            Ui.ago(context, lastCall.first)
-        )
-    )
+    val unscoped = restricted > 0 && state.outside
+    val summary = when {
+        state.waiting.isNotEmpty() -> stringResource(R.string.title_scope_waiting)
+        unscoped -> stringResource(R.string.title_pair, baseSummary, stringResource(R.string.title_nothing_applied))
+        else -> baseSummary
+    }
 
     Column(
         Modifier
@@ -312,16 +326,9 @@ internal fun AppScreen(
             summary = if (scrolled) baseSummary else null,
             focusRequester = focusRequester,
             onBack = onBack,
-            onLog = onLog,
-            onAppInfo = onAppInfo,
             onReport = onReport,
             onLaunch = onLaunch,
-            onToggleSearch = {
-                if (state.searching)
-                    closeSearch()
-                else
-                    state.searching = true
-            }
+            onSearch = { state.searching = true }
         )
 
         Box(Modifier.fillMaxSize()) {
@@ -340,11 +347,20 @@ internal fun AppScreen(
                                 total = groups.size,
                                 complete = complete,
                                 summary = summary,
+                                unscoped = unscoped,
+                                onAppInfo = onAppInfo,
                                 onRestrictAll = onRestrictAll
                             )
 
                             AppItem.Options -> OptionsCard(
                                 state = state,
+                                lastCall = if (lastCall == null) stringResource(R.string.title_log_empty)
+                                else stringResource(
+                                    R.string.title_last_call,
+                                    Groups.getTitle(context, lastCall.second),
+                                    Ui.ago(context, lastCall.first)
+                                ),
+                                onLog = onLog,
                                 onValues = onValues,
                                 onScope = onScope,
                                 onForceStop = onForceStop,
@@ -365,10 +381,16 @@ internal fun AppScreen(
                                         text = stringResource(R.string.title_integrity_protection)
                                     )
 
-                                // Not while it is known to be out of the scope, where no restriction applies
-                                if (state.crashed > 0 && app.assignments.isNotEmpty() &&
-                                    (state.scopeChecked || !state.scopeVisible)
-                                )
+                                // Like of a restored backup, or after the app was removed from the scope
+                                if (unscoped && !state.asked)
+                                    Banner(
+                                        icon = R.drawable.ic_error,
+                                        text = stringResource(R.string.title_not_in_scope_hint),
+                                        button = stringResource(R.string.title_add_to_scope),
+                                        onButton = { onScope(true) }
+                                    )
+
+                                if (state.crashed > 0 && app.assignments.isNotEmpty() && !state.outside)
                                     Banner(
                                         icon = R.drawable.ic_error,
                                         text = stringResource(
@@ -396,6 +418,7 @@ internal fun AppScreen(
                             is AppItem.Section -> AppSectionHeader(
                                 section = item.title,
                                 allGroups = item.groups,
+                                whole = item.whole,
                                 lookup = lookup,
                                 onSection = onSection
                             )
@@ -412,7 +435,6 @@ internal fun AppScreen(
 
                             is AppItem.Hook -> HookPanelRow(item) {
                                 AppHookRow(
-                                    group = item.group,
                                     hook = item.hook,
                                     assignment = lookup.byId[item.hook.id],
                                     state = state,
@@ -453,19 +475,17 @@ internal fun AppScreen(
     }
 }
 
+// The arrow closes the search too, which has the whole width beside it
 @Composable
 private fun AppBar(
     state: AppState,
     summary: String?,
     focusRequester: FocusRequester,
     onBack: () -> Unit,
-    onLog: () -> Unit,
-    onAppInfo: () -> Unit,
     onReport: () -> Unit,
     onLaunch: () -> Unit,
-    onToggleSearch: () -> Unit
+    onSearch: () -> Unit
 ) {
-    var menu by remember { mutableStateOf(false) }
     Row(
         Modifier
             .fillMaxWidth()
@@ -488,10 +508,11 @@ private fun AppBar(
                     // Another search opens the groups found by their hooks again
                     state.toggled = emptySet()
                 },
-                modifier = Modifier.weight(1f),
+                // As far as the cards below it
+                modifier = Modifier.weight(1f).padding(end = 12.dp),
                 focusRequester = focusRequester
             )
-        else
+        else {
             Column(
                 Modifier
                     .weight(1f)
@@ -515,42 +536,18 @@ private fun AppBar(
                         overflow = TextOverflow.Ellipsis
                     )
             }
-        SearchToggleButton(state.searching, onToggleSearch)
-        if (state.launchable)
-            IconButton(onClick = onLaunch) {
+            SearchToggleButton(false, onSearch)
+            if (state.launchable)
+                IconButton(onClick = onLaunch) {
+                    Icon(
+                        painterResource(R.drawable.ic_open),
+                        contentDescription = stringResource(R.string.menu_launch)
+                    )
+                }
+            IconButton(onClick = onReport) {
                 Icon(
-                    painterResource(R.drawable.ic_open),
-                    contentDescription = stringResource(R.string.menu_launch)
-                )
-            }
-        Box {
-            IconButton(onClick = { menu = true }) {
-                Icon(
-                    painterResource(R.drawable.ic_more),
-                    contentDescription = stringResource(R.string.title_more)
-                )
-            }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.menu_view_log)) },
-                    onClick = {
-                        menu = false
-                        onLog()
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.menu_app_info)) },
-                    onClick = {
-                        menu = false
-                        onAppInfo()
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.title_problem_report)) },
-                    onClick = {
-                        menu = false
-                        onReport()
-                    }
+                    painterResource(R.drawable.ic_bug),
+                    contentDescription = stringResource(R.string.title_problem_report)
                 )
             }
         }
@@ -565,8 +562,16 @@ private fun OverviewCard(
     total: Int,
     complete: Boolean,
     summary: String,
+    unscoped: Boolean,
+    onAppInfo: () -> Unit,
     onRestrictAll: () -> Unit
 ) {
+    val warning = themeColor(R.attr.colorWarning)
+    // All which is not restricted yet waits for the scope
+    val waits = state.waiting.isNotEmpty() && remember(state.waiting, state.tick, app, state.grouped) {
+        val assigned = app.assignments.mapTo(HashSet()) { it.id }
+        state.grouped.values.all { hooks -> hooks.all { it.id in state.waiting || it.id in assigned } }
+    }
     val progress by animateFloatAsState(
         targetValue = if (total == 0) 0f else restricted.toFloat() / total,
         animationSpec = tween(),
@@ -578,7 +583,8 @@ private fun OverviewCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         elevation = CardDefaults.cardElevation(0.dp)
     ) {
-        Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 6.dp)) {
+        // The touch target of App info is larger than its icon, which ends where the switch below it does
+        Column(Modifier.padding(start = 16.dp, top = 16.dp, end = 4.dp, bottom = 6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AppIcon(app.packageName, app.icon, 52.dp)
                 Column(Modifier.weight(1f).padding(start = 14.dp)) {
@@ -601,17 +607,26 @@ private fun OverviewCard(
                         state.version?.let { AppBadge(it, code = true) }
                     }
                 }
+                IconButton(onClick = onAppInfo) {
+                    Icon(
+                        painterResource(R.drawable.ic_info),
+                        contentDescription = stringResource(R.string.menu_app_info),
+                        modifier = Modifier.size(24.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
 
             HorizontalDivider(
-                Modifier.padding(top = 14.dp),
+                Modifier.padding(top = 14.dp, end = 12.dp),
                 color = MaterialTheme.colorScheme.outlineVariant
             )
 
-            // The share of the groups restricted and the last call, with a dash when not all hooks are
+            // The share of the groups restricted, with a dash when not all hooks are
             Row(
                 Modifier
                     .fillMaxWidth()
+                    .padding(end = 12.dp)
                     .heightIn(min = 64.dp)
                     .triStateToggleable(
                         state = toggleState(restricted > 0, restricted > 0 && !complete),
@@ -625,7 +640,7 @@ private fun OverviewCard(
                         progress = { progress },
                         modifier = Modifier.fillMaxSize(),
                         strokeWidth = 5.dp,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = if (unscoped) warning else MaterialTheme.colorScheme.primary,
                         trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
                     )
                     Text(
@@ -644,14 +659,19 @@ private fun OverviewCard(
                         summary,
                         Modifier.padding(top = 2.dp),
                         style = MaterialTheme.typography.bodySmall.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = when {
+                                state.waiting.isNotEmpty() -> MaterialTheme.colorScheme.primary
+                                unscoped -> warning
+                                else -> MaterialTheme.colorScheme.onSurfaceVariant
+                            }
                         )
                     )
                 }
                 AppSwitch(
                     checked = restricted > 0,
                     partial = restricted > 0 && !complete,
-                    modifier = Modifier.padding(start = 8.dp)
+                    modifier = Modifier.padding(start = 8.dp),
+                    waiting = waits
                 )
             }
         }
@@ -661,6 +681,8 @@ private fun OverviewCard(
 @Composable
 private fun OptionsCard(
     state: AppState,
+    lastCall: String,
+    onLog: () -> Unit,
     onValues: () -> Unit,
     onScope: (Boolean) -> Unit,
     onForceStop: (Boolean) -> Unit,
@@ -684,9 +706,12 @@ private fun OptionsCard(
             if (state.scopeVisible)
                 CheckRow(
                     title = stringResource(R.string.title_scope),
-                    subtitle = stringResource(R.string.title_scope_hint),
+                    subtitle = stringResource(
+                        if (state.asked) R.string.title_scope_waiting else R.string.title_scope_hint
+                    ),
                     checked = state.scopeChecked,
-                    onChange = onScope
+                    onChange = onScope,
+                    waiting = state.asked
                 )
 
             if (state.scopeVisible)
@@ -711,24 +736,25 @@ private fun OptionsCard(
                 onChange = onNotify
             )
 
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+            LinkRow(
+                title = stringResource(R.string.menu_view_log),
+                subtitle = lastCall,
+                onClick = onLog
+            )
+
             if (state.hasValues) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 val values = if (state.values == 0)
                     stringResource(R.string.title_values_none)
                 else
                     pluralStringResource(R.plurals.title_values_own, state.values, state.values)
-                OptionRow(
+                LinkRow(
                     title = stringResource(R.string.title_values_app),
                     subtitle = values,
-                    modifier = Modifier.clickable(onClick = onValues)
-                ) {
-                    Icon(
-                        painterResource(R.drawable.ic_chevron_right),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        tint = MaterialTheme.colorScheme.outline
-                    )
-                }
+                    onClick = onValues
+                )
             }
         }
     }
@@ -741,11 +767,14 @@ private fun CheckRow(
     subtitle: String,
     checked: Boolean,
     onChange: (Boolean) -> Unit,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    waiting: Boolean = false
 ) {
+    val primary = MaterialTheme.colorScheme.primary
     OptionRow(
         title = title,
         subtitle = subtitle,
+        subtitleColor = if (waiting) primary else MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.toggleable(
             value = checked,
             enabled = enabled,
@@ -756,8 +785,29 @@ private fun CheckRow(
         Checkbox(
             checked = checked,
             onCheckedChange = null,
-            modifier = Modifier.minimumInteractiveComponentSize(),
-            enabled = enabled
+            modifier = Modifier
+                .minimumInteractiveComponentSize()
+                .then(if (waiting) Modifier.dashedOutline(primary, DpSize(20.dp, 20.dp), 3.dp) else Modifier),
+            enabled = enabled,
+            colors = if (waiting) CheckboxDefaults.colors(uncheckedColor = Color.Transparent)
+            else CheckboxDefaults.colors()
+        )
+    }
+}
+
+// A row which opens another screen
+@Composable
+private fun LinkRow(title: String, subtitle: String, onClick: () -> Unit) {
+    OptionRow(
+        title = title,
+        subtitle = subtitle,
+        modifier = Modifier.clickable(onClick = onClick)
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_chevron_right),
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = MaterialTheme.colorScheme.outline
         )
     }
 }
@@ -767,6 +817,7 @@ private fun OptionRow(
     title: String,
     subtitle: String,
     modifier: Modifier,
+    subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     trailing: @Composable () -> Unit
 ) {
     Row(
@@ -781,9 +832,7 @@ private fun OptionRow(
             Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(
                 subtitle,
-                style = MaterialTheme.typography.bodySmall.copy(
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                style = MaterialTheme.typography.bodySmall.copy(color = subtitleColor)
             )
         }
         Box(Modifier.padding(start = 8.dp), contentAlignment = Alignment.Center) {

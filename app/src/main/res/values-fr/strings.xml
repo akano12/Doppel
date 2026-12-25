@@ -118,11 +118,6 @@
         <item quantity="many">Restreint %1$d applis</item>
         <item quantity="other">Restreint %1$d applis</item>
     </plurals>
-    <plurals name="msg_groups_restricted">
-        <item quantity="one">%1$s : %2$d groupe sur %3$d restreint</item>
-        <item quantity="many">%1$s : %2$d groupes sur %3$d restreints</item>
-        <item quantity="other">%1$s : %2$d groupes sur %3$d restreints</item>
-    </plurals>
     <plurals name="title_changes">
         <item quantity="one">%d modification</item>
         <item quantity="many">%d modifications</item>
@@ -223,7 +218,7 @@
     <string name="title_installed_ago">Installée · %1$s</string>
     <string name="title_review">Vérifier</string>
     <string name="title_restrictions_added">Restrictions ajoutées</string>
-    <string name="title_last_call">dernier appel %1$s, %2$s</string>
+    <string name="title_last_call">Dernier appel : %1$s, %2$s</string>
     <string name="title_uid">uid %1$d</string>
     <string name="title_of">%1$d sur %2$d</string>
     <string name="title_values_none">Toutes issues des valeurs pour toutes les applis</string>
@@ -269,6 +264,7 @@
     <string name="title_expand">Développer</string>
     <string name="title_collapse">Réduire</string>
     <string name="msg_restricted_all">%1$s : tous les groupes restreints</string>
+    <string name="msg_removed_all">%1$s : tous les groupes retirés</string>
     <string name="title_undo">Annuler</string>
     <string name="menu_search">Rechercher</string>
     <string name="title_close_search">Fermer la recherche</string>
@@ -353,13 +349,9 @@
     </plurals>
 
     <string name="title_restrict_all_groups">Tout restreindre</string>
-    <string name="title_remove_all">Tout retirer</string>
-    <string name="title_groups">Groupes</string>
-    <string name="title_show_groups">Afficher les groupes</string>
-    <string name="title_done">OK</string>
     <string name="title_sheet_more">Ouvrir la page de l’appli</string>
     <string name="title_section_all">Tous</string>
-    <string name="title_section_none">Aucun</string>
+    <string name="title_section_none">Retirer</string>
     <string name="title_section_all_of">Tout restreindre dans %1$s</string>
     <string name="title_section_none_of">Tout retirer dans %1$s</string>
     <plurals name="title_groups_restricted">
@@ -369,7 +361,12 @@
     </plurals>
     <string name="title_bootloop">Restreindre peut provoquer un redémarrage en boucle</string>
     <string name="title_integrity_protection">Cette appli dispose de la protection de l’intégrité de Google Play, qui peut la faire planter dès qu’elle est dans la portée du framework, même sans restrictions</string>
+    <string name="title_integrity_protection_apps">Ces applis disposent de la protection de l’intégrité de Google Play, qui peut les faire planter dès qu’elles sont dans la portée du framework, même sans restrictions</string>
+    <string name="title_leave_out">Exclure</string>
     <string name="title_scope">Dans la portée du framework</string>
+    <!-- Below the name of an app in the list -->
+    <string name="title_scope_waiting">En attente de votre accord</string>
+    <string name="title_nothing_applied">Rien n’est encore appliqué</string>
     <string name="title_scope_hint">Charger Doppel dans l’appli pour que ses restrictions s’appliquent</string>
     <string name="msg_scope_requested">Approuvez la demande du framework pour ajouter l’appli</string>
     <string name="msg_scope_failed">Impossible de modifier la portée : %1$s</string>
@@ -383,7 +380,7 @@
         <item quantity="other">%2$d applis sont restreintes, mais hors de la portée du framework, donc rien ne leur est appliqué. Les ajouter à la portée ?</item>
     </plurals>
     <string name="title_first_steps">Avant de commencer</string>
-    <string name="msg_first_steps">Une appli est protégée lorsqu’elle est restreinte ici et également ajoutée à la portée de Doppel dans le framework (LSPosed). Les applis hors de la portée affichent « Hors portée » dans la liste.</string>
+    <string name="msg_first_steps">Une appli est protégée lorsqu’elle est restreinte ici et également ajoutée à la portée de Doppel dans le framework (LSPosed). Touchez « Restreindre » à côté d’une appli et approuvez la demande du framework.</string>
     <string name="title_force_stop">Arrêter automatiquement</string>
     <string name="title_force_stop_hint">Arrêter l’appli pour appliquer les modifications immédiatement</string>
     <string name="title_notify_usage">Signaler les restrictions</string>
@@ -657,23 +654,9 @@
         <item quantity="many">%1$s · %2$d applis</item>
         <item quantity="other">%1$s · %2$d applis</item>
     </plurals>
-    <string name="title_groups_of">Groupes de</string>
     <string name="title_fraction">%1$d/%2$d</string>
     <string name="title_expanded">Développé</string>
     <string name="title_collapsed">Réduit</string>
-    <plurals name="title_section_all_restricted">
-        <item quantity="one">%1$d restreint</item>
-        <item quantity="many">Les %1$d restreints</item>
-        <item quantity="other">Les %1$d restreints</item>
-    </plurals>
-    <string name="title_section_none_restricted">Aucun restreint</string>
-    <string name="title_section_let_through">%1$d sur %2$d · %3$s autorisé</string>
-    <string name="title_all_groups_restricted">Tous les groupes restreints</string>
-    <plurals name="title_groups_let_through">
-        <item quantity="one">%1$d groupe autorisé</item>
-        <item quantity="many">%1$d groupes autorisés</item>
-        <item quantity="other">%1$d groupes autorisés</item>
-    </plurals>
     <string name="msg_group_restricted">%1$s : restreint pour %2$s</string>
     <string name="title_value_used_with">Utilisé uniquement lorsque Position est « %1$s »</string>
 

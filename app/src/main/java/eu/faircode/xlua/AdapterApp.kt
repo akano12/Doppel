@@ -47,7 +47,12 @@ internal class AdapterApp private constructor() {
         @JvmField var usedGroup: String? = null
         @JvmField var assigned: Long = -1
         @JvmField var error: Boolean = false
-        @JvmField var unscoped: Boolean = false
+        // Whether the app is in the scope of the framework, null when it cannot be told or changed, see Scope.isIn
+        @JvmField var inScope: Boolean? = null
+
+        // Restricted, but outside the scope, so nothing is applied
+        val unscoped: Boolean
+            get() = restricted > 0 && inScope == false
 
         private var haystack: Ui.Haystack? = null
 
@@ -76,8 +81,12 @@ internal class AdapterApp private constructor() {
             return !error && restricted == 0 && groups > 0 && !app.isSystemServer()
         }
 
-        // The same row with another scope, for a scope read after the rows were made; a new row, so the list shows it
-        fun withUnscoped(unscoped: Boolean): Row {
+        // Each group has a restriction
+        fun allRestricted(): Boolean = restricted > 0 && restricted >= groups
+
+        // The same row with another scope, for one changed or read after the rows were made; a new row, so the list
+        // shows it
+        fun withScope(inScope: Boolean?): Row {
             val row = Row()
             row.app = app
             row.groups = groups
@@ -86,7 +95,7 @@ internal class AdapterApp private constructor() {
             row.usedGroup = usedGroup
             row.assigned = assigned
             row.error = error
-            row.unscoped = unscoped
+            row.inScope = inScope
             row.haystack = haystack
             return row
         }

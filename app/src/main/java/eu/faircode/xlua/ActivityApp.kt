@@ -179,7 +179,7 @@ class ActivityApp : ActivityBase() {
                 // Most system apps cannot be opened
                 val launchable = context.packageManager.getLaunchIntentForPackage(app.packageName) != null
                 val version = getVersionName(context, app.packageName)
-                val integrity = hasIntegrityProtection(context, app.packageName)
+                val integrity = Protection.detects(context, app.packageName)
                 val crashed = getCrashed(context, app)
                 postUnlessGone {
                     // Changed while loading, which was sent after the data was read, on the same background thread;
@@ -259,9 +259,38 @@ class ActivityApp : ActivityBase() {
         }
     }
 
+    // In the scope, what was turned on outside it is restricted now
     private fun setScope(inScope: Boolean) {
-        state.scopeVisible = true
-        state.scopeChecked = inScope
+        val waited = state.tellScope(inScope)
+        if (waited.isNotEmpty())
+            assign(state.grouped.values.flatten().filter { it.id in waited }, true)
+    }
+
+    // Asks the framework to add the app to its scope, which asks the user. The box and the hooks to restrict with it wait
+    // for the answer, since a restriction does nothing outside the scope
+    private fun askScope(hooks: List<XHook>) {
+        val app = state.app ?: return
+        state.wait(hooks)
+        val request = ++state.scopeRequests
+        addToScope(this, listOf(app)) { added, failure ->
+            if (app.packageName in added)
+                // Also when the screen is gone, since the user can approve in a notification after leaving it: the app
+                // should not be in the scope without what was turned on for it
+                runOnUiThread {
+                    state.dirty = !app.stopsAutomatically()
+                    state.tick++
+                    setScope(true)
+                }
+            else if (failure != null)
+                postUnlessGone {
+                    // LSPosed fails a request still open when a newer one comes, which reports for itself (Vector drops
+                    // it unanswered)
+                    if (request == state.scopeRequests) {
+                        state.stopWaiting()
+                        Ui.message(this, failure)
+                    }
+                }
+        }
     }
 
     // Turning it on asks the framework (which asks the user) and shows the real state in the callback;
@@ -269,36 +298,9 @@ class ActivityApp : ActivityBase() {
     private fun toggleScope(checked: Boolean) {
         val app = state.app ?: return
         val pkg = app.packageName
-        if (checked) {
-            Ui.message(this, getString(R.string.msg_scope_requested))
-            val request = ++state.scopeRequests
-            state.scopeChecked = true
-            run(TAG) {
-                Scope.add(pkg) { added, failure ->
-                    val nowInScope = pkg in added
-                    // Also when the screen is gone, since the user can approve in a notification after leaving it:
-                    // the app should not keep running without its hooks
-                    if (nowInScope && app.stopsAutomatically())
-                        try {
-                            Data.forceStop(applicationContext, app)
-                        } catch (ex: Throwable) {
-                            error(TAG, ex)
-                        }
-                    postUnlessGone {
-                        // LSPosed fails a request still open when a newer one comes, which reports for itself (Vector
-                        // drops it unanswered)
-                        if (!nowInScope && request != state.scopeRequests)
-                            return@postUnlessGone
-                        setScope(nowInScope)
-                        if (nowInScope) {
-                            state.dirty = !app.stopsAutomatically()
-                            state.tick++
-                        } else if (failure != null)
-                            Ui.message(this, getString(R.string.msg_scope_failed, failure))
-                    }
-                }
-            }
-        } else {
+        if (checked)
+            askScope(emptyList())
+        else {
             state.scopeChecked = false
             scopeChanged {
                 Scope.remove(pkg)
@@ -380,9 +382,9 @@ class ActivityApp : ActivityBase() {
     private fun toggleSection(groups: List<String>) {
         val app = state.app ?: return
         if (AssignmentIndex(app, state.grouped).isComplete(groups))
-            assign(groups, false)
+            assignGroups(groups, false)
         else
-            Ui.restrictAll(this, app) { assign(groups, true) }?.let(::track)
+            Ui.restrictAll(this, app) { assignGroups(groups, true) }?.let(::track)
     }
 
     // The row of a group opens its hooks; a group the search found by its hooks opens them instead of the ones of the
@@ -403,27 +405,32 @@ class ActivityApp : ActivityBase() {
 
     // A switch with a dash applies all hooks of the group, like Restrict all; only a complete group is switched off
     private fun toggleGroup(group: String) {
-        assign(listOf(group), !AssignmentIndex(state.app, state.grouped).isComplete(group))
+        assignGroups(listOf(group), !AssignmentIndex(state.app, state.grouped).isComplete(group))
     }
 
-    private fun toggleHook(group: String, hook: XHook, assign: Boolean) {
-        assign(listOf(group), listOf(hook), assign)
+    private fun toggleHook(hook: XHook, assign: Boolean) {
+        assign(listOf(hook), assign)
     }
 
-    private fun assign(groups: List<String>, assign: Boolean) {
+    private fun assignGroups(groups: List<String>, assign: Boolean) {
         val candidates = ArrayList<XHook>()
         for (group in groups)
             state.grouped[group]?.let { candidates.addAll(it) }
-        assign(groups, candidates, assign)
+        assign(candidates, assign)
     }
 
     // Updates the assignments shown right away, the service in the background, with one call,
     // which stops the app once when it is stopped automatically
-    private fun assign(groups: List<String>, candidates: List<XHook>, assign: Boolean) {
+    private fun assign(candidates: List<XHook>, assign: Boolean) {
         val app = state.app ?: return
         // By id, once: a group can have hundreds of hooks and an app thousands of assignments
         val assigned = app.assignments.mapTo(HashSet()) { it.id }
         val hooks = candidates.filter { (it.id in assigned) != assign }
+        // Removing needs no scope
+        if (assign && hooks.isNotEmpty() && state.outside) {
+            askScope(hooks)
+            return
+        }
         if (assign)
             hooks.forEach { app.assignments.add(XAssignment(it)) }
         else {
@@ -439,7 +446,8 @@ class ActivityApp : ActivityBase() {
         state.dirty = !app.stopsAutomatically()
         state.changes++
         val context = applicationContext
-        run(TAG) {
+        // Not run, which does nothing when the screen is gone, see askScope
+        Ui.submit(Ui.Task {
             try {
                 Data.assign(context, app, hooks, assign)
             } catch (ex: Throwable) {
@@ -450,7 +458,7 @@ class ActivityApp : ActivityBase() {
                 }
                 throw ex
             }
-        }
+        }) { ex -> error(TAG, ex) }
     }
 
     private fun forceStop() {
@@ -511,15 +519,6 @@ class ActivityApp : ActivityBase() {
         }
     }
 
-    // Reads the APKs of the app, so not on the main thread
-    private fun hasIntegrityProtection(context: Context, packageName: String): Boolean {
-        return try {
-            Protection.detects(Util.getApplicationInfo(context.packageManager, packageName, 0))
-        } catch (ignored: PackageManager.NameNotFoundException) {
-            false
-        }
-    }
-
     private fun isInstalled(context: Context, packageName: String, uid: Int): Boolean {
         return try {
             val ai: ApplicationInfo = Util.getApplicationInfo(context.packageManager, packageName, 0)
@@ -546,6 +545,10 @@ internal class AppState(val packageName: String, var uid: Int) {
     var scopeRequests by mutableIntStateOf(0) // Scope requests made here, a newer one supersedes the ones before
     var scopeVisible by mutableStateOf(false)
     var scopeChecked by mutableStateOf(false)
+    var asked by mutableStateOf(false) // The framework was asked for the scope and gave no answer yet
+        private set
+    var waiting by mutableStateOf<Set<String>>(emptySet()) // The ids of the hooks to restrict once it adds the app
+        private set
     var loading by mutableStateOf(true)
     var loaded by mutableStateOf(false)
     var failure by mutableStateOf<String?>(null) // Why the app is not shown, see LoadFailed
@@ -562,4 +565,28 @@ internal class AppState(val packageName: String, var uid: Int) {
     var tick by mutableIntStateOf(0) // The assignments change in place
 
     val query: String get() = text.trim()
+
+    // Known to be outside the scope, where no restriction applies
+    val outside: Boolean get() = scopeVisible && !scopeChecked
+
+    fun wait(hooks: List<XHook>) {
+        asked = true
+        waiting = waiting + hooks.map { it.id }
+    }
+
+    // Returns the ids which waited
+    fun stopWaiting(): Set<String> {
+        val waited = waiting
+        asked = false
+        waiting = emptySet()
+        return waited
+    }
+
+    // Whether the app is in the scope; returns the ids of the hooks which waited for it. Outside it they still wait, since
+    // the screen also reads the scope while the request is open
+    fun tellScope(inScope: Boolean): Set<String> {
+        scopeVisible = true
+        scopeChecked = inScope
+        return if (inScope) stopWaiting() else emptySet()
+    }
 }
