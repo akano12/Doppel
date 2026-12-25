@@ -77,6 +77,16 @@
 
     <string name="msg_saved">Guardado</string>
     <string name="msg_saved_restart">Guardado, reinicia las apps para aplicarlo</string>
+    <plurals name="title_stop_apps">
+        <item quantity="one">Detener %1$d app</item>
+        <item quantity="many">Detener %1$d apps</item>
+        <item quantity="other">Detener %1$d apps</item>
+    </plurals>
+    <plurals name="msg_apps_stopped">
+        <item quantity="one">%1$d app detenida</item>
+        <item quantity="many">%1$d apps detenidas</item>
+        <item quantity="other">%1$d apps detenidas</item>
+    </plurals>
     <string name="msg_saved_reboot">Guardado, reinicia el dispositivo para aplicarlo</string>
     <string name="msg_invalid">Valor no válido: %1$s</string>
     <string name="rule_serial">De 6 a 20 letras y dígitos</string>

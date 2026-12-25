@@ -77,6 +77,22 @@
 
     <string name="msg_saved">تم الحفظ</string>
     <string name="msg_saved_restart">تم الحفظ، أعد تشغيل التطبيقات للتطبيق</string>
+    <plurals name="title_stop_apps">
+        <item quantity="zero">إيقاف %1$d تطبيق</item>
+        <item quantity="one">إيقاف %1$d تطبيق</item>
+        <item quantity="two">إيقاف %1$d تطبيقين</item>
+        <item quantity="few">إيقاف %1$d تطبيقات</item>
+        <item quantity="many">إيقاف %1$d تطبيقًا</item>
+        <item quantity="other">إيقاف %1$d تطبيق</item>
+    </plurals>
+    <plurals name="msg_apps_stopped">
+        <item quantity="zero">تم إيقاف %1$d تطبيق</item>
+        <item quantity="one">تم إيقاف %1$d تطبيق</item>
+        <item quantity="two">تم إيقاف %1$d تطبيقين</item>
+        <item quantity="few">تم إيقاف %1$d تطبيقات</item>
+        <item quantity="many">تم إيقاف %1$d تطبيقًا</item>
+        <item quantity="other">تم إيقاف %1$d تطبيق</item>
+    </plurals>
     <string name="msg_saved_reboot">تم الحفظ، أعد تشغيل الجهاز للتطبيق</string>
     <string name="msg_invalid">قيمة غير صالحة: %1$s</string>
     <string name="rule_serial">من 6 إلى 20 حرفًا ورقمًا</string>

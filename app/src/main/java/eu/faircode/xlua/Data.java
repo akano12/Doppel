@@ -34,6 +34,7 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -507,6 +508,38 @@ final class Data {
         try (Cursor cursor = query(context, "getAllSettings", null)) {
             while (cursor.moveToNext())
                 result.add(new String[]{cursor.getString(0), cursor.getString(1), cursor.getString(2)});
+        }
+        return result;
+    }
+
+    // The apps which run with an old value until they start again, after settings of all apps were changed, but for those
+    // which are not stopped automatically
+    static List<XApp> getOutdated(Context context, List<XHook> hooks, Set<String> changed) {
+        Map<String, Map<String, String>> own = new HashMap<>();
+        for (String[] setting : getAllSettings(context))
+            own.computeIfAbsent(setting[0], category -> new HashMap<>()).put(setting[1], setting[2]);
+        return getOutdated(getApps(context), hooks, own, changed);
+    }
+
+    // Those with a hook which reads a changed setting, unless they have their own; own has the settings by package name
+    static List<XApp> getOutdated(List<XApp> apps, List<XHook> hooks, Map<String, Map<String, String>> own, Set<String> changed) {
+        Map<String, Set<String>> readers = new HashMap<>(); // The changed settings by the id of the hooks which read them
+        for (XHook hook : hooks)
+            for (String setting : hook.getSettings())
+                for (String key : changed)
+                    if (setting.equals(FakeIds.baseKey(key)))
+                        readers.computeIfAbsent(hook.getId(), id -> new HashSet<>()).add(key);
+
+        List<XApp> result = new ArrayList<>();
+        for (XApp app : apps) {
+            if (!app.stopsAutomatically())
+                continue;
+            Map<String, String> settings = own.getOrDefault(app.packageName, Collections.emptyMap());
+            for (XAssignment assignment : app.assignments)
+                if (readers.getOrDefault(assignment.id, Collections.emptySet()).stream().anyMatch(key -> FakeIds.inherits(key, settings))) {
+                    result.add(app);
+                    break;
+                }
         }
         return result;
     }

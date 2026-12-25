@@ -77,6 +77,16 @@
 
     <string name="msg_saved">Salvo</string>
     <string name="msg_saved_restart">Salvo, reinicie os apps para aplicar</string>
+    <plurals name="title_stop_apps">
+        <item quantity="one">Parar %1$d app</item>
+        <item quantity="many">Parar %1$d apps</item>
+        <item quantity="other">Parar %1$d apps</item>
+    </plurals>
+    <plurals name="msg_apps_stopped">
+        <item quantity="one">%1$d app parado</item>
+        <item quantity="many">%1$d apps parados</item>
+        <item quantity="other">%1$d apps parados</item>
+    </plurals>
     <string name="msg_saved_reboot">Salvo, reinicie o dispositivo para aplicar</string>
     <string name="msg_invalid">Valor inválido: %1$s</string>
     <string name="rule_serial">6 a 20 letras e dígitos</string>

@@ -77,6 +77,16 @@
 
     <string name="msg_saved">Enregistré</string>
     <string name="msg_saved_restart">Enregistré, redémarrez les applis pour l’appliquer</string>
+    <plurals name="title_stop_apps">
+        <item quantity="one">Arrêter %1$d appli</item>
+        <item quantity="many">Arrêter %1$d applis</item>
+        <item quantity="other">Arrêter %1$d applis</item>
+    </plurals>
+    <plurals name="msg_apps_stopped">
+        <item quantity="one">%1$d appli arrêtée</item>
+        <item quantity="many">%1$d applis arrêtées</item>
+        <item quantity="other">%1$d applis arrêtées</item>
+    </plurals>
     <string name="msg_saved_reboot">Enregistré, redémarrez l’appareil pour l’appliquer</string>
     <string name="msg_invalid">Valeur non valide : %1$s</string>
     <string name="rule_serial">De 6 à 20 lettres et chiffres</string>

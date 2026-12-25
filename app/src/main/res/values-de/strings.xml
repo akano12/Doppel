@@ -77,6 +77,14 @@
 
     <string name="msg_saved">Gespeichert</string>
     <string name="msg_saved_restart">Gespeichert, starte die Apps neu, um es anzuwenden</string>
+    <plurals name="title_stop_apps">
+        <item quantity="one">%1$d App beenden</item>
+        <item quantity="other">%1$d Apps beenden</item>
+    </plurals>
+    <plurals name="msg_apps_stopped">
+        <item quantity="one">%1$d App beendet</item>
+        <item quantity="other">%1$d Apps beendet</item>
+    </plurals>
     <string name="msg_saved_reboot">Gespeichert, starte das Gerät neu, um es anzuwenden</string>
     <string name="msg_invalid">Ungültiger Wert: %1$s</string>
     <string name="rule_serial">6 bis 20 Buchstaben und Ziffern</string>

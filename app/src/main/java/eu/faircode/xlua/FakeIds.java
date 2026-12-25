@@ -126,6 +126,16 @@ final class FakeIds {
         return (settings.get(key) == null ? null : FIXED);
     }
 
+    // Whether an app with these settings of its own takes a setting of all apps, the value or the mode of an identifier too:
+    // an identifier fixed for the app without a value is the value of all apps, as the settings are merged
+    static boolean inherits(String key, Map<String, String> app) {
+        String base = baseKey(key);
+        if (!isId(base))
+            return (app.get(key) == null);
+        String mode = getOwnMode(base, app);
+        return (mode == null || (base.equals(key) && FIXED.equals(mode) && app.get(key) == null));
+    }
+
     // The values the service derives for an app, by name, new each boot of the secret of the boot, the default Android
     // ID of the kept one; the identifiers are of the developer (see signer), which apps sharing a user id have too,
     // else of the app when its signatures were never read; the DRM id is of the app, like the one of Widevine

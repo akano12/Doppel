@@ -77,6 +77,12 @@
 
     <string name="msg_saved">已保存</string>
     <string name="msg_saved_restart">已保存，重启应用后生效</string>
+    <plurals name="title_stop_apps">
+        <item quantity="other">停止 %1$d 个应用</item>
+    </plurals>
+    <plurals name="msg_apps_stopped">
+        <item quantity="other">已停止 %1$d 个应用</item>
+    </plurals>
     <string name="msg_saved_reboot">已保存，重启设备后生效</string>
     <string name="msg_invalid">无效值：%1$s</string>
     <string name="rule_serial">6 到 20 个字母和数字</string>

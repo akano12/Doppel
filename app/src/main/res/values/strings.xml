@@ -102,6 +102,15 @@
     <!-- Messages -->
     <string name="msg_saved">Saved</string>
     <string name="msg_saved_restart">Saved, restart apps to apply</string>
+    <!-- After saving values for all apps: the action of the message, and what it did -->
+    <plurals name="title_stop_apps">
+        <item quantity="one">Stop %1$d app</item>
+        <item quantity="other">Stop %1$d apps</item>
+    </plurals>
+    <plurals name="msg_apps_stopped">
+        <item quantity="one">%1$d app stopped</item>
+        <item quantity="other">%1$d apps stopped</item>
+    </plurals>
     <string name="msg_saved_reboot">Saved, restart the device to apply</string>
     <string name="msg_invalid">Invalid value: %1$s</string>
     <!-- The forms of identifiers, which their fields keep to and which saving checks, see ActivityValues.limitOf -->

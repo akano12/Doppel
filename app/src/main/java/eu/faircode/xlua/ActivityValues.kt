@@ -750,6 +750,7 @@ class ActivityValues : ActivityBase() {
 
         saving = true
         val savedCategory = category
+        val savedHooks = hooks
         val context = applicationContext
         run(TAG, Ui.Task {
             val target: XApp?
@@ -770,15 +771,33 @@ class ActivityValues : ActivityBase() {
                 }
             }
             // Persistent apps restart with the device only
-            Ui.message(this, getString(
+            val message = getString(
                 when {
                     stop -> R.string.msg_saved
                     target != null && target.persistent -> R.string.msg_saved_reboot
                     else -> R.string.msg_saved_restart
                 }
-            ))
+            )
+            // Values for all apps stop none by themselves, since it can be many, one of them in use
+            val outdated = if (savedCategory == GLOBAL) Data.getOutdated(context, savedHooks, changed.keys) else emptyList()
+            if (outdated.isEmpty())
+                Ui.message(this, message)
+            else
+                Ui.message(this, message, resources.getQuantityString(R.plurals.title_stop_apps, outdated.size, outdated.size)) {
+                    stop(outdated)
+                }
         })
         return true
+    }
+
+    // The apps start with the new values when they are opened again
+    private fun stop(apps: List<XApp>) {
+        val context = applicationContext
+        run(TAG, Ui.Task {
+            for (app in apps)
+                Data.forceStop(context, app)
+            Ui.message(this, resources.getQuantityString(R.plurals.msg_apps_stopped, apps.size, apps.size))
+        })
     }
 
     // All hooks of the group for the app, like the switch of the group on the screen of the app

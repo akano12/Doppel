@@ -77,6 +77,18 @@
 
     <string name="msg_saved">Сохранено</string>
     <string name="msg_saved_restart">Сохранено, перезапустите приложения для применения</string>
+    <plurals name="title_stop_apps">
+        <item quantity="one">Остановить %1$d приложение</item>
+        <item quantity="few">Остановить %1$d приложения</item>
+        <item quantity="many">Остановить %1$d приложений</item>
+        <item quantity="other">Остановить %1$d приложения</item>
+    </plurals>
+    <plurals name="msg_apps_stopped">
+        <item quantity="one">Остановлено %1$d приложение</item>
+        <item quantity="few">Остановлено %1$d приложения</item>
+        <item quantity="many">Остановлено %1$d приложений</item>
+        <item quantity="other">Остановлено %1$d приложения</item>
+    </plurals>
     <string name="msg_saved_reboot">Сохранено, перезагрузите устройство для применения</string>
     <string name="msg_invalid">Недопустимое значение: %1$s</string>
     <string name="rule_serial">От 6 до 20 букв и цифр</string>
