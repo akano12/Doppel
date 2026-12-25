@@ -949,6 +949,16 @@ public class HookDefinitionsTest {
         assertEquals(name, expected, actual);
     }
 
+    private static void checkReceiverWithSender(String variant) throws Exception {
+        String sender = "ReceiverDispatcher.performReceive.sender/" + variant;
+        String controller = "ReceiverDispatcher.performReceive.controller/" + variant;
+        String method = "android.app.LoadedApk$ReceiverDispatcher performReceive(android.content.Intent,int,java.lang.String," +
+                "android.os.Bundle,boolean,boolean,boolean,int,int,java.lang.String";
+        check(sender, method + ") @receiver_skip 34- optional");
+        check(controller, method + ",android.content.ReceiverFinishController) @receiver_skip 37- optional");
+        assertEquals(controller, hook(sender).getString("group"), hook(controller).getString("group"));
+    }
+
     // The forbidden and the equivalent home networks of the SIM, which apps get with phone state access only, are none
     @Test
     public void networksOfTheSim() throws Exception {
@@ -1025,22 +1035,19 @@ public class HookDefinitionsTest {
                 "android.app.ActivityThread handleReceiver(android.app.ActivityThread$ReceiverData) @receiver_skip 28-");
         check("ReceiverDispatcher.performReceive/timezone",
                 "android.app.LoadedApk$ReceiverDispatcher performReceive(" + args + "int) @receiver_skip 28-33");
-        check("ReceiverDispatcher.performReceive.sender/timezone", "android.app.LoadedApk$ReceiverDispatcher performReceive(" +
-                args + "boolean,int,int,java.lang.String) @receiver_skip 34-");
+        checkReceiverWithSender("timezone");
         // The same for the broadcast of a change of the languages
         check("ActivityThread.handleReceiver/locale",
                 "android.app.ActivityThread handleReceiver(android.app.ActivityThread$ReceiverData) @receiver_skip 28-");
         check("ReceiverDispatcher.performReceive/locale",
                 "android.app.LoadedApk$ReceiverDispatcher performReceive(" + args + "int) @receiver_skip 28-33");
-        check("ReceiverDispatcher.performReceive.sender/locale", "android.app.LoadedApk$ReceiverDispatcher performReceive(" +
-                args + "boolean,int,int,java.lang.String) @receiver_skip 34-");
+        checkReceiverWithSender("locale");
         // The same for the reminders and changes of the calendar provider
         check("ActivityThread.handleReceiver/calendars",
                 "android.app.ActivityThread handleReceiver(android.app.ActivityThread$ReceiverData) @receiver_skip 28-");
         check("ReceiverDispatcher.performReceive/calendars",
                 "android.app.LoadedApk$ReceiverDispatcher performReceive(" + args + "int) @receiver_skip 28-33");
-        check("ReceiverDispatcher.performReceive.sender/calendars", "android.app.LoadedApk$ReceiverDispatcher performReceive(" +
-                args + "boolean,int,int,java.lang.String) @receiver_skip 34-");
+        checkReceiverWithSender("calendars");
         for (String name : new String[]{"ActivityThread.handleReceiver/calendars", "ReceiverDispatcher.performReceive/calendars",
                 "ReceiverDispatcher.performReceive.sender/calendars"})
             assertEquals(name, "Get.Calendars", hook(name).getString("group"));
@@ -1049,8 +1056,7 @@ public class HookDefinitionsTest {
                 "android.app.ActivityThread handleReceiver(android.app.ActivityThread$ReceiverData) @receiver_skip 28-");
         check("ReceiverDispatcher.performReceive/message",
                 "android.app.LoadedApk$ReceiverDispatcher performReceive(" + args + "int) @receiver_skip 28-33");
-        check("ReceiverDispatcher.performReceive.sender/message", "android.app.LoadedApk$ReceiverDispatcher performReceive(" +
-                args + "boolean,int,int,java.lang.String) @receiver_skip 34-");
+        checkReceiverWithSender("message");
         for (String name : new String[]{"ActivityThread.handleReceiver/message", "ReceiverDispatcher.performReceive/message",
                 "ReceiverDispatcher.performReceive.sender/message"})
             assertEquals(name, "Get.Messages", hook(name).getString("group"));
@@ -1729,8 +1735,7 @@ public class HookDefinitionsTest {
                 "android.app.ActivityThread handleReceiver(android.app.ActivityThread$ReceiverData) @receiver_skip 28-");
         check("ReceiverDispatcher.performReceive/features",
                 "android.app.LoadedApk$ReceiverDispatcher performReceive(" + args + "int) @receiver_skip 28-33");
-        check("ReceiverDispatcher.performReceive.sender/features", "android.app.LoadedApk$ReceiverDispatcher performReceive(" +
-                args + "boolean,int,int,java.lang.String) @receiver_skip 34-");
+        checkReceiverWithSender("features");
         for (String name : new String[]{"Context.getSystemService/features", "BluetoothAdapter.getDefaultAdapter",
                 "BluetoothManager.getAdapter", "NfcAdapter.getDefaultAdapter", "NfcManager.getDefaultAdapter",
                 "NfcAdapter.getDefaultAdapter/hidden", "NfcAdapter.getNfcAdapter", "WifiManager.isP2pSupported", "WifiManager.isDeviceToApRttSupported", "WifiManager.isWifiDisplayR2Supported",
@@ -1808,8 +1813,7 @@ public class HookDefinitionsTest {
                     "android.app.ActivityThread handleReceiver(android.app.ActivityThread$ReceiverData) @receiver_skip 28-");
             check("ReceiverDispatcher.performReceive/" + variant,
                     "android.app.LoadedApk$ReceiverDispatcher performReceive(" + args + "int) @receiver_skip 28-33");
-            check("ReceiverDispatcher.performReceive.sender/" + variant, "android.app.LoadedApk$ReceiverDispatcher " +
-                    "performReceive(" + args + "boolean,int,int,java.lang.String) @receiver_skip 34-");
+            checkReceiverWithSender(variant);
             for (String method : new String[]{"Intent.createFromParcel/", "Intent.setExtrasClassLoader/",
                     "ActivityThread.handleReceiver/", "ReceiverDispatcher.performReceive/",
                     "ReceiverDispatcher.performReceive.sender/"}) {
@@ -2585,8 +2589,7 @@ public class HookDefinitionsTest {
                     "android.app.ActivityThread handleReceiver(android.app.ActivityThread$ReceiverData) @receiver_skip 28-");
             check("ReceiverDispatcher.performReceive/" + variant[0],
                     "android.app.LoadedApk$ReceiverDispatcher performReceive(" + args + "int) @receiver_skip 28-33");
-            check("ReceiverDispatcher.performReceive.sender/" + variant[0], "android.app.LoadedApk$ReceiverDispatcher " +
-                    "performReceive(" + args + "boolean,int,int,java.lang.String) @receiver_skip 34-");
+            checkReceiverWithSender(variant[0]);
             for (String name : new String[]{"ActivityThread.handleReceiver/", "ReceiverDispatcher.performReceive/",
                     "ReceiverDispatcher.performReceive.sender/"})
                 assertEquals(name + variant[0], variant[1], hook(name + variant[0]).getString("group"));
@@ -2675,8 +2678,7 @@ public class HookDefinitionsTest {
         check("ActivityThread.handleReceiver/activity",
                 "android.app.ActivityThread handleReceiver(android.app.ActivityThread$ReceiverData) @receiver_skip 28-");
         check("ReceiverDispatcher.performReceive/activity", receiver + receive + "int) @receiver_skip 28-33");
-        check("ReceiverDispatcher.performReceive.sender/activity", receiver + receive +
-                "boolean,int,int,java.lang.String) @receiver_skip 34-");
+        checkReceiverWithSender("activity");
         // The Huawei action is handled by the same script, without another hook on each framework method
         // Huawei Activity Identification factory, constructors, and registrations
         for (String[] variant : new String[][]{{"", "android.content.Context"}, {"/activity", "android.app.Activity"}}) {
@@ -4178,7 +4180,7 @@ public class HookDefinitionsTest {
         String performed = "android.app.LoadedApk$ReceiverDispatcher performReceive(android.content.Intent,int,java.lang.String," +
                 "android.os.Bundle,boolean,boolean,";
         check("ReceiverDispatcher.performReceive/battery", performed + "int) @receiver_skip 28-33");
-        check("ReceiverDispatcher.performReceive.sender/battery", performed + "boolean,int,int,java.lang.String) @receiver_skip 34-");
+        checkReceiverWithSender("battery");
 
         String sms = "com.android.internal.telephony.ISms$Stub$Proxy ";
         check("ISms.getAllMessagesFromIccEfForSubscriber",
@@ -5043,7 +5045,7 @@ public class HookDefinitionsTest {
         String performed = "android.app.LoadedApk$ReceiverDispatcher performReceive(android.content.Intent,int," + s +
                 ",android.os.Bundle,boolean,boolean,";
         check("ReceiverDispatcher.performReceive/next_alarm", performed + "int) @receiver_skip 28-33");
-        check("ReceiverDispatcher.performReceive.sender/next_alarm", performed + "boolean,int,int," + s + ") @receiver_skip 34-");
+        checkReceiverWithSender("next_alarm");
         String observer = "android.content.ContentResolver registerContentObserver(android.net.Uri,boolean," +
                 "android.database.ContentObserver";
         check("ContentResolver.registerContentObserver/next_alarm", observer + ") @contentobserver_skip 28-");

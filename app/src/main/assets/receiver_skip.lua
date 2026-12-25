@@ -99,7 +99,7 @@ function before(hook, param)
     elseif param:getArgument(5) and not STATELESS[variant] then
         -- The sticky argument is true only for the first sticky broadcast of a receiver which registers (initialSticky)
         return false
-    elseif (param:getArgument(4) or (hook:getParameterTypes()['length'] == 10 and not param:getArgument(6))) and
+    elseif (param:getArgument(4) or (hook:getParameterTypes()['length'] >= 10 and not param:getArgument(6))) and
             not finished(hook, param) then
         -- A registered receiver tells Android it finished (PendingResult.finish) only of an ordered broadcast and, from
         -- Android 14, when Android does not assume it delivered (assumeDelivered); else nothing goes back to Android, so
@@ -112,11 +112,15 @@ end
 
 -- Tells Android that a registered receiver finished a broadcast Android waits for, like after an onReceive which
 -- returned at once: with the PendingResult ReceiverDispatcher.performReceive makes for it (LoadedApk.ReceiverDispatcher
--- .Args, whose one constructor takes the dispatcher and the arguments of performReceive, from Android 9 to 16), which
--- finish reports as the receiver does. Whether that was done; else the receiver gets the broadcast.
+-- .Args). Whether that was done; else the receiver gets the broadcast.
 function finished(hook, param)
     local ok = pcall(function()
         local count = hook:getParameterTypes()['length']
+        -- Android 17 的部分版本在构造 Args 后单独设置最后一个参数 ReceiverFinishController。
+        local controlled = count == 11
+        if controlled then
+            count = count - 1
+        end
         -- Lua sees a Class as its static members, so the methods of Class get the class as the object
         local constructors = luajava.bindClass('java.lang.Class').getDeclaredConstructors(
                 luajava.bindClass('android.app.LoadedApk$ReceiverDispatcher$Args'))
@@ -129,7 +133,11 @@ function finished(hook, param)
             values[index + 2] = param:getArgument(index)
         end
         constructor:setAccessible(true)
-        constructor:newInstance(values):finish()
+        local args = constructor:newInstance(values)
+        if controlled then
+            args:setFinishController(param:getArgument(count))
+        end
+        args:finish()
     end)
     return ok
 end

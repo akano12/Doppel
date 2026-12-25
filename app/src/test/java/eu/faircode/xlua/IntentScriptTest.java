@@ -517,6 +517,30 @@ public class IntentScriptTest {
         }
     }
 
+    @Test
+    public void registeredReceiverFinishesWithController() throws Exception {
+        Globals skip = skipper();
+        Scripts.run(skip, String.join("\n",
+                "local bind = luajava.bindClass",
+                "luajava.bindClass = function(name)",
+                "  if name == 'android.app.LoadedApk$ReceiverDispatcher$Args' then",
+                "    return realjava.bindClass('android.app.LoadedApk$ReceiverDispatcher$SenderArgs') end",
+                "  return bind(name) end",
+                "zone = intentof('android.intent.action.TIMEZONE_CHANGED', {})",
+                "sender = dispatchof('ReceiverDispatcher.performReceive.sender/timezone', 'performReceive', 10)",
+                "controller = dispatchof('ReceiverDispatcher.performReceive.controller/timezone', 'performReceive', 11)"));
+        deliver(skip, new String[][]{
+                {"sender, { [0] = zone, 0, nil, nil, false, false, false, 0, 1000, 'android' }", "true", "skip,args.finish"},
+                {"controller, { [0] = zone, 0, nil, nil, true, false, true, 0, 1000, 'android', 'ordered' }", "true", "skip,args.finish"},
+        });
+        assertEquals("ordered", Scripts.run(skip, "return DISPATCHER.controller").arg1().tojstring());
+        deliver(skip, new String[][]{
+                {"controller, { [0] = zone, 0, nil, nil, false, false, false, 0, 1000, 'android', 'wait' }", "true", "skip,args.finish"},
+                {"controller, { [0] = zone, 0, nil, nil, false, false, true, 0, 1000, 'android', 'assumed' }", "true", "skip"},
+        });
+        assertEquals("wait", Scripts.run(skip, "return DISPATCHER.controller").arg1().tojstring());
+    }
+
     // A broadcast of Bluetooth about a device does not reach the receivers (see receiver_skip), like on a device without
     // the devices around: a receiver of the manifest is finished first, a registered one of an ordered broadcast after,
     // by the PendingResult Android makes for it; broadcasts of the adapter and the time zone
