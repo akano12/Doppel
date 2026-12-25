@@ -25,12 +25,10 @@ import androidx.activity.OnBackPressedDispatcher
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -42,18 +40,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -74,15 +71,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -91,7 +88,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
@@ -99,12 +95,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
-
-internal val FILTER_TITLES = intArrayOf(
-    R.string.title_all,
-    R.string.title_today,
-    R.string.title_stat_errors
-)
 
 private fun entryKey(entry: Entry): String =
     entry.app.packageName + "/" + entry.app.uid + "/" + entry.hook
@@ -122,18 +112,15 @@ internal fun LogScreen(
     onRetry: () -> Unit
 ) {
     val context = LocalContext.current
-    val resources = LocalResources.current
-    val configuration = LocalConfiguration.current
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val focusRequester = remember { FocusRequester() }
     val largeText = density.fontScale > 1.3f
-    val showOverview = remember(configuration) { resources.getBoolean(R.bool.show_overview) }
     val title = if (only == null) stringResource(R.string.nav_activity) else (label ?: "")
 
-    val data = remember(state.entries, state.errors, state.filter, state.query, only) {
-        buildScreenData(context, only, state.entries, state.errors, state.filter, state.query)
+    val data = remember(state.entries, state.errors, state.errorsOnly, state.day, state.query) {
+        buildScreenData(context, state.entries, state.errors, state.errorsOnly, state.day, state.query)
     }
 
     fun closeSearch() {
@@ -181,8 +168,6 @@ internal fun LogScreen(
                         title = title,
                         data = data,
                         state = state,
-                        // Without a log its numbers would say that nothing was restricted
-                        showOverview = showOverview && state.failure == null,
                         largeText = largeText,
                         focusRequester = focusRequester,
                         onHeaderHeight = { height -> if (height != headerHeight) headerHeight = height },
@@ -248,11 +233,10 @@ internal fun LogScreen(
                 only = only,
                 title = title,
                 data = data,
-                filter = state.filter,
+                state = state,
                 largeText = largeText,
                 alpha = compactAlpha,
                 onBack = onBack,
-                onFilter = { state.updateFilter(it) },
                 onSearch = {
                     // The field of the search is in the header, which takes the focus once it is back in view
                     scope.launch {
@@ -286,13 +270,14 @@ private fun LogHeader(
     title: String,
     data: ScreenData,
     state: LogState,
-    showOverview: Boolean,
     largeText: Boolean,
     focusRequester: FocusRequester,
     onHeaderHeight: (Int) -> Unit,
     onBack: () -> Unit,
     onToggleSearch: () -> Unit
 ) {
+    // Stays while it is on, also when a reload has no errors anymore, to switch it off
+    val showErrors = state.failure == null && (data.hasErrors || state.errorsOnly)
     Column(
         Modifier
             .fillMaxWidth()
@@ -338,151 +323,103 @@ private fun LogHeader(
                     overflow = TextOverflow.Ellipsis
                 )
 
+            if (showErrors && !largeText)
+                ErrorsChip(data, state)
             SearchToggleButton(state.queryOpen, onToggleSearch)
         }
+        // The title has no room beside it in a large font
+        if (showErrors && largeText)
+            ErrorsChip(data, state, Modifier.padding(start = 16.dp))
 
-        if (showOverview) {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, top = 10.dp, end = 16.dp),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
-                ),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-            ) {
-                Column(Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 10.dp)) {
-                    if (largeText)
-                        Column(Modifier.fillMaxWidth()) {
-                            CallsCount(data)
-                            CallsLabel(data, Modifier.fillMaxWidth())
-                            Stats(data, Modifier.fillMaxWidth(), state)
-                        }
-                    else
-                        // The apps and errors get a line of their own where the label has no room beside them
-                        FlowRow(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            itemVerticalAlignment = Alignment.Bottom
-                        ) {
-                            Row(verticalAlignment = Alignment.Bottom) {
-                                CallsCount(data)
-                                CallsLabel(data, Modifier.padding(start = 8.dp, end = 8.dp))
-                            }
-                            Stats(data, Modifier, state)
-                        }
+        // Without a log its numbers would say that nothing was restricted
+        if (state.failure == null)
+            DaysRow(data, state, Modifier.padding(start = 16.dp, top = 10.dp, end = 16.dp, bottom = 8.dp))
+    }
+}
 
-                    Bars(
-                        values = data.bars,
-                        description = data.barsDescription,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 10.dp)
-                            .height(36.dp)
-                    )
+// How many hooks failed, which shows them only, or everything again
+@Composable
+private fun ErrorsChip(data: ScreenData, state: LogState, modifier: Modifier = Modifier) {
+    FilterChip(
+        selected = state.errorsOnly,
+        onClick = { if (state.errorsOnly) state.showAll() else state.showErrors() },
+        label = { Text(data.errorsText, maxLines = 1) },
+        modifier = modifier,
+        shape = CircleShape,
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            labelColor = MaterialTheme.colorScheme.onErrorContainer,
+            selectedContainerColor = MaterialTheme.colorScheme.error,
+            selectedLabelColor = MaterialTheme.colorScheme.onError
+        ),
+        border = null
+    )
+}
 
-                    // The hours or the days, in the digits of the language
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp)
-                            .clearAndSetSemantics {}
-                    ) {
-                        // Two days share the width, which a large font needs
-                        val labels = data.axis.filterNotNull()
-                        labels.forEachIndexed { index, label ->
-                            Text(
-                                text = label,
-                                modifier = Modifier.weight(1f),
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                ),
-                                textAlign = when (index) {
-                                    0 -> TextAlign.Start
-                                    labels.lastIndex -> TextAlign.End
-                                    else -> TextAlign.Center
-                                }
-                            )
-                        }
-                    }
-                }
+// The last week, each day with a bar for how much was restricted on it: a day shows its entries only, and all of them when tapped again
+@Composable
+private fun DaysRow(data: ScreenData, state: LogState, modifier: Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val max = data.week.maxOf { it.count }
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (day in data.week) {
+            val selected = day === data.day
+            val content = when {
+                selected -> scheme.onPrimary
+                day === data.week.last() -> scheme.primary
+                else -> scheme.onSurfaceVariant
             }
-        }
-
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, top = 8.dp, bottom = 8.dp)
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            LogFilter.entries.forEach { filter ->
-                FilterChip(
-                    selected = state.filter == filter,
-                    onClick = { state.updateFilter(filter) },
-                    label = { Text(stringResource(FILTER_TITLES[filter.ordinal])) },
-                    shape = CircleShape,
-                    colors = chipColors(),
-                    border = null
-                )
+            Column(
+                Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(if (selected) scheme.primary else scheme.surfaceContainerLowest)
+                    .selectable(selected, role = Role.Button) {
+                        if (selected) state.showAll() else state.showDay(day.start)
+                    }
+                    .clearAndSetSemantics { contentDescription = day.description }
+                    .padding(horizontal = 2.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                DayText(day.weekday, MaterialTheme.typography.labelSmall, content)
+                DayText(day.date, MaterialTheme.typography.titleMedium, content)
+                Box(Modifier.padding(top = 2.dp).height(20.dp), contentAlignment = Alignment.BottomCenter) {
+                    Box(
+                        Modifier
+                            .size(8.dp, if (day.count == 0) 2.dp else maxOf(4.dp, 20.dp * day.count / max))
+                            .background(
+                                when {
+                                    selected -> scheme.inversePrimary
+                                    day.count == 0 -> scheme.surfaceContainerHighest
+                                    else -> scheme.primaryContainer
+                                },
+                                RoundedCornerShape(2.dp)
+                            )
+                    )
+                }
             }
         }
     }
 }
 
+// Smaller where a seventh of the width has no room for it, like a weekday in a large font
 @Composable
-private fun CallsCount(data: ScreenData) {
+private fun DayText(text: String, style: TextStyle, color: Color) {
     Text(
-        text = data.countText,
-        style = MaterialTheme.typography.headlineMedium.copy(color = MaterialTheme.colorScheme.onSurface)
+        text = text,
+        style = style.copy(color = color),
+        autoSize = TextAutoSize.StepBased(minFontSize = style.fontSize * 0.5f, maxFontSize = style.fontSize),
+        maxLines = 1
     )
 }
 
 @Composable
-private fun CallsLabel(data: ScreenData, modifier: Modifier) {
-    Text(
-        text = data.callsLabel,
-        modifier = modifier.padding(bottom = 5.dp),
-        style = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onSurface),
-        maxLines = 3,
-        overflow = TextOverflow.Ellipsis
-    )
-}
-
-@Composable
-private fun Stats(data: ScreenData, modifier: Modifier, state: LogState) {
-    Text(
-        text = data.stats,
-        modifier = modifier
-            .heightIn(min = 48.dp)
-            .clickable(
-                onClickLabel = stringResource(R.string.title_show_errors),
-                role = Role.Button,
-                onClick = { state.updateFilter(LogFilter.ERRORS) }
-            )
-            // On the line of the count, not at the top of the target of 48 dp
-            .wrapContentHeight(Alignment.Bottom)
-            .padding(bottom = 5.dp),
-        style = MaterialTheme.typography.bodySmall.copy(
-            color = if (data.statsError) MaterialTheme.colorScheme.error
-            else MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    )
-}
-
-@Composable
-private fun Bars(values: IntArray, description: String?, modifier: Modifier) {
+private fun Bars(values: IntArray, modifier: Modifier) {
     val none = MaterialTheme.colorScheme.surfaceContainerHigh
     val some = MaterialTheme.colorScheme.primaryContainer
     val most = MaterialTheme.colorScheme.primary
     val rtl = LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
-    Canvas(
-        modifier.semantics {
-            if (description != null)
-                contentDescription = description
-        }
-    ) {
+    Canvas(modifier.clearAndSetSemantics {}) {
         if (values.isEmpty())
             return@Canvas
         val max = values.max()
@@ -509,16 +446,20 @@ private fun LogCompactBar(
     only: String?,
     title: String,
     data: ScreenData,
-    filter: LogFilter,
+    state: LogState,
     largeText: Boolean,
     alpha: Float,
     onBack: () -> Unit,
-    onFilter: (LogFilter) -> Unit,
     onSearch: () -> Unit
 ) {
     var menu by remember { mutableStateOf(false) }
     // Screen readers tell the filter
-    val filterDescription = stringResource(R.string.title_filter_by, stringResource(FILTER_TITLES[filter.ordinal]))
+    val all = stringResource(R.string.title_all)
+    val errors = stringResource(R.string.title_stat_errors)
+    val filterDescription = stringResource(
+        R.string.title_filter_by,
+        if (state.errorsOnly) errors else data.day?.title ?: all
+    )
     CompactBar(
         alpha = alpha,
         startPadding = if (only == null) 20.dp else 4.dp
@@ -550,12 +491,10 @@ private fun LogCompactBar(
                 )
         }
         Bars(
-            values = data.bars,
-            description = null,
+            values = remember(data) { IntArray(data.week.size) { data.week[it].count } },
             modifier = Modifier
                 .padding(start = 8.dp)
                 .size(64.dp, 24.dp)
-                .clearAndSetSemantics {}
         )
         Box {
             IconButton(onClick = { menu = true }) {
@@ -565,23 +504,28 @@ private fun LogCompactBar(
                 )
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                LogFilter.entries.forEach { option ->
-                    DropdownMenuItem(
-                        text = { Text(stringResource(FILTER_TITLES[option.ordinal])) },
-                        onClick = {
-                            onFilter(option)
-                            menu = false
-                        },
-                        trailingIcon = if (option == filter) {
-                            {
-                                Icon(
-                                    painterResource(R.drawable.ic_check),
-                                    contentDescription = null
-                                )
-                            }
-                        } else null
-                    )
+                @Composable
+                fun option(text: String, selected: Boolean, onSelect: () -> Unit) = DropdownMenuItem(
+                    text = { Text(text) },
+                    onClick = {
+                        onSelect()
+                        menu = false
+                    },
+                    trailingIcon = if (selected) {
+                        {
+                            Icon(
+                                painterResource(R.drawable.ic_check),
+                                contentDescription = null
+                            )
+                        }
+                    } else null
+                )
+                option(all, !state.errorsOnly && data.day == null) { state.showAll() }
+                // The days which have something to show, the newest first
+                data.week.asReversed().filter { it.count > 0 || it === data.day }.forEach { day ->
+                    option(day.title, day === data.day) { state.showDay(day.start) }
                 }
+                option(errors, state.errorsOnly) { state.showErrors() }
             }
         }
         IconButton(onClick = onSearch) {

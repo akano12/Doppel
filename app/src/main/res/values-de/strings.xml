@@ -247,10 +247,6 @@
     <string name="title_filter">Filter</string>
     <string name="title_filter_by">Filter: %1$s</string>
     <string name="title_compact_apps">%1$d von %2$d eingeschränkt</string>
-    <plurals name="title_compact_calls">
-        <item quantity="one">%1$d heute</item>
-        <item quantity="other">%1$d heute</item>
-    </plurals>
     <plurals name="title_compact_all">
         <item quantity="one">%1$d insgesamt</item>
         <item quantity="other">%1$d insgesamt</item>
@@ -387,25 +383,12 @@
     <string name="title_real_value">Echter Wert: %1$s</string>
     <string name="title_fake_value">Falscher Wert: %1$s</string>
     <string name="title_stat_errors">Fehler</string>
-    <string name="title_show_errors">Fehler anzeigen</string>
     <string name="title_bar">%1$s: %2$s</string>
     <string name="title_today">Heute</string>
     <string name="title_yesterday">Gestern</string>
     <string name="title_hook_failed">Hook fehlgeschlagen: %1$s</string>
     <string name="title_search_log">App, Gruppe oder Hook</string>
     <string name="title_search_log_app">Gruppe oder Hook</string>
-    <plurals name="title_calls_today">
-        <item quantity="one">Hook heute eingeschränkt</item>
-        <item quantity="other">Hooks heute eingeschränkt</item>
-    </plurals>
-    <plurals name="title_calls_all">
-        <item quantity="one">Hook, der eingeschränkt hat</item>
-        <item quantity="other">Hooks, die eingeschränkt haben</item>
-    </plurals>
-    <plurals name="title_failed_hooks">
-        <item quantity="one">fehlgeschlagener Hook</item>
-        <item quantity="other">fehlgeschlagene Hooks</item>
-    </plurals>
     <plurals name="title_stat_apps">
         <item quantity="one">%1$d App</item>
         <item quantity="other">%1$d Apps</item>
@@ -414,9 +397,6 @@
         <item quantity="one">%1$d Fehler</item>
         <item quantity="other">%1$d Fehler</item>
     </plurals>
-    <string name="title_calls_by_hour">Letzte Einschränkung jedes Hooks heute, nach Stunde</string>
-    <string name="title_calls_by_day">Letzte Einschränkung jedes Hooks in den letzten 7 Tagen, nach Tag</string>
-    <string name="title_errors_by_day">Fehlgeschlagene Hooks der letzten 7 Tage, nach Tag</string>
     <string name="title_log_empty">Noch keine Einschränkungen angewendet</string>
     <string name="title_log_no_errors">Keine Hooks fehlgeschlagen</string>
 

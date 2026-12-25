@@ -266,11 +266,6 @@
     <string name="title_filter">Filtre</string>
     <string name="title_filter_by">Filtre : %1$s</string>
     <string name="title_compact_apps">%1$d sur %2$d restreintes</string>
-    <plurals name="title_compact_calls">
-        <item quantity="one">%1$d aujourd’hui</item>
-        <item quantity="many">%1$d aujourd’hui</item>
-        <item quantity="other">%1$d aujourd’hui</item>
-    </plurals>
     <plurals name="title_compact_all">
         <item quantity="one">%1$d au total</item>
         <item quantity="many">%1$d au total</item>
@@ -421,28 +416,12 @@
     <string name="title_real_value">Valeur réelle : %1$s</string>
     <string name="title_fake_value">Valeur fictive : %1$s</string>
     <string name="title_stat_errors">Erreurs</string>
-    <string name="title_show_errors">Afficher les erreurs</string>
     <string name="title_bar">%1$s : %2$s</string>
     <string name="title_today">Aujourd’hui</string>
     <string name="title_yesterday">Hier</string>
     <string name="title_hook_failed">Échec du hook : %1$s</string>
     <string name="title_search_log">Appli, groupe ou hook</string>
     <string name="title_search_log_app">Groupe ou hook</string>
-    <plurals name="title_calls_today" tools:ignore="ImpliedQuantity">
-        <item quantity="one">hook a restreint aujourd’hui</item>
-        <item quantity="many">hooks ont restreint aujourd’hui</item>
-        <item quantity="other">hooks ont restreint aujourd’hui</item>
-    </plurals>
-    <plurals name="title_calls_all" tools:ignore="ImpliedQuantity">
-        <item quantity="one">hook ayant restreint</item>
-        <item quantity="many">hooks ayant restreint</item>
-        <item quantity="other">hooks ayant restreint</item>
-    </plurals>
-    <plurals name="title_failed_hooks" tools:ignore="ImpliedQuantity">
-        <item quantity="one">hook en échec</item>
-        <item quantity="many">hooks en échec</item>
-        <item quantity="other">hooks en échec</item>
-    </plurals>
     <plurals name="title_stat_apps">
         <item quantity="one">%1$d appli</item>
         <item quantity="many">%1$d applis</item>
@@ -453,9 +432,6 @@
         <item quantity="many">%1$d erreurs</item>
         <item quantity="other">%1$d erreurs</item>
     </plurals>
-    <string name="title_calls_by_hour">Dernière restriction de chaque hook aujourd’hui, par heure</string>
-    <string name="title_calls_by_day">Dernière restriction de chaque hook sur les 7 derniers jours, par jour</string>
-    <string name="title_errors_by_day">Hooks en échec sur les 7 derniers jours, par jour</string>
     <string name="title_log_empty">Aucune restriction appliquée pour l’instant</string>
     <string name="title_log_no_errors">Aucun hook en échec</string>
 

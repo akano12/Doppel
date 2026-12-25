@@ -323,14 +323,6 @@
     <string name="title_filter">تصفية</string>
     <string name="title_filter_by">تصفية: %1$s</string>
     <string name="title_compact_apps">المقيدة: %1$d من %2$d</string>
-    <plurals name="title_compact_calls">
-        <item quantity="zero">اليوم: %1$d</item>
-        <item quantity="one">اليوم: %1$d</item>
-        <item quantity="two">اليوم: %1$d</item>
-        <item quantity="few">اليوم: %1$d</item>
-        <item quantity="many">اليوم: %1$d</item>
-        <item quantity="other">اليوم: %1$d</item>
-    </plurals>
     <plurals name="title_compact_all">
         <item quantity="zero">الإجمالي: %1$d</item>
         <item quantity="one">الإجمالي: %1$d</item>
@@ -527,37 +519,12 @@
     <string name="title_real_value">القيمة الحقيقية: %1$s</string>
     <string name="title_fake_value">القيمة المزيفة: %1$s</string>
     <string name="title_stat_errors">الأخطاء</string>
-    <string name="title_show_errors">عرض الأخطاء</string>
     <string name="title_bar">%1$s: %2$s</string>
     <string name="title_today">اليوم</string>
     <string name="title_yesterday">أمس</string>
     <string name="title_hook_failed">فشل الخطاف: %1$s</string>
     <string name="title_search_log">تطبيق أو فئة أو خطاف</string>
     <string name="title_search_log_app">فئة أو خطاف</string>
-    <plurals name="title_calls_today">
-        <item quantity="zero">خطافات قيّدت اليوم</item>
-        <item quantity="one">خطاف قيّد اليوم</item>
-        <item quantity="two">خطافان قيّدا اليوم</item>
-        <item quantity="few">خطافات قيّدت اليوم</item>
-        <item quantity="many">خطافًا قيّد اليوم</item>
-        <item quantity="other">خطاف قيّد اليوم</item>
-    </plurals>
-    <plurals name="title_calls_all">
-        <item quantity="zero">خطافات قيّدت</item>
-        <item quantity="one">خطاف قيّد</item>
-        <item quantity="two">خطافان قيّدا</item>
-        <item quantity="few">خطافات قيّدت</item>
-        <item quantity="many">خطافًا قيّد</item>
-        <item quantity="other">خطاف قيّد</item>
-    </plurals>
-    <plurals name="title_failed_hooks">
-        <item quantity="zero">خطافات فاشلة</item>
-        <item quantity="one">خطاف فاشل</item>
-        <item quantity="two">خطافان فاشلان</item>
-        <item quantity="few">خطافات فاشلة</item>
-        <item quantity="many">خطافًا فاشلًا</item>
-        <item quantity="other">خطاف فاشل</item>
-    </plurals>
     <plurals name="title_stat_apps">
         <item quantity="zero">%1$d تطبيق</item>
         <item quantity="one">%1$d تطبيق</item>
@@ -574,9 +541,6 @@
         <item quantity="many">%1$d خطأً</item>
         <item quantity="other">%1$d خطأ</item>
     </plurals>
-    <string name="title_calls_by_hour">آخر تقييد لكل خطاف اليوم، حسب الساعة</string>
-    <string name="title_calls_by_day">آخر تقييد لكل خطاف في آخر 7 أيام، حسب اليوم</string>
-    <string name="title_errors_by_day">الخطافات الفاشلة في آخر 7 أيام، حسب اليوم</string>
     <string name="title_log_empty">لم تُطبَّق أي قيود بعد</string>
     <string name="title_log_no_errors">لم يفشل أي خطاف</string>
 

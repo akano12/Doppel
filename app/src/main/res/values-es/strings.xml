@@ -266,11 +266,6 @@
     <string name="title_filter">Filtro</string>
     <string name="title_filter_by">Filtro: %1$s</string>
     <string name="title_compact_apps">%1$d de %2$d restringidas</string>
-    <plurals name="title_compact_calls">
-        <item quantity="one">%1$d hoy</item>
-        <item quantity="many">%1$d hoy</item>
-        <item quantity="other">%1$d hoy</item>
-    </plurals>
     <plurals name="title_compact_all">
         <item quantity="one">%1$d en total</item>
         <item quantity="many">%1$d en total</item>
@@ -421,28 +416,12 @@
     <string name="title_real_value">Valor real: %1$s</string>
     <string name="title_fake_value">Valor falso: %1$s</string>
     <string name="title_stat_errors">Errores</string>
-    <string name="title_show_errors">Mostrar los errores</string>
     <string name="title_bar">%1$s: %2$s</string>
     <string name="title_today">Hoy</string>
     <string name="title_yesterday">Ayer</string>
     <string name="title_hook_failed">Error del hook: %1$s</string>
     <string name="title_search_log">App, grupo o hook</string>
     <string name="title_search_log_app">Grupo o hook</string>
-    <plurals name="title_calls_today">
-        <item quantity="one">hook ha restringido hoy</item>
-        <item quantity="many">hooks han restringido hoy</item>
-        <item quantity="other">hooks han restringido hoy</item>
-    </plurals>
-    <plurals name="title_calls_all">
-        <item quantity="one">hook que ha restringido</item>
-        <item quantity="many">hooks que han restringido</item>
-        <item quantity="other">hooks que han restringido</item>
-    </plurals>
-    <plurals name="title_failed_hooks">
-        <item quantity="one">hook con errores</item>
-        <item quantity="many">hooks con errores</item>
-        <item quantity="other">hooks con errores</item>
-    </plurals>
     <plurals name="title_stat_apps">
         <item quantity="one">%1$d app</item>
         <item quantity="many">%1$d apps</item>
@@ -453,9 +432,6 @@
         <item quantity="many">%1$d errores</item>
         <item quantity="other">%1$d errores</item>
     </plurals>
-    <string name="title_calls_by_hour">Última restricción de cada hook hoy, por hora</string>
-    <string name="title_calls_by_day">Última restricción de cada hook en los últimos 7 días, por día</string>
-    <string name="title_errors_by_day">Hooks con errores en los últimos 7 días, por día</string>
     <string name="title_log_empty">Aún no se ha aplicado ninguna restricción</string>
     <string name="title_log_no_errors">No ha fallado ningún hook</string>
 

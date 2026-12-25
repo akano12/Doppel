@@ -190,8 +190,6 @@ class FragmentLog : FragmentBase() {
     }
 }
 
-internal enum class LogFilter { ALL, TODAY, ERRORS }
-
 internal class Entry {
     lateinit var app: XApp
     lateinit var hook: String
@@ -224,7 +222,11 @@ internal class Entry {
 
 // Not private, since the ViewModel factory creates it by reflection
 class LogState(private val saved: SavedStateHandle) : ViewModel() {
-    internal var filter by mutableStateOf(LogFilter.entries.getOrElse(saved.get<Int>(STATE_FILTER) ?: 0) { LogFilter.ALL })
+    // Either the hooks which failed, or the restrictions of a day by its start, or all of both
+    internal var errorsOnly by mutableStateOf(saved.get<Boolean>(STATE_ERRORS) ?: false)
+        private set
+    internal var day by mutableStateOf(saved.get<Long>(STATE_DAY))
+        private set
     internal var queryOpen by mutableStateOf(saved.get<Boolean>(STATE_SEARCH) ?: false)
     internal var query by mutableStateOf(saved.get<String>(STATE_QUERY) ?: "")
     internal var loading by mutableStateOf(true)
@@ -241,9 +243,17 @@ class LogState(private val saved: SavedStateHandle) : ViewModel() {
     // Entries with a text cut off, so a reload shows their arrow at once instead of after the layout, which jumps
     internal val clipped = mutableStateMapOf<String, Boolean>()
 
-    internal fun updateFilter(value: LogFilter) {
-        filter = value
-        saved[STATE_FILTER] = value.ordinal
+    internal fun showAll() = show(errors = false, start = null)
+
+    internal fun showErrors() = show(errors = true, start = null)
+
+    internal fun showDay(start: Long) = show(errors = false, start = start)
+
+    private fun show(errors: Boolean, start: Long?) {
+        errorsOnly = errors
+        day = start
+        saved[STATE_ERRORS] = errors
+        saved[STATE_DAY] = start
     }
 
     internal fun updateDetail(key: String?) {
@@ -268,7 +278,8 @@ class LogState(private val saved: SavedStateHandle) : ViewModel() {
     }
 
     companion object {
-        private const val STATE_FILTER = "filter"
+        private const val STATE_ERRORS = "errors"
+        private const val STATE_DAY = "day"
         private const val STATE_DETAIL = "detail"
         private const val STATE_SEARCH = "search"
         private const val STATE_QUERY = "query"

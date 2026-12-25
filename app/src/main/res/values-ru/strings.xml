@@ -285,12 +285,6 @@
     <string name="title_filter">Фильтр</string>
     <string name="title_filter_by">Фильтр: %1$s</string>
     <string name="title_compact_apps">Ограничено %1$d из %2$d</string>
-    <plurals name="title_compact_calls">
-        <item quantity="one">%1$d сегодня</item>
-        <item quantity="few">%1$d сегодня</item>
-        <item quantity="many">%1$d сегодня</item>
-        <item quantity="other">%1$d сегодня</item>
-    </plurals>
     <plurals name="title_compact_all">
         <item quantity="one">%1$d всего</item>
         <item quantity="few">%1$d всего</item>
@@ -457,7 +451,6 @@
     <string name="title_real_value">Настоящее значение: %1$s</string>
     <string name="title_fake_value">Поддельное значение: %1$s</string>
     <string name="title_stat_errors">Ошибки</string>
-    <string name="title_show_errors">Показать ошибки</string>
     <string name="title_bar">%1$s: %2$s</string>
     <string name="title_today">Сегодня</string>
     <string name="title_yesterday">Вчера</string>
@@ -465,26 +458,8 @@
     <string name="title_search_log">Приложение, группа или хук</string>
     <string name="title_search_log_app">Группа или хук</string>
     <!-- A label below the count, which is shown on its own -->
-    <plurals name="title_calls_today" tools:ignore="ImpliedQuantity">
-        <item quantity="one">хук ограничил сегодня</item>
-        <item quantity="few">хука ограничили сегодня</item>
-        <item quantity="many">хуков ограничили сегодня</item>
-        <item quantity="other">хука ограничили сегодня</item>
-    </plurals>
     <!-- A label below the count, which is shown on its own -->
-    <plurals name="title_calls_all" tools:ignore="ImpliedQuantity">
-        <item quantity="one">хук, который ограничивал</item>
-        <item quantity="few">хука, которые ограничивали</item>
-        <item quantity="many">хуков, которые ограничивали</item>
-        <item quantity="other">хука, которые ограничивали</item>
-    </plurals>
     <!-- A label below the count, which is shown on its own -->
-    <plurals name="title_failed_hooks" tools:ignore="ImpliedQuantity">
-        <item quantity="one">хук со сбоем</item>
-        <item quantity="few">хука со сбоем</item>
-        <item quantity="many">хуков со сбоем</item>
-        <item quantity="other">хука со сбоем</item>
-    </plurals>
     <plurals name="title_stat_apps">
         <item quantity="one">%1$d приложение</item>
         <item quantity="few">%1$d приложения</item>
@@ -497,9 +472,6 @@
         <item quantity="many">%1$d ошибок</item>
         <item quantity="other">%1$d ошибки</item>
     </plurals>
-    <string name="title_calls_by_hour">Последнее ограничение каждого хука сегодня, по часам</string>
-    <string name="title_calls_by_day">Последнее ограничение каждого хука за последние 7 дней, по дням</string>
-    <string name="title_errors_by_day">Сбои хуков за последние 7 дней, по дням</string>
     <string name="title_log_empty">Ограничения ещё не применялись</string>
     <string name="title_log_no_errors">Сбоев хуков нет</string>
 

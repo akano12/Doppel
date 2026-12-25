@@ -266,11 +266,6 @@
     <string name="title_filter">Filtro</string>
     <string name="title_filter_by">Filtro: %1$s</string>
     <string name="title_compact_apps">%1$d de %2$d restritos</string>
-    <plurals name="title_compact_calls">
-        <item quantity="one">%1$d hoje</item>
-        <item quantity="many">%1$d hoje</item>
-        <item quantity="other">%1$d hoje</item>
-    </plurals>
     <plurals name="title_compact_all">
         <item quantity="one">%1$d no total</item>
         <item quantity="many">%1$d no total</item>
@@ -422,7 +417,6 @@
     <string name="title_real_value">Valor real: %1$s</string>
     <string name="title_fake_value">Valor falso: %1$s</string>
     <string name="title_stat_errors">Erros</string>
-    <string name="title_show_errors">Mostrar os erros</string>
     <string name="title_bar">%1$s: %2$s</string>
     <string name="title_today">Hoje</string>
     <string name="title_yesterday">Ontem</string>
@@ -430,23 +424,8 @@
     <string name="title_search_log">App, grupo ou hook</string>
     <string name="title_search_log_app">Grupo ou hook</string>
     <!-- A label below the count, which is shown on its own -->
-    <plurals name="title_calls_today" tools:ignore="ImpliedQuantity">
-        <item quantity="one">hook restringiu hoje</item>
-        <item quantity="many">hooks restringiram hoje</item>
-        <item quantity="other">hooks restringiram hoje</item>
-    </plurals>
     <!-- A label below the count, which is shown on its own -->
-    <plurals name="title_calls_all" tools:ignore="ImpliedQuantity">
-        <item quantity="one">hook que restringiu</item>
-        <item quantity="many">hooks que restringiram</item>
-        <item quantity="other">hooks que restringiram</item>
-    </plurals>
     <!-- A label below the count, which is shown on its own -->
-    <plurals name="title_failed_hooks" tools:ignore="ImpliedQuantity">
-        <item quantity="one">hook com falha</item>
-        <item quantity="many">hooks com falha</item>
-        <item quantity="other">hooks com falha</item>
-    </plurals>
     <plurals name="title_stat_apps">
         <item quantity="one">%1$d app</item>
         <item quantity="many">%1$d apps</item>
@@ -457,9 +436,6 @@
         <item quantity="many">%1$d erros</item>
         <item quantity="other">%1$d erros</item>
     </plurals>
-    <string name="title_calls_by_hour">Última restrição de cada hook hoje, por hora</string>
-    <string name="title_calls_by_day">Última restrição de cada hook nos últimos 7 dias, por dia</string>
-    <string name="title_errors_by_day">Hooks com falha nos últimos 7 dias, por dia</string>
     <string name="title_log_empty">Nenhuma restrição aplicada ainda</string>
     <string name="title_log_no_errors">Nenhum hook falhou</string>
 

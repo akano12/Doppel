@@ -34,15 +34,22 @@ internal sealed interface LogItem {
     class Row(val entry: Entry, val first: Boolean, val last: Boolean, val error: Boolean) : LogItem
 }
 
+// A day of the last week: how many hooks restricted last on it, as the log keeps the last restriction of each hook only
+internal class LogDay(
+    val start: Long,
+    val title: String, // Today, Yesterday or the weekday
+    val weekday: String, // Abbreviated
+    val date: String,
+    val count: Int,
+    val description: String // For screen readers
+)
+
 internal class ScreenData(
     val items: List<LogItem>,
-    val countText: String,
-    val callsLabel: String,
-    val stats: String,
-    val statsError: Boolean,
-    val bars: IntArray,
-    val barsDescription: String,
-    val axis: List<String?>,
+    val week: List<LogDay>, // Today last
+    val day: LogDay?, // The one shown, null for all
+    val errorsText: String,
+    val hasErrors: Boolean,
     val compactSummary: String,
     val emptyText: Int
 )
@@ -61,17 +68,6 @@ internal fun dayTime(context: Context, time: Long): String {
 
 internal fun matches(context: Context, entry: Entry, query: Ui.Query?): Boolean =
     query == null || entry.matches(context, query)
-
-// The entries by hour of the day
-private fun byHour(entries: List<Entry>): IntArray {
-    val hours = IntArray(24)
-    val calendar = Calendar.getInstance()
-    for (entry in entries) {
-        calendar.timeInMillis = entry.time
-        hours[calendar.get(Calendar.HOUR_OF_DAY)]++
-    }
-    return hours
-}
 
 // The entries by day of the last week, today last; older ones are left out
 private fun byDay(entries: List<Entry>, today: Long): IntArray {
@@ -96,96 +92,58 @@ private fun addDays(day: Long, days: Int): Long {
 
 internal fun buildScreenData(
     context: Context,
-    only: String?,
     entries: List<Entry>,
     errors: List<Entry>,
-    filter: LogFilter,
+    errorsOnly: Boolean,
+    selected: Long?,
     queryText: String
 ): ScreenData {
     val today = Ui.startOfDay(System.currentTimeMillis())
     val yesterday = Ui.startOfDay(today - 1)
     val q = queryText.trim()
     val query = if (q.isEmpty()) null else Ui.Query(q)
-    val counted = (if (filter == LogFilter.ERRORS) errors else entries)
-        .filter { (filter != LogFilter.TODAY || it.time >= today) && matches(context, it, query) }
-    val packages = counted.map { it.app.packageName }.toSet()
-    val byHour = filter == LogFilter.TODAY
-    val bars = if (byHour) byHour(counted) else byDay(counted, today)
-    val count = counted.size
+    val matching = entries.filter { matches(context, it, query) }
     val nf = NumberFormat.getIntegerInstance()
-    val countText = nf.format(count)
-    val callsLabel = context.resources.getQuantityString(
-        when {
-            filter == LogFilter.ERRORS -> R.plurals.title_failed_hooks
-            byHour -> R.plurals.title_calls_today
-            else -> R.plurals.title_calls_all
-        },
-        count
-    )
-    val errorCount = context.resources.getQuantityString(
+    val counts = byDay(matching, today)
+    val calendar = Calendar.getInstance()
+    val week = counts.mapIndexed { i, count ->
+        val start = addDays(today, i + 1 - counts.size)
+        calendar.timeInMillis = start
+        val title = when (start) {
+            today -> context.getString(R.string.title_today)
+            yesterday -> context.getString(R.string.title_yesterday)
+            else -> DateUtils.formatDateTime(context, start, DateUtils.FORMAT_SHOW_WEEKDAY)
+        }
+        LogDay(
+            start = start,
+            title = title,
+            weekday = DateUtils.formatDateTime(
+                context, start, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_WEEKDAY
+            ),
+            date = nf.format(calendar.get(Calendar.DAY_OF_MONTH)),
+            count = count,
+            description = context.getString(R.string.title_bar, title, nf.format(count))
+        )
+    }
+    // A day chosen more than a week ago is not in the row anymore, where it could be switched off
+    val day = week.firstOrNull { it.start == selected }
+    val shown = if (day == null) matching
+    else matching.filter { it.time >= day.start && it.time < addDays(day.start, 1) }
+
+    val errorsText = context.resources.getQuantityString(
         R.plurals.title_stat_errors_count,
         errors.size,
         errors.size
     )
-    val stats = if (only != null) errorCount else context.getString(
-        R.string.title_pair,
-        context.resources.getQuantityString(R.plurals.title_stat_apps, packages.size, packages.size),
-        errorCount
-    )
-
-    // Screen readers get the bars which are not empty, with their hour or day
-    var described = context.getString(
-        when {
-            filter == LogFilter.ERRORS -> R.string.title_errors_by_day
-            byHour -> R.string.title_calls_by_hour
-            else -> R.string.title_calls_by_day
-        }
-    )
-    for (i in bars.indices)
-        if (bars[i] > 0) {
-            val at = Calendar.getInstance()
-            at.timeInMillis = if (byHour) today else addDays(today, i + 1 - bars.size)
-            if (byHour)
-                at.set(Calendar.HOUR_OF_DAY, i)
-            val label = DateUtils.formatDateTime(
-                context,
-                at.timeInMillis,
-                if (byHour) DateUtils.FORMAT_SHOW_TIME else DateUtils.FORMAT_SHOW_WEEKDAY
-            )
-            described = context.getString(
-                R.string.title_pair,
-                described,
-                context.getString(R.string.title_bar, label, nf.format(bars[i]))
-            )
-        }
-
-    // Under the bars: the hours in the digits of the language, or the first and the last day
-    val axis = (0..4).map { i ->
-        when {
-            byHour -> nf.format(i * 6)
-            i == 0 -> DateUtils.formatDateTime(
-                context,
-                addDays(today, 1 - bars.size),
-                DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_WEEKDAY
-            )
-            i == 4 -> context.getString(R.string.title_today)
-            else -> null
-        }
-    }
-
-    val compactSummary = context.getString(
-        R.string.title_pair,
-        if (filter == LogFilter.ERRORS) errorCount else context.getString(
+    val compactSummary = when {
+        errorsOnly -> errorsText
+        day != null -> context.getString(R.string.title_count, day.title, day.count)
+        else -> context.getString(
             R.string.title_pair,
-            context.resources.getQuantityString(
-                if (byHour) R.plurals.title_compact_calls else R.plurals.title_compact_all,
-                count,
-                count
-            ),
-            errorCount
-        ),
-        context.getString(FILTER_TITLES[filter.ordinal])
-    )
+            context.resources.getQuantityString(R.plurals.title_compact_all, shown.size, shown.size),
+            errorsText
+        )
+    }
 
     // Items are entries under the headers of their days, with the number of entries
     val failed = errors.filter { matches(context, it, query) }
@@ -198,21 +156,21 @@ internal fun buildScreenData(
         }
     }
 
-    if (filter == LogFilter.ERRORS || (filter == LogFilter.ALL && failed.isNotEmpty()))
+    if (errorsOnly || (day == null && failed.isNotEmpty()))
         addBlock(
-            if (filter == LogFilter.ALL)
+            if (!errorsOnly)
                 context.getString(R.string.title_count, context.getString(R.string.title_stat_errors), failed.size)
             else null,
             failed,
             true
         )
-    if (filter != LogFilter.ERRORS) {
+    if (!errorsOnly) {
         val days = LinkedHashMap<String, MutableList<Entry>>()
         // The name of a day is made once for its entries, which follow each other, not for each entry
         var name: String? = null
         var from = 0L
         var until = 0L
-        for (entry in counted) {
+        for (entry in shown) {
             if (name == null || entry.time < from || entry.time >= until) {
                 from = Ui.startOfDay(entry.time)
                 until = addDays(from, 1)
@@ -228,27 +186,24 @@ internal fun buildScreenData(
             }
             days.getOrPut(name!!) { ArrayList() }.add(entry)
         }
-        for ((day, list) in days)
-            addBlock(context.getString(R.string.title_count, day, list.size), list, false)
+        for ((title, list) in days)
+            addBlock(context.getString(R.string.title_count, title, list.size), list, false)
     }
 
     // Nothing logged, or nothing which the filter or the search matches
     val emptyText = when {
         entries.isEmpty() && errors.isEmpty() -> R.string.title_log_empty
-        filter == LogFilter.ERRORS && q.isEmpty() -> R.string.title_log_no_errors
+        errorsOnly && q.isEmpty() -> R.string.title_log_no_errors
         q.isEmpty() -> R.string.title_filter_empty
         else -> R.string.title_no_matches
     }
 
     return ScreenData(
         items = items,
-        countText = countText,
-        callsLabel = callsLabel,
-        stats = stats,
-        statsError = errors.isNotEmpty(),
-        bars = bars,
-        barsDescription = described,
-        axis = axis,
+        week = week,
+        day = day,
+        errorsText = errorsText,
+        hasErrors = errors.isNotEmpty(),
         compactSummary = compactSummary,
         emptyText = emptyText
     )
