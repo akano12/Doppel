@@ -155,7 +155,7 @@ public class XProviderTest {
         for (String method : new String[]{"putHook", "assignHooks", "putScope", "putSetting", "putSettings", "clearData",
                 "notifyBackup"})
             assertFalse(method, XProvider.POLICIES.get(method).app);
-        for (String method : new String[]{"getHooks2", "getApps2", "getAssignments", "getAllSettings", "getLog"})
+        for (String method : new String[]{"getHooks2", "getApps2", "getAssignments", "getAllSettings", "getLog", "getCrashes"})
             assertFalse(method, XProvider.POLICIES.get(method).app);
     }
 

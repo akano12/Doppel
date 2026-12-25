@@ -37,6 +37,7 @@ import android.net.Uri;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.DropBoxManager;
 import android.os.Process;
 import android.os.RemoteException;
 import android.os.SystemClock;
@@ -484,6 +485,7 @@ class XProvider {
         methods.put("getServiceVersion", new Policy(true, Acts.CALLER, null, (c, s, p) -> getServiceVersion()));
         methods.put("getAllSettings", new Policy(false, Acts.CALLER, null, (c, s, p) -> getAllSettings()));
         methods.put("getLog", new Policy(false, Acts.CALLER, null, (c, s, p) -> getLog(s)));
+        methods.put("getCrashes", new Policy(false, Acts.CALLER, null, (c, s, p) -> getCrashes(c, s)));
         return Collections.unmodifiableMap(methods);
     }
 
@@ -1818,6 +1820,37 @@ class XProvider {
                 new String[]{"package", "uid", "hook", "used", "old", "new"},
                 "restricted = 1 AND " + WHERE_USER, range,
                 null, null, "used DESC")));
+    }
+
+    // The crashes of a package of the user of the caller, or of all its packages with restrictions, of Android and of
+    // Doppel, for a problem report, see Crashes
+    private static Cursor getCrashes(Context context, String[] selection) throws Throwable {
+        if (selection != null && selection.length != 1)
+            throw new IllegalArgumentException("selection invalid");
+
+        int userid = Util.getUserId(Binder.getCallingUid());
+        Set<String> packages = new HashSet<>();
+        if (selection == null) {
+            packages.add(BuildConfig.APPLICATION_ID);
+            packages.add(Crashes.SYSTEM_SERVER);
+            db.read(d -> {
+                try (Cursor cursor = d.query(true, "assignment", new String[]{"package"},
+                        WHERE_USER, getUidRange(userid), null, null, null, null)) {
+                    while (cursor.moveToNext())
+                        packages.add(cursor.getString(0));
+                }
+                return null;
+            });
+        } else
+            packages.add(selection[0]);
+
+        // Only the system may read the records
+        long ident = Binder.clearCallingIdentity();
+        try {
+            return Crashes.toCursor(Crashes.read(context.getSystemService(DropBoxManager.class), packages, userid));
+        } finally {
+            Binder.restoreCallingIdentity(ident);
+        }
     }
 
     // A new app, see ReceiverPackage, which stops it when it runs already

@@ -842,4 +842,49 @@
     <string name="title_restoring">Restoring %1$d of %2$d: %3$s</string>
     <string name="msg_restore_interrupted">A restore of a backup did not finish, so only part of it may be applied. Restore the same backup again to complete it.</string>
     <string name="msg_restore_undone_partly">The restore failed and could only be undone in part (not put back: %1$d): %2$s</string>
+
+    <!-- Problem report, see ProblemReport -->
+    <string name="title_problem_report">Problem report</string>
+    <string name="title_problem_report_hint">Details to add when you report a problem</string>
+    <string name="title_report">Report</string>
+    <string name="title_crashed_restricted">Crashed %1$s while restricted</string>
+    <string name="section_report_setup">Setup</string>
+    <string name="section_report_cause">Likely cause</string>
+    <string name="section_report_crashes">Crashes</string>
+    <string name="section_report_failed">Failed hooks</string>
+    <string name="section_report_system">System</string>
+    <string name="section_report_more">Also in the report</string>
+    <string name="title_report_debug">Debug build</string>
+    <string name="title_report_debug_hint">Android runs extra checks on debug builds, which clash with Doppel\'s hooks. A release build of the app should work.</string>
+    <string name="title_report_integrity">Integrity protection</string>
+    <string name="title_crash_start">At the start, while Doppel installed the hooks</string>
+    <string name="title_crash_hook">In a call which Doppel hooks</string>
+    <string name="title_no_crashes">No crash recorded</string>
+    <string name="title_no_crashes_hint">Android keeps crashes for a few days only</string>
+    <string name="title_no_system_crashes">No crash of Android or Doppel</string>
+    <string name="title_report_unscoped_hint">Nothing is applied to %1$s</string>
+    <string name="title_report_app">App</string>
+    <string name="title_report_restrictions">Restrictions</string>
+    <string name="title_report_versions">Versions</string>
+    <string name="title_report_text">Whole report</string>
+    <string name="title_report_text_hint">The text which you copy, save or share</string>
+    <string name="title_report_left_out">Left out: real and fake values, device IDs, accounts and the phone model. Nothing is sent until you share it.</string>
+    <string name="title_report_counted">Apps without a problem are only counted.</string>
+    <string name="title_copy">Copy</string>
+    <string name="title_share">Share</string>
+    <string name="msg_report_copied">Report copied</string>
+    <string name="msg_report_saved">Report saved</string>
+    <string name="msg_no_share">No app available to share with</string>
+    <plurals name="title_crash_count">
+        <item quantity="one">%1$d crash</item>
+        <item quantity="other">%1$d crashes</item>
+    </plurals>
+    <plurals name="title_report_unscoped">
+        <item quantity="one">%1$d restricted app is not in the framework scope</item>
+        <item quantity="other">%1$d restricted apps are not in the framework scope</item>
+    </plurals>
+    <plurals name="title_report_custom">
+        <item quantity="one">%1$d custom hook</item>
+        <item quantity="other">%1$d custom hooks</item>
+    </plurals>
 </resources>

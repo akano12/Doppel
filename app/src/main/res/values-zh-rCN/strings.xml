@@ -721,4 +721,46 @@
     <string name="title_restoring">正在恢复第 %1$d 个，共 %2$d 个：%3$s</string>
     <string name="msg_restore_interrupted">备份恢复未完成，可能只应用了其中一部分。请再次恢复同一备份以完成恢复。</string>
     <string name="msg_restore_undone_partly">恢复失败，且只能部分撤消（未还原：%1$d）：%2$s</string>
+
+    <!-- Problem report, see ProblemReport -->
+    <string name="title_problem_report">问题报告</string>
+    <string name="title_problem_report_hint">报告问题时可附上的详细信息</string>
+    <string name="title_report">报告</string>
+    <string name="title_crashed_restricted">在受限状态下崩溃（%1$s）</string>
+    <string name="section_report_setup">设置状态</string>
+    <string name="section_report_cause">可能的原因</string>
+    <string name="section_report_crashes">崩溃</string>
+    <string name="section_report_failed">失败的 Hook</string>
+    <string name="section_report_system">系统</string>
+    <string name="section_report_more">报告中还包括</string>
+    <string name="title_report_debug">调试版本</string>
+    <string name="title_report_debug_hint">Android 会对调试版本进行额外检查，这与 Doppel 的 Hook 冲突。该应用的正式版本应可正常运行。</string>
+    <string name="title_report_integrity">完整性保护</string>
+    <string name="title_crash_start">启动时，Doppel 正在安装 Hook</string>
+    <string name="title_crash_hook">在被 Doppel Hook 的调用中</string>
+    <string name="title_no_crashes">没有崩溃记录</string>
+    <string name="title_no_crashes_hint">Android 只保留几天内的崩溃记录</string>
+    <string name="title_no_system_crashes">Android 和 Doppel 均未崩溃</string>
+    <string name="title_report_unscoped_hint">以下应用未应用任何限制：%1$s</string>
+    <string name="title_report_app">应用</string>
+    <string name="title_report_restrictions">限制</string>
+    <string name="title_report_versions">版本</string>
+    <string name="title_report_text">完整报告</string>
+    <string name="title_report_text_hint">您复制、保存或分享的文本</string>
+    <string name="title_report_left_out">不包含：真实值和伪造值、设备标识符、账号以及手机型号。在您分享之前不会发送任何内容。</string>
+    <string name="title_report_counted">没有问题的应用只计入数量。</string>
+    <string name="title_copy">复制</string>
+    <string name="title_share">分享</string>
+    <string name="msg_report_copied">报告已复制</string>
+    <string name="msg_report_saved">报告已保存</string>
+    <string name="msg_no_share">没有可用于分享的应用</string>
+    <plurals name="title_crash_count">
+        <item quantity="other">%1$d 次崩溃</item>
+    </plurals>
+    <plurals name="title_report_unscoped">
+        <item quantity="other">%1$d 个受限应用不在框架作用域中</item>
+    </plurals>
+    <plurals name="title_report_custom">
+        <item quantity="other">%1$d 个自定义 Hook</item>
+    </plurals>
 </resources>

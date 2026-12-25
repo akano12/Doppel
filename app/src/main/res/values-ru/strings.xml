@@ -898,4 +898,55 @@
     <string name="title_restoring">Восстановление %1$d из %2$d: %3$s</string>
     <string name="msg_restore_interrupted">Восстановление из резервной копии не завершилось, поэтому она могла быть применена лишь частично. Восстановите ту же резервную копию ещё раз, чтобы завершить его.</string>
     <string name="msg_restore_undone_partly">Восстановление не удалось и было отменено лишь частично (не возвращено: %1$d): %2$s</string>
+
+    <!-- Problem report, see ProblemReport -->
+    <string name="title_problem_report">Отчёт о проблеме</string>
+    <string name="title_problem_report_hint">Сведения, которые нужно приложить к сообщению о проблеме</string>
+    <string name="title_report">Отчёт</string>
+    <string name="title_crashed_restricted">Аварийно завершилось с ограничениями (%1$s)</string>
+    <string name="section_report_setup">Настройка</string>
+    <string name="section_report_cause">Вероятная причина</string>
+    <string name="section_report_crashes">Сбои приложений</string>
+    <string name="section_report_failed">Хуки со сбоем</string>
+    <string name="section_report_system">Система</string>
+    <string name="section_report_more">Также в отчёте</string>
+    <string name="title_report_debug">Отладочная сборка</string>
+    <string name="title_report_debug_hint">Android дополнительно проверяет отладочные сборки, что несовместимо с хуками Doppel. Релизная сборка приложения должна работать.</string>
+    <string name="title_report_integrity">Защита целостности</string>
+    <string name="title_crash_start">При запуске, пока Doppel устанавливал хуки</string>
+    <string name="title_crash_hook">В вызове, на который Doppel установил хук</string>
+    <string name="title_no_crashes">Сбоев не записано</string>
+    <string name="title_no_crashes_hint">Android хранит сведения о сбоях лишь несколько дней</string>
+    <string name="title_no_system_crashes">Сбоев Android и Doppel нет</string>
+    <string name="title_report_unscoped_hint">Ничего не применяется к: %1$s</string>
+    <string name="title_report_app">Приложение</string>
+    <string name="title_report_restrictions">Ограничения</string>
+    <string name="title_report_versions">Версии</string>
+    <string name="title_report_text">Отчёт целиком</string>
+    <string name="title_report_text_hint">Текст, который вы копируете, сохраняете или отправляете</string>
+    <string name="title_report_left_out">Не включено: настоящие и поддельные значения, идентификаторы устройства, аккаунты и модель телефона. Ничего не отправляется, пока вы сами не поделитесь.</string>
+    <string name="title_report_counted">Приложения без проблем только подсчитываются.</string>
+    <string name="title_copy">Копировать</string>
+    <string name="title_share">Поделиться</string>
+    <string name="msg_report_copied">Отчёт скопирован</string>
+    <string name="msg_report_saved">Отчёт сохранён</string>
+    <string name="msg_no_share">Нет приложения, через которое можно поделиться</string>
+    <plurals name="title_crash_count">
+        <item quantity="one">%1$d сбой</item>
+        <item quantity="few">%1$d сбоя</item>
+        <item quantity="many">%1$d сбоев</item>
+        <item quantity="other">%1$d сбоя</item>
+    </plurals>
+    <plurals name="title_report_unscoped">
+        <item quantity="one">%1$d ограниченное приложение вне области действия фреймворка</item>
+        <item quantity="few">%1$d ограниченных приложения вне области действия фреймворка</item>
+        <item quantity="many">%1$d ограниченных приложений вне области действия фреймворка</item>
+        <item quantity="other">%1$d ограниченного приложения вне области действия фреймворка</item>
+    </plurals>
+    <plurals name="title_report_custom">
+        <item quantity="one">%1$d пользовательский хук</item>
+        <item quantity="few">%1$d пользовательских хука</item>
+        <item quantity="many">%1$d пользовательских хуков</item>
+        <item quantity="other">%1$d пользовательского хука</item>
+    </plurals>
 </resources>

@@ -1011,4 +1011,61 @@
     <string name="title_restoring">جارٍ الاستعادة %1$d من %2$d: %3$s</string>
     <string name="msg_restore_interrupted">لم تكتمل استعادة نسخة احتياطية، لذا ربما طُبّق جزء منها فقط. استعد النسخة الاحتياطية نفسها مرة أخرى لإكمالها.</string>
     <string name="msg_restore_undone_partly">فشلت الاستعادة ولم يمكن التراجع عنها إلا جزئيًا (لم يُسترجع: %1$d): %2$s</string>
+
+    <!-- Problem report, see ProblemReport -->
+    <string name="title_problem_report">تقرير مشكلة</string>
+    <string name="title_problem_report_hint">تفاصيل تُرفقها عند الإبلاغ عن مشكلة</string>
+    <string name="title_report">التقرير</string>
+    <string name="title_crashed_restricted">تعطّل مع تفعيل القيود (%1$s)</string>
+    <string name="section_report_setup">الإعداد</string>
+    <string name="section_report_cause">السبب المرجّح</string>
+    <string name="section_report_crashes">الأعطال</string>
+    <string name="section_report_failed">الخطافات الفاشلة</string>
+    <string name="section_report_system">النظام</string>
+    <string name="section_report_more">يتضمن التقرير أيضًا</string>
+    <string name="title_report_debug">إصدار تصحيح الأخطاء</string>
+    <string name="title_report_debug_hint">يُجري Android فحوصات إضافية على إصدارات تصحيح الأخطاء تتعارض مع خطافات Doppel. من المفترض أن يعمل إصدار نهائي من التطبيق.</string>
+    <string name="title_report_integrity">حماية السلامة</string>
+    <string name="title_crash_start">عند البدء، أثناء تثبيت Doppel للخطافات</string>
+    <string name="title_crash_hook">في استدعاء يعترضه Doppel</string>
+    <string name="title_no_crashes">لم يُسجَّل أي عطل</string>
+    <string name="title_no_crashes_hint">يحتفظ Android بالأعطال لبضعة أيام فقط</string>
+    <string name="title_no_system_crashes">لا أعطال في Android أو Doppel</string>
+    <string name="title_report_unscoped_hint">لا يُطبَّق شيء على %1$s</string>
+    <string name="title_report_app">التطبيق</string>
+    <string name="title_report_restrictions">القيود</string>
+    <string name="title_report_versions">الإصدارات</string>
+    <string name="title_report_text">التقرير كاملًا</string>
+    <string name="title_report_text_hint">النص الذي تنسخه أو تحفظه أو تشاركه</string>
+    <string name="title_report_left_out">لا يتضمن: القيم الحقيقية والمزيفة ومعرّفات الجهاز والحسابات وطراز الهاتف. لا يُرسَل شيء حتى تشاركه.</string>
+    <string name="title_report_counted">التطبيقات التي لا مشكلة فيها تُعَدّ فقط.</string>
+    <string name="title_copy">نسخ</string>
+    <string name="title_share">مشاركة</string>
+    <string name="msg_report_copied">تم نسخ التقرير</string>
+    <string name="msg_report_saved">تم حفظ التقرير</string>
+    <string name="msg_no_share">لا يوجد تطبيق متاح للمشاركة</string>
+    <plurals name="title_crash_count">
+        <item quantity="zero">%1$d عطل</item>
+        <item quantity="one">%1$d عطل</item>
+        <item quantity="two">%1$d عطلان</item>
+        <item quantity="few">%1$d أعطال</item>
+        <item quantity="many">%1$d عطلًا</item>
+        <item quantity="other">%1$d عطل</item>
+    </plurals>
+    <plurals name="title_report_unscoped">
+        <item quantity="zero">%1$d تطبيق مقيّد خارج نطاق إطار العمل</item>
+        <item quantity="one">%1$d تطبيق مقيّد خارج نطاق إطار العمل</item>
+        <item quantity="two">%1$d تطبيقان مقيّدان خارج نطاق إطار العمل</item>
+        <item quantity="few">%1$d تطبيقات مقيّدة خارج نطاق إطار العمل</item>
+        <item quantity="many">%1$d تطبيقًا مقيّدًا خارج نطاق إطار العمل</item>
+        <item quantity="other">%1$d تطبيق مقيّد خارج نطاق إطار العمل</item>
+    </plurals>
+    <plurals name="title_report_custom">
+        <item quantity="zero">%1$d خطاف مخصص</item>
+        <item quantity="one">%1$d خطاف مخصص</item>
+        <item quantity="two">%1$d خطافان مخصصان</item>
+        <item quantity="few">%1$d خطافات مخصصة</item>
+        <item quantity="many">%1$d خطافًا مخصصًا</item>
+        <item quantity="other">%1$d خطاف مخصص</item>
+    </plurals>
 </resources>

@@ -836,4 +836,52 @@
     <string name="title_restoring">Restauration %1$d sur %2$d : %3$s</string>
     <string name="msg_restore_interrupted">Une restauration de sauvegarde ne s’est pas terminée, elle n’a donc peut-être été appliquée qu’en partie. Restaurez à nouveau la même sauvegarde pour la terminer.</string>
     <string name="msg_restore_undone_partly">La restauration a échoué et n’a pu être annulée qu’en partie (non rétablis : %1$d) : %2$s</string>
+
+    <!-- Problem report, see ProblemReport -->
+    <string name="title_problem_report">Rapport de problème</string>
+    <string name="title_problem_report_hint">Détails à joindre lorsque vous signalez un problème</string>
+    <string name="title_report">Rapport</string>
+    <string name="title_crashed_restricted">A planté avec les restrictions actives (%1$s)</string>
+    <string name="section_report_setup">Configuration</string>
+    <string name="section_report_cause">Cause probable</string>
+    <string name="section_report_crashes">Plantages</string>
+    <string name="section_report_failed">Hooks en échec</string>
+    <string name="section_report_system">Système</string>
+    <string name="section_report_more">Également dans le rapport</string>
+    <string name="title_report_debug">Version de débogage</string>
+    <string name="title_report_debug_hint">Android effectue des vérifications supplémentaires sur les versions de débogage, incompatibles avec les hooks de Doppel. Une version finale de l’appli devrait fonctionner.</string>
+    <string name="title_report_integrity">Protection de l’intégrité</string>
+    <string name="title_crash_start">Au démarrage, pendant que Doppel installait les hooks</string>
+    <string name="title_crash_hook">Dans un appel avec un hook de Doppel</string>
+    <string name="title_no_crashes">Aucun plantage enregistré</string>
+    <string name="title_no_crashes_hint">Android ne conserve les plantages que quelques jours</string>
+    <string name="title_no_system_crashes">Aucun plantage d’Android ni de Doppel</string>
+    <string name="title_report_unscoped_hint">Rien n’est appliqué à : %1$s</string>
+    <string name="title_report_app">Appli</string>
+    <string name="title_report_restrictions">Restrictions</string>
+    <string name="title_report_versions">Versions</string>
+    <string name="title_report_text">Rapport complet</string>
+    <string name="title_report_text_hint">Le texte que vous copiez, enregistrez ou partagez</string>
+    <string name="title_report_left_out">Non inclus : valeurs réelles et fausses, identifiants de l’appareil, comptes et modèle du téléphone. Rien n’est envoyé tant que vous ne le partagez pas.</string>
+    <string name="title_report_counted">Les applis sans problème sont seulement comptées.</string>
+    <string name="title_copy">Copier</string>
+    <string name="title_share">Partager</string>
+    <string name="msg_report_copied">Rapport copié</string>
+    <string name="msg_report_saved">Rapport enregistré</string>
+    <string name="msg_no_share">Aucune appli disponible pour partager</string>
+    <plurals name="title_crash_count">
+        <item quantity="one">%1$d plantage</item>
+        <item quantity="many">%1$d plantages</item>
+        <item quantity="other">%1$d plantages</item>
+    </plurals>
+    <plurals name="title_report_unscoped">
+        <item quantity="one">%1$d appli restreinte n’est pas dans la portée du framework</item>
+        <item quantity="many">%1$d applis restreintes ne sont pas dans la portée du framework</item>
+        <item quantity="other">%1$d applis restreintes ne sont pas dans la portée du framework</item>
+    </plurals>
+    <plurals name="title_report_custom">
+        <item quantity="one">%1$d hook personnalisé</item>
+        <item quantity="many">%1$d hooks personnalisés</item>
+        <item quantity="other">%1$d hooks personnalisés</item>
+    </plurals>
 </resources>

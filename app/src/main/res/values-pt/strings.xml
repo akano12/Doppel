@@ -840,4 +840,52 @@
     <string name="title_restoring">Restaurando %1$d de %2$d: %3$s</string>
     <string name="msg_restore_interrupted">Uma restauração de backup não terminou, então talvez apenas parte dele tenha sido aplicada. Restaure o mesmo backup novamente para concluí-la.</string>
     <string name="msg_restore_undone_partly">A restauração falhou e só pôde ser desfeita em parte (não revertidos: %1$d): %2$s</string>
+
+    <!-- Problem report, see ProblemReport -->
+    <string name="title_problem_report">Relatório de problema</string>
+    <string name="title_problem_report_hint">Detalhes para anexar ao relatar um problema</string>
+    <string name="title_report">Relatório</string>
+    <string name="title_crashed_restricted">Travou com as restrições ativas (%1$s)</string>
+    <string name="section_report_setup">Configuração</string>
+    <string name="section_report_cause">Causa provável</string>
+    <string name="section_report_crashes">Travamentos</string>
+    <string name="section_report_failed">Hooks com falha</string>
+    <string name="section_report_system">Sistema</string>
+    <string name="section_report_more">Também no relatório</string>
+    <string name="title_report_debug">Versão de depuração</string>
+    <string name="title_report_debug_hint">O Android faz verificações extras em versões de depuração, que entram em conflito com os hooks do Doppel. Uma versão final do app deve funcionar.</string>
+    <string name="title_report_integrity">Proteção de integridade</string>
+    <string name="title_crash_start">Ao iniciar, enquanto o Doppel instalava os hooks</string>
+    <string name="title_crash_hook">Em uma chamada com um hook do Doppel</string>
+    <string name="title_no_crashes">Nenhum travamento registrado</string>
+    <string name="title_no_crashes_hint">O Android guarda os travamentos só por alguns dias</string>
+    <string name="title_no_system_crashes">Nenhum travamento do Android ou do Doppel</string>
+    <string name="title_report_unscoped_hint">Nada é aplicado a: %1$s</string>
+    <string name="title_report_app">App</string>
+    <string name="title_report_restrictions">Restrições</string>
+    <string name="title_report_versions">Versões</string>
+    <string name="title_report_text">Relatório completo</string>
+    <string name="title_report_text_hint">O texto que você copia, salva ou compartilha</string>
+    <string name="title_report_left_out">Não inclui: valores reais e falsos, IDs do dispositivo, contas e o modelo do telefone. Nada é enviado até você compartilhar.</string>
+    <string name="title_report_counted">Apps sem problemas são apenas contados.</string>
+    <string name="title_copy">Copiar</string>
+    <string name="title_share">Compartilhar</string>
+    <string name="msg_report_copied">Relatório copiado</string>
+    <string name="msg_report_saved">Relatório salvo</string>
+    <string name="msg_no_share">Nenhum app disponível para compartilhar</string>
+    <plurals name="title_crash_count">
+        <item quantity="one">%1$d travamento</item>
+        <item quantity="many">%1$d travamentos</item>
+        <item quantity="other">%1$d travamentos</item>
+    </plurals>
+    <plurals name="title_report_unscoped">
+        <item quantity="one">%1$d app restrito não está no escopo do framework</item>
+        <item quantity="many">%1$d apps restritos não estão no escopo do framework</item>
+        <item quantity="other">%1$d apps restritos não estão no escopo do framework</item>
+    </plurals>
+    <plurals name="title_report_custom">
+        <item quantity="one">%1$d hook personalizado</item>
+        <item quantity="many">%1$d hooks personalizados</item>
+        <item quantity="other">%1$d hooks personalizados</item>
+    </plurals>
 </resources>

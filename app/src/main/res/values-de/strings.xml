@@ -779,4 +779,49 @@
     <string name="title_restoring">Wiederherstellung %1$d von %2$d: %3$s</string>
     <string name="msg_restore_interrupted">Eine Wiederherstellung wurde nicht abgeschlossen, daher wurde die Sicherung womöglich nur teilweise übernommen. Stelle dieselbe Sicherung erneut wieder her, um sie abzuschließen.</string>
     <string name="msg_restore_undone_partly">Die Wiederherstellung ist fehlgeschlagen und konnte nur teilweise rückgängig gemacht werden (nicht zurückgesetzt: %1$d): %2$s</string>
+
+    <!-- Problem report, see ProblemReport -->
+    <string name="title_problem_report">Problembericht</string>
+    <string name="title_problem_report_hint">Angaben für die Meldung eines Problems</string>
+    <string name="title_report">Bericht</string>
+    <string name="title_crashed_restricted">Mit Einschränkungen abgestürzt (%1$s)</string>
+    <string name="section_report_setup">Einrichtung</string>
+    <string name="section_report_cause">Wahrscheinliche Ursache</string>
+    <string name="section_report_crashes">Abstürze</string>
+    <string name="section_report_failed">Fehlgeschlagene Hooks</string>
+    <string name="section_report_system">System</string>
+    <string name="section_report_more">Auch im Bericht</string>
+    <string name="title_report_debug">Debug-Version</string>
+    <string name="title_report_debug_hint">Android prüft Debug-Versionen zusätzlich, was sich mit den Hooks von Doppel nicht verträgt. Eine Release-Version der App sollte funktionieren.</string>
+    <string name="title_report_integrity">Integritätsschutz</string>
+    <string name="title_crash_start">Beim Start, während Doppel die Hooks installierte</string>
+    <string name="title_crash_hook">In einem Aufruf mit einem Hook von Doppel</string>
+    <string name="title_no_crashes">Kein Absturz aufgezeichnet</string>
+    <string name="title_no_crashes_hint">Android bewahrt Abstürze nur wenige Tage auf</string>
+    <string name="title_no_system_crashes">Kein Absturz von Android oder Doppel</string>
+    <string name="title_report_unscoped_hint">Nichts wird angewendet auf: %1$s</string>
+    <string name="title_report_app">App</string>
+    <string name="title_report_restrictions">Einschränkungen</string>
+    <string name="title_report_versions">Versionen</string>
+    <string name="title_report_text">Ganzer Bericht</string>
+    <string name="title_report_text_hint">Der Text, den du kopierst, speicherst oder teilst</string>
+    <string name="title_report_left_out">Nicht enthalten: echte und falsche Werte, Geräte-IDs, Konten und das Telefonmodell. Nichts wird gesendet, bevor du es teilst.</string>
+    <string name="title_report_counted">Apps ohne Problem werden nur gezählt.</string>
+    <string name="title_copy">Kopieren</string>
+    <string name="title_share">Teilen</string>
+    <string name="msg_report_copied">Bericht kopiert</string>
+    <string name="msg_report_saved">Bericht gespeichert</string>
+    <string name="msg_no_share">Keine App zum Teilen verfügbar</string>
+    <plurals name="title_crash_count">
+        <item quantity="one">%1$d Absturz</item>
+        <item quantity="other">%1$d Abstürze</item>
+    </plurals>
+    <plurals name="title_report_unscoped">
+        <item quantity="one">%1$d eingeschränkte App ist nicht im Framework-Geltungsbereich</item>
+        <item quantity="other">%1$d eingeschränkte Apps sind nicht im Framework-Geltungsbereich</item>
+    </plurals>
+    <plurals name="title_report_custom">
+        <item quantity="one">%1$d benutzerdefinierter Hook</item>
+        <item quantity="other">%1$d benutzerdefinierte Hooks</item>
+    </plurals>
 </resources>

@@ -32,6 +32,8 @@ check "system gets the version" "$(shell "su 1000 -c 'content call --uri $URI --
 check "shell gets no version" "$(shell content call --uri $URI --method xlua --arg getVersion)" "Result: null"
 check "shell cannot read all settings" \
     "$(shell content query --uri $URI --projection xlua.getAllSettings)" "Invalid column"
+check "shell cannot read the crashes of apps" \
+    "$(shell content query --uri $URI --projection xlua.getCrashes)" "Invalid column"
 check "shell cannot read the settings of apps" \
     "$(shell content query --uri $URI --projection xlua.getSettings --where x)" "Supported SQL"
 check "shell cannot put a setting" "$(shell content call --uri $URI --method xlua --arg putSetting \

@@ -113,6 +113,20 @@ class Scope {
         return service.get() != null;
     }
 
+    // The name and version of the framework, or null when none is connected; blocking
+    static String getFramework() {
+        XposedService s = service.get();
+        if (s == null)
+            return null;
+        try {
+            return s.getFrameworkName() + " " + s.getFrameworkVersion() + " (" + s.getFrameworkVersionCode() + "), API " +
+                    s.getApiVersion();
+        } catch (Throwable ex) {
+            Log.w(TAG, "getFramework: " + ex);
+            return null;
+        }
+    }
+
     // Whether the app is in Doppel's scope; the service is told when it changed
     static boolean inScope(String packageName) {
         Set<String> scope = getScope();

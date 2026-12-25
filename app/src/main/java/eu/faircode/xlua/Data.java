@@ -550,6 +550,14 @@ final class Data {
         call(context, "notifyBackup", args);
     }
 
+    // The crashes Android recorded, of a package, or of all packages with restrictions, Android and Doppel (null)
+    static List<Crashes.Crash> getCrashes(Context context, String packageName) {
+        requireSameVersion(context);
+        try (Cursor cursor = query(context, "getCrashes", packageName == null ? null : new String[]{packageName})) {
+            return Crashes.fromCursor(cursor);
+        }
+    }
+
     // Restrictions applied: package, uid, hook, used, old and new value
     static Cursor getLog(Context context) {
         return query(context, "getLog", null);

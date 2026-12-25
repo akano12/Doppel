@@ -203,6 +203,7 @@ class FragmentSettings : FragmentBase() {
                             )
                         },
                         onLink = { Ui.browse(requireActivity(), it) },
+                        onReport = { startActivity(ActivityReport.getIntent(requireActivity())) },
                         onLicense = {
                             track(
                                 Ui.getLicenseDialog(requireActivity())
@@ -514,6 +515,7 @@ private fun SettingsScreen(
     onClear: () -> Unit,
     onLink: (String) -> Unit,
     onLicense: () -> Unit,
+    onReport: () -> Unit,
     onLanguage: () -> Unit,
     onTheme: (String) -> Unit,
     onPalette: (String) -> Unit,
@@ -646,6 +648,12 @@ private fun SettingsScreen(
 
                 SectionTitle(R.string.section_about)
                 SettingsCard {
+                    SettingsRow(
+                        title = R.string.title_problem_report,
+                        subtitle = R.string.title_problem_report_hint,
+                        onClick = onReport
+                    ) { RowChevron() }
+                    RowDivider()
                     LinkTiles(if (largeText) 1 else 2, onLink)
                     RowDivider()
                     SettingsRow(

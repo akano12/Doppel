@@ -27,6 +27,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import android.util.Log
 import androidx.activity.OnBackPressedDispatcher
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -83,6 +84,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -201,6 +203,9 @@ class ActivityApp : ActivityBase() {
                             startActivity(ActivityLog.getIntent(this@ActivityApp, state.packageName, state.uid, state.label))
                         },
                         onAppInfo = ::showAppInfo,
+                        onReport = {
+                            startActivity(ActivityReport.getIntent(this@ActivityApp, state.packageName, state.uid))
+                        },
                         onLaunch = { Ui.launch(this@ActivityApp, state.packageName, state.label) },
                         onValues = {
                             state.app?.let { app ->
@@ -269,13 +274,14 @@ class ActivityApp : ActivityBase() {
                 val launchable = context.packageManager.getLaunchIntentForPackage(app.packageName) != null
                 val version = getVersionName(context, app.packageName)
                 val integrity = hasIntegrityProtection(context, app.packageName)
+                val crashed = getCrashed(context, app)
                 postUnlessGone {
                     // Changed while loading, which was sent after the data was read, on the same background thread;
                     // loading again shows the change, else the switches would go back
                     if (state.changes != started)
                         load()
                     else
-                        show(app, hooks, notify, values, launchable, version, integrity)
+                        show(app, hooks, notify, values, launchable, version, integrity, crashed)
                 }
             } catch (ex: Throwable) {
                 if (state.loaded)
@@ -301,7 +307,8 @@ class ActivityApp : ActivityBase() {
         values: Int,
         launchable: Boolean,
         version: String?,
-        integrity: Boolean
+        integrity: Boolean,
+        crashed: Long
     ) {
         state.app = app
         state.uid = app.uid
@@ -311,6 +318,7 @@ class ActivityApp : ActivityBase() {
         state.launchable = launchable
         state.version = version
         state.integrity = integrity
+        state.crashed = crashed
 
         // Group the hooks
         val grouped = LinkedHashMap<String, MutableList<XHook>>()
@@ -585,6 +593,18 @@ class ActivityApp : ActivityBase() {
         }
     }
 
+    // The page of the app does not depend on it
+    private fun getCrashed(context: Context, app: XApp): Long {
+        if (app.assignments.isEmpty())
+            return 0
+        return try {
+            ProblemReport.recent(Data.getCrashes(context, app.packageName), app, System.currentTimeMillis())?.time ?: 0
+        } catch (ex: Throwable) {
+            Log.w(TAG, "Crashes: $ex")
+            0
+        }
+    }
+
     // Reads the APKs of the app, so not on the main thread
     private fun hasIntegrityProtection(context: Context, packageName: String): Boolean {
         return try {
@@ -629,6 +649,7 @@ private class AppState(val packageName: String, var uid: Int) {
     var launchable by mutableStateOf(false)
     var version by mutableStateOf<String?>(null)
     var integrity by mutableStateOf(false) // The app has the integrity protection of Google Play, see Protection
+    var crashed by mutableLongStateOf(0L) // When it crashed while restricted, 0 when it did not, see ProblemReport.recent
     var reveal by mutableStateOf<String?>(null) // The id of a hook tapped in the log
     var highlight by mutableStateOf<String?>(null)
     var failed by mutableStateOf<String?>(null) // The group whose errors are shown
@@ -721,6 +742,7 @@ private fun AppScreen(
     onRetry: () -> Unit,
     onLog: () -> Unit,
     onAppInfo: () -> Unit,
+    onReport: () -> Unit,
     onLaunch: () -> Unit,
     onValues: () -> Unit,
     onRestrictAll: () -> Unit,
@@ -860,6 +882,7 @@ private fun AppScreen(
             onBack = onBack,
             onLog = onLog,
             onAppInfo = onAppInfo,
+            onReport = onReport,
             onLaunch = onLaunch,
             onToggleSearch = {
                 if (state.searching)
@@ -908,6 +931,19 @@ private fun AppScreen(
                                     Banner(
                                         icon = R.drawable.ic_error,
                                         text = stringResource(R.string.title_integrity_protection)
+                                    )
+
+                                // Not while it is known to be out of the scope, where no restriction applies
+                                if (state.crashed > 0 && app.assignments.isNotEmpty() &&
+                                    (state.scopeChecked || !state.scopeVisible)
+                                )
+                                    Banner(
+                                        icon = R.drawable.ic_error,
+                                        text = stringResource(
+                                            R.string.title_crashed_restricted, Ui.ago(context, state.crashed)
+                                        ),
+                                        button = stringResource(R.string.title_report),
+                                        onButton = onReport
                                     )
 
                                 // Also once the app is stopped automatically, which the next change does
@@ -993,6 +1029,7 @@ private fun AppBar(
     onBack: () -> Unit,
     onLog: () -> Unit,
     onAppInfo: () -> Unit,
+    onReport: () -> Unit,
     onLaunch: () -> Unit,
     onToggleSearch: () -> Unit
 ) {
@@ -1074,6 +1111,13 @@ private fun AppBar(
                     onClick = {
                         menu = false
                         onAppInfo()
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.title_problem_report)) },
+                    onClick = {
+                        menu = false
+                        onReport()
                     }
                 )
             }

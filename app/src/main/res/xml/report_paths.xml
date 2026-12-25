@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The problem reports to share, see ActivityReport -->
+<paths>
+    <cache-path
+        name="reports"
+        path="reports/" />
+</paths>
