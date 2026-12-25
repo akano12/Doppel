@@ -86,6 +86,8 @@ class Backup {
         final List<String> existing = new ArrayList<>(); // Custom definitions which others would replace
         final List<String> added = new ArrayList<>(); // Definitions which replace none of these
         boolean android; // Restrictions of system server
+        int version; // The version code of the app which made the backup, 0 when unknown
+        int apps; // How many apps the backup restricts
     }
 
     // A restore which failed, with what it had done put back: the message is for the user, see FileException
@@ -266,12 +268,16 @@ class Backup {
 
     static Preview preview(JSONObject jroot, Set<String> builtins, Set<String> custom) {
         Preview preview = preview(jroot.optJSONArray("hooks"), builtins, custom);
+        preview.version = jroot.optInt("version", 0);
+        Set<String> packages = new HashSet<>();
         JSONArray jrestrictions = jroot.optJSONArray("restrictions");
         for (int i = 0; jrestrictions != null && i < jrestrictions.length(); i++) {
             JSONObject jrestriction = jrestrictions.optJSONObject(i);
-            if (jrestriction != null && "android".equals(jrestriction.optString("package")))
-                preview.android = true;
+            if (jrestriction != null && !jrestriction.optString("package").isEmpty())
+                packages.add(jrestriction.optString("package"));
         }
+        preview.android = packages.contains("android");
+        preview.apps = packages.size();
         return preview;
     }
 

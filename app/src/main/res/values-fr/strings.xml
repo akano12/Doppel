@@ -102,6 +102,12 @@
     <string name="msg_backup_done">Sauvegarde enregistrée · paramètres : %1$d · hooks personnalisés : %2$d · applis : %3$d</string>
     <string name="title_restore_done">Sauvegarde restaurée</string>
     <string name="title_restore_version">Créée avec le build %1$d, celui-ci est le build %2$d</string>
+    <string name="title_restore_made">Sauvegarde du %1$s</string>
+    <plurals name="title_restore_restricts">
+        <item quantity="one">Restreint %1$d appli</item>
+        <item quantity="many">Restreint %1$d applis</item>
+        <item quantity="other">Restreint %1$d applis</item>
+    </plurals>
     <plurals name="msg_groups_restricted">
         <item quantity="one">%1$s : %2$d groupe sur %3$d restreint</item>
         <item quantity="many">%1$s : %2$d groupes sur %3$d restreints</item>

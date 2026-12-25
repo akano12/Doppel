@@ -102,6 +102,10 @@
     <string name="msg_backup_done">备份已保存 · 设置：%1$d · 自定义 Hook：%2$d · 应用：%3$d</string>
     <string name="title_restore_done">备份已恢复</string>
     <string name="title_restore_version">由版本号 %1$d 创建，当前版本号为 %2$d</string>
+    <string name="title_restore_made">%1$s 的备份</string>
+    <plurals name="title_restore_restricts">
+        <item quantity="other">限制 %1$d 个应用</item>
+    </plurals>
     <plurals name="msg_groups_restricted">
         <item quantity="other">%1$s：已限制 %2$d/%3$d 个分组</item>
     </plurals>

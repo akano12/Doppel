@@ -102,6 +102,15 @@
     <string name="msg_backup_done">تم حفظ النسخة الاحتياطية · الإعدادات: %1$d · الخطافات المخصصة: %2$d · التطبيقات: %3$d</string>
     <string name="title_restore_done">تمت استعادة النسخة الاحتياطية</string>
     <string name="title_restore_version">أُنشئت بالإصدار %1$d، وهذا هو الإصدار %2$d</string>
+    <string name="title_restore_made">نسخة احتياطية من %1$s</string>
+    <plurals name="title_restore_restricts">
+        <item quantity="zero">التطبيقات المقيدة: %1$d</item>
+        <item quantity="one">التطبيقات المقيدة: %1$d</item>
+        <item quantity="two">التطبيقات المقيدة: %1$d</item>
+        <item quantity="few">التطبيقات المقيدة: %1$d</item>
+        <item quantity="many">التطبيقات المقيدة: %1$d</item>
+        <item quantity="other">التطبيقات المقيدة: %1$d</item>
+    </plurals>
     <plurals name="msg_groups_restricted">
         <item quantity="zero">%1$s: الفئات المقيدة %2$d من %3$d</item>
         <item quantity="one">%1$s: الفئات المقيدة %2$d من %3$d</item>

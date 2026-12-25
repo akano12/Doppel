@@ -188,9 +188,14 @@ public class BackupTest {
         // A definition with a new id can run its script in the apps the backup restricts with it
         assertEquals(Collections.singletonList("Custom.Build.MODEL"), preview.added);
         assertTrue(preview.android);
+        assertEquals(2, preview.apps);
+        assertEquals(0, preview.version);
 
-        preview = Backup.preview(new JSONObject("{\"restrictions\": [{\"package\": \"com.example\"}]}"), builtins,
-                Collections.emptySet());
+        // An app which a backup has twice is counted once
+        preview = Backup.preview(new JSONObject("{\"version\": 204, \"restrictions\": [{\"package\": \"com.example\"}, " +
+                "{\"package\": \"com.example\"}, {}]}"), builtins, Collections.emptySet());
+        assertEquals(1, preview.apps);
+        assertEquals(204, preview.version);
         assertTrue(preview.replaced.isEmpty());
         assertTrue(preview.added.isEmpty());
         assertFalse(preview.android);

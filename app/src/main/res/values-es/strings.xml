@@ -102,6 +102,12 @@
     <string name="msg_backup_done">Copia de seguridad guardada · ajustes: %1$d · hooks personalizados: %2$d · apps: %3$d</string>
     <string name="title_restore_done">Copia de seguridad restaurada</string>
     <string name="title_restore_version">Creada con la compilación %1$d, esta es la compilación %2$d</string>
+    <string name="title_restore_made">Copia de seguridad del %1$s</string>
+    <plurals name="title_restore_restricts">
+        <item quantity="one">Restringe %1$d app</item>
+        <item quantity="many">Restringe %1$d apps</item>
+        <item quantity="other">Restringe %1$d apps</item>
+    </plurals>
     <plurals name="msg_groups_restricted">
         <item quantity="one">%1$s: %2$d de %3$d grupo restringido</item>
         <item quantity="many">%1$s: %2$d de %3$d grupos restringidos</item>

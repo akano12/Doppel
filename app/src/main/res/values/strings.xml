@@ -131,6 +131,11 @@
     <!-- The summary of a restore, one line each, the lines without anything to say are left out, see ActivityBackup -->
     <string name="title_restore_done">Backup restored</string>
     <string name="title_restore_version">Made with build %1$d, this is build %2$d</string>
+    <string name="title_restore_made">Backup of %1$s</string>
+    <plurals name="title_restore_restricts">
+        <item quantity="one">Restricts %1$d app</item>
+        <item quantity="other">Restricts %1$d apps</item>
+    </plurals>
     <plurals name="msg_groups_restricted">
         <item quantity="one">%1$s: %2$d of %3$d group restricted</item>
         <item quantity="other">%1$s: %2$d of %3$d groups restricted</item>

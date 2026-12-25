@@ -102,6 +102,13 @@
     <string name="msg_backup_done">Резервная копия сохранена · настройки: %1$d · пользовательские хуки: %2$d · приложения: %3$d</string>
     <string name="title_restore_done">Резервная копия восстановлена</string>
     <string name="title_restore_version">Создана сборкой %1$d, это сборка %2$d</string>
+    <string name="title_restore_made">Резервная копия от %1$s</string>
+    <plurals name="title_restore_restricts">
+        <item quantity="one">Ограничивает %1$d приложение</item>
+        <item quantity="few">Ограничивает %1$d приложения</item>
+        <item quantity="many">Ограничивает %1$d приложений</item>
+        <item quantity="other">Ограничивает %1$d приложения</item>
+    </plurals>
     <plurals name="msg_groups_restricted">
         <item quantity="one">%1$s: ограничена %2$d из %3$d группы</item>
         <item quantity="few">%1$s: ограничено %2$d из %3$d групп</item>

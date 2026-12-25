@@ -297,9 +297,18 @@ class ActivityBackup : ActivityBase() {
             // Read once: the restore applies the file which the question was about
             val jroot = Backup.read(this, uri)
             val preview = Backup.preview(this, jroot)
+            val time = AutoBackup.timeOf(this, uri)
             postUnlessGone {
                 // What matters most first: the lists below it can be longer than the screen
-                val question = StringBuilder(getString(R.string.msg_restore_sure))
+                val question = StringBuilder(getString(R.string.msg_restore_sure)).append("\n")
+                if (time > 0)
+                    question.append("\n").append(getString(R.string.title_restore_made, backupTime(this, time)))
+                if (preview.version > 0)
+                    question.append("\n")
+                        .append(getString(R.string.title_restore_version, preview.version, BuildConfig.VERSION_CODE))
+                question.append("\n").append(
+                    resources.getQuantityString(R.plurals.title_restore_restricts, preview.apps, preview.apps)
+                )
                 if (preview.android)
                     question.append("\n\n").append(getString(R.string.msg_restore_android))
                 if (!preview.replaced.isEmpty())
@@ -650,12 +659,12 @@ private fun TimeDialog(minutes: Int, onDismiss: () -> Unit, onTime: (Int) -> Uni
 
 // The date of a backup in the folder, else its name
 private fun backupTitle(context: Context, backup: AutoBackup.Entry): String =
-    if (backup.time > 0)
-        DateUtils.formatDateTime(
-            context, backup.time,
-            DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH
-        )
-    else backup.name
+    if (backup.time > 0) backupTime(context, backup.time) else backup.name
+
+private fun backupTime(context: Context, time: Long): String = DateUtils.formatDateTime(
+    context, time,
+    DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH
+)
 
 // A backup in the folder: swiped to the end it is restored, to the start deleted, each after a question, while the row
 // goes back; screen readers get both as actions

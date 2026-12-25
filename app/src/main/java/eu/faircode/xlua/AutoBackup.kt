@@ -26,6 +26,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
+import android.provider.OpenableColumns
 import android.util.Log
 import androidx.core.content.edit
 import androidx.core.net.toUri
@@ -366,6 +367,17 @@ internal object AutoBackup {
         val time = TIME.find(name)?.value ?: return modified
         return SimpleDateFormat(NAME_TIME, Locale.ROOT).apply { isLenient = false }
             .parse(time, ParsePosition(0))?.time ?: modified
+    }
+
+    // When the backup in a file the user picked was made, 0 when its name does not tell: the time of the file can be the one
+    // of a download or a copy, which a question before a restore must not show as the time of the backup
+    fun timeOf(context: Context, file: Uri): Long = try {
+        context.contentResolver.query(file, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst()) timeOf(it.getString(0).orEmpty(), 0) else 0
+        } ?: 0
+    } catch (ex: Throwable) {
+        Log.w(TAG, "Name of the file: $ex")
+        0
     }
 
     fun isBackup(name: String) = (name.startsWith(PREFIX) || name.startsWith(MANUAL_PREFIX)) && name.endsWith(SUFFIX)
