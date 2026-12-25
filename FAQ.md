@@ -128,7 +128,15 @@ Its crash is a native one (SIGSEGV) in *libpairipcore.so*, which the newest tomb
 *adb shell "su -c 'grep -m1 -A3 backtrace: /data/tombstones/tombstone_NN'"*.
 Doppel cannot change this, since the protection reacts to the framework itself: leave such an app out of the scope.
 
-If you think a restriction itself has a bug, open an [issue](https://github.com/akano12/Doppel/issues) with a logcat.
+An app which is a debug build, like one you made yourself, can crash as soon as it is restricted (seen on Android 17):
+Android checks the calls of such an app more, which does not go together with hooks of native methods. A release build of the app
+does not have these checks.
+
+If you think a restriction itself has a bug, open an [issue](https://github.com/akano12/Doppel/issues) with a problem report:
+open the app in Doppel, then *Problem report* in the menu at the top. The one in *Settings*, under *About*, is about all restricted apps.
+A report has the crashes Android recorded with their errors, the restrictions, the hooks which failed and the versions of the app, Doppel,
+Android and the framework. It does not have real or fake values, device IDs, accounts or the model of the phone.
+Doppel hides what looks personal in the error messages, but these are texts of the app, so read the report before you share it.
 
 <a name="faq11"></a>
 **(11) How can I filter on ...?**
