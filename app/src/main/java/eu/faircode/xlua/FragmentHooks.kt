@@ -101,6 +101,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import kotlinx.coroutines.launch
@@ -200,6 +201,7 @@ class FragmentHooks : FragmentBase() {
                         data = ui,
                         hidden = hidden,
                         dispatcher = requireActivity().onBackPressedDispatcher,
+                        onAnchor = { view -> (activity as? ActivityMain)?.addButton = view },
                         onRetry = {
                             ui = ui.copy(loading = true, failure = null)
                             load()
@@ -472,6 +474,7 @@ private fun HooksScreen(
     data: HooksUi,
     hidden: Boolean,
     dispatcher: OnBackPressedDispatcher,
+    onAnchor: (View) -> Unit,
     onRetry: () -> Unit,
     onAdd: () -> Unit,
     onDownloads: () -> Unit,
@@ -649,6 +652,12 @@ private fun HooksScreen(
                         )
                     }
             }
+
+            // Below the header, which it would else be drawn over in a low window, like above a keyboard
+            if (!data.loading && data.failure == null && groups.isEmpty())
+                item(key = "empty") {
+                    EmptyMessage(stringResource(emptyText), Modifier.fillMaxWidth())
+                }
         }
 
         if (compactAlpha > 0.01f)
@@ -677,8 +686,6 @@ private fun HooksScreen(
             Loading(Modifier.align(Alignment.Center))
         else if (data.failure != null)
             LoadFailed(data.failure, onRetry, Modifier.align(Alignment.Center))
-        else if (groups.isEmpty())
-            EmptyMessage(stringResource(emptyText), Modifier.align(Alignment.Center))
 
         val canAdd = Data.canChangeHooks()
         val scheme = MaterialTheme.colorScheme
@@ -686,25 +693,39 @@ private fun HooksScreen(
         CompositionLocalProvider(
             LocalRippleConfiguration provides if (canAdd) LocalRippleConfiguration.current else null
         ) {
-            ExtendedFloatingActionButton(
-                text = { Text(stringResource(R.string.menu_add)) },
-                icon = {
-                    Icon(
-                        painterResource(R.drawable.ic_add),
-                        // The extended button hides its text from screen readers, so the icon names it
-                        contentDescription = stringResource(R.string.menu_add)
-                    )
-                },
-                onClick = { if (canAdd) onAdd() },
-                expanded = fabExpanded,
-                containerColor = if (canAdd) FloatingActionButtonDefaults.containerColor else scheme.surfaceContainerHighest,
-                contentColor = if (canAdd) contentColorFor(FloatingActionButtonDefaults.containerColor)
-                else scheme.onSurface.copy(alpha = 0.38f),
-                modifier = Modifier
+            Box(
+                Modifier
                     .align(Alignment.BottomEnd)
                     .padding(end = 16.dp, bottom = 16.dp + navSpace)
-                    .semantics { if (!canAdd) disabled() }
-            )
+            ) {
+                // The anchor of messages: a view of the size of the button, since a Snackbar takes a view only
+                AndroidView(
+                    factory = { context ->
+                        View(context).apply {
+                            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                            onAnchor(this)
+                        }
+                    },
+                    modifier = Modifier.matchParentSize()
+                )
+                ExtendedFloatingActionButton(
+                    text = { Text(stringResource(R.string.menu_add)) },
+                    icon = {
+                        Icon(
+                            painterResource(R.drawable.ic_add),
+                            // The extended button hides its text from screen readers, so the icon names it
+                            contentDescription = stringResource(R.string.menu_add)
+                        )
+                    },
+                    onClick = { if (canAdd) onAdd() },
+                    expanded = fabExpanded,
+                    containerColor = if (canAdd) FloatingActionButtonDefaults.containerColor
+                    else scheme.surfaceContainerHighest,
+                    contentColor = if (canAdd) contentColorFor(FloatingActionButtonDefaults.containerColor)
+                    else scheme.onSurface.copy(alpha = 0.38f),
+                    modifier = Modifier.semantics { if (!canAdd) disabled() }
+                )
+            }
         }
     }
 }

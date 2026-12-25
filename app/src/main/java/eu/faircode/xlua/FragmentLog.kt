@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -510,6 +511,11 @@ private fun LogScreen(
                         }
                     }
                 }
+                // Below the header, which it would else be drawn over in a low window, like above a keyboard
+                if (!state.loading && state.failure == null && data.items.isEmpty())
+                    item(key = "empty") {
+                        EmptyMessage(stringResource(data.emptyText), Modifier.fillMaxWidth())
+                    }
             }
         }
 
@@ -539,8 +545,6 @@ private fun LogScreen(
             Loading(Modifier.align(Alignment.Center))
         else if (failure != null)
             LoadFailed(failure, onRetry, Modifier.align(Alignment.Center))
-        else if (data.items.isEmpty())
-            EmptyMessage(stringResource(data.emptyText), Modifier.align(Alignment.Center))
     }
 
     // Shown again after a recreation, which a dialog of the platform would leak its window for; gone with a reload
@@ -632,13 +636,17 @@ private fun LogHeader(
                             Stats(data, Modifier.fillMaxWidth(), state)
                         }
                     else
-                        Row(
+                        // The apps and errors get a line of their own where the label has no room beside them
+                        FlowRow(
                             Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.Bottom
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            itemVerticalAlignment = Alignment.Bottom
                         ) {
-                            CallsCount(data)
-                            CallsLabel(data, Modifier.weight(1f).padding(start = 8.dp))
-                            Stats(data, Modifier.padding(horizontal = 4.dp), state)
+                            Row(verticalAlignment = Alignment.Bottom) {
+                                CallsCount(data)
+                                CallsLabel(data, Modifier.padding(start = 8.dp, end = 8.dp))
+                            }
+                            Stats(data, Modifier, state)
                         }
 
                     Bars(

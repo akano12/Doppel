@@ -711,6 +711,16 @@ private fun AppsScreen(
                         }
                     }
                 }
+                // Below the header, which it would else be drawn over in a low window, like above a keyboard
+                if (state.loaded && !state.loading && state.failure == null && items.isEmpty())
+                    item(key = "empty") {
+                        EmptyMessage(
+                            stringResource(
+                                if (state.query.isNotBlank()) R.string.title_no_matches else R.string.title_no_apps
+                            ),
+                            Modifier.fillMaxWidth()
+                        )
+                    }
             }
         }
 
@@ -737,13 +747,6 @@ private fun AppsScreen(
             Loading(Modifier.align(Alignment.Center))
         else if (failure != null)
             LoadFailed(failure, onRetry, Modifier.align(Alignment.Center))
-        else if (state.loaded && items.isEmpty())
-            EmptyMessage(
-                stringResource(
-                    if (state.query.isNotBlank()) R.string.title_no_matches else R.string.title_no_apps
-                ),
-                Modifier.align(Alignment.Center)
-            )
     }
 }
 

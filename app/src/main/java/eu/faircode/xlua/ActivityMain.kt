@@ -134,6 +134,7 @@ class ActivityMain : ActivityBase(), Ui.Anchored {
     private var available = false
     private var checked: Runnable? = null // What to show after checking the service, when the screen was left meanwhile
     private var anchor: View? = null // The bar of the tabs, which messages are shown above
+    var addButton: View? = null // Behind the button to add a hook, which messages on that tab are shown above
 
     // Back on another tab opens the Apps tab, like most apps with tabs; added first, so a tab with its search open
     // closes the search first, see BackCallback
@@ -284,7 +285,8 @@ class ActivityMain : ActivityBase(), Ui.Anchored {
     }
 
     // Null without the main view, which places messages at the bottom
-    override fun getMessageAnchor(): View? = anchor
+    override fun getMessageAnchor(): View? =
+        addButton?.takeIf { selected == R.id.nav_hooks && it.isAttachedToWindow } ?: anchor
 
     // Opens a tab, like the overview card of the Apps tab opens the Activity tab
     fun selectTab(itemId: Int) {

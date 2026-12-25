@@ -39,7 +39,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -53,6 +55,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -85,6 +88,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
@@ -786,35 +790,59 @@ private fun CodeBlock(text: String) {
 
 @Composable
 private fun Actions(onCopy: () -> Unit, onSave: () -> Unit, onShare: () -> Unit) {
-    // Three buttons in a row have no room for their icons too with a large text
-    val icons = LocalDensity.current.fontScale <= 1.3f
-    Row(
+    val labels = listOf(R.string.title_copy, R.string.menu_save, R.string.title_share).map { stringResource(it) }
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelLarge
+    val density = LocalDensity.current
+    val widest = remember(labels, measurer, style, density) {
+        with(density) { labels.maxOf { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width }.toDp() }
+    }
+    val spacing = 4.dp
+    val padding = PaddingValues(horizontal = 8.dp)
+    BoxWithConstraints(
         Modifier
             .padding(horizontal = 16.dp, vertical = 14.dp)
             .fillMaxWidth()
             .shadow(6.dp, CircleShape)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
-            .padding(horizontal = 6.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = 6.dp, vertical = 4.dp)
     ) {
-        TextButton(onClick = onCopy, modifier = Modifier.weight(1f)) {
-            ActionLabel(R.drawable.ic_copy, R.string.title_copy, icons, MaterialTheme.colorScheme.primary)
-        }
-        TextButton(onClick = onSave, modifier = Modifier.weight(1f)) {
-            ActionLabel(R.drawable.ic_download, R.string.menu_save, icons, MaterialTheme.colorScheme.primary)
-        }
-        Button(onClick = onShare, modifier = Modifier.weight(1f)) {
-            ActionLabel(R.drawable.ic_share, R.string.title_share, icons, MaterialTheme.colorScheme.onPrimary)
+        // Three buttons in a row have no room for their icons too on a narrow screen, in some languages or with a large text
+        val icons = widest + ActionIcon + ActionIconSpacing + 16.dp <= (maxWidth - spacing * 2) / 3
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(spacing),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = onCopy, modifier = Modifier.weight(1f), contentPadding = padding) {
+                ActionLabel(R.drawable.ic_copy, labels[0], icons, MaterialTheme.colorScheme.primary)
+            }
+            TextButton(onClick = onSave, modifier = Modifier.weight(1f), contentPadding = padding) {
+                ActionLabel(R.drawable.ic_download, labels[1], icons, MaterialTheme.colorScheme.primary)
+            }
+            Button(onClick = onShare, modifier = Modifier.weight(1f), contentPadding = padding) {
+                ActionLabel(R.drawable.ic_share, labels[2], icons, MaterialTheme.colorScheme.onPrimary)
+            }
         }
     }
 }
 
+private val ActionIcon = 18.dp
+private val ActionIconSpacing = 8.dp
+
 @Composable
-private fun ActionLabel(icon: Int, @StringRes text: Int, icons: Boolean, color: Color) {
+private fun ActionLabel(icon: Int, text: String, icons: Boolean, color: Color) {
     if (icons) {
-        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp), tint = color)
-        Spacer(Modifier.width(8.dp))
+        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(ActionIcon), tint = color)
+        Spacer(Modifier.width(ActionIconSpacing))
     }
-    Text(stringResource(text), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    val style = MaterialTheme.typography.labelLarge
+    Text(
+        text,
+        style = style,
+        color = color,
+        // Smaller when the button has no room for it, like a long label in a large font
+        autoSize = TextAutoSize.StepBased(minFontSize = style.fontSize * 0.6f, maxFontSize = style.fontSize),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+    )
 }
