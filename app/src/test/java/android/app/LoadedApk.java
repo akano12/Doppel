@@ -31,6 +31,7 @@ public final class LoadedApk {
 
     public static final class ReceiverDispatcher {
         public int finished;
+        public String controller;
 
         final class Args {
             Args(Object intent, int resultCode, String data, Object extras, boolean ordered, boolean sticky,
@@ -38,6 +39,23 @@ public final class LoadedApk {
             }
 
             public void finish() {
+                finished++;
+            }
+        }
+
+        public final class SenderArgs {
+            private String finishController;
+
+            SenderArgs(Object intent, int resultCode, String data, Object extras, boolean ordered, boolean sticky,
+                       boolean assumeDelivered, int sendingUser, int sendingUid, String sendingPackage) {
+            }
+
+            public void setFinishController(String controller) {
+                finishController = controller;
+            }
+
+            public void finish() {
+                controller = finishController;
                 finished++;
             }
         }

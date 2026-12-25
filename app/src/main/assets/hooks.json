@@ -394,6 +394,32 @@
     ],
     "returnType": "void",
     "minSdk": 34,
+    "optional": true,
+    "luaScript": "@receiver_skip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Determine.Activity",
+    "name": "ReceiverDispatcher.performReceive.controller/activity",
+    "author": "RtYkk",
+    "className": "android.app.LoadedApk$ReceiverDispatcher",
+    "methodName": "performReceive",
+    "parameterTypes": [
+      "android.content.Intent",
+      "int",
+      "java.lang.String",
+      "android.os.Bundle",
+      "boolean",
+      "boolean",
+      "boolean",
+      "int",
+      "int",
+      "java.lang.String",
+      "android.content.ReceiverFinishController"
+    ],
+    "returnType": "void",
+    "minSdk": 37,
+    "optional": true,
     "luaScript": "@receiver_skip"
   },
   // Huawei Location Kit activity service factories and constructors, and both activity update registrations. On an
@@ -1090,6 +1116,32 @@
     ],
     "returnType": "void",
     "minSdk": 34,
+    "optional": true,
+    "luaScript": "@receiver_skip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Applications",
+    "name": "ReceiverDispatcher.performReceive.controller/package",
+    "author": "RtYkk",
+    "className": "android.app.LoadedApk$ReceiverDispatcher",
+    "methodName": "performReceive",
+    "parameterTypes": [
+      "android.content.Intent",
+      "int",
+      "java.lang.String",
+      "android.os.Bundle",
+      "boolean",
+      "boolean",
+      "boolean",
+      "int",
+      "int",
+      "java.lang.String",
+      "android.content.ReceiverFinishController"
+    ],
+    "returnType": "void",
+    "minSdk": 37,
+    "optional": true,
     "luaScript": "@receiver_skip"
   },
   {
@@ -11768,6 +11820,32 @@
     ],
     "returnType": "void",
     "minSdk": 34,
+    "optional": true,
+    "luaScript": "@receiver_skip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Calendars",
+    "name": "ReceiverDispatcher.performReceive.controller/calendars",
+    "author": "RtYkk",
+    "className": "android.app.LoadedApk$ReceiverDispatcher",
+    "methodName": "performReceive",
+    "parameterTypes": [
+      "android.content.Intent",
+      "int",
+      "java.lang.String",
+      "android.os.Bundle",
+      "boolean",
+      "boolean",
+      "boolean",
+      "int",
+      "int",
+      "java.lang.String",
+      "android.content.ReceiverFinishController"
+    ],
+    "returnType": "void",
+    "minSdk": 37,
+    "optional": true,
     "luaScript": "@receiver_skip"
   },
   // The call state of a phone state listener, with the number of an incoming call
@@ -13641,6 +13719,32 @@
     ],
     "returnType": "void",
     "minSdk": 34,
+    "optional": true,
+    "luaScript": "@receiver_skip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Location",
+    "name": "ReceiverDispatcher.performReceive.controller/geofence",
+    "author": "RtYkk",
+    "className": "android.app.LoadedApk$ReceiverDispatcher",
+    "methodName": "performReceive",
+    "parameterTypes": [
+      "android.content.Intent",
+      "int",
+      "java.lang.String",
+      "android.os.Bundle",
+      "boolean",
+      "boolean",
+      "boolean",
+      "int",
+      "int",
+      "java.lang.String",
+      "android.content.ReceiverFinishController"
+    ],
+    "returnType": "void",
+    "minSdk": 37,
+    "optional": true,
     "luaScript": "@receiver_skip"
   },
   // The location fences of Awareness, which Play services evaluates on the real location like geofences
@@ -15042,6 +15146,32 @@
     ],
     "returnType": "void",
     "minSdk": 34,
+    "optional": true,
+    "luaScript": "@receiver_skip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Get.Messages",
+    "name": "ReceiverDispatcher.performReceive.controller/message",
+    "author": "RtYkk",
+    "className": "android.app.LoadedApk$ReceiverDispatcher",
+    "methodName": "performReceive",
+    "parameterTypes": [
+      "android.content.Intent",
+      "int",
+      "java.lang.String",
+      "android.os.Bundle",
+      "boolean",
+      "boolean",
+      "boolean",
+      "int",
+      "int",
+      "java.lang.String",
+      "android.content.ReceiverFinishController"
+    ],
+    "returnType": "void",
+    "minSdk": 37,
+    "optional": true,
     "luaScript": "@receiver_skip"
   },
   {
@@ -21909,6 +22039,32 @@
     ],
     "returnType": "void",
     "minSdk": 34,
+    "optional": true,
+    "luaScript": "@receiver_skip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Network",
+    "name": "ReceiverDispatcher.performReceive.controller/network",
+    "author": "RtYkk",
+    "className": "android.app.LoadedApk$ReceiverDispatcher",
+    "methodName": "performReceive",
+    "parameterTypes": [
+      "android.content.Intent",
+      "int",
+      "java.lang.String",
+      "android.os.Bundle",
+      "boolean",
+      "boolean",
+      "boolean",
+      "int",
+      "int",
+      "java.lang.String",
+      "android.content.ReceiverFinishController"
+    ],
+    "returnType": "void",
+    "minSdk": 37,
+    "optional": true,
     "luaScript": "@receiver_skip"
   },
   {
@@ -35863,6 +36019,32 @@
     ],
     "returnType": "void",
     "minSdk": 34,
+    "optional": true,
+    "luaScript": "@receiver_skip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Use.Tracking",
+    "name": "ReceiverDispatcher.performReceive.controller/next_alarm",
+    "author": "RtYkk",
+    "className": "android.app.LoadedApk$ReceiverDispatcher",
+    "methodName": "performReceive",
+    "parameterTypes": [
+      "android.content.Intent",
+      "int",
+      "java.lang.String",
+      "android.os.Bundle",
+      "boolean",
+      "boolean",
+      "boolean",
+      "int",
+      "int",
+      "java.lang.String",
+      "android.content.ReceiverFinishController"
+    ],
+    "returnType": "void",
+    "minSdk": 37,
+    "optional": true,
     "luaScript": "@receiver_skip"
   },
   {
@@ -45607,6 +45789,32 @@
     ],
     "returnType": "void",
     "minSdk": 34,
+    "optional": true,
+    "luaScript": "@receiver_skip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Features",
+    "name": "ReceiverDispatcher.performReceive.controller/features",
+    "author": "RtYkk",
+    "className": "android.app.LoadedApk$ReceiverDispatcher",
+    "methodName": "performReceive",
+    "parameterTypes": [
+      "android.content.Intent",
+      "int",
+      "java.lang.String",
+      "android.os.Bundle",
+      "boolean",
+      "boolean",
+      "boolean",
+      "int",
+      "int",
+      "java.lang.String",
+      "android.content.ReceiverFinishController"
+    ],
+    "returnType": "void",
+    "minSdk": 37,
+    "optional": true,
     "luaScript": "@receiver_skip"
   },
   {
@@ -48533,6 +48741,32 @@
     ],
     "returnType": "void",
     "minSdk": 34,
+    "optional": true,
+    "luaScript": "@receiver_skip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Timezone",
+    "name": "ReceiverDispatcher.performReceive.controller/timezone",
+    "author": "RtYkk",
+    "className": "android.app.LoadedApk$ReceiverDispatcher",
+    "methodName": "performReceive",
+    "parameterTypes": [
+      "android.content.Intent",
+      "int",
+      "java.lang.String",
+      "android.os.Bundle",
+      "boolean",
+      "boolean",
+      "boolean",
+      "int",
+      "int",
+      "java.lang.String",
+      "android.content.ReceiverFinishController"
+    ],
+    "returnType": "void",
+    "minSdk": 37,
+    "optional": true,
     "luaScript": "@receiver_skip"
   },
   // The zone in the property area apps can read as a file (/dev/__properties__), see XParam.setPropertyValues
@@ -49183,6 +49417,32 @@
     ],
     "returnType": "void",
     "minSdk": 34,
+    "optional": true,
+    "luaScript": "@receiver_skip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Locale",
+    "name": "ReceiverDispatcher.performReceive.controller/locale",
+    "author": "RtYkk",
+    "className": "android.app.LoadedApk$ReceiverDispatcher",
+    "methodName": "performReceive",
+    "parameterTypes": [
+      "android.content.Intent",
+      "int",
+      "java.lang.String",
+      "android.os.Bundle",
+      "boolean",
+      "boolean",
+      "boolean",
+      "int",
+      "int",
+      "java.lang.String",
+      "android.content.ReceiverFinishController"
+    ],
+    "returnType": "void",
+    "minSdk": 37,
+    "optional": true,
     "luaScript": "@receiver_skip"
   },
   // The default language of text to speech, which the engine gives from the language of the device: what
@@ -51265,6 +51525,32 @@
     ],
     "returnType": "void",
     "minSdk": 34,
+    "optional": true,
+    "luaScript": "@receiver_skip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.VPN",
+    "name": "ReceiverDispatcher.performReceive.controller/vpn",
+    "author": "RtYkk",
+    "className": "android.app.LoadedApk$ReceiverDispatcher",
+    "methodName": "performReceive",
+    "parameterTypes": [
+      "android.content.Intent",
+      "int",
+      "java.lang.String",
+      "android.os.Bundle",
+      "boolean",
+      "boolean",
+      "boolean",
+      "int",
+      "int",
+      "java.lang.String",
+      "android.content.ReceiverFinishController"
+    ],
+    "returnType": "void",
+    "minSdk": 37,
+    "optional": true,
     "luaScript": "@receiver_skip"
   },
   {
@@ -52882,6 +53168,32 @@
     ],
     "returnType": "void",
     "minSdk": 34,
+    "optional": true,
+    "luaScript": "@receiver_skip"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Battery",
+    "name": "ReceiverDispatcher.performReceive.controller/battery",
+    "author": "RtYkk",
+    "className": "android.app.LoadedApk$ReceiverDispatcher",
+    "methodName": "performReceive",
+    "parameterTypes": [
+      "android.content.Intent",
+      "int",
+      "java.lang.String",
+      "android.os.Bundle",
+      "boolean",
+      "boolean",
+      "boolean",
+      "int",
+      "int",
+      "java.lang.String",
+      "android.content.ReceiverFinishController"
+    ],
+    "returnType": "void",
+    "minSdk": 37,
+    "optional": true,
     "luaScript": "@receiver_skip"
   },
   // The remaining time on battery, unknown, and whether the estimate is personalized, as for the unknown one: no
