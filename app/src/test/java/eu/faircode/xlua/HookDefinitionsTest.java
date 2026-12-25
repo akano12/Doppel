@@ -1928,6 +1928,8 @@ public class HookDefinitionsTest {
         check("IWifiManager.getScanResults35", w + "getScanResults(" + s + "," + s + ") @generic_empty 35- optional");
         check("IWifiManager.getConfiguredNetworks28", w + "getConfiguredNetworks() @generic_empty 28-28 optional");
         check("IWifiManager.getConfiguredNetworks31", w + "getConfiguredNetworks(" + s + "," + s + ",boolean) @generic_empty 31- optional");
+        check("IWifiManager.getConfiguredNetworks31/flags", w + "getConfiguredNetworks(" + s + "," + s +
+                ",boolean,boolean) @generic_empty 31- optional");
         check("IWifiManager.getDhcpInfo28", w + "getDhcpInfo() @network_address 28-30 optional");
         check("IWifiManager.getDhcpInfo31", w + "getDhcpInfo(" + s + ") @network_address 31- optional");
         check("ITelephony.getAllCellInfo30", t + "getAllCellInfo(" + s + "," + s + ") @generic_empty 30- optional");
@@ -1935,6 +1937,7 @@ public class HookDefinitionsTest {
         check("ITelephony.getCellLocation30", t + "getCellLocation(" + s + "," + s + ") @cell_identity 30- optional");
         // A ParceledListSlice of the Wi-Fi module has a renamed class
         assertFalse(hook("IWifiManager.getScanResults35").has("returnType"));
+        assertFalse(hook("IWifiManager.getConfiguredNetworks31/flags").has("returnType"));
     }
 
     // A package info read by the proxy of the package manager, which Android 12 compiles the Creator into
