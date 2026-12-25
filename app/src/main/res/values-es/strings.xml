@@ -485,6 +485,7 @@
     <string name="msg_no_hooks_file">Este archivo no contiene hooks</string>
     <string name="msg_import_replaces">Estos hooks reemplazan, con sus propios scripts, a los hooks integrados en todas las apps que los tienen, también en las que ya los usan y en el propio Android (system server, donde sus scripts se ejecutan con los permisos del sistema). Al quitarlos se restauran los integrados.%1$s</string>
     <string name="msg_import_existing">Estos hooks ya existen. Al importar se reemplazan, junto con sus scripts.%1$s</string>
+    <string name="msg_import_scripts">Estos hooks son nuevos. Incluyen scripts, que se ejecutan dentro de las apps que restringen, con los permisos de esas apps; al restringir el propio Android se ejecutan dentro de system server, con los permisos del sistema. Importa solo hooks de confianza.%1$s</string>
     <string name="title_restore_replaced">Hooks integrados reemplazados por personalizados: %1$s</string>
     <string name="msg_import_backup">Este archivo es una copia de seguridad, restáurala en Ajustes</string>
     <plurals name="title_hooks_summary">

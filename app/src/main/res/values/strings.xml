@@ -493,6 +493,7 @@
     <string name="msg_no_hooks_file">This file has no hooks</string>
     <string name="msg_import_replaces">These hooks replace built-in hooks in all apps which have them, also in apps which use them already and in Android itself (system server, where their scripts run with the rights of the system), with their own scripts. Removing them restores the built-in ones.%1$s</string>
     <string name="msg_import_existing">These hooks exist already. Importing replaces them, with their scripts.%1$s</string>
+    <string name="msg_import_scripts">These hooks are new. They come with scripts, which run inside the apps they restrict, with the rights of those apps; restricting Android itself runs them inside system server, with the rights of the system. Import only hooks you trust.%1$s</string>
     <string name="title_restore_replaced">Built-in hooks replaced by custom ones: %1$s</string>
     <string name="msg_import_backup">This file is a backup, restore it in Settings</string>
     <!-- The quantity is the number of groups -->

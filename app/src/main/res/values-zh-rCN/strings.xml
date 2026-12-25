@@ -398,6 +398,7 @@
     <string name="msg_no_hooks_file">此文件中没有 Hook</string>
     <string name="msg_import_replaces">这些 Hook 会用自己的脚本替换所有拥有它们的应用中的内置 Hook，包括已在使用它们的应用以及 Android 本身（system server，其脚本在其中以系统权限运行）。移除它们即可恢复内置 Hook。%1$s</string>
     <string name="msg_import_existing">这些 Hook 已存在。导入将替换它们及其脚本。%1$s</string>
+    <string name="msg_import_scripts">这些 Hook 是新的。它们附带脚本，脚本在其限制的应用内以该应用的权限运行；限制 Android 本身时，脚本在 system server 内以系统权限运行。请只导入你信任的 Hook。%1$s</string>
     <string name="title_restore_replaced">被自定义 Hook 替换的内置 Hook：%1$s</string>
     <string name="msg_import_backup">此文件是备份，请在设置中恢复</string>
     <plurals name="title_hooks_summary">

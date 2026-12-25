@@ -322,27 +322,27 @@ class FragmentHooks : FragmentBase() {
                 }
             }
             // A definition with the id of a built-in one replaces it in all apps, which Downloads tells too,
-            // and one with the id of a custom one replaces its script, which the editor asks about too
+            // and one with the id of a custom one replaces its script, which the editor asks about too; a new one comes with
+            // a script of someone else, like the ones of a backup
             val preview = Backup.preview(jarray, Data.getBuiltinIds(context), Data.getCustomIds(context))
-            if (preview.replaced.isEmpty() && preview.existing.isEmpty())
-                putImported(activity, jarray)
-            else
-                post {
-                    val questions = ArrayList<String>()
-                    if (preview.replaced.isNotEmpty())
-                        questions.add(getString(R.string.msg_import_replaces, Ui.bullets(preview.replaced)))
-                    if (preview.existing.isNotEmpty())
-                        questions.add(getString(R.string.msg_import_existing, Ui.bullets(preview.existing)))
-                    importing = uri
-                    track(
-                        Ui.areYouSure(
-                            activity,
-                            questions.joinToString("\n\n"),
-                            R.string.menu_import
-                        ) { run(TAG, Ui.Task { putImported(activity, jarray) }) },
-                        Runnable { importing = null }
-                    )
-                }
+            post {
+                val questions = ArrayList<String>()
+                if (preview.replaced.isNotEmpty())
+                    questions.add(getString(R.string.msg_import_replaces, Ui.bullets(preview.replaced)))
+                if (preview.existing.isNotEmpty())
+                    questions.add(getString(R.string.msg_import_existing, Ui.bullets(preview.existing)))
+                if (preview.added.isNotEmpty())
+                    questions.add(getString(R.string.msg_import_scripts, Ui.bullets(preview.added)))
+                importing = uri
+                track(
+                    Ui.areYouSure(
+                        activity,
+                        questions.joinToString("\n\n"),
+                        R.string.menu_import
+                    ) { run(TAG, Ui.Task { putImported(activity, jarray) }) },
+                    Runnable { importing = null }
+                )
+            }
         })
     }
 
