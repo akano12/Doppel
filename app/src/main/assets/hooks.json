@@ -20856,6 +20856,23 @@
   {
     "collection": "Privacy",
     "group": "Read.Network",
+    "name": "IWifiManager.getConfiguredNetworks31/flags",
+    "author": "RtYkk",
+    "className": "android.net.wifi.IWifiManager$Stub$Proxy",
+    "methodName": "getConfiguredNetworks",
+    "parameterTypes": [
+      "java.lang.String",
+      "java.lang.String",
+      "boolean",
+      "boolean"
+    ],
+    "minSdk": 31,
+    "optional": true,
+    "luaScript": "@generic_empty"
+  },
+  {
+    "collection": "Privacy",
+    "group": "Read.Network",
     "name": "IWifiManager.getDhcpInfo28",
     "author": "akano12",
     "className": "android.net.wifi.IWifiManager$Stub$Proxy",
