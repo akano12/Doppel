@@ -26,7 +26,6 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
@@ -198,6 +197,7 @@ internal class Entry {
     var oldValue: String? = null
     var newValue: String? = null
     var exception: String? = null
+    val changes: ValueChanges? by lazy { ValueChanges.of(oldValue, newValue) }
     private var haystack: Ui.Haystack? = null
 
     // Lower-cased once, since a search matches each entry for each letter typed; made by the load, which is not on the
@@ -237,11 +237,12 @@ class LogState(private val saved: SavedStateHandle) : ViewModel() {
     internal var errors by mutableStateOf<List<Entry>>(emptyList())
     // The key of the entry whose error is shown in full, see entryKey
     internal var detail by mutableStateOf(saved.get<String>(STATE_DETAIL))
+    // The key of the entry whose values are shown in full
+    internal var values by mutableStateOf(saved.get<String>(STATE_VALUES))
+        private set
     internal val expanded = mutableStateListOf<String>().apply {
         saved.get<ArrayList<String>>(STATE_EXPANDED)?.let { addAll(it) }
     }
-    // Entries with a text cut off, so a reload shows their arrow at once instead of after the layout, which jumps
-    internal val clipped = mutableStateMapOf<String, Boolean>()
 
     internal fun showAll() = show(errors = false, start = null)
 
@@ -259,6 +260,11 @@ class LogState(private val saved: SavedStateHandle) : ViewModel() {
     internal fun updateDetail(key: String?) {
         detail = key
         saved[STATE_DETAIL] = key
+    }
+
+    internal fun updateValues(key: String?) {
+        values = key
+        saved[STATE_VALUES] = key
     }
 
     internal fun updateQuery(text: String) {
@@ -281,6 +287,7 @@ class LogState(private val saved: SavedStateHandle) : ViewModel() {
         private const val STATE_ERRORS = "errors"
         private const val STATE_DAY = "day"
         private const val STATE_DETAIL = "detail"
+        private const val STATE_VALUES = "values"
         private const val STATE_SEARCH = "search"
         private const val STATE_QUERY = "query"
         private const val STATE_EXPANDED = "expanded"

@@ -434,11 +434,16 @@
     <!-- Activity -->
     <!-- From the real value to the fake value, mirrored for right-to-left languages (values-ldrtl) -->
     <string name="title_value_arrow" translatable="false">→</string>
-    <string name="title_show_values">Show in full</string>
-    <string name="title_hide_values">Show less</string>
     <!-- For screen readers, which do not tell the struck through real value from the fake value on its pill -->
     <string name="title_real_value">Real value: %1$s</string>
     <string name="title_fake_value">Fake value: %1$s</string>
+    <!-- The details of a restriction in the log: short names of its values and its hook, beside them -->
+    <string name="title_log_real">Real</string>
+    <string name="title_log_fake">Fake</string>
+    <string name="title_log_hook">Hook</string>
+    <!-- Below the parts of a long value which differ -->
+    <string name="title_log_same">The rest is the same</string>
+    <string name="title_log_whole">Whole text</string>
     <string name="title_stat_errors">Errors</string>
     <!-- A day of the Activity tab for screen readers, and how many hooks restricted last on it -->
     <string name="title_bar">%1$s: %2$s</string>

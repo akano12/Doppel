@@ -422,10 +422,13 @@
     <string name="section_tracking">Rastreamento</string>
     <string name="section_other">Outros</string>
 
-    <string name="title_show_values">Mostrar completo</string>
-    <string name="title_hide_values">Mostrar menos</string>
     <string name="title_real_value">Valor real: %1$s</string>
     <string name="title_fake_value">Valor falso: %1$s</string>
+    <string name="title_log_real">Real</string>
+    <string name="title_log_fake">Falso</string>
+    <string name="title_log_hook">Hook</string>
+    <string name="title_log_same">O resto é igual</string>
+    <string name="title_log_whole">Texto completo</string>
     <string name="title_stat_errors">Erros</string>
     <string name="title_bar">%1$s: %2$s</string>
     <string name="title_today">Hoje</string>

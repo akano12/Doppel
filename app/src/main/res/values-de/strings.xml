@@ -386,10 +386,13 @@
     <string name="section_tracking">Tracking</string>
     <string name="section_other">Sonstiges</string>
 
-    <string name="title_show_values">Vollständig anzeigen</string>
-    <string name="title_hide_values">Weniger anzeigen</string>
     <string name="title_real_value">Echter Wert: %1$s</string>
     <string name="title_fake_value">Falscher Wert: %1$s</string>
+    <string name="title_log_real">Echt</string>
+    <string name="title_log_fake">Falsch</string>
+    <string name="title_log_hook">Hook</string>
+    <string name="title_log_same">Der Rest ist gleich</string>
+    <string name="title_log_whole">Ganzer Text</string>
     <string name="title_stat_errors">Fehler</string>
     <string name="title_bar">%1$s: %2$s</string>
     <string name="title_today">Heute</string>

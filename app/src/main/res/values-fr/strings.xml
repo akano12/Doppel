@@ -421,10 +421,13 @@
     <string name="section_media">Appareil photo et micro</string>
     <string name="section_tracking">Pistage</string>
     <string name="section_other">Autres</string>
-    <string name="title_show_values">Afficher en entier</string>
-    <string name="title_hide_values">Afficher moins</string>
     <string name="title_real_value">Valeur réelle : %1$s</string>
     <string name="title_fake_value">Valeur fictive : %1$s</string>
+    <string name="title_log_real">Réel</string>
+    <string name="title_log_fake">Fictif</string>
+    <string name="title_log_hook">Hook</string>
+    <string name="title_log_same">Le reste est identique</string>
+    <string name="title_log_whole">Texte entier</string>
     <string name="title_stat_errors">Erreurs</string>
     <string name="title_bar">%1$s : %2$s</string>
     <string name="title_today">Aujourd’hui</string>

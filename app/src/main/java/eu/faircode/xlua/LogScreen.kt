@@ -19,15 +19,11 @@
 
 package eu.faircode.xlua
 
-import android.content.Intent
-import android.text.format.DateUtils
 import androidx.activity.OnBackPressedDispatcher
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -39,7 +35,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
@@ -51,7 +46,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -68,13 +62,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
@@ -87,13 +78,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
 private fun entryKey(entry: Entry): String =
@@ -206,15 +192,11 @@ internal fun LogScreen(
                                     entry = item.entry,
                                     first = item.first,
                                     last = item.last,
-                                    full = state.expanded.contains(key),
-                                    clipped = state.clipped[key] == true,
+                                    open = state.expanded.contains(key),
                                     only = only,
                                     onToggle = { state.toggleExpanded(key) },
                                     onShowError = { state.updateDetail(key) },
-                                    onClipped = {
-                                        if (state.clipped[key] != true)
-                                            state.clipped[key] = true
-                                    }
+                                    onShowValues = { state.updateValues(key) }
                                 )
                             }
                         }
@@ -261,6 +243,11 @@ internal fun LogScreen(
     val failed = if (detail == null) null else state.errors.firstOrNull { entryKey(it) == detail }
     if (failed != null)
         ErrorDialog(failed.hook, failed.exception.orEmpty().trim()) { state.updateDetail(null) }
+
+    val values = state.values
+    val restricted = if (values == null) null else state.entries.firstOrNull { entryKey(it) == values }
+    if (restricted != null)
+        ValueSheet(restricted) { state.updateValues(null) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -532,352 +519,6 @@ private fun LogCompactBar(
             Icon(
                 painterResource(R.drawable.ic_search),
                 contentDescription = stringResource(R.string.menu_search)
-            )
-        }
-    }
-}
-
-@Composable
-private fun LogRow(
-    entry: Entry,
-    first: Boolean,
-    last: Boolean,
-    full: Boolean,
-    clipped: Boolean,
-    only: String?,
-    onToggle: () -> Unit,
-    onShowError: () -> Unit,
-    onClipped: () -> Unit
-) {
-    val context = LocalContext.current
-    val scheme = MaterialTheme.colorScheme
-    val exception = entry.exception
-    val error = exception != null
-    val background = if (error) scheme.errorContainer else scheme.surfaceContainerLowest
-    val meta = if (error) scheme.onErrorContainer else scheme.onSurfaceVariant
-    val shape = blockShape(first, last)
-    val onLayout: (TextLayoutResult) -> Unit = { result ->
-        if (!error && !full && result.hasVisualOverflow)
-            onClipped()
-    }
-
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(background)
-            .clickable {
-                if (exception != null)
-                    onShowError()
-                else {
-                    // The screen of the app with the hook; the log of one app is opened from that screen,
-                    // which is shown again instead of another one on top of the log
-                    val intent = ActivityApp.getIntent(context, entry.app.packageName, entry.app.uid, entry.hook)
-                    if (only != null)
-                        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                    context.startActivity(intent)
-                }
-            }
-    ) {
-        if (!first)
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 14.dp),
-                thickness = 1.dp,
-                color = blockDividerColor(background)
-            )
-
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(start = 14.dp, top = 12.dp, end = 14.dp, bottom = 12.dp)
-        ) {
-            AppIcon(
-                packageName = entry.app.packageName,
-                icon = entry.app.icon,
-                size = 38.dp,
-                modifier = Modifier.padding(top = 1.dp)
-            )
-
-            Column(
-                Modifier
-                    .weight(1f)
-                    .padding(start = 12.dp)
-            ) {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = entry.app.getLabel(),
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleMedium.copy(color = scheme.onSurface),
-                        maxLines = if (full) Int.MAX_VALUE else 1,
-                        overflow = TextOverflow.Ellipsis,
-                        onTextLayout = onLayout
-                    )
-                    if (entry.time > 0) {
-                        Text(
-                            text = if (error) dayTime(context, entry.time)
-                            else DateUtils.formatDateTime(context, entry.time, DateUtils.FORMAT_SHOW_TIME),
-                            modifier = Modifier.padding(start = 8.dp),
-                            style = MaterialTheme.typography.bodySmall.copy(color = meta)
-                        )
-                    }
-                }
-
-                val group = entry.group?.let { Groups.getTitle(context, it) }
-                val what = if (exception != null) {
-                    val line = exception.trim().split("\n", limit = 2)[0]
-                    stringResource(R.string.title_hook_failed, line)
-                } else group ?: entry.hook
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(top = 3.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        painterResource(if (error) R.drawable.ic_error else Groups.getIcon(entry.group)),
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                        tint = if (error) scheme.error else scheme.primary
-                    )
-                    Text(
-                        text = what,
-                        modifier = Modifier.padding(start = 6.dp),
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            color = if (error) meta else scheme.onSurface
-                        )
-                    )
-                }
-
-                val values = !error && (entry.oldValue != null || entry.newValue != null)
-                val oldValue = entry.oldValue ?: "null"
-                val newValue = entry.newValue ?: "null"
-                val hook = entry.hook.substringAfter('.', entry.hook)
-                if (values && !full)
-                    ValueLine(
-                        oldValue = oldValue,
-                        newValue = newValue,
-                        hook = hook,
-                        showExpand = clipped,
-                        onToggle = onToggle,
-                        onLayout = onLayout
-                    )
-                else {
-                    if (values)
-                        Column(Modifier.padding(top = 4.dp)) {
-                            ValueText(
-                                oldValue, true,
-                                stringResource(R.string.title_real_value, oldValue)
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            ValuePill(
-                                newValue,
-                                description = stringResource(R.string.title_fake_value, newValue)
-                            )
-                        }
-                    // The hook on its own line, wrapped when the row is expanded
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(top = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = hook,
-                            modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = Mono,
-                                color = meta,
-                                fontSize = 11.sp
-                            ),
-                            maxLines = if (full) Int.MAX_VALUE else 1,
-                            overflow = TextOverflow.Ellipsis,
-                            onTextLayout = onLayout
-                        )
-                        if (full || clipped)
-                            ExpandButton(full = full, onToggle = onToggle)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ValueLine(
-    oldValue: String,
-    newValue: String,
-    hook: String,
-    showExpand: Boolean,
-    onToggle: () -> Unit,
-    onLayout: (TextLayoutResult) -> Unit
-) {
-    // The two values share the room which is left after the arrow and the expand button
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val density = LocalDensity.current
-        val measurer = rememberTextMeasurer()
-        val oldStyle = monoStrike()
-        val newStyle = MaterialTheme.typography.bodySmall.copy(
-            fontFamily = Mono,
-            color = MaterialTheme.colorScheme.onSecondaryContainer
-        )
-        val arrowStyle = MaterialTheme.typography.bodySmall.copy(
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        val arrow = stringResource(R.string.title_value_arrow)
-        val oldNatural = measurer.measure(
-            AnnotatedString(oldValue), oldStyle, maxLines = 1, softWrap = false
-        ).size.width
-        // The padding of the pill is part of the width which its text needs
-        val newNatural = measurer.measure(
-            AnnotatedString(newValue), newStyle, maxLines = 1, softWrap = false
-        ).size.width + with(density) { 14.dp.roundToPx() }
-        // The arrow is reserved with its margins, the button also while it is hidden
-        val arrowWidth = measurer.measure(
-            AnnotatedString(arrow), arrowStyle, maxLines = 1, softWrap = false
-        ).size.width + with(density) { 12.dp.roundToPx() }
-        val room = with(density) { maxWidth.roundToPx() } - arrowWidth -
-                with(density) { 48.dp.roundToPx() }
-        val caps = share(room, oldNatural, newNatural)
-        val oldCap = if (caps[0] == Int.MAX_VALUE) Dp.Unspecified
-        else with(density) { caps[0].toDp() }
-        val newCap = if (caps[1] == Int.MAX_VALUE) Dp.Unspecified
-        else with(density) { caps[1].toDp() }
-        val real = stringResource(R.string.title_real_value, oldValue)
-        val fake = stringResource(R.string.title_fake_value, newValue)
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(top = 3.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = oldValue,
-                modifier = Modifier
-                    .widthIn(max = oldCap)
-                    .semantics { contentDescription = real },
-                style = oldStyle,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                onTextLayout = onLayout
-            )
-            Text(
-                text = arrow,
-                modifier = Modifier
-                    .padding(horizontal = 6.dp)
-                    .clearAndSetSemantics {},
-                style = arrowStyle
-            )
-            ValuePill(
-                newValue,
-                modifier = Modifier.widthIn(max = newCap),
-                onLayout = onLayout,
-                description = fake
-            )
-            Text(
-                text = hook,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 6.dp),
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = Mono,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 11.sp
-                ),
-                maxLines = 1,
-                overflow = TextOverflow.MiddleEllipsis,
-                onTextLayout = onLayout
-            )
-            if (showExpand)
-                ExpandButton(full = false, onToggle = onToggle)
-        }
-    }
-}
-
-// Each value gets what it needs, or half of the room when both need more
-internal fun share(room: Int, old: Int, new: Int): IntArray {
-    val space = room.coerceAtLeast(0)
-    if (old + new <= space)
-        return intArrayOf(Int.MAX_VALUE, Int.MAX_VALUE)
-    val half = space / 2
-    if (old <= half)
-        return intArrayOf(old, space - old)
-    if (new <= half)
-        return intArrayOf(space - new, new)
-    return intArrayOf(half, space - half)
-}
-
-@Composable
-private fun monoStrike() = MaterialTheme.typography.bodySmall.copy(
-    fontFamily = Mono,
-    // Without it an ellipsis cuts off the start of a value in Arabic
-    textDirection = TextDirection.Content,
-    color = MaterialTheme.colorScheme.onSurfaceVariant,
-    textDecoration = TextDecoration.LineThrough
-)
-
-@Composable
-private fun ValueText(value: String, struck: Boolean, description: String? = null) {
-    Text(
-        text = value,
-        modifier = if (description == null) Modifier
-        else Modifier.semantics { contentDescription = description },
-        style = if (struck) monoStrike()
-        else MaterialTheme.typography.bodySmall.copy(
-            fontFamily = Mono,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    )
-}
-
-@Composable
-private fun ValuePill(
-    value: String,
-    modifier: Modifier = Modifier,
-    onLayout: ((TextLayoutResult) -> Unit)? = null,
-    description: String? = null
-) {
-    Text(
-        text = value,
-        modifier = modifier
-            .semantics { if (description != null) contentDescription = description }
-            .clip(RoundedCornerShape(50))
-            .background(MaterialTheme.colorScheme.secondaryContainer)
-            .padding(horizontal = 7.dp, vertical = 1.dp),
-        style = MaterialTheme.typography.bodySmall.copy(
-            fontFamily = Mono,
-            textDirection = TextDirection.Content,
-            color = MaterialTheme.colorScheme.onSecondaryContainer
-        ),
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        onTextLayout = onLayout ?: {}
-    )
-}
-
-@Composable
-private fun ExpandButton(full: Boolean, onToggle: () -> Unit) {
-    IconButton(
-        onClick = onToggle,
-        modifier = Modifier.size(48.dp)
-    ) {
-        Box(
-            Modifier
-                .size(22.dp)
-                .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                painterResource(R.drawable.ic_expand),
-                contentDescription = stringResource(
-                    if (full) R.string.title_hide_values else R.string.title_show_values
-                ),
-                modifier = Modifier
-                    .size(16.dp)
-                    .rotate(if (full) 180f else 0f),
-                tint = MaterialTheme.colorScheme.onSecondaryContainer
             )
         }
     }

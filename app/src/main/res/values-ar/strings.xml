@@ -530,10 +530,13 @@
     <string name="section_tracking">التتبع</string>
     <string name="section_other">أخرى</string>
 
-    <string name="title_show_values">عرض بالكامل</string>
-    <string name="title_hide_values">عرض أقل</string>
     <string name="title_real_value">القيمة الحقيقية: %1$s</string>
     <string name="title_fake_value">القيمة المزيفة: %1$s</string>
+    <string name="title_log_real">حقيقي</string>
+    <string name="title_log_fake">مزيف</string>
+    <string name="title_log_hook">الخطاف</string>
+    <string name="title_log_same">الباقي كما هو</string>
+    <string name="title_log_whole">النص كاملًا</string>
     <string name="title_stat_errors">الأخطاء</string>
     <string name="title_bar">%1$s: %2$s</string>
     <string name="title_today">اليوم</string>

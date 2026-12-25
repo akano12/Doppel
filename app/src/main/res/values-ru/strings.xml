@@ -458,10 +458,13 @@
     <string name="section_tracking">Отслеживание</string>
     <string name="section_other">Прочее</string>
 
-    <string name="title_show_values">Показать полностью</string>
-    <string name="title_hide_values">Показать меньше</string>
     <string name="title_real_value">Настоящее значение: %1$s</string>
     <string name="title_fake_value">Поддельное значение: %1$s</string>
+    <string name="title_log_real">Настоящее</string>
+    <string name="title_log_fake">Поддельное</string>
+    <string name="title_log_hook">Хук</string>
+    <string name="title_log_same">Остальное без изменений</string>
+    <string name="title_log_whole">Весь текст</string>
     <string name="title_stat_errors">Ошибки</string>
     <string name="title_bar">%1$s: %2$s</string>
     <string name="title_today">Сегодня</string>

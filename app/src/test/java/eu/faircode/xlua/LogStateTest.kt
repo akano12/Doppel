@@ -42,6 +42,30 @@ class LogStateTest {
         assertNull(LogState(saved).detail)
     }
 
+    @Test fun openedRowsAndValuesComeBackFromTheSavedState() {
+        val saved = SavedStateHandle()
+        val state = LogState(saved)
+        state.toggleExpanded("com.example/10123/Get.Location")
+        state.toggleExpanded("com.example/10123/Read.Network")
+        state.toggleExpanded("com.example/10123/Get.Location")
+        state.updateValues("com.example/10123/Read.Network")
+
+        val restored = LogState(saved)
+        assertEquals(listOf("com.example/10123/Read.Network"), restored.expanded.toList())
+        assertEquals("com.example/10123/Read.Network", restored.values)
+
+        restored.updateValues(null)
+        assertNull(LogState(saved).values)
+    }
+
+    // Beside the kind of data the class says little, and it would push the method out of the row
+    @Test fun hookWithoutItsClass() {
+        assertEquals("getInstalledPackages", shortName("IPackageManager.getInstalledPackages"))
+        assertEquals("getString/android_id", shortName("Settings.Secure.getString/android_id"))
+        assertEquals("query/com.example.data", shortName("ContentResolver.query/com.example.data"))
+        assertEquals("custom", shortName("custom"))
+    }
+
     // The errors and a day are not shown at once, and everything is shown again without either
     @Test fun errorsAndDayReplaceEachOther() {
         val saved = SavedStateHandle()

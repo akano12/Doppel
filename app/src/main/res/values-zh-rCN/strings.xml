@@ -350,10 +350,13 @@
     <string name="section_tracking">追踪</string>
     <string name="section_other">其他</string>
 
-    <string name="title_show_values">完整显示</string>
-    <string name="title_hide_values">收起</string>
     <string name="title_real_value">真实值：%1$s</string>
     <string name="title_fake_value">虚假值：%1$s</string>
+    <string name="title_log_real">真实</string>
+    <string name="title_log_fake">虚假</string>
+    <string name="title_log_hook">Hook</string>
+    <string name="title_log_same">其余部分相同</string>
+    <string name="title_log_whole">完整文本</string>
     <string name="title_stat_errors">错误</string>
     <string name="title_bar">%1$s：%2$s</string>
     <string name="title_today">今天</string>
