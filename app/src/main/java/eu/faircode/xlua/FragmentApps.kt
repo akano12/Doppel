@@ -237,7 +237,7 @@ class FragmentApps : FragmentBase() {
         }
         val restrict = !row.allRestricted()
         val text = if (restrict) R.string.msg_restricted_all else R.string.msg_removed_all
-        apply(listOf(changed(row.app, restrict)), getString(text, row.app.getLabel()))
+        apply(requireActivity(), listOf(changed(row.app, restrict)), getString(text, row.app.getLabel()))
     }
 
     // Asks for the scope of apps, to restrict all their groups or the given ones once they are in it. An app with the
@@ -285,9 +285,11 @@ class FragmentApps : FragmentBase() {
         val request = scopeRequests.ask(apps, groups)
         state.waiting = scopeRequests.packages()
         addToScope(activity, request.apps) { added, failure ->
-            post {
+            // Not post, which does nothing when the tab is gone, since the user can approve in a notification after leaving
+            // it: the apps should not be in the scope without what was asked for them
+            activity.runOnUiThread {
                 if (failure == null)
-                    approved(scopeRequests.added(added))
+                    approved(activity, scopeRequests.added(added))
                 else if (scopeRequests.failed(request))
                     Ui.message(activity, failure)
                 state.waiting = scopeRequests.packages()
@@ -296,8 +298,9 @@ class FragmentApps : FragmentBase() {
     }
 
     // The framework added the apps to the scope, so now they are restricted. One which had restrictions already, like of a
-    // restored backup, keeps them as they are when all groups were asked for, and gets the groups chosen for it in addition
-    private fun approved(apps: List<ScopeRequests.Wanted>) {
+    // restored backup, keeps them as they are when all groups were asked for, and gets the groups chosen for it in addition.
+    // The tab can be gone, so with the activity it was on
+    private fun approved(activity: Activity, apps: List<ScopeRequests.Wanted>) {
         val wanted = apps.associateBy { it.app.packageName }
         state.changes++
         state.rows = state.rows.map { if (it.app.packageName in wanted) it.withScope(true) else it }
@@ -312,16 +315,18 @@ class FragmentApps : FragmentBase() {
             }
         }.filterNot { it.before.containsAll(it.after) }
         if (restrict.isEmpty()) {
-            load()
+            post { load() }
             return
         }
         val text = if (apps.any { it.all })
-            getString(R.string.msg_restricted_all, names(requireContext(), restrict.map { it.app.getLabel() }))
+            activity.getString(R.string.msg_restricted_all, names(activity, restrict.map { it.app.getLabel() }))
         else {
-            val groups = apps.flatMapTo(LinkedHashSet()) { it.groups }.map { Groups.getTitle(requireContext(), it) }
-            resources.getQuantityString(R.plurals.msg_bulk_added, restrict.size, names(requireContext(), groups), restrict.size)
+            val groups = apps.flatMapTo(LinkedHashSet()) { it.groups }.map { Groups.getTitle(activity, it) }
+            activity.resources.getQuantityString(
+                R.plurals.msg_bulk_added, restrict.size, names(activity, groups), restrict.size
+            )
         }
-        apply(restrict, text)
+        apply(activity, restrict, text)
     }
 
     // All groups of an app restricted, or none; or only the given groups, the others stay as they are
@@ -334,15 +339,15 @@ class FragmentApps : FragmentBase() {
         )
     }
 
-    private fun apply(changes: List<Changed>, text: String) {
-        val activity = requireActivity()
+    private fun apply(activity: Activity, changes: List<Changed>, text: String) {
         show(changes) { it.after }
-        run(TAG) {
+        // Not run, which does nothing when the tab is gone, see askScope
+        Ui.submit(Ui.Task {
             try {
                 changes.forEach { change(activity.applicationContext, it.app, it.available, it.before, it.after) }
                 showUndo(activity, text, changes)
             } finally { post { load() } }
-        }
+        }) { ex -> Ui.error(activity, TAG, ex) }
     }
 
     private fun showUndo(activity: Activity, text: String, changes: List<Changed>) {
