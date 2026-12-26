@@ -86,10 +86,11 @@ public class XDatabaseTest {
 
         db = XDatabase.open(file);
         db.read(d -> {
-            assertEquals(8, d.getVersion());
+            assertEquals(9, d.getVersion());
             assertTrue(names(d, "table").containsAll(set("assignment", "setting", "hook", "group")));
             assertTrue(names(d, "index").containsAll(set("idx_assignment", "idx_setting", "idx_hook",
-                    "idx_assignment_used", "idx_group", "idx_assignment_uid", "idx_assignment_hook")));
+                    "idx_group", "idx_assignment_uid", "idx_assignment_hook")));
+            assertFalse(names(d, "index").contains("idx_assignment_used"));
 
             // The columns added later, the renamed hook and the install data reset
             try (Cursor c = d.rawQuery("SELECT hook, installed, used, restricted, exception, old, new, assigned" +
@@ -116,7 +117,7 @@ public class XDatabaseTest {
     public void createsANewDatabase() throws Throwable {
         db = XDatabase.open(file);
         db.read(d -> {
-            assertEquals(8, d.getVersion());
+            assertEquals(9, d.getVersion());
             assertTrue(names(d, "table").containsAll(set("assignment", "setting", "hook", "group")));
             return null;
         });
@@ -293,7 +294,8 @@ public class XDatabaseTest {
             {"CREATE TABLE `group` (package TEXT NOT NULL, uid INTEGER NOT NULL, name TEXT NOT NULL, used INTEGER)",
                     "CREATE UNIQUE INDEX idx_group ON `group`(package, uid, name)"},
             {"ALTER TABLE assignment ADD COLUMN assigned INTEGER"},
-            {"CREATE INDEX idx_assignment_uid ON assignment(uid)"}
+            {"CREATE INDEX idx_assignment_uid ON assignment(uid)"},
+            {"CREATE INDEX idx_assignment_hook ON assignment(hook)"}
     };
 
     // A database of each former version keeps its restrictions and settings and gets exactly the tables and
@@ -321,7 +323,7 @@ public class XDatabaseTest {
             final int from = version;
             db = XDatabase.open(file);
             db.read(d -> {
-                assertEquals("From " + from, 8, d.getVersion());
+                assertEquals("From " + from, 9, d.getVersion());
                 assertEquals("From " + from, expected, schema(d));
                 try (Cursor c = d.rawQuery("SELECT hook, used FROM assignment", null)) {
                     assertEquals("From " + from, 1, c.getCount());
@@ -361,7 +363,7 @@ public class XDatabaseTest {
 
         db = XDatabase.open(file);
         db.read(d -> {
-            assertEquals(8, d.getVersion());
+            assertEquals(9, d.getVersion());
             try (Cursor c = d.rawQuery("SELECT id, definition FROM hook", null)) {
                 assertEquals(1, c.getCount());
                 c.moveToFirst();

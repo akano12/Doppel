@@ -176,6 +176,10 @@ class XDatabase {
                 // The assignments of a hook, which renames and removals look up, see upgrade and
                 // XProvider.removeObsoleteAssignments
                 db.execSQL("CREATE INDEX idx_assignment_hook ON assignment(hook)");
+            },
+            db -> {
+                // No query uses it: the log is looked up by the uids of its user. Each report had to update it
+                db.execSQL("DROP INDEX idx_assignment_used");
             }
     };
 
