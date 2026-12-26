@@ -127,6 +127,7 @@ With *Use tracking*, restricted apps are not told about the other users and prof
 > [!WARNING]
 > Uninstall XPrivacyLua first: both use the same service and data.
 > A build signed with another key than the official release cannot update it; uninstall the official release first.
+> Uninstalling Doppel deletes its restrictions, settings and custom hooks: back them up before in *Settings* > *Backup and restore*.
 
 Restrictions
 ------------
