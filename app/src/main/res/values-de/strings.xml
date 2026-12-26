@@ -271,6 +271,11 @@
     <string name="title_not_restricted">Nicht eingeschränkt</string>
     <string name="badge_persistent">Dauerhaft</string>
     <string name="menu_bulk">Gruppen für die angezeigten Apps hinzufügen oder entfernen</string>
+    <string name="title_shields">Bedeutung der Schilde</string>
+    <string name="title_shield_outside">Nicht im Geltungsbereich, nicht eingeschränkt</string>
+    <string name="title_shield_none">Im Geltungsbereich, nicht eingeschränkt</string>
+    <string name="title_shield_some">Im Geltungsbereich, teilweise eingeschränkt</string>
+    <string name="title_shield_all">Im Geltungsbereich, vollständig eingeschränkt</string>
     <plurals name="msg_bulk_added">
         <item quantity="one">„%1$s“ zu %2$d App hinzugefügt</item>
         <item quantity="other">„%1$s“ zu %2$d Apps hinzugefügt</item>

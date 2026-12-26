@@ -127,6 +127,20 @@ class AppSectionsTest {
             assertNull(Scope.isIn(XApp().apply { packageName = name }, scope))
     }
 
+    @Test fun shieldTellsTheScopeAndTheRestrictions() {
+        val row = row()
+        assertEquals(AdapterApp.Shield.OUTSIDE, row.withScope(false).shield)
+        assertEquals(AdapterApp.Shield.OUTSIDE, row.withScope(null).shield)
+        assertEquals(AdapterApp.Shield.NONE, row.withScope(true).shield)
+        row.restricted = 3
+        assertEquals(AdapterApp.Shield.UNSCOPED, row.withScope(false).shield)
+        assertEquals(AdapterApp.Shield.SOME, row.withScope(null).shield)
+        assertEquals(AdapterApp.Shield.SOME, row.withScope(true).shield)
+        row.restricted = 29
+        assertEquals(AdapterApp.Shield.UNSCOPED, row.withScope(false).shield)
+        assertEquals(AdapterApp.Shield.ALL, row.withScope(true).shield)
+    }
+
     @Test fun onlyARestrictedAppNeedsTheScope() {
         val row = row()
         assertFalse(row.withScope(false).unscoped)

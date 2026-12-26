@@ -23,7 +23,6 @@ import androidx.activity.OnBackPressedDispatcher
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -70,6 +69,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,7 +77,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -94,7 +93,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -132,6 +130,7 @@ internal fun AppsScreen(
     val largeText = density.fontScale > 1.3f
     val buttonWidth = rememberRowButtonWidth()
     val showOverview = remember(configuration) { resources.getBoolean(R.bool.show_overview) }
+    var legend by rememberSaveable { mutableStateOf(false) }
 
     // The order of the rows, which a letter typed in the search does not change
     val sections = remember(state.rows, state.sort) {
@@ -204,7 +203,8 @@ internal fun AppsScreen(
                             else
                                 state.searchOpen = true
                         },
-                        onBulk = onBulk
+                        onBulk = onBulk,
+                        onLegend = { legend = true }
                     )
                 }
                 items(
@@ -269,7 +269,8 @@ internal fun AppsScreen(
                             state.searchOpen = true
                     }
                 },
-                onBulk = onBulk
+                onBulk = onBulk,
+                onLegend = { legend = true }
             )
 
         val failure = state.failure
@@ -278,6 +279,9 @@ internal fun AppsScreen(
         else if (failure != null)
             LoadFailed(failure, onRetry, Modifier.align(Alignment.Center))
     }
+
+    if (legend)
+        ShieldLegend(buttonWidth) { legend = false }
 }
 
 @Composable
@@ -291,10 +295,10 @@ private fun AppsHeader(
     onHeight: (Int) -> Unit,
     onOverview: () -> Unit,
     onToggleSearch: () -> Unit,
-    onBulk: () -> Unit
+    onBulk: () -> Unit,
+    onLegend: () -> Unit
 ) {
     var sortMenu by remember { mutableStateOf(false) }
-    var moreMenu by remember { mutableStateOf(false) }
     // Screen readers tell the order
     val sortDescription = stringResource(R.string.title_sorted_by, stringResource(sortTitle(state.sort)))
 
@@ -335,23 +339,7 @@ private fun AppsHeader(
                 )
                 SearchButton(onToggleSearch)
             }
-            Box {
-                IconButton(onClick = { moreMenu = true }) {
-                    Icon(
-                        painterResource(R.drawable.ic_more),
-                        contentDescription = stringResource(R.string.title_more)
-                    )
-                }
-                DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.menu_bulk)) },
-                        onClick = {
-                            moreMenu = false
-                            onBulk()
-                        }
-                    )
-                }
-            }
+            MoreMenu(onBulk, onLegend)
         }
 
         // How many apps of the filter are restricted and what there is to look at; opens the Activity tab. The search has
@@ -567,6 +555,7 @@ private fun AppRow(
                 else stringResource(R.string.title_restrictions_added),
                 Ui.ago(context, row.getRecent())
             )
+        row.shield == AdapterApp.Shield.NONE -> stringResource(R.string.title_shield_none)
         row.restricted == 0 -> stringResource(R.string.title_not_restricted)
         row.used > 0 -> stringResource(
             R.string.title_pair,
@@ -704,15 +693,12 @@ private fun CornerBadge(text: String, modifier: Modifier, description: String? =
     )
 }
 
-@Composable
-private fun rowButtonStyle() = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium)
-
 // The width of the longest word below the button, the same in all rows, so they line up in each language
 @Composable
 private fun rememberRowButtonWidth(): Dp {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val style = rowButtonStyle()
+    val style = shieldStyle()
     val restrict = stringResource(R.string.title_restrict)
     val unscoped = stringResource(R.string.title_not_in_scope)
     return remember(restrict, unscoped, style, density) {
@@ -721,27 +707,15 @@ private fun rememberRowButtonWidth(): Dp {
     }
 }
 
-// How much of the app is restricted: a shield in a pill with a word below it. The colors tell about the scope: grey for an
-// app outside it, the primary one for an app in it, filled when all groups are restricted, and the warning color for a
-// restricted app outside it, for which nothing is applied. What a tap does, see FragmentApps.toggle
+// How much of the app is restricted, see Shield. What a tap does, see FragmentApps.toggle
 @Composable
 private fun RestrictButton(row: AdapterApp.Row, width: Dp, onClick: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    val warning = themeColor(R.attr.colorOnWarningContainer)
     val opensPage = row.app.isSystemServer() || row.groups == 0
-    val outside = row.restricted == 0 && row.inScope != true
-    val (background, foreground, outline) = when {
-        row.unscoped -> Triple(themeColor(R.attr.colorWarningContainer), warning, warning)
-        outside -> Triple(Color.Transparent, scheme.onSurfaceVariant, scheme.outline)
-        row.allRestricted() ->
-            Triple(scheme.secondaryContainer, scheme.onSecondaryContainer, scheme.secondaryContainer)
-        else -> Triple(Color.Transparent, scheme.primary, scheme.primary)
-    }
+    val outside = row.shield == AdapterApp.Shield.OUTSIDE
     val word = when {
         row.unscoped -> stringResource(R.string.title_not_in_scope)
         outside && !opensPage -> stringResource(R.string.title_restrict)
-        // The digits of the language shown, read so the count follows a change of the language
-        else -> String.format(LocalConfiguration.current.locales[0], "%d/%d", row.restricted, row.groups)
+        else -> shieldCount(row.restricted, row.groups)
     }
     val described = stringResource(
         R.string.title_described,
@@ -752,7 +726,10 @@ private fun RestrictButton(row: AdapterApp.Row, width: Dp, onClick: () -> Unit) 
         },
         row.app.getLabel()
     )
-    Column(
+    Shield(
+        row.shield,
+        word,
+        width,
         Modifier
             .clip(RoundedCornerShape(12.dp))
             .then(
@@ -774,36 +751,7 @@ private fun RestrictButton(row: AdapterApp.Row, width: Dp, onClick: () -> Unit) 
                 )
             )
             .semantics { contentDescription = described }
-            .width(width)
-            .heightIn(min = 52.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Box(
-            Modifier
-                .size(44.dp, 26.dp)
-                .clip(CircleShape)
-                .background(background)
-                .border(1.dp, outline, CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                painterResource(R.drawable.ic_shield),
-                contentDescription = null,
-                modifier = Modifier.size(16.dp),
-                tint = foreground
-            )
-        }
-        Text(
-            word,
-            Modifier.padding(top = 3.dp).clearAndSetSemantics {},
-            style = rowButtonStyle().copy(
-                color = if (row.unscoped || !row.allRestricted()) foreground else scheme.onSurface
-            ),
-            maxLines = 1,
-            softWrap = false
-        )
-    }
+    )
 }
 
 @Composable
@@ -814,10 +762,10 @@ private fun AppsCompactBar(
     largeText: Boolean,
     alpha: Float,
     onSearch: () -> Unit,
-    onBulk: () -> Unit
+    onBulk: () -> Unit,
+    onLegend: () -> Unit
 ) {
     var filterMenu by remember { mutableStateOf(false) }
-    var moreMenu by remember { mutableStateOf(false) }
     val filterText = filterText(state.filter, state, counts)
     val subtitle = if (state.loaded)
         stringResource(
@@ -890,22 +838,36 @@ private fun AppsCompactBar(
                 contentDescription = stringResource(R.string.menu_search)
             )
         }
-        Box {
-            IconButton(onClick = { moreMenu = true }) {
-                Icon(
-                    painterResource(R.drawable.ic_more),
-                    contentDescription = stringResource(R.string.title_more)
-                )
-            }
-            DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.menu_bulk)) },
-                    onClick = {
-                        moreMenu = false
-                        onBulk()
-                    }
-                )
-            }
+        MoreMenu(onBulk, onLegend)
+    }
+}
+
+// The same in the header and in the compact bar
+@Composable
+private fun MoreMenu(onBulk: () -> Unit, onLegend: () -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(
+                painterResource(R.drawable.ic_more),
+                contentDescription = stringResource(R.string.title_more)
+            )
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.menu_bulk)) },
+                onClick = {
+                    expanded = false
+                    onBulk()
+                }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.title_shields)) },
+                onClick = {
+                    expanded = false
+                    onLegend()
+                }
+            )
         }
     }
 }

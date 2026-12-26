@@ -292,6 +292,11 @@
     <string name="title_not_restricted">Non restreint</string>
     <string name="badge_persistent">Persistante</string>
     <string name="menu_bulk">Ajouter ou retirer des groupes pour les applis affichées</string>
+    <string name="title_shields">Signification des boucliers</string>
+    <string name="title_shield_outside">Hors de la portée, non restreinte</string>
+    <string name="title_shield_none">Dans la portée, non restreinte</string>
+    <string name="title_shield_some">Dans la portée, partiellement restreinte</string>
+    <string name="title_shield_all">Dans la portée, entièrement restreinte</string>
     <plurals name="msg_bulk_added">
         <item quantity="one">« %1$s » ajouté à %2$d appli</item>
         <item quantity="many">« %1$s » ajouté à %2$d applis</item>

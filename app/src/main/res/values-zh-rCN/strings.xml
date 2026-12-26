@@ -250,6 +250,11 @@
     <string name="title_not_restricted">未限制</string>
     <string name="badge_persistent">常驻</string>
     <string name="menu_bulk">为显示的应用添加或移除分组</string>
+    <string name="title_shields">盾牌图标的含义</string>
+    <string name="title_shield_outside">不在作用域中，未限制</string>
+    <string name="title_shield_none">在作用域中，未限制</string>
+    <string name="title_shield_some">在作用域中，部分限制</string>
+    <string name="title_shield_all">在作用域中，全部限制</string>
     <plurals name="msg_bulk_added">
         <item quantity="other">已将“%1$s”添加到 %2$d 个应用</item>
     </plurals>

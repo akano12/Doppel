@@ -38,6 +38,8 @@ internal class AdapterApp private constructor() {
     }
     enum class Section { ATTENTION, NEW, RECENT, ALL }
     enum class Sort { NAME, RECENT, INSTALLED }
+    // What the shield of an app tells: whether it is in the scope and how much of it is restricted
+    enum class Shield { OUTSIDE, NONE, SOME, ALL, UNSCOPED }
 
     class Row {
         internal lateinit var app: XApp
@@ -53,6 +55,16 @@ internal class AdapterApp private constructor() {
         // Restricted, but outside the scope, so nothing is applied
         val unscoped: Boolean
             get() = restricted > 0 && inScope == false
+
+        // An app without restrictions of which the scope is not known is shown like one outside it
+        val shield: Shield
+            get() = when {
+                unscoped -> Shield.UNSCOPED
+                restricted == 0 && inScope != true -> Shield.OUTSIDE
+                restricted == 0 -> Shield.NONE
+                allRestricted() -> Shield.ALL
+                else -> Shield.SOME
+            }
 
         private var haystack: Ui.Haystack? = null
 

@@ -311,6 +311,11 @@
     <string name="title_not_restricted">Not restricted</string>
     <string name="badge_persistent">Persistent</string>
     <string name="menu_bulk">Add or remove groups for shown apps</string>
+    <string name="title_shields">What the shields mean</string>
+    <string name="title_shield_outside">Not in the scope, not restricted</string>
+    <string name="title_shield_none">In the scope, not restricted</string>
+    <string name="title_shield_some">In the scope, partly restricted</string>
+    <string name="title_shield_all">In the scope, fully restricted</string>
     <plurals name="msg_bulk_added">
         <item quantity="one">\'%1$s\' added to %2$d app</item>
         <item quantity="other">\'%1$s\' added to %2$d apps</item>

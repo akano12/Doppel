@@ -292,6 +292,11 @@
     <string name="title_not_restricted">Não restrito</string>
     <string name="badge_persistent">Persistente</string>
     <string name="menu_bulk">Adicionar ou remover grupos dos apps exibidos</string>
+    <string name="title_shields">O que os escudos significam</string>
+    <string name="title_shield_outside">Fora do escopo, não restrito</string>
+    <string name="title_shield_none">No escopo, não restrito</string>
+    <string name="title_shield_some">No escopo, parcialmente restrito</string>
+    <string name="title_shield_all">No escopo, totalmente restrito</string>
     <plurals name="msg_bulk_added">
         <item quantity="one">“%1$s” adicionado a %2$d app</item>
         <item quantity="many">“%1$s” adicionado a %2$d apps</item>

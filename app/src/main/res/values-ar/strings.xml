@@ -355,6 +355,11 @@
     <string name="title_not_restricted">غير مقيد</string>
     <string name="badge_persistent">دائم</string>
     <string name="menu_bulk">إضافة فئات إلى التطبيقات المعروضة أو إزالتها</string>
+    <string name="title_shields">معنى الدروع</string>
+    <string name="title_shield_outside">خارج النطاق، غير مقيد</string>
+    <string name="title_shield_none">ضمن النطاق، غير مقيد</string>
+    <string name="title_shield_some">ضمن النطاق، مقيد جزئيًا</string>
+    <string name="title_shield_all">ضمن النطاق، مقيد بالكامل</string>
     <plurals name="msg_bulk_added">
         <item quantity="zero">تمت إضافة «%1$s» إلى التطبيقات: %2$d</item>
         <item quantity="one">تمت إضافة «%1$s» إلى التطبيقات: %2$d</item>

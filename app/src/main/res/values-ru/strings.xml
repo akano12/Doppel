@@ -313,6 +313,11 @@
     <string name="title_not_restricted">Не ограничено</string>
     <string name="badge_persistent">Постоянное</string>
     <string name="menu_bulk">Добавить или удалить группы для показанных приложений</string>
+    <string name="title_shields">Что означают щиты</string>
+    <string name="title_shield_outside">Вне области, не ограничено</string>
+    <string name="title_shield_none">В области, не ограничено</string>
+    <string name="title_shield_some">В области, ограничено частично</string>
+    <string name="title_shield_all">В области, ограничено полностью</string>
     <plurals name="msg_bulk_added">
         <item quantity="one">«%1$s» добавлена для %2$d приложения</item>
         <item quantity="few">«%1$s» добавлена для %2$d приложений</item>
