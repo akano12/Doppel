@@ -171,7 +171,7 @@ public class HookDefinitionsTest {
     }
 
     // JSON as the app reads it with Android's org.json, for the reference implementation of the unit tests
-    private static String readLikeAndroid(File file) throws Exception {
+    static String readLikeAndroid(File file) throws Exception {
         String json = stripComments(read(file));
         checkSeparators(file.getName(), json);
         return json;

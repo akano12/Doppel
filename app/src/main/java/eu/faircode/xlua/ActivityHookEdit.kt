@@ -101,7 +101,6 @@ import androidx.core.content.res.ResourcesCompat
 import com.google.android.material.snackbar.Snackbar
 import java.io.ByteArrayInputStream
 import java.nio.charset.StandardCharsets
-import java.util.UUID
 import java.util.function.Consumer
 import java.util.function.Supplier
 import java.util.regex.Pattern
@@ -144,24 +143,9 @@ class ActivityHookEdit : ActivityBase() {
         private const val STATE_TAB = "tab"
         private const val STATE_FIELDS = "fields"
 
-        // Of a new definition; the group is a name like the ones of the built-in definitions, not text which is translated
-        private const val GROUP_DEFAULT = "Custom"
-        private const val AUTHOR_DEFAULT = "me"
-        private const val TEMPLATE_SCRIPT = "function after(hook, param)\n" +
-                "    local result = param:getResult()\n" +
-                "    if result == nil then\n" +
-                "        return false\n" +
-                "    end\n" +
-                "\n" +
-                "    local fake = 'private'\n" +
-                "    param:setResult(fake)\n" +
-                "    return true, result, fake\n" +
-                "end\n"
-
         // Found anywhere, on each change of the script: a match of the whole text would backtrack over long scripts
         private val FUNCTION_BEFORE = Pattern.compile("\\bfunction\\s+before\\s*\\(")
         private val FUNCTION_AFTER = Pattern.compile("\\bfunction\\s+after\\s*\\(")
-        private val SPACES = Regex("\\s+")
         private val NOT_FILE_NAME = Regex("[^A-Za-z0-9._-]")
 
         @JvmStatic
@@ -190,41 +174,16 @@ class ActivityHookEdit : ActivityBase() {
         ReturnType, MinSdk, MaxSdk, MinApk, MaxApk, Exclude, Settings, Script
     }
 
-    // The fields of numbers, in the order of the screen
-    private val numbers = listOf(Field.Version, Field.MinSdk, Field.MaxSdk, Field.MinApk, Field.MaxApk)
-
     // XHook.equals compares the id only, so a state compared by equals would drop a reload of changed definitions
     private var hook by mutableStateOf<XHook?>(null, referentialEqualityPolicy()) // null for a new one or one loading
     private var hookId by mutableStateOf<String?>(null) // Also while loading, null for a new definition which is not saved yet
     private var builtinIds by mutableStateOf<Set<String>>(emptySet())
     private val knownIds = mutableSetOf<String>() // The definitions a save under another id would replace
-    private var unchanged: String? = null // What was entered when loaded or saved, see getEntered
+    private var unchanged: String? = null // What was entered when loaded or saved, see HookForm.digest
     private var loading by mutableStateOf(true) // Until the definition is loaded, saving cannot tell whether it is new
     private var refill = false // The fields are replaced by the definition loading, see delete
 
-    // The fields
-    private var collection by mutableStateOf("")
-    private var group by mutableStateOf("")
-    private var name by mutableStateOf("")
-    private var author by mutableStateOf("")
-    private var version by mutableStateOf("")
-    private var description by mutableStateOf("")
-    private var className by mutableStateOf("")
-    private var method by mutableStateOf("")
-    private var params by mutableStateOf("")
-    private var returnType by mutableStateOf("")
-    private var minSdk by mutableStateOf("")
-    private var maxSdk by mutableStateOf("")
-    private var minApk by mutableStateOf("")
-    private var maxApk by mutableStateOf("")
-    private var exclude by mutableStateOf("")
-    private var settings by mutableStateOf("")
-    private var script by mutableStateOf("")
-
-    private var enabled by mutableStateOf(false)
-    private var optional by mutableStateOf(false)
-    private var usage by mutableStateOf(false)
-    private var notify by mutableStateOf(false)
+    private val form = HookForm()
 
     private var tab by mutableIntStateOf(0)
     private val errors = mutableStateMapOf<Field, String>()
@@ -242,13 +201,6 @@ class ActivityHookEdit : ActivityBase() {
 
     private val focusRequesters = Field.entries.associateWith { FocusRequester() }
     private val viewRequesters = Field.entries.associateWith { BringIntoViewRequester() }
-
-    // The text fields and the switches, by the names their state is saved with, see onSaveInstanceState
-    private val texts = listOf(
-        ::collection, ::group, ::name, ::author, ::version, ::description, ::className, ::method, ::params,
-        ::returnType, ::minSdk, ::maxSdk, ::minApk, ::maxApk, ::exclude, ::settings, ::script
-    )
-    private val switches = listOf(::enabled, ::optional, ::usage, ::notify)
 
     private val exportLauncher: ActivityResultLauncher<String> = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -271,18 +223,11 @@ class ActivityHookEdit : ActivityBase() {
 
         if (savedInstanceState != null) {
             val fields = savedInstanceState.getBundle(STATE_FIELDS)
-            texts.forEach { it.set(fields?.getString(it.name) ?: "") }
-            switches.forEach { it.set(fields?.getBoolean(it.name, false) ?: false) }
+            form.texts.forEach { it.set(fields?.getString(it.name) ?: "") }
+            form.switches.forEach { it.set(fields?.getBoolean(it.name, false) ?: false) }
         } else if (hookId == null) {
-            collection = Util.COLLECTION_DEFAULT
-            group = GROUP_DEFAULT
-            author = AUTHOR_DEFAULT
-            version = "1"
-            minSdk = "1"
-            enabled = true
-            usage = true
-            script = TEMPLATE_SCRIPT
-            unchanged = getEntered()
+            form.fillNew()
+            unchanged = form.digest()
         }
 
         // The fields are restored above, the loaded definition does not replace them then
@@ -297,7 +242,7 @@ class ActivityHookEdit : ActivityBase() {
         })
 
         // A definition which is still loading has no changes
-        confirmLeaving(Supplier { unchanged != null && unchanged != getEntered() })
+        confirmLeaving(Supplier { unchanged != null && unchanged != form.digest() })
 
         load(hookId, !restored)
     }
@@ -310,8 +255,8 @@ class ActivityHookEdit : ActivityBase() {
             outState.putString(STATE_UNCHANGED, unchanged)
         outState.putInt(STATE_TAB, tab)
         outState.putBundle(STATE_FIELDS, Bundle().apply {
-            texts.forEach { putString(it.name, it.get()) }
-            switches.forEach { putBoolean(it.name, it.get()) }
+            form.texts.forEach { putString(it.name, it.get()) }
+            form.switches.forEach { putBoolean(it.name, it.get()) }
         })
     }
 
@@ -356,73 +301,24 @@ class ActivityHookEdit : ActivityBase() {
         })
     }
 
-    // The number fields hold plain digits, see number, not numbers in the format of the language
     private fun fill(jhook: JSONObject) {
         errors.clear()
-        collection = jhook.optString("collection")
-        group = jhook.optString("group")
-        name = jhook.optString("name")
-        author = jhook.optString("author")
-        version = jhook.optInt("version", 0).toString()
-        description = jhook.optString("description", "")
-        className = jhook.optString("className")
-        method = jhook.optString("methodName", "")
-        params = join(jhook.optJSONArray("parameterTypes"))
-        returnType = jhook.optString("returnType", "")
-        minSdk = jhook.optInt("minSdk", 1).toString()
-        maxSdk = jhook.optInt("maxSdk", 999).toString()
-        minApk = if (jhook.optInt("minApk", 0) == 0) "" else jhook.optInt("minApk").toString()
-        maxApk = if (jhook.optInt("maxApk", Int.MAX_VALUE) == Int.MAX_VALUE) ""
-        else jhook.optInt("maxApk").toString()
-        exclude = jhook.optString("excludePackages", "")
-        settings = join(jhook.optJSONArray("settings"))
-        enabled = jhook.optBoolean("enabled", true)
-        optional = jhook.optBoolean("optional", false)
-        usage = jhook.optBoolean("usage", true)
-        notify = jhook.optBoolean("notify", false)
-        script = jhook.optString("luaScript")
-        unchanged = getEntered()
+        form.fill(jhook)
+        unchanged = form.digest()
     }
 
-    // All fields and switches, to tell whether something was changed, as a digest: the text has the script, which the
-    // state of its field has already, and the saved state of a screen is limited to about 1 MB
-    private fun getEntered(): String {
-        val text = StringBuilder()
-        for (field in texts)
-            text.append(field.get()).append('\u0000')
-        for (field in switches)
-            text.append(field.get())
-        return UUID.nameUUIDFromBytes(text.toString().toByteArray(StandardCharsets.UTF_8)).toString()
-    }
-
-    private fun join(jarray: JSONArray?): String {
-        if (jarray == null)
-            return ""
-        val items = ArrayList<String>()
-        for (i in 0 until jarray.length())
-            items.add(jarray.optString(i))
-        return items.joinToString(", ")
-    }
-
-    private fun split(value: String): JSONArray = JSONArray(Util.split(value))
-
-    // Shows the error at the field
-    private fun number(value: String, field: Field, empty: Int): Int? {
+    // Shows the error at the field of a number
+    private fun noNumber(field: Field, text: String): Boolean {
         errors.remove(field)
-        val text = value.trim()
-        if (text.isEmpty())
-            return empty
-        return try {
-            text.toInt()
-        } catch (ex: NumberFormatException) {
-            errors[field] = getString(R.string.msg_invalid, text)
-            null
-        }
+        if (HookForm.number(text, 0) != null)
+            return false
+        errors[field] = getString(R.string.msg_invalid, text.trim())
+        return true
     }
 
     // Shows the error at the field of the maximum when it is below the minimum
-    private fun below(field: Field, max: Int, min: Int): Boolean {
-        if (max >= min)
+    private fun below(field: Field, max: Int?, min: Int?): Boolean {
+        if (max == null || min == null || max >= min)
             return false
         errors[field] = getString(R.string.msg_invalid_max, min.toString())
         focusField(field)
@@ -453,75 +349,42 @@ class ActivityHookEdit : ActivityBase() {
 
     // The fields which every definition needs, checked before the definition is built
     private fun requiredMissing(): Boolean {
-        val collectionText = collection.trim()
+        val collectionText = form.collection.trim()
         return invalid(Field.Collection, collectionText.isEmpty(), R.string.msg_required) ||
                 invalid(
                     Field.Collection,
-                    collectionText.contains(',') || collection != collectionText,
+                    collectionText.contains(',') || form.collection != collectionText,
                     R.string.msg_collection_invalid
                 ) ||
-                invalid(Field.Group, group.trim().isEmpty(), R.string.msg_required) ||
-                invalid(Field.Name, name.trim().isEmpty(), R.string.msg_required) ||
-                invalid(Field.Author, author.trim().isEmpty(), R.string.msg_required) ||
-                invalid(Field.ClassName, className.trim().isEmpty(), R.string.msg_required) ||
-                invalid(Field.Script, script.isEmpty(), R.string.msg_required)
+                invalid(Field.Group, form.group.trim().isEmpty(), R.string.msg_required) ||
+                invalid(Field.Name, form.name.trim().isEmpty(), R.string.msg_required) ||
+                invalid(Field.Author, form.author.trim().isEmpty(), R.string.msg_required) ||
+                invalid(Field.ClassName, form.className.trim().isEmpty(), R.string.msg_required) ||
+                invalid(Field.Script, form.script.isEmpty(), R.string.msg_required)
     }
 
     // The definition as entered, null with an error shown at a field
     private fun getDefinition(): JSONObject? {
         if (requiredMissing())
             return null
-        val versionValue = number(version, Field.Version, 0)
-        val minSdkValue = number(minSdk, Field.MinSdk, 1)
-        val maxSdkValue = number(maxSdk, Field.MaxSdk, 999)
-        val minApkValue = number(minApk, Field.MinApk, 0)
-        val maxApkValue = number(maxApk, Field.MaxApk, Int.MAX_VALUE)
-        if (versionValue == null || minSdkValue == null || maxSdkValue == null ||
-            minApkValue == null || maxApkValue == null
-        ) {
-            // Each has its error, the first one takes the focus
-            focusField(numbers.first { it in errors })
+        // In the order of the screen: each has its error, the first one takes the focus
+        val wrong = listOf(
+            Field.Version to form.version,
+            Field.MinSdk to form.minSdk,
+            Field.MaxSdk to form.maxSdk,
+            Field.MinApk to form.minApk,
+            Field.MaxApk to form.maxApk
+        ).filter { (field, text) -> noNumber(field, text) }
+        if (wrong.isNotEmpty()) {
+            focusField(wrong.first().first)
             return null
         }
         // A maximum below the minimum would make the definition available nowhere
-        if (below(Field.MaxSdk, maxSdkValue, minSdkValue) ||
-            below(Field.MaxApk, maxApkValue, minApkValue)
+        if (below(Field.MaxSdk, form.maxSdkNumber, form.minSdkNumber) ||
+            below(Field.MaxApk, form.maxApkNumber, form.minApkNumber)
         )
             return null
-
-        val jhook = JSONObject()
-        jhook.put("collection", collection.trim())
-        jhook.put("group", group.trim())
-        jhook.put("name", name.trim())
-        jhook.put("author", author.trim())
-        jhook.put("version", versionValue)
-        if (description.trim().isNotEmpty())
-            jhook.put("description", description)
-        jhook.put("className", className.trim())
-        if (method.trim().isNotEmpty())
-            jhook.put("methodName", method.trim())
-        jhook.put("parameterTypes", split(params))
-        if (returnType.trim().isNotEmpty())
-            jhook.put("returnType", returnType.trim())
-        jhook.put("minSdk", minSdkValue)
-        jhook.put("maxSdk", maxSdkValue)
-        jhook.put("minApk", minApkValue)
-        jhook.put("maxApk", maxApkValue)
-        if (exclude.trim().isNotEmpty())
-            jhook.put("excludePackages", exclude.trim().replace(SPACES, ""))
-        jhook.put("enabled", enabled)
-        jhook.put("optional", optional)
-        jhook.put("usage", usage)
-        jhook.put("notify", notify)
-        jhook.put("luaScript", script)
-        val settingsArray = split(settings)
-        if (settingsArray.length() > 0)
-            jhook.put("settings", settingsArray)
-        // Not a field of the editor, kept as the definition has it
-        val deoptimize = hook?.deoptimize
-        if (deoptimize != null && deoptimize.isNotEmpty())
-            jhook.put("deoptimize", JSONArray(deoptimize.toList()))
-        return jhook
+        return form.toDefinition(hook?.let { Data.toEditable(it) })
     }
 
     // The definition as entered, null with an error shown at a field or as a message
@@ -546,7 +409,7 @@ class ActivityHookEdit : ActivityBase() {
         val jhook = getDefinitionOrShowError() ?: return
 
         // The fields as saved, also when they change meanwhile
-        val entered = getEntered()
+        val entered = form.digest()
         // A built-in definition saved unchanged would become a custom copy, which updates of the app no longer reach
         if (hook?.isBuiltin == true && entered == unchanged) {
             Ui.message(this, getString(R.string.msg_no_changes))
@@ -654,10 +517,10 @@ class ActivityHookEdit : ActivityBase() {
     // Resolve the target in this app, like the hook engine does in an app,
     // which has the framework classes, but not the classes of other apps
     private fun checkTarget() {
-        val className = className.trim()
-        val member = method.trim()
-        val params = split(params)
-        val returnType = returnType.trim()
+        val className = form.className.trim()
+        val member = form.method.trim()
+        val params = form.parameterTypes
+        val returnType = form.returnType.trim()
         val context = applicationContext
         val target = target()
         checked = target to getString(R.string.title_checking)
@@ -668,7 +531,7 @@ class ActivityHookEdit : ActivityBase() {
     }
 
     // The fields which say what is hooked
-    private fun target(): List<String> = listOf(className, method, params, returnType)
+    private fun target(): List<String> = listOf(form.className, form.method, form.params, form.returnType)
 
     // With the resolution of the engine, see XResolver.resolveTarget, so what is found here is what is hooked
     private fun getCheckResult(
@@ -806,7 +669,7 @@ class ActivityHookEdit : ActivityBase() {
             ) { save() }
             if (current != null) {
                 val export = MenuAction(R.string.menu_export) {
-                    Ui.pick(this@ActivityHookEdit, exportLauncher, name.trim().replace(NOT_FILE_NAME, "_") + ".json")
+                    Ui.pick(this@ActivityHookEdit, exportLauncher, form.name.trim().replace(NOT_FILE_NAME, "_") + ".json")
                 }
                 if (current.isBuiltin)
                     MoreMenu(export)
@@ -864,9 +727,9 @@ class ActivityHookEdit : ActivityBase() {
                 SectionTitle(R.string.title_section_target)
                 FormCard {
                     FormField(
-                        value = className,
+                        value = form.className,
                         onValueChange = {
-                            className = it
+                            form.className = it
                             errors.remove(Field.ClassName)
                         },
                         label = R.string.title_field_class,
@@ -877,8 +740,8 @@ class ActivityHookEdit : ActivityBase() {
                         field = Field.ClassName
                     )
                     FormField(
-                        value = method,
-                        onValueChange = { method = it },
+                        value = form.method,
+                        onValueChange = { form.method = it },
                         label = R.string.title_field_member,
                         helper = R.string.title_field_member_hint,
                         modifier = Modifier.fillMaxWidth(),
@@ -886,8 +749,8 @@ class ActivityHookEdit : ActivityBase() {
                         ltr = true
                     )
                     FormField(
-                        value = params,
-                        onValueChange = { params = it },
+                        value = form.params,
+                        onValueChange = { form.params = it },
                         label = R.string.title_field_params,
                         helper = R.string.title_field_params_hint,
                         modifier = Modifier.fillMaxWidth(),
@@ -895,8 +758,8 @@ class ActivityHookEdit : ActivityBase() {
                         ltr = true
                     )
                     FormField(
-                        value = returnType,
-                        onValueChange = { returnType = it },
+                        value = form.returnType,
+                        onValueChange = { form.returnType = it },
                         label = R.string.title_field_return,
                         modifier = Modifier.fillMaxWidth(),
                         mono = true,
@@ -908,9 +771,9 @@ class ActivityHookEdit : ActivityBase() {
                 SectionTitle(R.string.title_tab_definition)
                 FormCard {
                     FormField(
-                        value = collection,
+                        value = form.collection,
                         onValueChange = {
-                            collection = it
+                            form.collection = it
                             errors.remove(Field.Collection)
                         },
                         label = R.string.title_field_collection,
@@ -920,9 +783,9 @@ class ActivityHookEdit : ActivityBase() {
                     )
                     GroupField()
                     FormField(
-                        value = name,
+                        value = form.name,
                         onValueChange = {
-                            name = it
+                            form.name = it
                             errors.remove(Field.Name)
                         },
                         label = R.string.title_field_name,
@@ -934,9 +797,9 @@ class ActivityHookEdit : ActivityBase() {
                     )
                     Row(Modifier.fillMaxWidth()) {
                         FormField(
-                            value = author,
+                            value = form.author,
                             onValueChange = {
-                                author = it
+                                form.author = it
                                 errors.remove(Field.Author)
                             },
                             label = R.string.title_field_author,
@@ -947,9 +810,9 @@ class ActivityHookEdit : ActivityBase() {
                             field = Field.Author
                         )
                         FormField(
-                            value = version,
+                            value = form.version,
                             onValueChange = {
-                                version = it
+                                form.version = it
                                 errors.remove(Field.Version)
                             },
                             label = R.string.title_field_version,
@@ -960,8 +823,8 @@ class ActivityHookEdit : ActivityBase() {
                         )
                     }
                     FormField(
-                        value = description,
-                        onValueChange = { description = it },
+                        value = form.description,
+                        onValueChange = { form.description = it },
                         label = R.string.title_field_description,
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = false,
@@ -973,9 +836,9 @@ class ActivityHookEdit : ActivityBase() {
                 FormCard {
                     Row(Modifier.fillMaxWidth()) {
                         FormField(
-                            value = minSdk,
+                            value = form.minSdk,
                             onValueChange = {
-                                minSdk = it
+                                form.minSdk = it
                                 errors.remove(Field.MinSdk)
                             },
                             label = R.string.title_field_min_sdk,
@@ -987,9 +850,9 @@ class ActivityHookEdit : ActivityBase() {
                             field = Field.MinSdk
                         )
                         FormField(
-                            value = maxSdk,
+                            value = form.maxSdk,
                             onValueChange = {
-                                maxSdk = it
+                                form.maxSdk = it
                                 errors.remove(Field.MaxSdk)
                             },
                             label = R.string.title_field_max_sdk,
@@ -1001,9 +864,9 @@ class ActivityHookEdit : ActivityBase() {
                     }
                     Row(Modifier.fillMaxWidth()) {
                         FormField(
-                            value = minApk,
+                            value = form.minApk,
                             onValueChange = {
-                                minApk = it
+                                form.minApk = it
                                 errors.remove(Field.MinApk)
                             },
                             label = R.string.title_field_min_apk,
@@ -1015,9 +878,9 @@ class ActivityHookEdit : ActivityBase() {
                             field = Field.MinApk
                         )
                         FormField(
-                            value = maxApk,
+                            value = form.maxApk,
                             onValueChange = {
-                                maxApk = it
+                                form.maxApk = it
                                 errors.remove(Field.MaxApk)
                             },
                             label = R.string.title_field_max_apk,
@@ -1028,8 +891,8 @@ class ActivityHookEdit : ActivityBase() {
                         )
                     }
                     FormField(
-                        value = exclude,
-                        onValueChange = { exclude = it },
+                        value = form.exclude,
+                        onValueChange = { form.exclude = it },
                         label = R.string.title_field_exclude,
                         helper = R.string.title_field_comma,
                         modifier = Modifier.fillMaxWidth(),
@@ -1037,8 +900,8 @@ class ActivityHookEdit : ActivityBase() {
                         ltr = true
                     )
                     FormField(
-                        value = settings,
-                        onValueChange = { settings = it },
+                        value = form.settings,
+                        onValueChange = { form.settings = it },
                         label = R.string.title_field_settings,
                         helper = R.string.title_field_settings_hint,
                         modifier = Modifier.fillMaxWidth(),
@@ -1052,33 +915,33 @@ class ActivityHookEdit : ActivityBase() {
                     SettingsSwitchRow(
                         title = R.string.title_hook_enabled,
                         subtitle = R.string.title_hook_enabled_hint,
-                        checked = enabled,
+                        checked = form.enabled,
                         enabled = true,
-                        onChange = { enabled = it }
+                        onChange = { form.enabled = it }
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     SettingsSwitchRow(
                         title = R.string.title_hook_optional,
                         subtitle = R.string.title_hook_optional_hint,
-                        checked = optional,
+                        checked = form.optional,
                         enabled = true,
-                        onChange = { optional = it }
+                        onChange = { form.optional = it }
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     SettingsSwitchRow(
                         title = R.string.title_hook_usage,
                         subtitle = R.string.title_hook_usage_hint,
-                        checked = usage,
+                        checked = form.usage,
                         enabled = true,
-                        onChange = { usage = it }
+                        onChange = { form.usage = it }
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     SettingsSwitchRow(
                         title = R.string.title_hook_notify,
                         subtitle = R.string.title_hook_notify_hint,
-                        checked = notify,
+                        checked = form.notify,
                         enabled = true,
-                        onChange = { notify = it }
+                        onChange = { form.notify = it }
                     )
                 }
             }
@@ -1158,7 +1021,7 @@ class ActivityHookEdit : ActivityBase() {
         var expanded by remember { mutableStateOf(false) }
         val error = errors[Field.Group]
         // All groups while the field has one of them, so another can be chosen without clearing it
-        val matches = if (group in groups) groups else groups.filter { it.contains(group.trim(), ignoreCase = true) }
+        val matches = if (form.group in groups) groups else groups.filter { it.contains(form.group.trim(), ignoreCase = true) }
         val open = expanded && matches.isNotEmpty()
         ExposedDropdownMenuBox(
             expanded = open,
@@ -1166,9 +1029,9 @@ class ActivityHookEdit : ActivityBase() {
             modifier = Modifier.padding(top = 10.dp)
         ) {
             OutlinedTextField(
-                value = group,
+                value = form.group,
                 onValueChange = {
-                    group = it
+                    form.group = it
                     errors.remove(Field.Group)
                     expanded = true
                 },
@@ -1206,7 +1069,7 @@ class ActivityHookEdit : ActivityBase() {
                     DropdownMenuItem(
                         text = { Text(item) },
                         onClick = {
-                            group = item
+                            form.group = item
                             errors.remove(Field.Group)
                             expanded = false
                         }
@@ -1327,9 +1190,9 @@ class ActivityHookEdit : ActivityBase() {
     @Composable
     private fun scriptInfo(): String {
         val functions = ArrayList<String>()
-        if (FUNCTION_BEFORE.matcher(script).find())
+        if (FUNCTION_BEFORE.matcher(form.script).find())
             functions.add("before()")
-        if (FUNCTION_AFTER.matcher(script).find())
+        if (FUNCTION_AFTER.matcher(form.script).find())
             functions.add("after()")
         return if (functions.isEmpty())
             stringResource(R.string.title_script_no_function)
@@ -1372,7 +1235,7 @@ class ActivityHookEdit : ActivityBase() {
                     // needs; before Android 10 it has the color of the theme
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
                         textCursorDrawable = null
-                    setText(script)
+                    setText(form.script)
                     scriptEditText = this
                     scriptHighlighter = LuaHighlighter(this).also { it.highlight() }
                     addTextChangedListener(object : TextWatcher {
@@ -1393,7 +1256,7 @@ class ActivityHookEdit : ActivityBase() {
                         }
 
                         override fun afterTextChanged(s: Editable) {
-                            script = s.toString()
+                            form.script = s.toString()
                             errors.remove(Field.Script)
                         }
                     })
@@ -1402,8 +1265,8 @@ class ActivityHookEdit : ActivityBase() {
             },
             modifier = modifier,
             update = { editText ->
-                if (!editText.text.contentEquals(script)) {
-                    editText.setText(script)
+                if (!editText.text.contentEquals(form.script)) {
+                    editText.setText(form.script)
                     scriptHighlighter?.highlight()
                 }
             },
