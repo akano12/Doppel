@@ -855,14 +855,12 @@
     <string name="title_report_restrictions">Restrictions</string>
     <string name="title_report_versions">Versions</string>
     <string name="title_report_text">Whole report</string>
-    <string name="title_report_text_hint">The text which you copy, save or share</string>
-    <string name="title_report_left_out">Left out: real and fake values, device IDs, accounts and the phone model. Nothing is sent until you share it.</string>
+    <string name="title_report_text_hint">The text which you copy or save</string>
+    <string name="title_report_left_out">Left out: real and fake values, device IDs, accounts and the phone model. Nothing is sent automatically.</string>
     <string name="title_report_counted">Apps without a problem are only counted.</string>
     <string name="title_copy">Copy</string>
-    <string name="title_share">Share</string>
     <string name="msg_report_copied">Report copied</string>
     <string name="msg_report_saved">Report saved</string>
-    <string name="msg_no_share">No app available to share with</string>
     <plurals name="title_crash_count">
         <item quantity="one">%1$d crash</item>
         <item quantity="other">%1$d crashes</item>

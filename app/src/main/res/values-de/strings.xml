@@ -790,14 +790,12 @@
     <string name="title_report_restrictions">Einschränkungen</string>
     <string name="title_report_versions">Versionen</string>
     <string name="title_report_text">Ganzer Bericht</string>
-    <string name="title_report_text_hint">Der Text, den du kopierst, speicherst oder teilst</string>
-    <string name="title_report_left_out">Nicht enthalten: echte und falsche Werte, Geräte-IDs, Konten und das Telefonmodell. Nichts wird gesendet, bevor du es teilst.</string>
+    <string name="title_report_text_hint">Der Text, den du kopierst oder speicherst</string>
+    <string name="title_report_left_out">Nicht enthalten: echte und falsche Werte, Geräte-IDs, Konten und das Telefonmodell. Nichts wird automatisch gesendet.</string>
     <string name="title_report_counted">Apps ohne Problem werden nur gezählt.</string>
     <string name="title_copy">Kopieren</string>
-    <string name="title_share">Teilen</string>
     <string name="msg_report_copied">Bericht kopiert</string>
     <string name="msg_report_saved">Bericht gespeichert</string>
-    <string name="msg_no_share">Keine App zum Teilen verfügbar</string>
     <plurals name="title_crash_count">
         <item quantity="one">%1$d Absturz</item>
         <item quantity="other">%1$d Abstürze</item>

@@ -897,14 +897,12 @@
     <string name="title_report_restrictions">Ограничения</string>
     <string name="title_report_versions">Версии</string>
     <string name="title_report_text">Отчёт целиком</string>
-    <string name="title_report_text_hint">Текст, который вы копируете, сохраняете или отправляете</string>
-    <string name="title_report_left_out">Не включено: настоящие и поддельные значения, идентификаторы устройства, аккаунты и модель телефона. Ничего не отправляется, пока вы сами не поделитесь.</string>
+    <string name="title_report_text_hint">Текст, который вы копируете или сохраняете</string>
+    <string name="title_report_left_out">Не включено: настоящие и поддельные значения, идентификаторы устройства, аккаунты и модель телефона. Ничего не отправляется автоматически.</string>
     <string name="title_report_counted">Приложения без проблем только подсчитываются.</string>
     <string name="title_copy">Копировать</string>
-    <string name="title_share">Поделиться</string>
     <string name="msg_report_copied">Отчёт скопирован</string>
     <string name="msg_report_saved">Отчёт сохранён</string>
-    <string name="msg_no_share">Нет приложения, через которое можно поделиться</string>
     <plurals name="title_crash_count">
         <item quantity="one">%1$d сбой</item>
         <item quantity="few">%1$d сбоя</item>

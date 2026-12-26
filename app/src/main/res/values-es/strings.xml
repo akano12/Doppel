@@ -841,14 +841,12 @@
     <string name="title_report_restrictions">Restricciones</string>
     <string name="title_report_versions">Versiones</string>
     <string name="title_report_text">Informe completo</string>
-    <string name="title_report_text_hint">El texto que copias, guardas o compartes</string>
-    <string name="title_report_left_out">No incluye: valores reales ni falsos, identificadores del dispositivo, cuentas ni el modelo del teléfono. No se envía nada hasta que lo compartas.</string>
+    <string name="title_report_text_hint">El texto que copias o guardas</string>
+    <string name="title_report_left_out">No incluye: valores reales ni falsos, identificadores del dispositivo, cuentas ni el modelo del teléfono. No se envía nada automáticamente.</string>
     <string name="title_report_counted">Las apps sin problemas solo se cuentan.</string>
     <string name="title_copy">Copiar</string>
-    <string name="title_share">Compartir</string>
     <string name="msg_report_copied">Informe copiado</string>
     <string name="msg_report_saved">Informe guardado</string>
-    <string name="msg_no_share">No hay ninguna app para compartir</string>
     <plurals name="title_crash_count">
         <item quantity="one">%1$d cierre</item>
         <item quantity="many">%1$d cierres</item>

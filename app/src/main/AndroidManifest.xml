@@ -46,17 +46,6 @@
             android:directBootAware="false"
             android:exported="false" />
 
-        <!-- The problem report to share, which only the app the user chooses may read, see ActivityReport -->
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.reports"
-            android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/report_paths" />
-        </provider>
-
         <!-- AppCompat keeps the language chosen in Settings before Android 13, which keeps it itself; never started -->
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"

@@ -19,7 +19,6 @@
 
 package eu.faircode.xlua
 
-import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -85,21 +84,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.content.FileProvider
-import java.io.File
 import java.text.NumberFormat
 
 // The problem report of an app, opened from its page, or of all restricted apps, opened from the Settings tab: shows what
-// is in it, and copies, saves or shares its text
+// is in it, and copies or saves its text
 class ActivityReport : ActivityBase(), Ui.Anchored {
     companion object {
         private const val TAG = "XLua.Report"
         private const val EXTRA_PACKAGE = "package"
         private const val EXTRA_UID = "uid"
         private const val MIME = "text/plain"
-        // Of the provider in the manifest, with its folder in the cache, see res/xml/report_paths.xml
-        private const val AUTHORITY = BuildConfig.APPLICATION_ID + ".reports"
-        private const val FOLDER = "reports"
 
         // Of all restricted apps
         @JvmStatic
@@ -131,7 +125,6 @@ class ActivityReport : ActivityBase(), Ui.Anchored {
                 onApp = { startActivity(getIntent(this@ActivityReport, it.packageName, it.uid)) },
                 onCopy = ::copy,
                 onSave = { state.report?.let { Ui.pick(this@ActivityReport, saveLauncher, it.fileName) } },
-                onShare = ::share,
                 onActions = { actions = it }
             )
         })
@@ -186,35 +179,6 @@ class ActivityReport : ActivityBase(), Ui.Anchored {
             Ui.message(this, getString(R.string.msg_report_saved))
         })
     }
-
-    // As a file, since apps for messages cut a long text; only the app the user chooses can read it, and none else, since the
-    // provider is not exported
-    private fun share() {
-        val report = state.report ?: return
-        val context = applicationContext
-        run(TAG, Ui.Task {
-            val folder = File(context.cacheDir, FOLDER)
-            // Those shared before
-            folder.listFiles()?.forEach { it.delete() }
-            folder.mkdirs()
-            val file = File(folder, report.fileName)
-            file.writeText(report.text)
-            val uri = FileProvider.getUriForFile(context, AUTHORITY, file)
-            postUnlessGone {
-                val send = Intent(Intent.ACTION_SEND)
-                    .setType(MIME)
-                    .putExtra(Intent.EXTRA_STREAM, uri)
-                    .putExtra(Intent.EXTRA_SUBJECT, report.fileName.removeSuffix(".txt"))
-                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                send.clipData = ClipData.newRawUri(null, uri)
-                try {
-                    startActivity(Intent.createChooser(send, null))
-                } catch (_: ActivityNotFoundException) {
-                    Ui.message(this, getString(R.string.msg_no_share))
-                }
-            }
-        })
-    }
 }
 
 private class ReportState {
@@ -231,7 +195,6 @@ private fun ReportScreen(
     onApp: (XApp) -> Unit,
     onCopy: () -> Unit,
     onSave: () -> Unit,
-    onShare: () -> Unit,
     onActions: (View) -> Unit
 ) {
     val report = state.report
@@ -267,7 +230,7 @@ private fun ReportScreen(
         if (report != null)
             Box(Modifier.align(Alignment.BottomCenter)) {
                 AndroidView(factory = { View(it).also(onActions) }, modifier = Modifier.matchParentSize())
-                Actions(onCopy, onSave, onShare)
+                Actions(onCopy, onSave)
             }
     }
 }
@@ -648,8 +611,8 @@ private fun CodeBlock(text: String) {
 }
 
 @Composable
-private fun Actions(onCopy: () -> Unit, onSave: () -> Unit, onShare: () -> Unit) {
-    val labels = listOf(R.string.title_copy, R.string.menu_save, R.string.title_share).map { stringResource(it) }
+private fun Actions(onCopy: () -> Unit, onSave: () -> Unit) {
+    val labels = listOf(R.string.title_copy, R.string.menu_save).map { stringResource(it) }
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelLarge
     val density = LocalDensity.current
@@ -666,8 +629,8 @@ private fun Actions(onCopy: () -> Unit, onSave: () -> Unit, onShare: () -> Unit)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
             .padding(horizontal = 6.dp, vertical = 4.dp)
     ) {
-        // Three buttons in a row have no room for their icons too on a narrow screen, in some languages or with a large text
-        val icons = widest + ActionIcon + ActionIconSpacing + 16.dp <= (maxWidth - spacing * 2) / 3
+        // The buttons have no room for their icons too on a narrow screen with a large text
+        val icons = widest + ActionIcon + ActionIconSpacing + 16.dp <= (maxWidth - spacing) / 2
         Row(
             horizontalArrangement = Arrangement.spacedBy(spacing),
             verticalAlignment = Alignment.CenterVertically
@@ -675,11 +638,8 @@ private fun Actions(onCopy: () -> Unit, onSave: () -> Unit, onShare: () -> Unit)
             TextButton(onClick = onCopy, modifier = Modifier.weight(1f), contentPadding = padding) {
                 ActionLabel(R.drawable.ic_copy, labels[0], icons, MaterialTheme.colorScheme.primary)
             }
-            TextButton(onClick = onSave, modifier = Modifier.weight(1f), contentPadding = padding) {
-                ActionLabel(R.drawable.ic_download, labels[1], icons, MaterialTheme.colorScheme.primary)
-            }
-            Button(onClick = onShare, modifier = Modifier.weight(1f), contentPadding = padding) {
-                ActionLabel(R.drawable.ic_share, labels[2], icons, MaterialTheme.colorScheme.onPrimary)
+            Button(onClick = onSave, modifier = Modifier.weight(1f), contentPadding = padding) {
+                ActionLabel(R.drawable.ic_download, labels[1], icons, MaterialTheme.colorScheme.onPrimary)
             }
         }
     }

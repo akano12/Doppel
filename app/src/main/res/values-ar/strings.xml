@@ -998,14 +998,12 @@
     <string name="title_report_restrictions">القيود</string>
     <string name="title_report_versions">الإصدارات</string>
     <string name="title_report_text">التقرير كاملًا</string>
-    <string name="title_report_text_hint">النص الذي تنسخه أو تحفظه أو تشاركه</string>
-    <string name="title_report_left_out">لا يتضمن: القيم الحقيقية والمزيفة ومعرّفات الجهاز والحسابات وطراز الهاتف. لا يُرسَل شيء حتى تشاركه.</string>
+    <string name="title_report_text_hint">النص الذي تنسخه أو تحفظه</string>
+    <string name="title_report_left_out">لا يتضمن: القيم الحقيقية والمزيفة ومعرّفات الجهاز والحسابات وطراز الهاتف. لا يُرسَل شيء تلقائيًا.</string>
     <string name="title_report_counted">التطبيقات التي لا مشكلة فيها تُعَدّ فقط.</string>
     <string name="title_copy">نسخ</string>
-    <string name="title_share">مشاركة</string>
     <string name="msg_report_copied">تم نسخ التقرير</string>
     <string name="msg_report_saved">تم حفظ التقرير</string>
-    <string name="msg_no_share">لا يوجد تطبيق متاح للمشاركة</string>
     <plurals name="title_crash_count">
         <item quantity="zero">%1$d عطل</item>
         <item quantity="one">%1$d عطل</item>

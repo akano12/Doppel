@@ -738,14 +738,12 @@
     <string name="title_report_restrictions">限制</string>
     <string name="title_report_versions">版本</string>
     <string name="title_report_text">完整报告</string>
-    <string name="title_report_text_hint">您复制、保存或分享的文本</string>
-    <string name="title_report_left_out">不包含：真实值和伪造值、设备标识符、账号以及手机型号。在您分享之前不会发送任何内容。</string>
+    <string name="title_report_text_hint">您复制或保存的文本</string>
+    <string name="title_report_left_out">不包含：真实值和伪造值、设备标识符、账号以及手机型号。不会自动发送任何内容。</string>
     <string name="title_report_counted">没有问题的应用只计入数量。</string>
     <string name="title_copy">复制</string>
-    <string name="title_share">分享</string>
     <string name="msg_report_copied">报告已复制</string>
     <string name="msg_report_saved">报告已保存</string>
-    <string name="msg_no_share">没有可用于分享的应用</string>
     <plurals name="title_crash_count">
         <item quantity="other">%1$d 次崩溃</item>
     </plurals>
