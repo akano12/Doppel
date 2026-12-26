@@ -47,6 +47,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -188,6 +190,9 @@ class ActivityHookEdit : ActivityBase() {
         ReturnType, MinSdk, MaxSdk, MinApk, MaxApk, Exclude, Settings, Script
     }
 
+    // The fields of numbers, in the order of the screen
+    private val numbers = listOf(Field.Version, Field.MinSdk, Field.MaxSdk, Field.MinApk, Field.MaxApk)
+
     // XHook.equals compares the id only, so a state compared by equals would drop a reload of changed definitions
     private var hook by mutableStateOf<XHook?>(null, referentialEqualityPolicy()) // null for a new one or one loading
     private var hookId by mutableStateOf<String?>(null) // Also while loading, null for a new definition which is not saved yet
@@ -236,6 +241,7 @@ class ActivityHookEdit : ActivityBase() {
     private var scriptHighlighter: LuaHighlighter? = null
 
     private val focusRequesters = Field.entries.associateWith { FocusRequester() }
+    private val viewRequesters = Field.entries.associateWith { BringIntoViewRequester() }
 
     // The text fields and the switches, by the names their state is saved with, see onSaveInstanceState
     private val texts = listOf(
@@ -410,7 +416,6 @@ class ActivityHookEdit : ActivityBase() {
             text.toInt()
         } catch (ex: NumberFormatException) {
             errors[field] = getString(R.string.msg_invalid, text)
-            focusField(field)
             null
         }
     }
@@ -424,14 +429,10 @@ class ActivityHookEdit : ActivityBase() {
         return true
     }
 
+    // The field takes the focus and is scrolled into view once its tab is composed, see DefinitionTab
     private fun focusField(field: Field) {
-        if (tab == 0 && focusPending == null)
-            focusRequesters[field]?.requestFocus()
-        else {
-            // The fields take the focus once their tab is composed
-            tab = 0
-            focusPending = field
-        }
+        tab = 0
+        focusPending = field
     }
 
     // Shows the error at the field, which takes the focus, and so scrolls into view; false when it is fine
@@ -477,8 +478,11 @@ class ActivityHookEdit : ActivityBase() {
         val maxApkValue = number(maxApk, Field.MaxApk, Int.MAX_VALUE)
         if (versionValue == null || minSdkValue == null || maxSdkValue == null ||
             minApkValue == null || maxApkValue == null
-        )
+        ) {
+            // Each has its error, the first one takes the focus
+            focusField(numbers.first { it in errors })
             return null
+        }
         // A maximum below the minimum would make the definition available nowhere
         if (below(Field.MaxSdk, maxSdkValue, minSdkValue) ||
             below(Field.MaxApk, maxApkValue, minApkValue)
@@ -822,8 +826,10 @@ class ActivityHookEdit : ActivityBase() {
     private fun DefinitionTab() {
         LaunchedEffect(focusPending) {
             focusPending?.let {
+                focusRequesters.getValue(it).requestFocus()
+                // A field which has the focus already does not scroll by taking it
+                viewRequesters.getValue(it).bringIntoView()
                 focusPending = null
-                focusRequesters[it]?.requestFocus()
             }
         }
 
@@ -868,7 +874,7 @@ class ActivityHookEdit : ActivityBase() {
                         modifier = Modifier.fillMaxWidth(),
                         mono = true,
                         ltr = true,
-                        focusRequester = focusRequesters[Field.ClassName]
+                        field = Field.ClassName
                     )
                     FormField(
                         value = method,
@@ -910,7 +916,7 @@ class ActivityHookEdit : ActivityBase() {
                         label = R.string.title_field_collection,
                         errorMessage = errors[Field.Collection],
                         modifier = Modifier.fillMaxWidth(),
-                        focusRequester = focusRequesters[Field.Collection]
+                        field = Field.Collection
                     )
                     GroupField()
                     FormField(
@@ -924,7 +930,7 @@ class ActivityHookEdit : ActivityBase() {
                         errorMessage = errors[Field.Name],
                         modifier = Modifier.fillMaxWidth(),
                         mono = true,
-                        focusRequester = focusRequesters[Field.Name]
+                        field = Field.Name
                     )
                     Row(Modifier.fillMaxWidth()) {
                         FormField(
@@ -938,7 +944,7 @@ class ActivityHookEdit : ActivityBase() {
                             modifier = Modifier
                                 .weight(2f)
                                 .padding(end = 8.dp),
-                            focusRequester = focusRequesters[Field.Author]
+                            field = Field.Author
                         )
                         FormField(
                             value = version,
@@ -950,7 +956,7 @@ class ActivityHookEdit : ActivityBase() {
                             errorMessage = errors[Field.Version],
                             keyboardType = KeyboardType.Number,
                             modifier = Modifier.weight(1f),
-                            focusRequester = focusRequesters[Field.Version]
+                            field = Field.Version
                         )
                     }
                     FormField(
@@ -978,7 +984,7 @@ class ActivityHookEdit : ActivityBase() {
                             modifier = Modifier
                                 .weight(1f)
                                 .padding(end = 8.dp),
-                            focusRequester = focusRequesters[Field.MinSdk]
+                            field = Field.MinSdk
                         )
                         FormField(
                             value = maxSdk,
@@ -990,7 +996,7 @@ class ActivityHookEdit : ActivityBase() {
                             errorMessage = errors[Field.MaxSdk],
                             keyboardType = KeyboardType.Number,
                             modifier = Modifier.weight(1f),
-                            focusRequester = focusRequesters[Field.MaxSdk]
+                            field = Field.MaxSdk
                         )
                     }
                     Row(Modifier.fillMaxWidth()) {
@@ -1006,7 +1012,7 @@ class ActivityHookEdit : ActivityBase() {
                             modifier = Modifier
                                 .weight(1f)
                                 .padding(end = 8.dp),
-                            focusRequester = focusRequesters[Field.MinApk]
+                            field = Field.MinApk
                         )
                         FormField(
                             value = maxApk,
@@ -1018,7 +1024,7 @@ class ActivityHookEdit : ActivityBase() {
                             errorMessage = errors[Field.MaxApk],
                             keyboardType = KeyboardType.Number,
                             modifier = Modifier.weight(1f),
-                            focusRequester = focusRequesters[Field.MaxApk]
+                            field = Field.MaxApk
                         )
                     }
                     FormField(
@@ -1090,6 +1096,10 @@ class ActivityHookEdit : ActivityBase() {
         }
     }
 
+    // Where focusField goes to
+    private fun Modifier.focusTarget(field: Field): Modifier =
+        bringIntoViewRequester(viewRequesters.getValue(field)).focusRequester(focusRequesters.getValue(field))
+
     @Composable
     private fun FormField(
         value: String,
@@ -1103,7 +1113,7 @@ class ActivityHookEdit : ActivityBase() {
         keyboardType: KeyboardType = KeyboardType.Text,
         singleLine: Boolean = true,
         maxLines: Int = 1,
-        focusRequester: FocusRequester? = null
+        field: Field? = null
     ) {
         val supporting = errorMessage ?: helper?.let { stringResource(it) }
         val baseStyle = MaterialTheme.typography.bodyMedium
@@ -1117,8 +1127,8 @@ class ActivityHookEdit : ActivityBase() {
             modifier = modifier
                 .padding(top = 10.dp)
                 .then(
-                    if (focusRequester == null) Modifier
-                    else Modifier.focusRequester(focusRequester)
+                    if (field == null) Modifier
+                    else Modifier.focusTarget(field)
                 )
                 .then(
                     if (errorMessage == null) Modifier
@@ -1169,7 +1179,7 @@ class ActivityHookEdit : ActivityBase() {
                         if (error == null) Modifier
                         else Modifier.semantics { error(error) }
                     )
-                    .focusRequester(focusRequesters.getValue(Field.Group)),
+                    .focusTarget(Field.Group),
                 label = { Text(stringResource(R.string.title_field_group)) },
                 supportingText = error?.let { message -> { Text(message) } },
                 isError = (error != null),
