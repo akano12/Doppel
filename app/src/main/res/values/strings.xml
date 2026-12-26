@@ -133,7 +133,7 @@
     <string name="msg_hook_saved">Saved, restart apps to apply</string>
     <string name="msg_hook_saved_as">Saved as %1$s, %2$s stays as it was</string>
     <string name="msg_hook_replaces">%1$s exists already. Saving replaces it, with its script.</string>
-    <string name="msg_delete_sure">Remove \'%1$s\'?</string>
+    <string name="msg_delete_sure">Remove \'%1$s\'? Its script is deleted for good.</string>
     <string name="msg_script_error">Line %1$d: %2$s</string>
 
     <!-- Backup, errors and notifications -->
@@ -677,7 +677,7 @@
     <string name="title_restrict_new_hint">Restrict all groups when an app is installed. The app also needs to be in Doppel\'s framework scope, see its screen.</string>
     <string name="title_notify_new_hint">Show a notification when an app is installed</string>
     <string name="title_collections">Collections</string>
-    <string name="title_collections_hint">A collection is a set of hooks, like the built-in ones; the hooks of one which is off are not offered</string>
+    <string name="title_collections_hint">A collection is a set of hooks, like the built-in ones; the hooks of one which is off are not applied</string>
     <!-- The language of the app, from the languages of locales_config, each named in itself; system
          default follows the languages of the device, and names the first of them -->
     <string name="title_language">Language</string>

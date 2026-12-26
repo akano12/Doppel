@@ -107,7 +107,7 @@
     <string name="msg_hook_saved">Salvo, reinicie os apps para aplicar</string>
     <string name="msg_hook_saved_as">Salvo como %1$s, %2$s continua como estava</string>
     <string name="msg_hook_replaces">%1$s já existe. Salvar o substitui, junto com o script dele.</string>
-    <string name="msg_delete_sure">Remover “%1$s”?</string>
+    <string name="msg_delete_sure">Remover “%1$s”? O script dele será excluído permanentemente.</string>
     <string name="msg_script_error">Linha %1$d: %2$s</string>
 
     <string name="msg_backup_done">Backup salvo · configurações: %1$d · hooks personalizados: %2$d · apps: %3$d</string>
@@ -671,7 +671,7 @@
     <string name="title_restrict_new_hint">Restringir todos os grupos quando um app for instalado. O app também precisa estar no escopo do Doppel no framework, veja a tela dele.</string>
     <string name="title_notify_new_hint">Mostrar uma notificação quando um app for instalado</string>
     <string name="title_collections">Coleções</string>
-    <string name="title_collections_hint">Uma coleção é um conjunto de hooks, como os integrados; os hooks de uma coleção desativada não são oferecidos</string>
+    <string name="title_collections_hint">Uma coleção é um conjunto de hooks, como os integrados; os hooks de uma coleção desativada não são aplicados</string>
     <string name="title_language">Idioma</string>
     <string name="title_language_system">Padrão do sistema (%1$s)</string>
     <string name="title_theme">Tema</string>

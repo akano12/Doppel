@@ -107,7 +107,7 @@
     <string name="msg_hook_saved">Enregistré, redémarrez les applis pour l’appliquer</string>
     <string name="msg_hook_saved_as">Enregistré sous %1$s, %2$s reste inchangé</string>
     <string name="msg_hook_replaces">%1$s existe déjà. L’enregistrement le remplace, ainsi que son script.</string>
-    <string name="msg_delete_sure">Supprimer « %1$s » ?</string>
+    <string name="msg_delete_sure">Supprimer « %1$s » ? Son script sera définitivement supprimé.</string>
     <string name="msg_script_error">Ligne %1$d : %2$s</string>
 
     <string name="msg_backup_done">Sauvegarde enregistrée · paramètres : %1$d · hooks personnalisés : %2$d · applis : %3$d</string>
@@ -667,7 +667,7 @@
     <string name="title_restrict_new_hint">Restreindre tous les groupes lorsqu’une appli est installée. L’appli doit aussi être dans la portée de Doppel dans le framework, voir son écran.</string>
     <string name="title_notify_new_hint">Afficher une notification lorsqu’une appli est installée</string>
     <string name="title_collections">Collections</string>
-    <string name="title_collections_hint">Une collection est un ensemble de hooks, comme les hooks intégrés ; ceux d’une collection désactivée ne sont pas proposés</string>
+    <string name="title_collections_hint">Une collection est un ensemble de hooks, comme les hooks intégrés ; ceux d’une collection désactivée ne sont pas appliqués</string>
     <string name="title_language">Langue</string>
     <string name="title_language_system">Par défaut du système (%1$s)</string>
     <string name="title_theme">Thème</string>

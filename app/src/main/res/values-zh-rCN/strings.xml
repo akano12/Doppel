@@ -103,7 +103,7 @@
     <string name="msg_hook_saved">已保存，重启应用后生效</string>
     <string name="msg_hook_saved_as">已另存为 %1$s，%2$s 保持不变</string>
     <string name="msg_hook_replaces">%1$s 已存在。保存将替换它及其脚本。</string>
-    <string name="msg_delete_sure">移除“%1$s”？</string>
+    <string name="msg_delete_sure">移除“%1$s”？其脚本将被永久删除。</string>
     <string name="msg_script_error">第 %1$d 行：%2$s</string>
 
     <string name="msg_backup_done">备份已保存 · 设置：%1$d · 自定义 Hook：%2$d · 应用：%3$d</string>
@@ -564,7 +564,7 @@
     <string name="title_restrict_new_hint">安装应用时限制所有分组。该应用还需在框架中加入 Doppel 的作用域，请查看其页面。</string>
     <string name="title_notify_new_hint">安装应用时显示通知</string>
     <string name="title_collections">合集</string>
-    <string name="title_collections_hint">合集是一组 Hook，例如内置 Hook；已关闭合集中的 Hook 不会被提供</string>
+    <string name="title_collections_hint">合集是一组 Hook，例如内置 Hook；已关闭合集中的 Hook 不会生效</string>
     <string name="title_language">语言</string>
     <string name="title_language_system">跟随系统（%1$s）</string>
     <string name="title_theme">主题</string>

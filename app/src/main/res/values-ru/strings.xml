@@ -109,7 +109,7 @@
     <string name="msg_hook_saved">Сохранено, перезапустите приложения для применения</string>
     <string name="msg_hook_saved_as">Сохранено как %1$s, %2$s остаётся без изменений</string>
     <string name="msg_hook_replaces">%1$s уже существует. Сохранение заменит его вместе со скриптом.</string>
-    <string name="msg_delete_sure">Удалить «%1$s»?</string>
+    <string name="msg_delete_sure">Удалить «%1$s»? Его скрипт будет удалён безвозвратно.</string>
     <string name="msg_script_error">Строка %1$d: %2$s</string>
 
     <string name="msg_backup_done">Резервная копия сохранена · настройки: %1$d · пользовательские хуки: %2$d · приложения: %3$d</string>
@@ -723,7 +723,7 @@
     <string name="title_restrict_new_hint">Ограничивать все группы при установке приложения. Приложение также должно входить в область действия Doppel во фреймворке, см. его экран.</string>
     <string name="title_notify_new_hint">Показывать уведомление при установке приложения</string>
     <string name="title_collections">Коллекции</string>
-    <string name="title_collections_hint">Коллекция — это набор хуков, как встроенные; хуки выключенной коллекции не предлагаются</string>
+    <string name="title_collections_hint">Коллекция — это набор хуков, как встроенные; хуки выключенной коллекции не применяются</string>
     <string name="title_language">Язык</string>
     <string name="title_language_system">Как в системе (%1$s)</string>
     <string name="title_theme">Тема</string>

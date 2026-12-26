@@ -105,7 +105,7 @@
     <string name="msg_hook_saved">Gespeichert, starte die Apps neu, um es anzuwenden</string>
     <string name="msg_hook_saved_as">Als %1$s gespeichert, %2$s bleibt unverändert</string>
     <string name="msg_hook_replaces">%1$s existiert bereits. Speichern ersetzt ihn samt seinem Skript.</string>
-    <string name="msg_delete_sure">„%1$s“ entfernen?</string>
+    <string name="msg_delete_sure">„%1$s“ entfernen? Das Skript wird endgültig gelöscht.</string>
     <string name="msg_script_error">Zeile %1$d: %2$s</string>
 
     <string name="msg_backup_done">Sicherung gespeichert · Einstellungen: %1$d · benutzerdefinierte Hooks: %2$d · Apps: %3$d</string>
@@ -616,7 +616,7 @@
     <string name="title_restrict_new_hint">Alle Gruppen einschränken, wenn eine App installiert wird. Die App muss außerdem im Framework-Geltungsbereich von Doppel sein, siehe ihre Seite.</string>
     <string name="title_notify_new_hint">Eine Benachrichtigung anzeigen, wenn eine App installiert wird</string>
     <string name="title_collections">Sammlungen</string>
-    <string name="title_collections_hint">Eine Sammlung ist ein Satz von Hooks, wie die integrierten; die Hooks einer ausgeschalteten Sammlung werden nicht angeboten</string>
+    <string name="title_collections_hint">Eine Sammlung ist ein Satz von Hooks, wie die integrierten; die Hooks einer ausgeschalteten Sammlung werden nicht angewendet</string>
     <string name="title_language">Sprache</string>
     <string name="title_language_system">Systemstandard (%1$s)</string>
     <string name="title_theme">Design</string>
