@@ -47,11 +47,6 @@ class ModernBackend implements XBackend {
     }
 
     @Override
-    public String getName() {
-        return "modern";
-    }
-
-    @Override
     public void hook(Member member, Callback callback) {
         hooked.computeIfAbsent(member, Hooks::new).add(callback);
     }

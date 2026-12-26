@@ -149,7 +149,6 @@ class XCore {
 
     XCore(XBackend backend) {
         XCore.backend = backend;
-        XLog.i(TAG, "Using " + backend.getName() + " API in " + Process.myPid());
     }
 
     // The hooks assigned to "android" apply to all of system server, but not to the service and the code of this

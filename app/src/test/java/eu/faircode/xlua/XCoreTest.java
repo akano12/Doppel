@@ -244,11 +244,6 @@ public class XCoreTest {
         List<String> names = new ArrayList<>();
         new XCore(new XBackend() {
             @Override
-            public String getName() {
-                return "test";
-            }
-
-            @Override
             public void hook(Member member, Callback callback) {
                 if (member.getDeclaringClass() == NetworkSecurityConfigProvider.class)
                     throw new IllegalStateException("Cannot hook");
@@ -748,11 +743,6 @@ public class XCoreTest {
         XCore.startDelays = new long[0];
         XCore.lateDelays = new long[0];
         core = new XCore(new XBackend() {
-            @Override
-            public String getName() {
-                return "test";
-            }
-
             @Override
             public String getScopeKey() {
                 return scopeKey;

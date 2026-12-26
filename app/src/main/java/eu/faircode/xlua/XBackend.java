@@ -23,10 +23,8 @@ import java.lang.reflect.Member;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 
-// Hooking framework used by the engine: the modern libxposed API
+// What the engine needs of the framework which hooks methods, so tests can stand in for it, see ModernBackend
 interface XBackend {
-    String getName();
-
     void hook(Member member, Callback callback) throws Throwable;
 
     // Runs the method in the interpreter, which calls the methods it calls through their hooks, also those which

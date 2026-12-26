@@ -61,11 +61,6 @@ public class XNotifyTest {
     private void hook() throws Throwable {
         XBackend backend = new XBackend() {
             @Override
-            public String getName() {
-                return "test";
-            }
-
-            @Override
             public void hook(Member member, Callback callback) {
                 if (name(member).equals(refused))
                     throw new IllegalStateException("Cannot hook " + member);
