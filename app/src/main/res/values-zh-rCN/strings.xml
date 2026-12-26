@@ -318,7 +318,7 @@
         <item quantity="other">%2$d 个应用已被限制，但不在框架作用域中，因此不会对其应用任何限制。要将它们添加到作用域吗？</item>
     </plurals>
     <string name="title_first_steps">开始之前</string>
-    <string name="msg_first_steps">当应用在此处被限制，并且在框架（LSPosed）中被加入 Doppel 的作用域时，它才受到保护。点按应用旁边的“限制”，然后批准框架的请求。</string>
+    <string name="msg_first_steps">当应用在此处被限制，并且在框架（LSPosed 或 Vector）中被加入 Doppel 的作用域时，它才受到保护。点按应用旁边的“限制”，然后批准框架的请求。</string>
     <string name="title_force_stop">自动停止</string>
     <string name="title_force_stop_hint">停止应用以立即应用更改</string>
     <string name="title_notify_usage">限制时通知</string>

@@ -351,7 +351,7 @@
         <item quantity="other">%2$d Apps sind eingeschränkt, aber nicht im Framework-Geltungsbereich, daher wird nichts auf sie angewendet. Zum Geltungsbereich hinzufügen?</item>
     </plurals>
     <string name="title_first_steps">Bevor du anfängst</string>
-    <string name="msg_first_steps">Eine App ist geschützt, wenn sie hier eingeschränkt und außerdem im Framework (LSPosed) zum Geltungsbereich von Doppel hinzugefügt ist. Tippe neben einer App auf „Einschränken“ und genehmige die Anfrage des Frameworks.</string>
+    <string name="msg_first_steps">Eine App ist geschützt, wenn sie hier eingeschränkt und außerdem im Framework (LSPosed oder Vector) zum Geltungsbereich von Doppel hinzugefügt ist. Tippe neben einer App auf „Einschränken“ und genehmige die Anfrage des Frameworks.</string>
     <string name="title_force_stop">Automatisch beenden</string>
     <string name="title_force_stop_hint">Die App beenden, um Änderungen sofort anzuwenden</string>
     <string name="title_notify_usage">Bei Einschränkung benachrichtigen</string>

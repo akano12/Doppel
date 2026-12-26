@@ -395,7 +395,7 @@
         <item quantity="other">%2$d apps are restricted but not in the framework scope, so nothing is applied to them. Add them to the scope?</item>
     </plurals>
     <string name="title_first_steps">Before you start</string>
-    <string name="msg_first_steps">An app is protected when it is restricted here and also added to Doppel\'s scope in the framework (LSPosed). Tap \"Restrict\" next to an app and approve the request from the framework.</string>
+    <string name="msg_first_steps">An app is protected when it is restricted here and also added to Doppel\'s scope in the framework (LSPosed or Vector). Tap \"Restrict\" next to an app and approve the request from the framework.</string>
     <string name="title_force_stop">Stop automatically</string>
     <string name="title_force_stop_hint">Stop the app to apply changes right away</string>
     <string name="title_notify_usage">Notify on restriction</string>

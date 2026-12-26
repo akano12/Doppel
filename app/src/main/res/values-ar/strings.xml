@@ -483,7 +483,7 @@
         <item quantity="other">%2$d تطبيق مقيد لكنها خارج نطاق إطار العمل، لذا لا يُطبَّق عليها شيء. إضافتها إلى النطاق؟</item>
     </plurals>
     <string name="title_first_steps">قبل أن تبدأ</string>
-    <string name="msg_first_steps">يكون التطبيق محميًا عندما يُقيَّد هنا ويُضاف أيضًا إلى نطاق Doppel في إطار العمل (LSPosed). انقر على «تقييد» بجانب التطبيق ووافق على طلب إطار العمل.</string>
+    <string name="msg_first_steps">يكون التطبيق محميًا عندما يُقيَّد هنا ويُضاف أيضًا إلى نطاق Doppel في إطار العمل (LSPosed أو Vector). انقر على «تقييد» بجانب التطبيق ووافق على طلب إطار العمل.</string>
     <string name="title_force_stop">الإيقاف تلقائيًا</string>
     <string name="title_force_stop_hint">إيقاف التطبيق لتطبيق التغييرات فورًا</string>
     <string name="title_notify_usage">الإشعار عند التقييد</string>

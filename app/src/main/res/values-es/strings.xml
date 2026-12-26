@@ -384,7 +384,7 @@
         <item quantity="other">%2$d apps están restringidas, pero fuera del ámbito del framework, así que no se les aplica nada. ¿Añadirlas al ámbito?</item>
     </plurals>
     <string name="title_first_steps">Antes de empezar</string>
-    <string name="msg_first_steps">Una app está protegida cuando se restringe aquí y además se añade al ámbito de Doppel en el framework (LSPosed). Toca «Restringir» junto a una app y aprueba la solicitud del framework.</string>
+    <string name="msg_first_steps">Una app está protegida cuando se restringe aquí y además se añade al ámbito de Doppel en el framework (LSPosed o Vector). Toca «Restringir» junto a una app y aprueba la solicitud del framework.</string>
     <string name="title_force_stop">Detener automáticamente</string>
     <string name="title_force_stop_hint">Detener la app para aplicar los cambios de inmediato</string>
     <string name="title_notify_usage">Notificar al restringir</string>

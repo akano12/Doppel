@@ -384,7 +384,7 @@
         <item quantity="other">%2$d apps estão restritos, mas fora do escopo do framework, então nada é aplicado a eles. Adicioná-los ao escopo?</item>
     </plurals>
     <string name="title_first_steps">Antes de começar</string>
-    <string name="msg_first_steps">Um app fica protegido quando é restrito aqui e também adicionado ao escopo do Doppel no framework (LSPosed). Toque em “Restringir” ao lado de um app e aprove a solicitação do framework.</string>
+    <string name="msg_first_steps">Um app fica protegido quando é restrito aqui e também adicionado ao escopo do Doppel no framework (LSPosed ou Vector). Toque em “Restringir” ao lado de um app e aprove a solicitação do framework.</string>
     <string name="title_force_stop">Parar automaticamente</string>
     <string name="title_force_stop_hint">Parar o app para aplicar as alterações imediatamente</string>
     <string name="title_notify_usage">Notificar ao restringir</string>

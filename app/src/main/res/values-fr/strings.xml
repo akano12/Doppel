@@ -384,7 +384,7 @@
         <item quantity="other">%2$d applis sont restreintes, mais hors de la portée du framework, donc rien ne leur est appliqué. Les ajouter à la portée ?</item>
     </plurals>
     <string name="title_first_steps">Avant de commencer</string>
-    <string name="msg_first_steps">Une appli est protégée lorsqu’elle est restreinte ici et également ajoutée à la portée de Doppel dans le framework (LSPosed). Touchez « Restreindre » à côté d’une appli et approuvez la demande du framework.</string>
+    <string name="msg_first_steps">Une appli est protégée lorsqu’elle est restreinte ici et également ajoutée à la portée de Doppel dans le framework (LSPosed ou Vector). Touchez « Restreindre » à côté d’une appli et approuvez la demande du framework.</string>
     <string name="title_force_stop">Arrêter automatiquement</string>
     <string name="title_force_stop_hint">Arrêter l’appli pour appliquer les modifications immédiatement</string>
     <string name="title_notify_usage">Signaler les restrictions</string>
