@@ -23,9 +23,12 @@ import android.content.Context;
 import android.content.res.Resources;
 
 import java.text.Collator;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -140,6 +143,22 @@ final class Groups {
     static void sortByTitle(Context context, List<String> groups) {
         Collator collator = collator();
         Collections.sort(groups, (g1, g2) -> collator.compare(getTitle(context, g1), getTitle(context, g2)));
+    }
+
+    // The groups by section, in the order of the sections, each by title
+    static Map<Integer, List<String>> bySection(Context context, Collection<String> groups) {
+        Map<Integer, List<String>> result = new LinkedHashMap<>();
+        for (int section : SECTIONS) {
+            List<String> names = new ArrayList<>();
+            for (String group : groups)
+                if (getSection(group) == section)
+                    names.add(group);
+            if (names.isEmpty())
+                continue;
+            sortByTitle(context, names);
+            result.put(section, names);
+        }
+        return result;
     }
 
     // The resources of the app, also in the service, which runs in another app

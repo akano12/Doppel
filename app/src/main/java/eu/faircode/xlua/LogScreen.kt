@@ -52,9 +52,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -65,9 +63,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -94,7 +90,6 @@ internal fun LogScreen(
     onOpenApp: (Entry) -> Unit
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val focusRequester = remember { FocusRequester() }
     var choosing by rememberSaveable { mutableStateOf(false) }
@@ -126,25 +121,12 @@ internal fun LogScreen(
 
     LaunchedEffect(state.app, state.query) { bar?.show() }
 
-    // The header scrolls away; the compact bar fades in over the last part of it, see LogCompactBar
-    var headerHeight by remember { mutableIntStateOf(0) }
-    val compactAlpha by remember {
-        derivedStateOf {
-            compactHeaderAlpha(
-                listState.firstVisibleItemScrollOffset,
-                headerHeight,
-                pastHeader = listState.firstVisibleItemIndex > 0
-            )
-        }
-    }
+    val header = rememberFadingHeader(listState)
+    val openSearch = rememberSearchOpener(listState) { state.updateSearchOpen(true) }
 
     val navSpace = rememberNavSpace()
 
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface)
-    ) {
+    Screen(insets = false) {
         PullToRefreshBox(
             isRefreshing = state.refreshing,
             onRefresh = onRefresh,
@@ -160,7 +142,7 @@ internal fun LogScreen(
                         state = state,
                         over = over,
                         focusRequester = focusRequester,
-                        modifier = Modifier.onGloballyPositioned { headerHeight = it.size.height },
+                        modifier = header.fadingOut,
                         onBack = onBack,
                         onToggleSearch = {
                             if (state.queryOpen)
@@ -210,28 +192,17 @@ internal fun LogScreen(
             }
         }
 
-        if (compactAlpha > 0.01f)
-            LogCompactBar(
-                state = state,
-                over = over,
-                alpha = compactAlpha,
-                onBack = onBack,
-                onSearch = {
-                    // The field of the search is in the header, which takes the focus once it is back in view
-                    scope.launch {
-                        listState.animateScrollToItem(0)
-                        if (!state.queryOpen)
-                            state.updateSearchOpen(true)
-                    }
-                },
-                onChoose = { choosing = true }
-            )
+        CompactBar(
+            header,
+            stringResource(R.string.nav_activity),
+            state.app?.let { state.label(it) } ?: stringResource(R.string.title_history),
+            onBack = if (over) onBack else null
+        ) {
+            SearchButton(openSearch)
+            ChooseButton(state) { choosing = true }
+        }
 
-        val failure = state.failure
-        if (state.loading)
-            Loading(Modifier.align(Alignment.Center))
-        else if (failure != null)
-            LoadFailed(failure, onRetry, Modifier.align(Alignment.Center))
+        LoadState(state.loading, state.failure, onRetry)
     }
 
     if (choosing)
@@ -272,9 +243,10 @@ private fun LogHeader(
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Back closes the search first, see LogScreen
-            if (over)
+            if (over) {
                 BackButton(onBack)
-            else if (state.queryOpen)
+                Spacer(Modifier.width(8.dp))
+            } else if (state.queryOpen)
                 SearchBackButton(onToggleSearch)
             if (state.queryOpen)
                 SearchField(
@@ -326,47 +298,6 @@ private fun LogHeader(
     }
 }
 
-@Composable
-private fun LogCompactBar(
-    state: LogState,
-    over: Boolean,
-    alpha: Float,
-    onBack: () -> Unit,
-    onSearch: () -> Unit,
-    onChoose: () -> Unit
-) {
-    CompactBar(alpha = alpha, startPadding = if (over) 4.dp else 20.dp) {
-        if (over)
-            BackButton(onBack)
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.nav_activity),
-                style = MaterialTheme.typography.titleLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            // No room for it in a large font
-            if (LocalDensity.current.fontScale <= 1.3f)
-                Text(
-                    text = state.app?.let { state.label(it) } ?: stringResource(R.string.title_history),
-                    style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-        }
-        SearchButton(onSearch)
-        ChooseButton(state, onChoose)
-    }
-}
-
-@Composable
-private fun BackButton(onBack: () -> Unit) {
-    IconButton(onClick = onBack) {
-        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.title_back))
-    }
-    Spacer(Modifier.width(8.dp))
-}
-
 // Screen readers tell the app chosen
 @Composable
 private fun ChooseButton(state: LogState, onChoose: () -> Unit) {
@@ -410,7 +341,7 @@ private fun AppsSheet(state: LogState, onDismiss: () -> Unit) {
         )
         LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
             item {
-                ChoiceRow(stringResource(R.string.section_apps_all), null, state.app == null, { choose(null) }) {
+                AppChoiceRow(stringResource(R.string.section_apps_all), null, state.app == null, { choose(null) }) {
                     Box(
                         Modifier
                             .size(36.dp)
@@ -431,7 +362,7 @@ private fun AppsSheet(state: LogState, onDismiss: () -> Unit) {
                 val time = if (entry.time >= today)
                     DateUtils.formatDateTime(context, entry.time, DateUtils.FORMAT_SHOW_TIME)
                 else dayTitle(context, entry.time)
-                ChoiceRow(app.getLabel(), time, state.app == app.packageName, { choose(app.packageName) }) {
+                AppChoiceRow(app.getLabel(), time, state.app == app.packageName, { choose(app.packageName) }) {
                     AppIcon(app.packageName, app.icon, 36.dp)
                 }
             }
@@ -440,7 +371,7 @@ private fun AppsSheet(state: LogState, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun ChoiceRow(name: String, time: String?, selected: Boolean, onClick: () -> Unit, icon: @Composable () -> Unit) {
+private fun AppChoiceRow(name: String, time: String?, selected: Boolean, onClick: () -> Unit, icon: @Composable () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Row(
         Modifier

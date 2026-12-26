@@ -194,13 +194,8 @@ class Scope {
         }
     }
 
-    // Ask the framework to add the app to the scope; the framework asks the user, then the callback reports the result
-    static void add(String packageName, Callback callback) {
-        add(Collections.singletonList(packageName), callback);
-    }
-
-    // Also for several apps at once. The callback is called for each answer: LSPosed answers once for all packages,
-    // with only those still installed, Vector once for each package, each approved or failed on its own
+    // Ask the framework to add apps to the scope, which asks the user. The callback is called for each answer: LSPosed answers
+    // once for all packages, with only those still installed, Vector once for each package, each approved or failed on its own
     static void add(List<String> packageNames, Callback callback) {
         XposedService s = service.get();
         if (s == null) {

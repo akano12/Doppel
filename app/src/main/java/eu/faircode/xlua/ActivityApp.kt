@@ -28,14 +28,11 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.util.Log
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import kotlinx.coroutines.launch
 import java.util.IdentityHashMap
 
@@ -92,45 +89,40 @@ class ActivityApp : ActivityBase() {
             state.failed = savedInstanceState.getString(STATE_FAILED)
         }
 
-        setContentView(ComposeView(this).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent {
-                DoppelTheme {
-                    AppScreen(
-                        state = state,
-                        dispatcher = onBackPressedDispatcher,
-                        onBack = { onBackPressedDispatcher.onBackPressed() },
-                        onRetry = {
-                            state.failure = null
-                            state.loading = true
-                            load()
-                        },
-                        onLog = {
-                            startActivity(ActivityLog.getIntent(this@ActivityApp, state.packageName, state.label))
-                        },
-                        onAppInfo = ::showAppInfo,
-                        onReport = {
-                            startActivity(ActivityReport.getIntent(this@ActivityApp, state.packageName, state.uid))
-                        },
-                        onLaunch = { Ui.launch(this@ActivityApp, state.packageName, state.label) },
-                        onValues = {
-                            state.app?.let { app ->
-                                startActivity(ActivityValues.getIntent(this@ActivityApp, app.packageName, state.label))
-                            }
-                        },
-                        onRestrictAll = ::restrictAll,
-                        onSection = ::toggleSection,
-                        onToggle = ::toggleExpand,
-                        onGroup = ::toggleGroup,
-                        onHook = ::toggleHook,
-                        onScope = ::toggleScope,
-                        onForceStop = ::writeForceStop,
-                        onNotify = ::writeNotify,
-                        onForceStopNow = ::forceStop,
-                        onShowErrors = { state.failed = it }
-                    )
-                }
-            }
+        setContentView(composeView(this) {
+            AppScreen(
+                state = state,
+                dispatcher = onBackPressedDispatcher,
+                onBack = { onBackPressedDispatcher.onBackPressed() },
+                onRetry = {
+                    state.failure = null
+                    state.loading = true
+                    load()
+                },
+                onLog = {
+                    startActivity(ActivityLog.getIntent(this@ActivityApp, state.packageName, state.label))
+                },
+                onAppInfo = ::showAppInfo,
+                onReport = {
+                    startActivity(ActivityReport.getIntent(this@ActivityApp, state.packageName, state.uid))
+                },
+                onLaunch = { Ui.launch(this@ActivityApp, state.packageName, state.label) },
+                onValues = {
+                    state.app?.let { app ->
+                        startActivity(ActivityValues.getIntent(this@ActivityApp, app.packageName, state.label))
+                    }
+                },
+                onRestrictAll = ::restrictAll,
+                onSection = ::toggleSection,
+                onToggle = ::toggleExpand,
+                onGroup = ::toggleGroup,
+                onHook = ::toggleHook,
+                onScope = ::toggleScope,
+                onForceStop = ::writeForceStop,
+                onNotify = ::writeNotify,
+                onForceStopNow = ::forceStop,
+                onShowErrors = { state.failed = it }
+            )
         })
     }
 
@@ -195,13 +187,11 @@ class ActivityApp : ActivityBase() {
                         if (!isDestroyed)
                             load()
                     }
-                else {
-                    val text = Ui.failure(this, TAG, ex)
-                    postUnlessGone {
+                else
+                    loadFailed(TAG, ex) {
                         state.loading = false
-                        state.failure = text
+                        state.failure = it
                     }
-                }
             }
         }
     }
@@ -226,14 +216,12 @@ class ActivityApp : ActivityBase() {
         state.integrity = integrity
         state.crashed = crashed
 
-        // Group the hooks
         val grouped = LinkedHashMap<String, MutableList<XHook>>()
         for (hook in hooks)
             grouped.getOrPut(hook.group) { ArrayList() }.add(hook)
         state.names.clear()
         state.grouped = grouped
-        state.sections = groupsBySection(this, grouped.keys)
-            .entries.map { it.key to it.value }
+        state.sections = Groups.bySection(this, grouped.keys).toList()
         state.hasValues = hooks.any { it.settings.isNotEmpty() }
 
         refreshScope()

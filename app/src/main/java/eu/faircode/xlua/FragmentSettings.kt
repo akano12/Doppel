@@ -31,14 +31,11 @@ import android.view.ViewGroup
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.app.LocaleManagerCompat
 import androidx.core.os.LocaleListCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -57,7 +54,7 @@ internal data class SettingsUi(
     val loaded: Boolean = false,
     val language: String = "",
     val theme: String = ApplicationEx.THEME_SYSTEM,
-    val palette: String = ApplicationEx.PALETTE_DEFAULT,
+    val palette: ApplicationEx.Palette = ApplicationEx.Palette.OCEAN,
     val palettes: List<PaletteOption> = emptyList(),
     val iconSelected: Int = -1,
     val black: Boolean = false,
@@ -65,7 +62,7 @@ internal data class SettingsUi(
 )
 
 internal data class PaletteOption(
-    val palette: String,
+    val palette: ApplicationEx.Palette,
     @StringRes val title: Int,
     val container: Color,
     val primary: Color,
@@ -98,7 +95,7 @@ class FragmentSettings : FragmentBase() {
                 BuildConfig.VERSION_NAME,
                 BuildConfig.VERSION_CODE
             ),
-            // A new language recreates the screen, so it is read once here
+            // Read once here: another language recreates the screen, except choosing the one it has already
             language = currentLanguage(languageTags())?.let(::languageName) ?: systemLanguage(),
             palette = ApplicationEx.getPalette(context),
             palettes = buildPalettes(),
@@ -106,54 +103,49 @@ class FragmentSettings : FragmentBase() {
             black = ApplicationEx.isBlack(context)
         )
         val bar = (requireActivity() as ActivityMain).bar
-        return ComposeView(context).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent {
-                // Not below another screen, like the page of backup and restore, which shows it; onResume loads then
-                OnWorkDone { if (isResumed) load() }
-                DoppelTheme {
-                    SettingsScreen(
-                        data = ui,
-                        bar = bar,
-                        onRestrictNew = ::setRestrictNew,
-                        onNotifyNew = ::setNotifyNew,
-                        onCollections = ::selectCollections,
-                        onValues = {
-                            startActivity(ActivityValues.getIntent(requireActivity(), null, null))
-                        },
-                        onBackupOpen = {
-                            startActivity(Intent(requireActivity(), ActivityBackup::class.java))
-                        },
-                        onClear = {
-                            track(
-                                Ui.areYouSureAfter(
-                                    requireActivity(),
-                                    getString(R.string.msg_clear_sure),
-                                    R.string.title_reset,
-                                    5,
-                                    ::clear
-                                ),
-                                Runnable {}
-                            )
-                        },
-                        onLink = { Ui.browse(requireActivity(), it) },
-                        onReport = { startActivity(ActivityReport.getIntent(requireActivity())) },
-                        onLicense = {
-                            track(
-                                Ui.getLicenseDialog(requireActivity())
-                                    .setPositiveButton(android.R.string.ok, null)
-                                    .show(),
-                                Runnable {}
-                            )
-                        },
-                        onLanguage = ::selectLanguage,
-                        onTheme = ::selectTheme,
-                        onPalette = ::selectPalette,
-                        onIcon = ::selectIcon,
-                        onBlack = ::selectBlack
+        return composeView(context) {
+            // Not below another screen, like the page of backup and restore, which shows it; onResume loads then
+            OnWorkDone { if (isResumed) load() }
+            SettingsScreen(
+                data = ui,
+                bar = bar,
+                onRestrictNew = ::setRestrictNew,
+                onNotifyNew = ::setNotifyNew,
+                onCollections = ::selectCollections,
+                onValues = {
+                    startActivity(ActivityValues.getIntent(requireActivity(), null, null))
+                },
+                onBackupOpen = {
+                    startActivity(Intent(requireActivity(), ActivityBackup::class.java))
+                },
+                onClear = {
+                    track(
+                        Ui.areYouSureAfter(
+                            requireActivity(),
+                            getString(R.string.msg_clear_sure),
+                            R.string.title_reset,
+                            5,
+                            ::clear
+                        ),
+                        Runnable {}
                     )
-                }
-            }
+                },
+                onLink = { Ui.browse(requireActivity(), it) },
+                onReport = { startActivity(ActivityReport.getIntent(requireActivity())) },
+                onLicense = {
+                    track(
+                        Ui.getLicenseDialog(requireActivity())
+                            .setPositiveButton(android.R.string.ok, null)
+                            .show(),
+                        Runnable {}
+                    )
+                },
+                onLanguage = ::selectLanguage,
+                onTheme = ::selectTheme,
+                onPalette = ::selectPalette,
+                onIcon = ::selectIcon,
+                onBlack = ::selectBlack
+            )
         }
     }
 
@@ -335,14 +327,12 @@ class FragmentSettings : FragmentBase() {
     // A swatch per color theme in its own colors, of the light or dark theme shown
     private fun buildPalettes(): List<PaletteOption> {
         val context = requireContext()
-        return ApplicationEx.PALETTES.mapIndexed { index, palette ->
+        return ApplicationEx.Palette.entries.map { palette ->
             val colors = ContextThemeWrapper(context, R.style.Theme_XLua)
-            val style = ApplicationEx.getPaletteStyle(palette)
-            if (style != 0)
-                colors.theme.applyStyle(style, true)
+            palette.apply(colors)
             PaletteOption(
                 palette = palette,
-                title = ApplicationEx.PALETTE_TITLES[index],
+                title = palette.title,
                 container = resolveColor(colors, com.google.android.material.R.attr.colorPrimaryContainer),
                 primary = resolveColor(colors, androidx.appcompat.R.attr.colorPrimary),
                 onPrimary = resolveColor(colors, com.google.android.material.R.attr.colorOnPrimary)
@@ -363,9 +353,9 @@ class FragmentSettings : FragmentBase() {
     }
 
     // The default palette is no setting; screens are recreated with the new colors
-    private fun selectPalette(palette: String) {
+    private fun selectPalette(palette: ApplicationEx.Palette) {
         val context = requireContext().applicationContext
-        val value = if (ApplicationEx.PALETTE_DEFAULT == palette) null else palette
+        val value = palette.value.takeIf { palette != ApplicationEx.Palette.OCEAN }
         run(TAG, Ui.Task {
             Data.putSetting(context, Data.GLOBAL, Data.PALETTE, value)
             // Remembered also when the screen is gone meanwhile, which then shows the new colors when it is created

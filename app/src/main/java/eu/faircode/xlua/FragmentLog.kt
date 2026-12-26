@@ -29,8 +29,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -78,29 +76,24 @@ class FragmentLog : FragmentBase() {
     ): View {
         val dispatcher = requireActivity().onBackPressedDispatcher
         val bar = (requireActivity() as? ActivityMain)?.bar
-        return ComposeView(requireContext()).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent {
-                DoppelTheme {
-                    LogScreen(
-                        state = state,
-                        bar = bar,
-                        over = from != null,
-                        hidden = hiddenNow,
-                        dispatcher = dispatcher,
-                        onBack = { dispatcher.onBackPressed() },
-                        onRefresh = {
-                            state.refreshing = true
-                            load()
-                        },
-                        onRetry = {
-                            state.failure = null
-                            load()
-                        },
-                        onOpenApp = ::openApp
-                    )
-                }
-            }
+        return composeView(requireContext()) {
+            LogScreen(
+                state = state,
+                bar = bar,
+                over = from != null,
+                hidden = hiddenNow,
+                dispatcher = dispatcher,
+                onBack = { dispatcher.onBackPressed() },
+                onRefresh = {
+                    state.refreshing = true
+                    load()
+                },
+                onRetry = {
+                    state.failure = null
+                    load()
+                },
+                onOpenApp = ::openApp
+            )
         }
     }
 

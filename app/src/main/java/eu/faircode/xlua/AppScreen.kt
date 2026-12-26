@@ -26,8 +26,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -80,17 +80,16 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import java.text.NumberFormat
+import kotlin.math.min
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import java.text.NumberFormat
-import kotlin.math.min
 
 // The assignments of an app by hook and by group, which the rows look up, made again when they change (tick); else
 // each row of a group of hundreds of hooks would go through the thousands of assignments of an app
@@ -279,7 +278,7 @@ internal fun AppScreen(
                         listState.animateScrollBy((row.offset - (viewport - row.size) / 2).toFloat())
                     }
                 }
-            delay(2500)
+            delay((HIGHLIGHT_FADE + HIGHLIGHT_STAY + HIGHLIGHT_FADE).toLong())
         }
         if (state.highlight == id)
             state.highlight = null
@@ -320,15 +319,27 @@ internal fun AppScreen(
             .background(MaterialTheme.colorScheme.surface)
             .windowInsetsPadding(screenInsets())
     ) {
-        AppBar(
-            state = state,
-            summary = if (scrolled) baseSummary else null,
-            focusRequester = focusRequester,
+        // The arrow closes the search too
+        SearchToolbar(
+            title = state.label,
+            hint = stringResource(R.string.title_search_log_app),
+            searchOpen = state.searching,
+            query = state.text,
+            focus = focusRequester,
             onBack = onBack,
-            onReport = onReport,
-            onLaunch = onLaunch,
-            onSearch = { state.searching = true }
-        )
+            onSearch = { state.searching = true },
+            onQuery = {
+                state.text = it
+                // Another search opens the groups found by their hooks again
+                state.toggled = emptySet()
+            },
+            // The summary of the top while it is scrolled away
+            summary = if (scrolled) baseSummary else null
+        ) {
+            if (state.launchable)
+                ActionButton(R.drawable.ic_open, stringResource(R.string.menu_launch), onClick = onLaunch)
+            ActionButton(R.drawable.ic_bug, stringResource(R.string.title_problem_report), onClick = onReport)
+        }
 
         Box(Modifier.fillMaxSize()) {
             if (state.loaded && app != null)
@@ -445,11 +456,7 @@ internal fun AppScreen(
                     }
                 }
 
-            val failure = state.failure
-            if (state.loading)
-                Loading(Modifier.align(Alignment.Center))
-            else if (failure != null)
-                LoadFailed(failure, onRetry, Modifier.align(Alignment.Center))
+            LoadState(state.loading, state.failure, onRetry)
         }
     }
 
@@ -464,85 +471,6 @@ internal fun AppScreen(
         // None until the app is loaded, after a recreation, and after a load which no longer has them
         if (errors.isNotEmpty())
             ErrorDialog(Groups.getTitle(context, group), errors) { state.failed = null }
-    }
-}
-
-// The arrow closes the search too, which has the whole width beside it
-@Composable
-private fun AppBar(
-    state: AppState,
-    summary: String?,
-    focusRequester: FocusRequester,
-    onBack: () -> Unit,
-    onReport: () -> Unit,
-    onLaunch: () -> Unit,
-    onSearch: () -> Unit
-) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .padding(end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        IconButton(onClick = onBack) {
-            Icon(
-                painterResource(R.drawable.ic_arrow_back),
-                contentDescription = stringResource(R.string.title_back)
-            )
-        }
-        if (state.searching)
-            SearchField(
-                query = state.text,
-                hint = stringResource(R.string.title_search_log_app),
-                onQueryChange = {
-                    state.text = it
-                    // Another search opens the groups found by their hooks again
-                    state.toggled = emptySet()
-                },
-                // As far as the cards below it
-                modifier = Modifier.weight(1f).padding(end = 12.dp),
-                focusRequester = focusRequester
-            )
-        else {
-            Column(
-                Modifier
-                    .weight(1f)
-                    // After the navigation icon, like the title of the toolbar
-                    .padding(start = 16.dp, end = 8.dp)
-            ) {
-                Text(
-                    state.label,
-                    style = MaterialTheme.typography.titleLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                // The summary of the top while it is scrolled away
-                if (summary != null)
-                    Text(
-                        summary,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-            }
-            SearchButton(onSearch)
-            if (state.launchable)
-                IconButton(onClick = onLaunch) {
-                    Icon(
-                        painterResource(R.drawable.ic_open),
-                        contentDescription = stringResource(R.string.menu_launch)
-                    )
-                }
-            IconButton(onClick = onReport) {
-                Icon(
-                    painterResource(R.drawable.ic_bug),
-                    contentDescription = stringResource(R.string.title_problem_report)
-                )
-            }
-        }
     }
 }
 
@@ -809,14 +737,7 @@ private fun LinkRow(title: String, subtitle: String, onClick: () -> Unit, enable
         title = title,
         subtitle = subtitle,
         modifier = Modifier.dimmed(enabled).clickable(enabled = enabled, onClick = onClick)
-    ) {
-        Icon(
-            painterResource(R.drawable.ic_chevron_right),
-            contentDescription = null,
-            modifier = Modifier.size(18.dp),
-            tint = MaterialTheme.colorScheme.outline
-        )
-    }
+    ) { RowChevron() }
 }
 
 @Composable

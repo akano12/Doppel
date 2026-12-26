@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 
 /*
     This file is part of Doppel.
@@ -21,14 +21,11 @@
 
 package eu.faircode.xlua
 
-import android.content.Context
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -36,7 +33,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -67,7 +63,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -90,7 +85,7 @@ internal fun BulkSheet(
 ) {
     val context = LocalContext.current
     val sections = remember(apps, hooks) {
-        groupsBySection(context, Data.getGroupNames(hooks)).map { (title, names) ->
+        Groups.bySection(context, Data.getGroupNames(hooks)).map { (title, names) ->
             title to names.map { name ->
                 BulkGroup(
                     name,
@@ -111,16 +106,16 @@ internal fun BulkSheet(
     var asking by remember { mutableStateOf<Boolean?>(null) }
     val sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
     val scope = rememberCoroutineScope()
-    val closing = remember { booleanArrayOf(false) }
+    var closing by remember { mutableStateOf(false) }
     val separator = stringResource(R.string.title_list_separator)
 
     val adding = remember(apps) { apps.filterNot { it.isSystemServer() } }
     val restricting = apps.filter { app -> chosen.any { app.getAssignments(it.name).isNotEmpty() } }
 
     fun close(then: () -> Unit = {}) {
-        if (closing[0])
+        if (closing)
             return
-        closing[0] = true
+        closing = true
         scope.launch { sheetState.hide() }.invokeOnCompletion {
             onClosed()
             then()
@@ -143,7 +138,7 @@ internal fun BulkSheet(
                     if (chosen.isEmpty()) pluralStringResource(R.plurals.title_bulk_apps, apps.size, apps.size)
                     else pluralStringResource(R.plurals.title_bulk_chosen, chosen.size, chosen.size),
                     Modifier.padding(start = 20.dp, top = 2.dp, end = 20.dp, bottom = 8.dp),
-                    style = bulkMeta()
+                    style = secondaryText()
                 )
 
                 LazyColumn(
@@ -231,7 +226,7 @@ private fun BulkGroupRow(group: BulkGroup, on: Boolean, total: Int, onChange: (B
             .padding(start = 12.dp, top = 8.dp, end = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        GroupIcon(group.icon, themeColor(badge.background), themeColor(badge.text), 36)
+        GroupIcon(group.icon, themeColor(badge.background), themeColor(badge.text))
         Column(
             Modifier
                 .weight(1f)
@@ -249,7 +244,7 @@ private fun BulkGroupRow(group: BulkGroup, on: Boolean, total: Int, onChange: (B
                     total -> stringResource(R.string.title_bulk_in_all)
                     else -> pluralStringResource(R.plurals.title_bulk_in, total, group.restricting, total)
                 },
-                style = bulkMeta()
+                style = secondaryText()
             )
         }
         Checkbox(checked = on, onCheckedChange = null, modifier = Modifier.padding(horizontal = 12.dp))
@@ -295,7 +290,7 @@ private fun BulkQuestion(
                                 group.icon,
                                 themeColor(Ui.Badge.ACCENT.background),
                                 themeColor(Ui.Badge.ACCENT.text),
-                                24
+                                size = 24.dp
                             )
                             Text(
                                 group.title,
@@ -327,34 +322,5 @@ private fun BulkQuestion(
     )
 }
 
-@Composable
-private fun GroupIcon(@DrawableRes icon: Int, background: Color, tint: Color, size: Int) {
-    Box(
-        Modifier
-            .size(size.dp)
-            .clip(CircleShape)
-            .background(background),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(painterResource(icon), null, Modifier.size((size / 2).dp), tint = tint)
-    }
-}
-
-@Composable
-private fun bulkMeta() = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-
 // restricting: of the shown apps, how many have a hook of the group
 private class BulkGroup(val name: String, val title: String, @DrawableRes val icon: Int, val restricting: Int)
-
-// The groups by section, in the order of the sections, each by title, which the screen of the app uses too
-internal fun groupsBySection(context: Context, groups: Collection<String>): Map<Int, List<String>> {
-    val ordered = LinkedHashMap<Int, List<String>>()
-    for (section in Groups.SECTIONS) {
-        val names = groups.filter { Groups.getSection(it) == section }.toMutableList()
-        if (names.isEmpty())
-            continue
-        Groups.sortByTitle(context, names)
-        ordered[section] = names
-    }
-    return ordered
-}

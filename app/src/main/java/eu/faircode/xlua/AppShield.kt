@@ -70,15 +70,15 @@ internal fun shieldCount(restricted: Int, groups: Int): String =
 // an app in it, filled when all groups are restricted, and the warning color for a restricted app outside it, for which
 // nothing is applied. ShieldLegend tells the same to the user
 @Composable
-internal fun Shield(shield: AdapterApp.Shield, word: String, width: Dp, modifier: Modifier = Modifier) {
+internal fun Shield(shield: AppList.Shield, word: String, width: Dp, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val warning = themeColor(R.attr.colorOnWarningContainer)
     val (background, foreground, outline) = when (shield) {
-        AdapterApp.Shield.OUTSIDE -> Triple(Color.Transparent, scheme.onSurfaceVariant, scheme.outline)
-        AdapterApp.Shield.NONE, AdapterApp.Shield.SOME -> Triple(Color.Transparent, scheme.primary, scheme.primary)
-        AdapterApp.Shield.ALL ->
+        AppList.Shield.OUTSIDE -> Triple(Color.Transparent, scheme.onSurfaceVariant, scheme.outline)
+        AppList.Shield.NONE, AppList.Shield.SOME -> Triple(Color.Transparent, scheme.primary, scheme.primary)
+        AppList.Shield.ALL ->
             Triple(scheme.secondaryContainer, scheme.onSecondaryContainer, scheme.secondaryContainer)
-        AdapterApp.Shield.UNSCOPED -> Triple(themeColor(R.attr.colorWarningContainer), warning, warning)
+        AppList.Shield.UNSCOPED -> Triple(themeColor(R.attr.colorWarningContainer), warning, warning)
     }
     Column(
         modifier
@@ -106,7 +106,7 @@ internal fun Shield(shield: AdapterApp.Shield, word: String, width: Dp, modifier
             word,
             Modifier.padding(top = 3.dp).clearAndSetSemantics {},
             style = shieldStyle().copy(
-                color = if (shield == AdapterApp.Shield.ALL) scheme.onSurface else foreground
+                color = if (shield == AppList.Shield.ALL) scheme.onSurface else foreground
             ),
             maxLines = 1,
             softWrap = false
@@ -133,15 +133,15 @@ internal fun ShieldLegend(width: Dp, onDismiss: () -> Unit) {
                     .semantics { heading() },
                 style = MaterialTheme.typography.titleLarge
             )
-            AdapterApp.Shield.entries.forEach { shield ->
+            AppList.Shield.entries.forEach { shield ->
                 val (word, text) = when (shield) {
-                    AdapterApp.Shield.OUTSIDE ->
+                    AppList.Shield.OUTSIDE ->
                         stringResource(R.string.title_restrict) to R.string.title_shield_outside
-                    AdapterApp.Shield.NONE -> shieldCount(0, LEGEND_GROUPS) to R.string.title_shield_none
-                    AdapterApp.Shield.SOME -> shieldCount(5, LEGEND_GROUPS) to R.string.title_shield_some
-                    AdapterApp.Shield.ALL ->
+                    AppList.Shield.NONE -> shieldCount(0, LEGEND_GROUPS) to R.string.title_shield_none
+                    AppList.Shield.SOME -> shieldCount(5, LEGEND_GROUPS) to R.string.title_shield_some
+                    AppList.Shield.ALL ->
                         shieldCount(LEGEND_GROUPS, LEGEND_GROUPS) to R.string.title_shield_all
-                    AdapterApp.Shield.UNSCOPED ->
+                    AppList.Shield.UNSCOPED ->
                         stringResource(R.string.title_not_in_scope) to R.string.title_not_in_scope_hint
                 }
                 Row(

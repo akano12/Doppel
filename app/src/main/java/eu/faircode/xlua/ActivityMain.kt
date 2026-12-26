@@ -26,9 +26,9 @@ import android.content.SharedPreferences
 import android.os.Bundle
 import android.view.View
 import android.widget.FrameLayout
+import androidx.activity.OnBackPressedCallback
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.activity.OnBackPressedCallback
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -68,7 +68,7 @@ import androidx.compose.material3.rememberTooltipState
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -77,9 +77,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -106,11 +104,6 @@ class ActivityMain : ActivityBase(), Ui.Anchored {
     companion object {
         private const val TAG = "XLua.Main"
 
-        private const val TAB_APPS = "apps"
-        private const val TAB_ACTIVITY = "activity"
-        private const val TAB_HOOKS = "hooks"
-        private const val TAB_SETTINGS = "settings"
-
         private const val STATE_AVAILABLE = "available"
         private const val STATE_SELECTED = "selected"
 
@@ -133,7 +126,7 @@ class ActivityMain : ActivityBase(), Ui.Anchored {
         }
     }
 
-    private var selected by mutableIntStateOf(R.id.nav_apps)
+    private var selected by mutableStateOf(MainTab.APPS)
     private var available = false
     private var checked: Runnable? = null // What to show after checking the service, when the screen was left meanwhile
     private var anchor: View? = null // The bar of the tabs, which messages are shown above
@@ -143,7 +136,7 @@ class ActivityMain : ActivityBase(), Ui.Anchored {
     // Back on another tab opens the Apps tab, like most apps with tabs; added first, so a tab with its search open
     // closes the search first, see BackCallback
     private val toApps = object : OnBackPressedCallback(false) {
-        override fun handleOnBackPressed() = select(R.id.nav_apps)
+        override fun handleOnBackPressed() = select(MainTab.APPS)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -154,8 +147,9 @@ class ActivityMain : ActivityBase(), Ui.Anchored {
 
         // The tabs restored by the framework need the main view right away
         if (savedInstanceState != null && savedInstanceState.getBoolean(STATE_AVAILABLE)) {
-            selected = savedInstanceState.getInt(STATE_SELECTED, R.id.nav_apps)
-            toApps.isEnabled = (selected != R.id.nav_apps)
+            val tag = savedInstanceState.getString(STATE_SELECTED)
+            selected = MainTab.entries.firstOrNull { it.tag == tag } ?: MainTab.APPS
+            toApps.isEnabled = (selected != MainTab.APPS)
             showMain(false)
             return
         }
@@ -204,7 +198,7 @@ class ActivityMain : ActivityBase(), Ui.Anchored {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(STATE_AVAILABLE, available)
-        outState.putInt(STATE_SELECTED, selected)
+        outState.putString(STATE_SELECTED, selected.tag)
     }
 
     override fun onKeyboard(open: Boolean) {
@@ -222,17 +216,12 @@ class ActivityMain : ActivityBase(), Ui.Anchored {
 
     private fun showUnavailable(why: String?) {
         anchor = null
-        setContentView(ComposeView(this).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent {
-                DoppelTheme {
-                    UnavailableScreen(
-                        why = why,
-                        onRetry = { recreate() },
-                        onDocs = { Ui.browse(this@ActivityMain, Ui.URL_FAQ + "#user-content-faq3") }
-                    )
-                }
-            }
+        setContentView(composeView(this) {
+            UnavailableScreen(
+                why = why,
+                onRetry = { recreate() },
+                onDocs = { Ui.browse(this@ActivityMain, Ui.URL_FAQ + "#user-content-faq3") }
+            )
         })
     }
 
@@ -250,19 +239,14 @@ class ActivityMain : ActivityBase(), Ui.Anchored {
             )
         )
         root.addView(
-            ComposeView(this).apply {
-                setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-                setContent {
-                    DoppelTheme {
-                        NavBar(
-                            bar = bar,
-                            selected = selected,
-                            onSelect = { itemId -> select(itemId) },
-                            onAnchor = { view -> anchor = view },
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-                }
+            composeView(this) {
+                NavBar(
+                    bar = bar,
+                    selected = selected,
+                    onSelect = ::select,
+                    onAnchor = { view -> anchor = view },
+                    modifier = Modifier.fillMaxSize()
+                )
             },
             FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
@@ -276,7 +260,7 @@ class ActivityMain : ActivityBase(), Ui.Anchored {
 
         // Else the framework restores the fragments, and onCreate the selected tab
         if (first)
-            show(TAB_APPS)
+            show(MainTab.APPS)
 
         checkFirstRun()
         checkInterrupted()
@@ -295,51 +279,37 @@ class ActivityMain : ActivityBase(), Ui.Anchored {
 
     // Null without the main view, which places messages at the bottom
     override fun getMessageAnchor(): View? =
-        addButton?.takeIf { selected == R.id.nav_hooks && it.isAttachedToWindow } ?: anchor
+        addButton?.takeIf { selected == MainTab.HOOKS && it.isAttachedToWindow } ?: anchor
 
     // Opens a tab, like the overview card of the Apps tab opens the Activity tab
-    fun selectTab(itemId: Int) {
+    internal fun selectTab(tab: MainTab) {
         if (available)
-            select(itemId)
+            select(tab)
     }
 
     // Like tapping a tab; the tab which is selected already is not shown again
-    private fun select(itemId: Int) {
-        if (itemId == selected)
+    private fun select(tab: MainTab) {
+        if (tab == selected)
             return
-        selected = itemId
-        toApps.isEnabled = (itemId != R.id.nav_apps)
+        selected = tab
+        toApps.isEnabled = (tab != MainTab.APPS)
         bar.show()
-        show(getTab(itemId))
-    }
-
-    private fun getTab(itemId: Int): String = when (itemId) {
-        R.id.nav_activity -> TAB_ACTIVITY
-        R.id.nav_hooks -> TAB_HOOKS
-        R.id.nav_settings -> TAB_SETTINGS
-        else -> TAB_APPS
+        show(tab)
     }
 
     // Tabs are kept, so they keep their scroll position and filters
-    private fun show(tab: String) {
+    private fun show(tab: MainTab) {
         val fm = supportFragmentManager
         val ft = fm.beginTransaction().setReorderingAllowed(true)
         for (fragment in fm.fragments)
-            if (tab != fragment.tag && !fragment.isHidden)
+            if (tab.tag != fragment.tag && !fragment.isHidden)
                 ft.hide(fragment)
-        val fragment = fm.findFragmentByTag(tab)
+        val fragment = fm.findFragmentByTag(tab.tag)
         if (fragment == null)
-            ft.add(R.id.content, createTab(tab), tab)
+            ft.add(R.id.content, tab.create(), tab.tag)
         else
             ft.show(fragment)
         ft.commit()
-    }
-
-    private fun createTab(tab: String): Fragment = when (tab) {
-        TAB_ACTIVITY -> FragmentLog()
-        TAB_HOOKS -> FragmentHooks()
-        TAB_SETTINGS -> FragmentSettings()
-        else -> FragmentApps()
     }
 
     // The license and then the first steps; a recreation, like for dark mode, closes them, and each is shown again until
@@ -369,20 +339,19 @@ class ActivityMain : ActivityBase(), Ui.Anchored {
     }
 }
 
-// A tab of the bar, in the order of the bar
-private class NavTab(
-    val id: Int,
+// The tabs, in the order of the bar; the tag is the one of the fragment, which the framework restores it with
+internal enum class MainTab(
+    val tag: String,
     @DrawableRes val icon: Int,
     @StringRes val title: Int,
-    @DrawableRes val selectedIcon: Int = icon
-)
-
-private val NavTabs = listOf(
-    NavTab(R.id.nav_apps, R.drawable.ic_grid_view, R.string.nav_apps, R.drawable.ic_grid_view_filled),
-    NavTab(R.id.nav_activity, R.drawable.ic_timeline, R.string.nav_activity),
-    NavTab(R.id.nav_hooks, R.drawable.ic_data_object, R.string.nav_hooks),
-    NavTab(R.id.nav_settings, R.drawable.ic_settings, R.string.nav_settings, R.drawable.ic_settings_filled)
-)
+    @DrawableRes val selectedIcon: Int,
+    val create: () -> Fragment
+) {
+    APPS("apps", R.drawable.ic_grid_view, R.string.nav_apps, R.drawable.ic_grid_view_filled, ::FragmentApps),
+    ACTIVITY("activity", R.drawable.ic_timeline, R.string.nav_activity, R.drawable.ic_timeline, ::FragmentLog),
+    HOOKS("hooks", R.drawable.ic_data_object, R.string.nav_hooks, R.drawable.ic_data_object, ::FragmentHooks),
+    SETTINGS("settings", R.drawable.ic_settings, R.string.nav_settings, R.drawable.ic_settings_filled, ::FragmentSettings)
+}
 
 // The bar of the tabs, floating as a pill: the selected tab has its icon next to its label and the width it needs,
 // the other tabs are icons, named for screen readers, which share the rest of the width. It slides out below the screen to
@@ -390,8 +359,8 @@ private val NavTabs = listOf(
 @Composable
 private fun NavBar(
     bar: NavBarState,
-    selected: Int,
-    onSelect: (Int) -> Unit,
+    selected: MainTab,
+    onSelect: (MainTab) -> Unit,
     onAnchor: (View) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -429,8 +398,8 @@ private fun NavBar(
 }
 
 @Composable
-private fun NavBarItems(selected: Int, onSelect: (Int) -> Unit) {
-    val titles = NavTabs.map { stringResource(it.title) }
+private fun NavBarItems(selected: MainTab, onSelect: (MainTab) -> Unit) {
+    val titles = MainTab.entries.map { stringResource(it.title) }
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelLarge
@@ -457,13 +426,13 @@ private fun NavBarItems(selected: Int, onSelect: (Int) -> Unit) {
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = with(density) { maxWidth.toPx() }
-        val index = NavTabs.indexOfFirst { it.id == selected }.coerceAtLeast(0)
+        val index = selected.ordinal
         // The others share the rest of the width, each at least the size of a touch target, which cuts a long label in a
         // large font
-        val others = NavTabs.size - 1
+        val others = MainTab.entries.size - 1
         val full = min(fullWidths[index], width - others * with(density) { 48.dp.toPx() })
         val rest = (width - full) / others
-        val widths = List(NavTabs.size) { i ->
+        val widths = List(MainTab.entries.size) { i ->
             animateFloatAsState(
                 targetValue = if (i == index) full else rest,
                 animationSpec = tween(durationMillis = 300),
@@ -477,12 +446,12 @@ private fun NavBarItems(selected: Int, onSelect: (Int) -> Unit) {
                 .selectableGroup(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            NavTabs.forEachIndexed { i, tab ->
+            MainTab.entries.forEachIndexed { i, tab ->
                 NavTabItem(
                     tab = tab,
                     title = titles[i],
                     selected = i == index,
-                    onSelect = { onSelect(tab.id) },
+                    onSelect = { onSelect(tab) },
                     modifier = Modifier
                         .width(with(density) { widths[i].value.toDp() })
                         .height(itemHeight)
@@ -494,7 +463,7 @@ private fun NavBarItems(selected: Int, onSelect: (Int) -> Unit) {
 
 @Composable
 private fun NavTabItem(
-    tab: NavTab,
+    tab: MainTab,
     title: String,
     selected: Boolean,
     onSelect: () -> Unit,

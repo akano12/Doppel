@@ -21,12 +21,9 @@ package eu.faircode.xlua
 
 import android.content.Context
 import android.os.Bundle
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import org.json.JSONObject
 
 // Community hook definitions of the repository (repo/), packaged with the app
@@ -57,40 +54,35 @@ class ActivityDownloads : ActivityBase() {
         expanded = savedInstanceState?.getIntegerArrayList(STATE_EXPANDED)?.toSet() ?: emptySet()
         askAgain = savedInstanceState?.getInt(STATE_INSTALL, -1) ?: -1
 
-        setContentView(ComposeView(this).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent {
-                DoppelTheme {
-                    DownloadsScreen(
-                        data = data,
-                        loading = loading,
-                        failure = failure,
-                        onRetry = ::load,
-                        open = open,
-                        expanded = expanded,
-                        installRequest = installRequest,
-                        dispatcher = onBackPressedDispatcher,
-                        onBack = { onBackPressedDispatcher.onBackPressed() },
-                        onOpenGroup = { open = it },
-                        onExpandEntry = { id ->
-                            expanded = if (id in expanded) expanded - id else expanded + id
-                        },
-                        onOpenEntry = { entry ->
-                            startActivity(
-                                ActivityHookEdit.getIntent(this@ActivityDownloads, entry.key)
-                            )
-                        },
-                        onInstall = { confirmInstall(it) },
-                        onRemove = { confirmRemove(it) },
-                        onUpdateAll = { confirmUpdateAll() },
-                        onInstallDone = { entry, restrict ->
-                            installRequest = null
-                            install(entry, restrict)
-                        },
-                        onDismissInstall = { installRequest = null }
+        setContentView(composeView(this) {
+            DownloadsScreen(
+                data = data,
+                loading = loading,
+                failure = failure,
+                onRetry = ::load,
+                open = open,
+                expanded = expanded,
+                installRequest = installRequest,
+                dispatcher = onBackPressedDispatcher,
+                onBack = { onBackPressedDispatcher.onBackPressed() },
+                onOpenGroup = { open = it },
+                onExpandEntry = { id ->
+                    expanded = if (id in expanded) expanded - id else expanded + id
+                },
+                onOpenEntry = { entry ->
+                    startActivity(
+                        ActivityHookEdit.getIntent(this@ActivityDownloads, entry.key)
                     )
-                }
-            }
+                },
+                onInstall = { confirmInstall(it) },
+                onRemove = { confirmRemove(it) },
+                onUpdateAll = { confirmUpdateAll() },
+                onInstallDone = { entry, restrict ->
+                    installRequest = null
+                    install(entry, restrict)
+                },
+                onDismissInstall = { installRequest = null }
+            )
         })
     }
 
@@ -162,10 +154,9 @@ class ActivityDownloads : ActivityBase() {
                 askAgain = -1
             }
         }, { ex ->
-            val text = Ui.failure(this, TAG, ex)
-            postUnlessGone {
+            loadFailed(TAG, ex) {
                 loading = false
-                failure = text
+                failure = it
             }
         })
     }
@@ -372,6 +363,16 @@ internal fun downloadState(entry: DownloadEntry, installed: Map<String, XHook>):
     if (hook == null || hook.isBuiltin)
         return DownloadState.AVAILABLE
     return if (hook.version < entry.version) DownloadState.UPDATE else DownloadState.INSTALLED
+}
+
+// How many of the definitions are installed and how many of those have an update
+internal class DownloadCounts(entries: List<DownloadEntry>, installed: Map<String, XHook>) {
+    private val states = entries.groupingBy { downloadState(it, installed) }.eachCount()
+
+    val all = entries.size
+    val available = states[DownloadState.AVAILABLE] ?: 0
+    val updates = states[DownloadState.UPDATE] ?: 0
+    val installed = all - available
 }
 
 // Other active definitions hooking the same member: both run, one after the other,

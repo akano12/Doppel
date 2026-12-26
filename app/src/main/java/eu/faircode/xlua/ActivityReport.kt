@@ -17,7 +17,6 @@
     Copyright 2026 akano12
  */
 
-
 package eu.faircode.xlua
 
 import android.content.ActivityNotFoundException
@@ -25,7 +24,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -33,7 +31,6 @@ import android.text.format.DateUtils
 import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -51,7 +48,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -59,7 +55,6 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -73,19 +68,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -132,22 +123,17 @@ class ActivityReport : ActivityBase(), Ui.Anchored {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(ComposeView(this).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent {
-                DoppelTheme {
-                    ReportScreen(
-                        state = state,
-                        onBack = { onBackPressedDispatcher.onBackPressed() },
-                        onRetry = ::load,
-                        onApp = { startActivity(getIntent(this@ActivityReport, it.packageName, it.uid)) },
-                        onCopy = ::copy,
-                        onSave = { state.report?.let { Ui.pick(this@ActivityReport, saveLauncher, it.fileName) } },
-                        onShare = ::share,
-                        onActions = { actions = it }
-                    )
-                }
-            }
+        setContentView(composeView(this) {
+            ReportScreen(
+                state = state,
+                onBack = { onBackPressedDispatcher.onBackPressed() },
+                onRetry = ::load,
+                onApp = { startActivity(getIntent(this@ActivityReport, it.packageName, it.uid)) },
+                onCopy = ::copy,
+                onSave = { state.report?.let { Ui.pick(this@ActivityReport, saveLauncher, it.fileName) } },
+                onShare = ::share,
+                onActions = { actions = it }
+            )
         })
         load()
     }
@@ -160,7 +146,8 @@ class ActivityReport : ActivityBase(), Ui.Anchored {
         submit {
             try {
                 val packageName = intent.getStringExtra(EXTRA_PACKAGE)
-                val report = if (packageName == null) ofPhone() else ofApp(packageName, intent.getIntExtra(EXTRA_UID, -1))
+                val report = if (packageName == null) reportOfPhone(applicationContext)
+                else reportOf(applicationContext, packageName, intent.getIntExtra(EXTRA_UID, -1))
                 postUnlessGone {
                     state.loading = false
                     if (report == null)
@@ -171,80 +158,12 @@ class ActivityReport : ActivityBase(), Ui.Anchored {
                     }
                 }
             } catch (ex: Throwable) {
-                val text = Ui.failure(this, TAG, ex)
-                postUnlessGone {
+                loadFailed(TAG, ex) {
                     state.loading = false
-                    state.failure = text
+                    state.failure = it
                 }
             }
         }
-    }
-
-    private fun versions() = ProblemReport.Versions(
-        "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-        "${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})",
-        Scope.getFramework()
-    )
-
-    private fun ofApp(packageName: String, uid: Int): Report? {
-        val context = applicationContext
-        val app = Data.getApp(context, packageName, uid) ?: return null
-        val hooks = Data.getAvailable(Data.getHooks(context), app, Data.getCollection(context), null)
-        val info = Util.getPackageInfo(packageManager, packageName, 0)
-        val ai = info.applicationInfo
-        val scope = Scope.getScope()
-        val facts = ProblemReport.App(
-            label = app.getLabel(),
-            packageName = packageName,
-            version = info.versionName?.let { "$it (${info.longVersionCode})" },
-            debuggable = ai != null && (ai.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0,
-            targetSdk = ai?.targetSdkVersion ?: 0,
-            system = app.system,
-            integrity = ai != null && Protection.detects(ai),
-            // System server is in the scope when the service answers
-            inScope = if (app.isSystemServer) true else scope?.contains(packageName),
-            groups = hooks.distinctBy { it.group }.size,
-            hooks = app.assignments.size,
-            restrictions = ProblemReport.restrictions(app, hooks),
-            failures = ProblemReport.failures(listOf(app)),
-            crashes = ProblemReport.group(Data.getCrashes(context, packageName))
-        )
-        val versions = versions()
-        val now = System.currentTimeMillis()
-        return Report(
-            app = facts,
-            versions = versions,
-            text = ProblemReport.text(facts, versions, now),
-            fileName = ProblemReport.fileName(facts.label, packageName, now)
-        )
-    }
-
-    private fun ofPhone(): Report {
-        val context = applicationContext
-        val apps = Data.getApps(context)
-        val restricted = apps.filter { it.assignments.isNotEmpty() }
-        val scope = Scope.getScope()
-        val (system, crashes) = Data.getCrashes(context, null)
-            .partition { it.packageName == Crashes.SYSTEM_SERVER || it.packageName == BuildConfig.APPLICATION_ID }
-        val phone = ProblemReport.Phone(
-            restricted = restricted.size,
-            outside = restricted.filter { Scope.isMissing(it, scope) }.sortedBy { it.getLabel() }.map { it.packageName },
-            custom = Data.getCustomHooks(context).length(),
-            failures = ProblemReport.failures(restricted),
-            crashes = ProblemReport.group(crashes),
-            system = ProblemReport.group(system),
-            labels = apps.associate { it.packageName to it.getLabel() } +
-                    (BuildConfig.APPLICATION_ID to getString(R.string.app_name))
-        )
-        val versions = versions()
-        val now = System.currentTimeMillis()
-        return Report(
-            phone = phone,
-            apps = apps.associateBy { it.packageName },
-            versions = versions,
-            text = ProblemReport.text(phone, versions, now),
-            fileName = ProblemReport.fileName(null, null, now)
-        )
     }
 
     private fun copy() {
@@ -298,16 +217,6 @@ class ActivityReport : ActivityBase(), Ui.Anchored {
     }
 }
 
-// Of an app or of the phone
-private class Report(
-    val app: ProblemReport.App? = null,
-    val phone: ProblemReport.Phone? = null,
-    val apps: Map<String, XApp> = emptyMap(), // Those which have a page, by package
-    val versions: ProblemReport.Versions,
-    val text: String,
-    val fileName: String
-)
-
 private class ReportState {
     var report by mutableStateOf<Report?>(null)
     var loading by mutableStateOf(true)
@@ -326,18 +235,14 @@ private fun ReportScreen(
     onActions: (View) -> Unit
 ) {
     val report = state.report
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface)
-            .windowInsetsPadding(screenInsets())
-    ) {
+    Screen {
         Column(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
         ) {
-            Header(
+            LargeToolbar(
+                R.string.title_problem_report,
                 when {
                     report?.app != null -> report.app.label
                     report != null -> stringResource(R.string.title_all_apps)
@@ -353,54 +258,17 @@ private fun ReportScreen(
                         PhoneReport(report.phone, report.apps, onApp)
                     AlsoInReport(report)
                     LeftOut(report.phone != null)
-                    // Below the buttons
+                    // The end of the report can be scrolled out from under the buttons
                     Spacer(Modifier.height(104.dp))
                 }
         }
 
-        val failure = state.failure
-        if (state.loading)
-            Loading(Modifier.align(Alignment.Center))
-        else if (failure != null)
-            LoadFailed(failure, onRetry, Modifier.align(Alignment.Center))
+        LoadState(state.loading, state.failure, onRetry)
         if (report != null)
             Box(Modifier.align(Alignment.BottomCenter)) {
                 AndroidView(factory = { View(it).also(onActions) }, modifier = Modifier.matchParentSize())
                 Actions(onCopy, onSave, onShare)
             }
-    }
-}
-
-@Composable
-private fun Header(subtitle: String?, onBack: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .padding(start = 4.dp, top = 26.dp, end = 8.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        IconButton(onClick = onBack) {
-            Icon(
-                painterResource(R.drawable.ic_arrow_back),
-                contentDescription = stringResource(R.string.title_back)
-            )
-        }
-        Spacer(Modifier.width(8.dp))
-        Column {
-            Text(
-                stringResource(R.string.title_problem_report),
-                Modifier.semantics { heading() },
-                style = MaterialTheme.typography.headlineMedium.copy(color = MaterialTheme.colorScheme.onSurface)
-            )
-            if (subtitle != null)
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-        }
     }
 }
 
@@ -604,7 +472,7 @@ private fun LeftOut(phone: Boolean) {
             stringResource(R.string.title_report_left_out) +
                     if (phone) " " + stringResource(R.string.title_report_counted) else "",
             Modifier.padding(start = 10.dp),
-            style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+            style = secondaryText()
         )
     }
 }
@@ -616,7 +484,7 @@ private fun Title(text: String) {
 
 @Composable
 private fun Detail(text: String) {
-    Text(text, style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant))
+    Text(text, style = secondaryText())
 }
 
 @Composable
@@ -700,11 +568,10 @@ private fun CauseCard(@StringRes title: Int, @StringRes text: Int) {
     }
 }
 
-// A row which shows more below it when it is tapped; the key keeps it open when the screen is created again
+// A row which shows more below it when it is tapped, also when the screen is created again; another key closes it
 @Composable
 private fun ExpandRow(key: String, head: @Composable () -> Unit, body: @Composable () -> Unit) {
     var open by rememberSaveable(key) { mutableStateOf(false) }
-    val rotation by animateFloatAsState(if (open) 180f else 0f, label = "expand")
     val expanded = stringResource(if (open) R.string.title_expanded else R.string.title_collapsed)
     Column {
         Row(
@@ -717,15 +584,7 @@ private fun ExpandRow(key: String, head: @Composable () -> Unit, body: @Composab
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) { head() }
-            Icon(
-                painterResource(R.drawable.ic_expand),
-                contentDescription = null,
-                modifier = Modifier
-                    .padding(start = 8.dp)
-                    .size(20.dp)
-                    .rotate(rotation),
-                tint = MaterialTheme.colorScheme.outline
-            )
+            ExpandArrow(open, Modifier.padding(start = 8.dp))
         }
         if (open)
             Column(

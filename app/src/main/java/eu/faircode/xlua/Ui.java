@@ -366,6 +366,15 @@ final class Ui {
         return result.toString();
     }
 
+    // At most a few names within a sentence, which can be many, like the apps of another device
+    private static final int MAX_NAMES = 5;
+
+    static String names(Context context, List<String> names) {
+        String separator = context.getString(R.string.title_list_separator);
+        String shown = String.join(separator, names.subList(0, Math.min(names.size(), MAX_NAMES)));
+        return (names.size() > MAX_NAMES ? shown + separator + "…" : shown);
+    }
+
     // The button names the action, like Delete, so an action which cannot be undone is not confirmed with OK
     static AlertDialog areYouSure(Context context, CharSequence question, @StringRes int positive, Runnable onSure) {
         return new MaterialAlertDialogBuilder(context)

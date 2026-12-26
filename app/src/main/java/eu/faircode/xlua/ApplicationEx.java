@@ -30,7 +30,6 @@ import android.util.Log;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.content.ContextCompat;
 
-import java.util.Arrays;
 import java.util.Objects;
 
 public class ApplicationEx extends Application {
@@ -43,20 +42,30 @@ public class ApplicationEx extends Application {
     // Copy of the theme setting of the service, which is not called on the main thread
     private static final String PREF_THEME = "theme";
 
-    // Color themes: the setting value, the theme overlay (res/values/palettes.xml) and the title;
-    // no setting is the default palette Ocean of the app theme (res/values/colors.xml)
-    static final String PALETTE_DEFAULT = "ocean";
-    static final String[] PALETTES = {PALETTE_DEFAULT, "berry", "sky", "teal"};
-    private static final int[] PALETTE_STYLES = {
-            0,
-            R.style.ThemeOverlay_XLua_Berry,
-            R.style.ThemeOverlay_XLua_Sky,
-            R.style.ThemeOverlay_XLua_Teal};
-    static final int[] PALETTE_TITLES = {
-            R.string.title_palette_ocean,
-            R.string.title_palette_berry,
-            R.string.title_palette_sky,
-            R.string.title_palette_teal};
+    // The color themes: the value of the setting, the theme overlay (res/values/palettes.xml) and the title. No setting is
+    // the first one, which has the colors of the app theme (res/values/colors.xml) and so no overlay
+    enum Palette {
+        OCEAN("ocean", 0, R.string.title_palette_ocean),
+        BERRY("berry", R.style.ThemeOverlay_XLua_Berry, R.string.title_palette_berry),
+        SKY("sky", R.style.ThemeOverlay_XLua_Sky, R.string.title_palette_sky),
+        TEAL("teal", R.style.ThemeOverlay_XLua_Teal, R.string.title_palette_teal);
+
+        final String value;
+        final int style;
+        final int title;
+
+        Palette(String value, int style, int title) {
+            this.value = value;
+            this.style = style;
+            this.title = title;
+        }
+
+        // Shows a context, like the one of a screen, in the colors of the palette
+        void apply(Context context) {
+            if (style != 0)
+                context.getTheme().applyStyle(style, true);
+        }
+    }
 
     // Copies of the palette and black background settings of the service, like the theme
     private static final String PREF_PALETTE = "palette";
@@ -140,15 +149,12 @@ public class ApplicationEx extends Application {
     }
 
     // An unknown palette, like of a backup of another version, is the default palette
-    static String getPalette(Context context) {
-        String palette = getPreferences(context).getString(PREF_PALETTE, null);
-        return (Arrays.asList(PALETTES).contains(palette) ? palette : PALETTE_DEFAULT);
-    }
-
-    // The theme overlay of a palette, 0 for the default palette or an unknown one
-    static int getPaletteStyle(String palette) {
-        int index = Arrays.asList(PALETTES).indexOf(palette);
-        return (index < 0 ? 0 : PALETTE_STYLES[index]);
+    static Palette getPalette(Context context) {
+        String value = getPreferences(context).getString(PREF_PALETTE, null);
+        for (Palette palette : Palette.values())
+            if (palette.value.equals(value))
+                return palette;
+        return Palette.OCEAN;
     }
 
     // Remember the black background setting of the service; true when it changed, like setPalette
@@ -167,20 +173,18 @@ public class ApplicationEx extends Application {
     // Applies the palette and the black background, which only the dark theme has (values-night),
     // to the theme of a screen, before its views are created
     static void applyPalette(Context context) {
-        int style = getPaletteStyle(getPalette(context));
-        if (style != 0)
-            context.getTheme().applyStyle(style, true);
+        getPalette(context).apply(context);
         if (isBlack(context))
             context.getTheme().applyStyle(R.style.ThemeOverlay_XLua_Black, true);
     }
 
-    // Same file as the former default shared preferences
     // For a text made with the application context: before Android 13 AppCompat sets the language chosen for the app in its
     // screens only, so the application context has the language of the device
     static Context localized(Context context) {
         return ContextCompat.getContextForLanguage(context);
     }
 
+    // Same file as the former default shared preferences
     static SharedPreferences getPreferences(Context context) {
         return context.getSharedPreferences(context.getPackageName() + "_preferences", Context.MODE_PRIVATE);
     }

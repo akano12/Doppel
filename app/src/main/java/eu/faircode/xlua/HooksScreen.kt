@@ -26,35 +26,25 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButtonDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -63,39 +53,32 @@ import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.edit
-import kotlinx.coroutines.launch
 import java.util.IdentityHashMap
 
 private enum class HookFilter(@StringRes val title: Int) {
@@ -198,10 +181,7 @@ internal fun HooksScreen(
     onOpen: (String) -> Unit
 ) {
     val context = LocalContext.current
-    val density = LocalDensity.current
-    val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
-    val largeText = density.fontScale > 1.3f
     val navSpace = rememberNavSpace()
 
     var query by rememberSaveable { mutableStateOf("") }
@@ -214,7 +194,6 @@ internal fun HooksScreen(
         query = ""
         searchOpen = false
     }
-    val openSearch = { searchOpen = true }
     BackCallback(dispatcher, searchOpen && !hidden) { closeSearch() }
     SearchKeyboard(searchOpen, focusRequester)
 
@@ -224,7 +203,9 @@ internal fun HooksScreen(
     val builtin = stats.builtin
     val custom = stats.custom
     val groupCount = stats.groups
-    val counts = stats.counts
+    val filterLabel: @Composable (HookFilter) -> String = { option ->
+        stringResource(R.string.title_count, stringResource(option.title), stats.counts[option.ordinal])
+    }
 
     val q = query.trim()
     // Each definition is lower-cased once for all searches of a load, instead of for each letter typed
@@ -270,16 +251,8 @@ internal fun HooksScreen(
         stringResource(filter.title)
     )
 
-    var headerHeight by remember { mutableIntStateOf(0) }
-    val compactAlpha by remember {
-        derivedStateOf {
-            compactHeaderAlpha(
-                listState.firstVisibleItemScrollOffset,
-                headerHeight,
-                pastHeader = listState.firstVisibleItemIndex > 0
-            )
-        }
-    }
+    val header = rememberFadingHeader(listState)
+    val openSearch = rememberSearchOpener(listState) { searchOpen = true }
 
     LaunchedEffect(filterIndex, query) { bar.show() }
 
@@ -290,11 +263,7 @@ internal fun HooksScreen(
         else -> R.string.title_no_matches
     }
 
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface)
-    ) {
+    Screen(insets = false) {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize().nestedScroll(rememberNavBarScroll(bar, listState)),
@@ -304,17 +273,16 @@ internal fun HooksScreen(
                 HooksHeader(
                     searchOpen = searchOpen,
                     query = query,
-                    title = stringResource(R.string.nav_hooks),
                     summary = summary,
                     filter = filter,
-                    counts = counts,
+                    filterLabel = filterLabel,
+                    hasCustom = custom > 0,
                     focusRequester = focusRequester,
-                    headerAlpha = 1f - compactAlpha,
-                    onHeaderHeight = { height -> if (height != headerHeight) headerHeight = height },
+                    modifier = header.fadingOut,
                     onQuery = { query = it },
                     onFilter = { filterIndex = it.ordinal },
                     onDownloads = onDownloads,
-                    onSearch = { if (searchOpen) closeSearch() else openSearch() },
+                    onSearch = { if (searchOpen) closeSearch() else searchOpen = true },
                     onImport = onImport,
                     onExport = onExport
                 )
@@ -346,14 +314,9 @@ internal fun HooksScreen(
                         key = { _, hook -> group.key + "/" + hook.id },
                         contentType = { _, _ -> "hook" }
                     ) { index, hook ->
-                        HookGroupRow(
-                            hook = hook,
-                            first = index == 0,
-                            last = index == group.hooks.lastIndex,
-                            builtinIds = data.builtinIds,
-                            collection = data.collection,
-                            onOpen = onOpen
-                        )
+                        PanelRow(first = index == 0, last = index == group.hooks.lastIndex) {
+                            HookRow(hook, data.builtinIds, data.collection) { onOpen(hook.id) }
+                        }
                     }
             }
 
@@ -364,32 +327,21 @@ internal fun HooksScreen(
                 }
         }
 
-        if (compactAlpha > 0.01f)
-            HooksCompactBar(
-                hasCustom = custom > 0,
-                title = stringResource(R.string.nav_hooks),
-                subtitle = compactSubtitle,
-                largeText = largeText,
-                filter = filter,
-                counts = counts,
-                alpha = compactAlpha,
-                onFilter = { filterIndex = it.ordinal },
-                onSearch = {
-                    // The field of the search is in the header, which takes the focus once it is back in view
-                    scope.launch {
-                        listState.animateScrollToItem(0)
-                        if (!searchOpen)
-                            openSearch()
-                    }
-                },
-                onImport = onImport,
-                onExport = onExport
+        CompactBar(header, stringResource(R.string.nav_hooks), compactSubtitle) {
+            // Screen readers tell the filter
+            ChoiceMenu(
+                R.drawable.ic_filter,
+                stringResource(R.string.title_filter_by, stringResource(filter.title)),
+                HookFilter.entries,
+                filter,
+                label = filterLabel,
+                onSelect = { filterIndex = it.ordinal }
             )
+            SearchButton(openSearch)
+            HooksMenu(custom > 0, onImport, onExport)
+        }
 
-        if (data.loading)
-            Loading(Modifier.align(Alignment.Center))
-        else if (data.failure != null)
-            LoadFailed(data.failure, onRetry, Modifier.align(Alignment.Center))
+        LoadState(data.loading, data.failure, onRetry)
 
         val canAdd = Data.canChangeHooks()
         val scheme = MaterialTheme.colorScheme
@@ -438,13 +390,12 @@ internal fun HooksScreen(
 private fun HooksHeader(
     searchOpen: Boolean,
     query: String,
-    title: String,
     summary: String,
     filter: HookFilter,
-    counts: IntArray,
+    filterLabel: @Composable (HookFilter) -> String,
+    hasCustom: Boolean,
     focusRequester: FocusRequester,
-    headerAlpha: Float,
-    onHeaderHeight: (Int) -> Unit,
+    modifier: Modifier,
     onQuery: (String) -> Unit,
     onFilter: (HookFilter) -> Unit,
     onDownloads: () -> Unit,
@@ -452,13 +403,7 @@ private fun HooksHeader(
     onImport: () -> Unit,
     onExport: () -> Unit
 ) {
-    var menu by remember { mutableStateOf(false) }
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .graphicsLayer { alpha = headerAlpha }
-            .onGloballyPositioned { onHeaderHeight(it.size.height) }
-    ) {
+    Column(modifier.fillMaxWidth()) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -477,92 +422,36 @@ private fun HooksHeader(
                 )
             } else
                 Column(Modifier.weight(1f)) {
-                    Text(
-                        text = title,
-                        modifier = Modifier.semantics { heading() },
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    )
+                    LargeTitle(R.string.nav_hooks)
                     Text(
                         text = summary,
                         modifier = Modifier.padding(top = 2.dp),
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        style = secondaryText()
                     )
                 }
-            IconButton(onClick = onDownloads) {
-                Icon(
-                    painterResource(R.drawable.ic_download),
-                    contentDescription = stringResource(R.string.title_downloads)
-                )
-            }
+            ActionButton(R.drawable.ic_download, stringResource(R.string.title_downloads), onClick = onDownloads)
             if (!searchOpen)
                 SearchButton(onSearch)
-            Box {
-                IconButton(onClick = { menu = true }) {
-                    Icon(
-                        painterResource(R.drawable.ic_more),
-                        contentDescription = stringResource(R.string.title_more)
-                    )
-                }
-                HooksMenu(menu, { menu = false }, counts[HookFilter.CUSTOM.ordinal] > 0, onImport, onExport)
-            }
+            HooksMenu(hasCustom, onImport, onExport)
         }
 
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(start = 16.dp, top = 12.dp, end = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            HookFilter.entries.forEach { option ->
-                val count = counts[option.ordinal]
-                FilterChip(
-                    selected = option == filter,
-                    onClick = { onFilter(option) },
-                    label = {
-                        Text(stringResource(R.string.title_count, stringResource(option.title), count))
-                    },
-                    shape = CircleShape,
-                    colors = chipColors(),
-                    border = null
-                )
-            }
-        }
+        FilterChips(
+            HookFilter.entries,
+            filter,
+            label = filterLabel,
+            modifier = Modifier.fillMaxWidth(),
+            padding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp),
+            onSelect = onFilter
+        )
     }
 }
 
 @Composable
-private fun HooksMenu(
-    expanded: Boolean,
-    onDismiss: () -> Unit,
-    hasCustom: Boolean,
-    onImport: () -> Unit,
-    onExport: () -> Unit
-) {
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.menu_import)) },
-            enabled = Data.canChangeHooks(),
-            onClick = {
-                onDismiss()
-                onImport()
-            }
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.menu_export_custom)) },
-            // A file without any is not one which can be imported
-            enabled = hasCustom,
-            onClick = {
-                onDismiss()
-                onExport()
-            }
-        )
-    }
-}
+private fun HooksMenu(hasCustom: Boolean, onImport: () -> Unit, onExport: () -> Unit) = MoreMenu(
+    MenuAction(R.string.menu_import, enabled = Data.canChangeHooks(), onClick = onImport),
+    // A file without any is not one which can be imported
+    MenuAction(R.string.menu_export_custom, enabled = hasCustom, onClick = onExport)
+)
 
 // The top of the card of a group, which is the whole card when it is closed
 @Composable
@@ -577,10 +466,6 @@ private fun HookGroupHeader(
         group.title
     )
     val described = stringResource(R.string.title_described3, group.title, meta, description)
-    val accent = MaterialTheme.colorScheme.secondaryContainer
-    val accentText = MaterialTheme.colorScheme.onSecondaryContainer
-    val neutral = MaterialTheme.colorScheme.surfaceContainerHigh
-    val neutralText = MaterialTheme.colorScheme.onSurfaceVariant
 
     Box(
         Modifier
@@ -589,102 +474,13 @@ private fun HookGroupHeader(
             .clip(blockShape(first = true, last = !expanded))
             .background(MaterialTheme.colorScheme.surfaceContainerLowest)
     ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onToggle)
-                .heightIn(min = 58.dp)
-                .padding(start = 14.dp, top = 10.dp, end = 14.dp, bottom = 10.dp)
-                .semantics { contentDescription = described },
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                Modifier
-                    .size(36.dp)
-                    .background(if (expanded) accent else neutral, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painterResource(group.icon),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                    tint = if (expanded) accentText else neutralText
-                )
-            }
-            Column(
-                Modifier
-                    .weight(1f)
-                    .padding(start = 12.dp)
-            ) {
-                Text(
-                    text = group.title,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        color = MaterialTheme.colorScheme.onSurface
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = meta,
-                    modifier = Modifier.padding(top = 2.dp),
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    ),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Icon(
-                painterResource(R.drawable.ic_expand),
-                contentDescription = null,
-                modifier = Modifier
-                    .padding(start = 8.dp)
-                    .size(20.dp)
-                    .rotate(if (expanded) 180f else 0f),
-                tint = if (expanded) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.outline
-            )
-        }
-    }
-}
-
-// A hook of an open group: a row of the panel inside the card, which the last row closes
-@Composable
-private fun HookGroupRow(
-    hook: XHook,
-    first: Boolean,
-    last: Boolean,
-    builtinIds: Set<String>,
-    collection: List<String>,
-    onOpen: (String) -> Unit
-) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .clip(blockShape(first = false, last = last))
-            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
-            .padding(start = 10.dp, end = 10.dp, bottom = if (last) 10.dp else 0.dp)
-    ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .clip(panelShape(first, last))
-                .background(MaterialTheme.colorScheme.surface)
-        ) {
-            if (!first)
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 12.dp),
-                    thickness = 1.dp,
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest
-                )
-            HookRow(
-                hook = hook,
-                builtinIds = builtinIds,
-                collection = collection,
-                onClick = { onOpen(hook.id) }
-            )
-        }
+        CollapsibleRow(
+            group.icon,
+            group.title,
+            meta,
+            expanded,
+            Modifier.clickable(onClick = onToggle).semantics { contentDescription = described }
+        )
     }
 }
 
@@ -705,7 +501,6 @@ private fun hookGroupMeta(hooks: List<XHook>): String {
     return parts.joinToString(" · ")
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HookRow(
     hook: XHook,
@@ -775,14 +570,7 @@ private fun HookRow(
                 }
             }
         }
-        Icon(
-            painterResource(R.drawable.ic_chevron_right),
-            contentDescription = null,
-            modifier = Modifier
-                .padding(start = 8.dp)
-                .size(18.dp),
-            tint = MaterialTheme.colorScheme.outline
-        )
+        RowChevron(Modifier.padding(start = 8.dp))
     }
 }
 
@@ -798,91 +586,5 @@ private fun HookBadge(text: String, style: Ui.Badge) {
             modifier = Modifier.padding(start = 7.dp, top = 2.dp, end = 7.dp, bottom = 2.dp),
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp)
         )
-    }
-}
-
-@Composable
-private fun HooksCompactBar(
-    hasCustom: Boolean,
-    title: String,
-    subtitle: String,
-    largeText: Boolean,
-    filter: HookFilter,
-    counts: IntArray,
-    alpha: Float,
-    onFilter: (HookFilter) -> Unit,
-    onSearch: () -> Unit,
-    onImport: () -> Unit,
-    onExport: () -> Unit
-) {
-    var filterMenu by remember { mutableStateOf(false) }
-    var moreMenu by remember { mutableStateOf(false) }
-    // Screen readers tell the filter
-    val filterDescription = stringResource(R.string.title_filter_by, stringResource(filter.title))
-    CompactBar(alpha = alpha) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge.copy(
-                    color = MaterialTheme.colorScheme.onSurface
-                ),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (!largeText)
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-        }
-        Box {
-            IconButton(onClick = { filterMenu = true }) {
-                Icon(
-                    painterResource(R.drawable.ic_filter),
-                    contentDescription = filterDescription
-                )
-            }
-            DropdownMenu(expanded = filterMenu, onDismissRequest = { filterMenu = false }) {
-                HookFilter.entries.forEach { option ->
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                stringResource(
-                                    R.string.title_count,
-                                    stringResource(option.title),
-                                    counts[option.ordinal]
-                                )
-                            )
-                        },
-                        onClick = {
-                            filterMenu = false
-                            onFilter(option)
-                        },
-                        trailingIcon = if (option == filter) {
-                            { Icon(painterResource(R.drawable.ic_check), contentDescription = null) }
-                        } else null
-                    )
-                }
-            }
-        }
-        IconButton(onClick = onSearch) {
-            Icon(
-                painterResource(R.drawable.ic_search),
-                contentDescription = stringResource(R.string.menu_search)
-            )
-        }
-        Box {
-            IconButton(onClick = { moreMenu = true }) {
-                Icon(
-                    painterResource(R.drawable.ic_more),
-                    contentDescription = stringResource(R.string.title_more)
-                )
-            }
-            HooksMenu(moreMenu, { moreMenu = false }, hasCustom, onImport, onExport)
-        }
     }
 }

@@ -33,15 +33,12 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -88,31 +85,26 @@ class FragmentApps : FragmentBase() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val context = requireContext()
         val bar = (requireActivity() as ActivityMain).bar
-        return ComposeView(context).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent {
-                DoppelTheme {
-                    AppsScreen(
-                        state = state,
-                        bar = bar,
-                        hidden = hiddenNow,
-                        dispatcher = requireActivity().onBackPressedDispatcher,
-                        onRefresh = { state.refreshing = true; load() },
-                        onRetry = { state.failure = null; state.loading = true; load() },
-                        onApp = { app -> startActivity(ActivityApp.getIntent(context, app.packageName, app.uid)) },
-                        onLaunch = { app -> Ui.launch(requireActivity(), app.packageName, app.getLabel()) },
-                        onRestrict = ::toggle,
-                        onBulk = ::bulk
-                    )
-                    bulkApps?.let { apps ->
-                        BulkSheet(
-                            apps = apps,
-                            hooks = state.hooks,
-                            onApply = ::bulk,
-                            onClosed = { bulkApps = null }
-                        )
-                    }
-                }
+        return composeView(context) {
+            AppsScreen(
+                state = state,
+                bar = bar,
+                hidden = hiddenNow,
+                dispatcher = requireActivity().onBackPressedDispatcher,
+                onRefresh = { state.refreshing = true; load() },
+                onRetry = { state.failure = null; state.loading = true; load() },
+                onApp = { app -> startActivity(ActivityApp.getIntent(context, app.packageName, app.uid)) },
+                onLaunch = { app -> Ui.launch(requireActivity(), app.packageName, app.getLabel()) },
+                onRestrict = ::toggle,
+                onBulk = ::bulk
+            )
+            bulkApps?.let { apps ->
+                BulkSheet(
+                    apps = apps,
+                    hooks = state.hooks,
+                    onApply = ::bulk,
+                    onClosed = { bulkApps = null }
+                )
             }
         }
     }
@@ -126,9 +118,9 @@ class FragmentApps : FragmentBase() {
                 val collection = Data.getCollection(context)
                 val scope = Scope.getScope()
                 // Which groups the hooks have for an app, once for all apps
-                val availability = AdapterApp.Availability(hooks, collection)
+                val availability = AppList.Availability(hooks, collection)
                 val rows = Data.getApps(context).map { app ->
-                    AdapterApp.Row.summarize(app, availability).apply {
+                    AppList.summarize(app, availability).apply {
                         inScope = Scope.isIn(app, scope)
                     }
                 }
@@ -232,7 +224,7 @@ class FragmentApps : FragmentBase() {
     // the app and nothing is restricted before it did. In the scope, or when that cannot be told, all groups are
     // restricted, or the restrictions removed when all are. The app stays in the scope without them, so restricting it
     // again needs no approval
-    private fun toggle(row: AdapterApp.Row) {
+    private fun toggle(row: AppList.Row) {
         if (row.inScope == false) {
             askOrWarn(listOf(row.app))
             return
@@ -268,7 +260,7 @@ class FragmentApps : FragmentBase() {
                         .setTitle(labels.singleOrNull())
                         .setMessage(
                             if (labels.size == 1) getString(R.string.title_integrity_protection)
-                            else getString(R.string.title_integrity_protection_apps) + "\n\n" + names(requireContext(), labels)
+                            else getString(R.string.title_integrity_protection_apps) + "\n\n" + Ui.names(requireContext(), labels)
                         )
                         .setPositiveButton(R.string.title_restrict) { _, _ -> ask(apps) }
                         .setNegativeButton(if (others.isEmpty()) android.R.string.cancel else R.string.title_leave_out) { _, _ ->
@@ -321,11 +313,11 @@ class FragmentApps : FragmentBase() {
             return
         }
         val text = if (apps.any { it.all })
-            activity.getString(R.string.msg_restricted_all, names(activity, restrict.map { it.app.getLabel() }))
+            activity.getString(R.string.msg_restricted_all, Ui.names(activity, restrict.map { it.app.getLabel() }))
         else {
             val groups = apps.flatMapTo(LinkedHashSet()) { it.groups }.map { Groups.getTitle(activity, it) }
             activity.resources.getQuantityString(
-                R.plurals.msg_bulk_added, restrict.size, names(activity, groups), restrict.size
+                R.plurals.msg_bulk_added, restrict.size, Ui.names(activity, groups), restrict.size
             )
         }
         apply(activity, restrict, text)
@@ -367,11 +359,11 @@ class FragmentApps : FragmentBase() {
     private fun show(changes: List<Changed>, to: (Changed) -> Set<String>) {
         state.changes++
         val byApp = changes.associateBy { it.app.packageName to it.app.uid }
-        val availability = AdapterApp.Availability(state.hooks, state.collection)
+        val availability = AppList.Availability(state.hooks, state.collection)
         state.rows = state.rows.map { row ->
             val change = byApp[row.app.packageName to row.app.uid] ?: return@map row
-            AdapterApp.setAssigned(row.app, change.available, to(change))
-            AdapterApp.Row.summarize(row.app, availability).withScope(row.inScope)
+            AppList.setAssigned(row.app, change.available, to(change))
+            AppList.summarize(row.app, availability).withScope(row.inScope)
         }
     }
 
@@ -448,46 +440,6 @@ class FragmentApps : FragmentBase() {
     private class Changed(val app: XApp, val available: List<XHook>, val before: Set<String>, val after: Set<String>)
 }
 
-// The apps the framework was asked to add to the scope and gave no answer for yet. It drops a request which is still open
-// when a newer one comes, so each request has the apps of the ones before it too: tapping several apps in a row asks for all
-// of them, and one approval adds them all. Used on the main thread
-internal class ScopeRequests {
-    class Request(val number: Int, val apps: List<XApp>)
-
-    // What to restrict in an app once it is in the scope: all groups, these groups, or both when it was asked for twice
-    class Wanted(val app: XApp, val all: Boolean, val groups: Set<String>)
-
-    private val open = LinkedHashMap<String, Wanted>()
-    private val declined = HashMap<String, Wanted>()
-    private var last = 0
-
-    fun packages(): Set<String> = open.keys.toSet()
-
-    // For all groups without groups
-    fun ask(apps: List<XApp>, groups: Set<String>? = null): Request {
-        for (app in apps) {
-            val before = open[app.packageName]
-            open[app.packageName] =
-                Wanted(app, groups == null || before?.all == true, before?.groups.orEmpty() + groups.orEmpty())
-            declined.remove(app.packageName)
-        }
-        return Request(++last, open.values.map { it.app })
-    }
-
-    // The apps which waited for an answer that added packages, which can be some of those asked for, see Scope.add
-    fun added(packages: List<String>): List<Wanted> = packages.mapNotNull { open.remove(it) ?: declined.remove(it) }
-
-    // No app of a failed request waits anymore; false for a dropped request, for whose apps the newer one asks. Vector fails
-    // a request for each app declined, without telling which, and can still add the others, so what they get is kept
-    fun failed(request: Request): Boolean {
-        if (request.number != last)
-            return false
-        declined.putAll(open)
-        open.clear()
-        return true
-    }
-}
-
 // What a preference stored as the name of a value, or the default when it has none or the value no longer exists
 private inline fun <reified E : Enum<E>> SharedPreferences.getEnum(key: String, default: E): E {
     val name = getString(key, null)
@@ -505,7 +457,7 @@ internal class AppsState(private val prefs: SharedPreferences) {
         bundle.putString("apps_query", query)
     }
 
-    var rows by mutableStateOf<List<AdapterApp.Row>>(emptyList())
+    var rows by mutableStateOf<List<AppList.Row>>(emptyList())
     var hooks by mutableStateOf<List<XHook>>(emptyList())
     var collection by mutableStateOf<List<String>>(emptyList())
     var loaded by mutableStateOf(false)
@@ -516,36 +468,36 @@ internal class AppsState(private val prefs: SharedPreferences) {
     var changes by mutableIntStateOf(0)
     var waiting by mutableStateOf<Set<String>>(emptySet()) // The packages the framework was asked to add to the scope
     // A stored filter which no longer exists falls back to user apps, like the former filter restricted
-    var filter by mutableStateOf(prefs.getEnum(PREF_FILTER, AdapterApp.Filter.USER))
+    var filter by mutableStateOf(prefs.getEnum(PREF_FILTER, AppList.Filter.USER))
         private set
-    var sort by mutableStateOf(prefs.getEnum(PREF_SORT, AdapterApp.Sort.NAME))
+    var sort by mutableStateOf(prefs.getEnum(PREF_SORT, AppList.Sort.NAME))
         private set
-    val collapsed = mutableStateListOf<AdapterApp.Section>().apply {
+    val collapsed = mutableStateListOf<AppList.Section>().apply {
         val saved = prefs.getString(PREF_COLLAPSED, null) ?: ""
-        saved.split(',').forEach { name -> AdapterApp.Section.entries.firstOrNull { it.name == name }?.let(::add) }
+        saved.split(',').forEach { name -> AppList.Section.entries.firstOrNull { it.name == name }?.let(::add) }
     }
     var query by mutableStateOf("")
     var searchOpen by mutableStateOf(false)
-    var searchClosed by mutableStateOf<Set<AdapterApp.Section>>(emptySet())
+    var searchClosed by mutableStateOf<Set<AppList.Section>>(emptySet())
 
-    fun updateFilter(value: AdapterApp.Filter) {
+    fun updateFilter(value: AppList.Filter) {
         filter = value
         prefs.edit { putString(PREF_FILTER, value.name) }
     }
 
-    fun updateSort(value: AdapterApp.Sort) {
+    fun updateSort(value: AppList.Sort) {
         sort = value
         prefs.edit { putString(PREF_SORT, value.name) }
     }
 
-    fun toggle(section: AdapterApp.Section) {
+    fun toggle(section: AppList.Section) {
         if (!collapsed.remove(section)) collapsed.add(section)
         prefs.edit { putString(PREF_COLLAPSED, collapsed.joinToString(",") { it.name }) }
     }
 
     // Whether the filter and the search show a row, like the bulk action takes them; read only, so the list can call it
     // while it is composed
-    private fun shows(): (AdapterApp.Row) -> Boolean {
+    private fun shows(): (AppList.Row) -> Boolean {
         var q = query.trim()
         var restricted = false; var unrestricted = false; var system = false; var user = false
         while (q.isNotEmpty()) when (q.first()) {
@@ -566,14 +518,14 @@ internal class AppsState(private val prefs: SharedPreferences) {
         }
     }
 
-    fun shownRows(): List<AdapterApp.Row> = rows.filter(shows())
+    fun shownRows(): List<AppList.Row> = rows.filter(shows())
 
-    // The list of the sections the rows are in, see AdapterApp.bySection, which the filter and the search leave rows out of
-    fun data(sections: Map<AdapterApp.Section, List<AdapterApp.Row>>): List<AppListItem> {
+    // The list of the sections the rows are in, see AppList.bySection, which the filter and the search leave rows out of
+    fun data(sections: Map<AppList.Section, List<AppList.Row>>): List<AppListItem> {
         val shows = shows()
         val searching = query.isNotBlank()
         val items = ArrayList<AppListItem>()
-        AdapterApp.Section.entries.forEach { section ->
+        AppList.Section.entries.forEach { section ->
             val sectionRows = sections.getValue(section).filter(shows)
             if (sectionRows.isEmpty()) return@forEach
             val open = if (searching) section !in searchClosed else section !in collapsed
@@ -585,5 +537,5 @@ internal class AppsState(private val prefs: SharedPreferences) {
         return items
     }
 
-    fun summary(): AdapterApp.Summary = AdapterApp.Summary.of(rows, filter, System.currentTimeMillis())
+    fun summary(): AppList.Summary = AppList.Summary.of(rows, filter, System.currentTimeMillis())
 }

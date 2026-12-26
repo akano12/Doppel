@@ -66,7 +66,6 @@ public abstract class FragmentBase extends Fragment {
         dialogs.track(dialog, () -> { });
     }
 
-    // A dialog of the tab is shown
     protected boolean hasDialog() {
         return dialogs.any();
     }

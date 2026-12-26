@@ -20,7 +20,6 @@
 package eu.faircode.xlua
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -31,18 +30,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -51,10 +46,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -118,16 +111,12 @@ internal fun SettingsRow(
             if (subtitle != null)
                 Text(
                     text = stringResource(subtitle),
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    style = secondaryText()
                 )
             if (!extra.isNullOrEmpty())
                 Text(
                     text = extra,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    style = secondaryText()
                 )
         }
         if (trailing != null) {
@@ -164,24 +153,11 @@ internal fun SettingsSwitchRow(
             )
             Text(
                 text = stringResource(subtitle),
-                style = MaterialTheme.typography.bodySmall.copy(
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                style = secondaryText()
             )
         }
         Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
-}
-
-// What the end of a row which opens something shows
-@Composable
-internal fun RowChevron() {
-    Icon(
-        painterResource(R.drawable.ic_chevron_right),
-        contentDescription = null,
-        modifier = Modifier.size(18.dp),
-        tint = MaterialTheme.colorScheme.outline
-    )
 }
 
 // A title and a chip for each choice, of which one is selected
@@ -220,15 +196,7 @@ internal fun <T> ChoiceRow(
                 horizontalArrangement = if (width == null) Arrangement.spacedBy(8.dp) else Arrangement.SpaceBetween
             ) {
                 choices.forEach { (choice, label) ->
-                    FilterChip(
-                        selected = selected == choice,
-                        onClick = { onSelect(choice) },
-                        enabled = enabled,
-                        label = { Text(label) },
-                        shape = CircleShape,
-                        colors = chipColors(),
-                        border = null
-                    )
+                    ChoiceChip(selected == choice, label, enabled = enabled) { onSelect(choice) }
                 }
             }
         }

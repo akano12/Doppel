@@ -35,11 +35,24 @@ import androidx.annotation.Nullable;
 // an entry which is disabled, so a chosen icon is switched to when the app goes to the background.
 final class LauncherIcons {
     private static final String PREF_CHOSEN = "launcher_icon";
-    static final String[] ALIASES = {"IconMasks", "IconSplit", "IconTwoD", "IconEcho"};
-    static final int[] ICONS = {
-            R.mipmap.ic_launcher, R.mipmap.ic_launcher_split, R.mipmap.ic_launcher_twod, R.mipmap.ic_launcher_echo};
-    static final int[] TITLES = {
-            R.string.title_icon_masks, R.string.title_icon_split, R.string.title_icon_twod, R.string.title_icon_echo};
+
+    // The alias in the manifest, the icon and its title, in the order of the Settings tab; the choice is stored by the place
+    enum Icon {
+        MASKS("IconMasks", R.mipmap.ic_launcher, R.string.title_icon_masks),
+        SPLIT("IconSplit", R.mipmap.ic_launcher_split, R.string.title_icon_split),
+        TWOD("IconTwoD", R.mipmap.ic_launcher_twod, R.string.title_icon_twod),
+        ECHO("IconEcho", R.mipmap.ic_launcher_echo, R.string.title_icon_echo);
+
+        final String alias;
+        final int icon;
+        final int title;
+
+        Icon(String alias, int icon, int title) {
+            this.alias = alias;
+            this.icon = icon;
+            this.title = title;
+        }
+    }
 
     // A screen waits for the result of another app, like the file picker of a backup: the screen would be closed
     // with it when the icon is switched, so the result would be lost
@@ -55,7 +68,7 @@ final class LauncherIcons {
     // The entries are named after the package of the code, which differs from the package of the app
     private static ComponentName getComponent(Context context, int index) {
         String code = LauncherIcons.class.getName();
-        return new ComponentName(context, code.substring(0, code.lastIndexOf('.') + 1) + ALIASES[index]);
+        return new ComponentName(context, code.substring(0, code.lastIndexOf('.') + 1) + Icon.values()[index].alias);
     }
 
     // The chosen icon, also when it is not switched to yet; enabled: see getEnabled
@@ -79,7 +92,7 @@ final class LauncherIcons {
     // The icon of the launcher; a call of the package manager per icon, so not on the main thread
     static int getEnabled(Context context) {
         PackageManager pm = context.getPackageManager();
-        for (int i = 0; i < ALIASES.length; i++)
+        for (int i = 0; i < Icon.values().length; i++)
             if (pm.getComponentEnabledSetting(getComponent(context, i)) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
                 return i;
         return 0;
@@ -134,7 +147,7 @@ final class LauncherIcons {
         PackageManager pm = context.getPackageManager();
         pm.setComponentEnabledSetting(getComponent(context, index),
                 PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
-        for (int i = 0; i < ALIASES.length; i++)
+        for (int i = 0; i < Icon.values().length; i++)
             if (i != index)
                 pm.setComponentEnabledSetting(getComponent(context, i),
                         PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);

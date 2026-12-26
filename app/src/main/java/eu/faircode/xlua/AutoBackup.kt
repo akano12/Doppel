@@ -138,7 +138,6 @@ internal object AutoBackup {
         schedule(context, true)
     }
 
-    // At least one day
     fun setDays(context: Context, days: Int) {
         require(days in 1..0x7f)
         ApplicationEx.getPreferences(context).edit { putInt(PREF_DAYS, days) }

@@ -28,12 +28,9 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.net.toUri
 import org.json.JSONArray
 import org.json.JSONException
@@ -102,38 +99,33 @@ class FragmentHooks : FragmentBase() {
         val context = requireContext()
         val bar = (requireActivity() as ActivityMain).bar
         hidden = isHidden
-        return ComposeView(context).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent {
-                DoppelTheme {
-                    HooksScreen(
-                        data = ui,
-                        bar = bar,
-                        hidden = hidden,
-                        dispatcher = requireActivity().onBackPressedDispatcher,
-                        onAnchor = { view -> (activity as? ActivityMain)?.addButton = view },
-                        onRetry = {
-                            ui = ui.copy(loading = true, failure = null)
-                            load()
-                        },
-                        onAdd = {
-                            startActivity(Intent(requireContext(), ActivityHookEdit::class.java))
-                        },
-                        onDownloads = {
-                            startActivity(Intent(requireContext(), ActivityDownloads::class.java))
-                        },
-                        onImport = {
-                            Ui.pick(requireActivity(), importLauncher, Ui.MIME_JSON)
-                        },
-                        onExport = {
-                            Ui.pick(requireActivity(), exportLauncher, Ui.datedFileName("hooks"))
-                        },
-                        onOpen = { id ->
-                            startActivity(ActivityHookEdit.getIntent(requireContext(), id))
-                        }
-                    )
+        return composeView(context) {
+            HooksScreen(
+                data = ui,
+                bar = bar,
+                hidden = hidden,
+                dispatcher = requireActivity().onBackPressedDispatcher,
+                onAnchor = { view -> (activity as? ActivityMain)?.addButton = view },
+                onRetry = {
+                    ui = ui.copy(loading = true, failure = null)
+                    load()
+                },
+                onAdd = {
+                    startActivity(Intent(requireContext(), ActivityHookEdit::class.java))
+                },
+                onDownloads = {
+                    startActivity(Intent(requireContext(), ActivityDownloads::class.java))
+                },
+                onImport = {
+                    Ui.pick(requireActivity(), importLauncher, Ui.MIME_JSON)
+                },
+                onExport = {
+                    Ui.pick(requireActivity(), exportLauncher, Ui.datedFileName("hooks"))
+                },
+                onOpen = { id ->
+                    startActivity(ActivityHookEdit.getIntent(requireContext(), id))
                 }
-            }
+            )
         }
     }
 

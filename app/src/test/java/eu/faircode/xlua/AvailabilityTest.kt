@@ -25,7 +25,7 @@ import org.junit.Test
 import org.json.JSONArray
 import org.json.JSONObject
 
-// The groups an app can have hooks of, made once per load (AdapterApp.Availability), are those of going through all
+// The groups an app can have hooks of, made once per load (AppList.Availability), are those of going through all
 // hooks for the app, like the Apps tab did
 class AvailabilityTest {
     @get:Rule
@@ -75,7 +75,7 @@ class AvailabilityTest {
             hook("Read.Network", "h", minSdk = 35)
         )
         val collection = listOf("Privacy")
-        val availability = AdapterApp.Availability(hooks, collection)
+        val availability = AppList.Availability(hooks, collection)
         for (packageName in listOf("com.google.android.gms", "com.example.one", "com.example.two", "org.example", "android"))
             assertEquals(packageName, naive(hooks, collection, packageName), availability.groups(packageName))
         assertEquals(
@@ -94,7 +94,7 @@ class AvailabilityTest {
             uid = 10123
             assignments = arrayListOf(XAssignment(hooks[0]))
         }
-        val row = AdapterApp.Row.summarize(app, AdapterApp.Availability(hooks, listOf("Privacy")))
+        val row = AppList.summarize(app, AppList.Availability(hooks, listOf("Privacy")))
         assertEquals(1, row.groups)
         assertEquals(1, row.restricted)
     }

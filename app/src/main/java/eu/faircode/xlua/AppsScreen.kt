@@ -20,13 +20,9 @@
 package eu.faircode.xlua
 
 import androidx.activity.OnBackPressedDispatcher
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -42,44 +38,32 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.triStateToggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -97,12 +81,11 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
 import java.text.NumberFormat
 
 internal sealed interface AppListItem {
-    data class Header(val section: AdapterApp.Section, val count: Int, val expanded: Boolean) : AppListItem
-    data class App(val row: AdapterApp.Row, val section: AdapterApp.Section, val first: Boolean, val last: Boolean) : AppListItem
+    data class Header(val section: AppList.Section, val count: Int, val expanded: Boolean) : AppListItem
+    data class App(val row: AppList.Row, val section: AppList.Section, val first: Boolean, val last: Boolean) : AppListItem
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -116,25 +99,23 @@ internal fun AppsScreen(
     onRetry: () -> Unit,
     onApp: (XApp) -> Unit,
     onLaunch: (XApp) -> Unit,
-    onRestrict: (AdapterApp.Row) -> Unit,
+    onRestrict: (AppList.Row) -> Unit,
     onBulk: () -> Unit
 ) {
     val context = LocalContext.current
-    val density = LocalDensity.current
     val configuration = LocalConfiguration.current
     val resources = LocalResources.current
-    val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val focusRequester = remember { FocusRequester() }
     val navSpace = rememberNavSpace()
-    val largeText = density.fontScale > 1.3f
+    val largeText = isLargeText()
     val buttonWidth = rememberRowButtonWidth()
     val showOverview = remember(configuration) { resources.getBoolean(R.bool.show_overview) }
     var legend by rememberSaveable { mutableStateOf(false) }
 
     // The order of the rows, which a letter typed in the search does not change
     val sections = remember(state.rows, state.sort) {
-        AdapterApp.bySection(state.rows, state.sort, Groups.collator(), System.currentTimeMillis())
+        AppList.bySection(state.rows, state.sort, Groups.collator(), System.currentTimeMillis())
     }
     val items = remember(
         sections, state.filter, state.query,
@@ -143,7 +124,7 @@ internal fun AppsScreen(
     val summary = remember(state.rows, state.filter) { state.summary() }
     // Each filter chip counts the apps of its filter, whatever the search
     val counts = remember(state.rows) {
-        AdapterApp.Filter.entries.map { filter -> state.rows.count { filter.includes(it.app) } }.toIntArray()
+        AppList.Filter.entries.map { filter -> state.rows.count { filter.includes(it.app) } }.toIntArray()
     }
 
     fun closeSearch() {
@@ -158,23 +139,9 @@ internal fun AppsScreen(
 
     LaunchedEffect(state.filter, state.sort, state.query) { bar.show() }
 
-    // The header scrolls away; the compact bar fades in over the last part of it, see AppsCompactBar
-    var headerHeight by remember { mutableIntStateOf(0) }
-    val compactAlpha by remember {
-        derivedStateOf {
-            compactHeaderAlpha(
-                listState.firstVisibleItemScrollOffset,
-                headerHeight,
-                pastHeader = listState.firstVisibleItemIndex > 0
-            )
-        }
-    }
+    val header = rememberFadingHeader(listState)
 
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface)
-    ) {
+    Screen(insets = false) {
         PullToRefreshBox(
             isRefreshing = state.refreshing,
             onRefresh = onRefresh,
@@ -192,10 +159,9 @@ internal fun AppsScreen(
                         counts = counts,
                         showOverview = showOverview,
                         focusRequester = focusRequester,
-                        alpha = 1f - compactAlpha,
-                        onHeight = { height -> if (height != headerHeight) headerHeight = height },
+                        modifier = header.fadingOut,
                         onOverview = {
-                            (context as? ActivityMain)?.selectTab(R.id.nav_activity)
+                            (context as? ActivityMain)?.selectTab(MainTab.ACTIVITY)
                         },
                         onToggleSearch = {
                             if (state.searchOpen)
@@ -254,30 +220,17 @@ internal fun AppsScreen(
             }
         }
 
-        if (compactAlpha > 0.01f)
-            AppsCompactBar(
-                state = state,
-                summary = summary,
-                counts = counts,
-                largeText = largeText,
-                alpha = compactAlpha,
-                onSearch = {
-                    // The field of the search is in the header, which takes the focus once it is back in view
-                    scope.launch {
-                        listState.animateScrollToItem(0)
-                        if (!state.searchOpen)
-                            state.searchOpen = true
-                    }
-                },
-                onBulk = onBulk,
-                onLegend = { legend = true }
-            )
+        AppsCompactBar(
+            state = state,
+            summary = summary,
+            counts = counts,
+            header = header,
+            onSearch = rememberSearchOpener(listState) { state.searchOpen = true },
+            onBulk = onBulk,
+            onLegend = { legend = true }
+        )
 
-        val failure = state.failure
-        if (state.loading)
-            Loading(Modifier.align(Alignment.Center))
-        else if (failure != null)
-            LoadFailed(failure, onRetry, Modifier.align(Alignment.Center))
+        LoadState(state.loading, state.failure, onRetry)
     }
 
     if (legend)
@@ -287,27 +240,17 @@ internal fun AppsScreen(
 @Composable
 private fun AppsHeader(
     state: AppsState,
-    summary: AdapterApp.Summary,
+    summary: AppList.Summary,
     counts: IntArray,
     showOverview: Boolean,
     focusRequester: FocusRequester,
-    alpha: Float,
-    onHeight: (Int) -> Unit,
+    modifier: Modifier,
     onOverview: () -> Unit,
     onToggleSearch: () -> Unit,
     onBulk: () -> Unit,
     onLegend: () -> Unit
 ) {
-    var sortMenu by remember { mutableStateOf(false) }
-    // Screen readers tell the order
-    val sortDescription = stringResource(R.string.title_sorted_by, stringResource(sortTitle(state.sort)))
-
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .graphicsLayer { this.alpha = alpha }
-            .onGloballyPositioned { onHeight(it.size.height) }
-    ) {
+    Column(modifier.fillMaxWidth()) {
         // The title at the height of the title of the Activity tab
         Row(
             Modifier
@@ -330,16 +273,10 @@ private fun AppsHeader(
                     focusRequester = focusRequester
                 )
             } else {
-                Text(
-                    text = stringResource(R.string.nav_apps),
-                    modifier = Modifier
-                        .weight(1f)
-                        .semantics { heading() },
-                    style = MaterialTheme.typography.headlineMedium.copy(color = MaterialTheme.colorScheme.onSurface)
-                )
+                LargeTitle(R.string.nav_apps, Modifier.weight(1f))
                 SearchButton(onToggleSearch)
             }
-            MoreMenu(onBulk, onLegend)
+            AppsMenu(onBulk, onLegend)
         }
 
         // How many apps of the filter are restricted and what there is to look at; opens the Activity tab. The search has
@@ -349,9 +286,7 @@ private fun AppsHeader(
                 Text(
                     stringResource(R.string.title_search_signs),
                     Modifier.padding(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 4.dp),
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    style = secondaryText()
                 )
         } else if (showOverview)
             OverviewCard(if (state.loaded) summary else null, state.filter, onOverview)
@@ -362,49 +297,29 @@ private fun AppsHeader(
                 .padding(start = 16.dp, top = 4.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                Modifier
-                    .weight(1f)
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                AdapterApp.Filter.entries.forEach { option ->
-                    FilterChip(
-                        selected = state.filter == option,
-                        onClick = { state.updateFilter(option) },
-                        label = { Text(filterText(option, state, counts)) },
-                        shape = CircleShape,
-                        border = null,
-                        colors = chipColors()
-                    )
-                }
-            }
-            Box {
-                IconButton(onClick = { sortMenu = true }) {
-                    Icon(painterResource(R.drawable.ic_sort), contentDescription = sortDescription)
-                }
-                DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
-                    AdapterApp.Sort.entries.forEach { option ->
-                        DropdownMenuItem(
-                            text = { Text(stringResource(sortTitle(option))) },
-                            onClick = {
-                                state.updateSort(option)
-                                sortMenu = false
-                            },
-                            trailingIcon = if (state.sort == option) {
-                                { Icon(painterResource(R.drawable.ic_check), contentDescription = null) }
-                            } else null
-                        )
-                    }
-                }
-            }
+            FilterChips(
+                AppList.Filter.entries,
+                state.filter,
+                label = { filterText(it, state, counts) },
+                modifier = Modifier.weight(1f),
+                onSelect = state::updateFilter
+            )
+            // Screen readers tell the order
+            ChoiceMenu(
+                R.drawable.ic_sort,
+                stringResource(R.string.title_sorted_by, stringResource(sortTitle(state.sort))),
+                AppList.Sort.entries,
+                state.sort,
+                label = { stringResource(sortTitle(it)) },
+                onSelect = state::updateSort
+            )
         }
     }
 }
 
 // Without a summary, until the apps are loaded, the card keeps its place and says nothing
 @Composable
-private fun OverviewCard(summary: AdapterApp.Summary?, filter: AdapterApp.Filter, onClick: () -> Unit) {
+private fun OverviewCard(summary: AppList.Summary?, filter: AppList.Filter, onClick: () -> Unit) {
     val restricted = if (summary == null) "" else pluralStringResource(
         overviewTitle(filter), summary.total, summary.restricted, summary.total
     )
@@ -460,9 +375,7 @@ private fun OverviewCard(summary: AdapterApp.Summary?, filter: AdapterApp.Filter
                 Text(
                     meta,
                     Modifier.padding(top = 2.dp),
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    style = secondaryText()
                 )
             }
             Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
@@ -479,12 +392,6 @@ private fun SectionHeader(item: AppListItem.Header, onToggle: () -> Unit) {
     )
     val action = stringResource(if (item.expanded) R.string.title_collapse else R.string.title_expand)
     val described = stringResource(R.string.title_described, text, action)
-    // Turning the arrow when the section is toggled, not when the header is shown
-    val rotation by animateFloatAsState(
-        targetValue = if (item.expanded) 180f else 0f,
-        animationSpec = tween(durationMillis = 200),
-        label = "expand"
-    )
     Row(
         Modifier
             .fillMaxWidth()
@@ -503,15 +410,7 @@ private fun SectionHeader(item: AppListItem.Header, onToggle: () -> Unit) {
             Modifier.weight(1f),
             style = MaterialTheme.typography.titleSmall.copy(color = themeColor(sectionColor(item.section)))
         )
-        Icon(
-            painterResource(R.drawable.ic_expand),
-            contentDescription = null,
-            modifier = Modifier
-                .padding(start = 8.dp)
-                .size(20.dp)
-                .rotate(rotation),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        ExpandArrow(item.expanded, Modifier.padding(start = 8.dp), MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -523,7 +422,7 @@ private fun AppRow(
     waiting: Boolean,
     onApp: (XApp) -> Unit,
     onLaunch: (XApp) -> Unit,
-    onRestrict: (AdapterApp.Row) -> Unit
+    onRestrict: (AppList.Row) -> Unit
 ) {
     val row = item.row
     val app = row.app
@@ -531,15 +430,15 @@ private fun AppRow(
     val scheme = MaterialTheme.colorScheme
     // The apps of a section form one rounded block: failed hooks on the error color, new apps on the warning color
     val (background, metaColor) = when (item.section) {
-        AdapterApp.Section.ATTENTION -> MaterialTheme.colorScheme.errorContainer to
+        AppList.Section.ATTENTION -> MaterialTheme.colorScheme.errorContainer to
                 MaterialTheme.colorScheme.onErrorContainer
-        AdapterApp.Section.NEW -> themeColor(R.attr.colorWarningContainer) to
+        AppList.Section.NEW -> themeColor(R.attr.colorWarningContainer) to
                 themeColor(R.attr.colorOnWarningContainer)
         else -> scheme.surfaceContainerLowest to scheme.onSurfaceVariant
     }
     val shape = blockShape(item.first, item.last)
     val appName = app.getLabel()
-    val review = item.section == AdapterApp.Section.ATTENTION || item.section == AdapterApp.Section.NEW
+    val review = item.section == AppList.Section.ATTENTION || item.section == AppList.Section.NEW
     val summary = when {
         // Until the framework added it to the scope, nothing is restricted
         waiting -> stringResource(R.string.title_scope_waiting)
@@ -547,7 +446,7 @@ private fun AppRow(
             if (row.error) stringResource(R.string.title_review_error)
             else stringResource(R.string.title_installed_ago, Ui.ago(context, app.installed))
         row.unscoped -> stringResource(R.string.title_nothing_applied)
-        item.section == AdapterApp.Section.RECENT ->
+        item.section == AppList.Section.RECENT ->
             // What was restricted last, else that the app was restricted, and when
             stringResource(
                 R.string.title_pair,
@@ -555,7 +454,7 @@ private fun AppRow(
                 else stringResource(R.string.title_restrictions_added),
                 Ui.ago(context, row.getRecent())
             )
-        row.shield == AdapterApp.Shield.NONE -> stringResource(R.string.title_shield_none)
+        row.shield == AppList.Shield.NONE -> stringResource(R.string.title_shield_none)
         row.restricted == 0 -> stringResource(R.string.title_not_restricted)
         row.used > 0 -> stringResource(
             R.string.title_pair,
@@ -709,9 +608,9 @@ private fun rememberRowButtonWidth(): Dp {
 
 // How much of the app is restricted, see Shield. What a tap does, see FragmentApps.toggle
 @Composable
-private fun RestrictButton(row: AdapterApp.Row, width: Dp, onClick: () -> Unit) {
+private fun RestrictButton(row: AppList.Row, width: Dp, onClick: () -> Unit) {
     val opensPage = row.app.isSystemServer() || row.groups == 0
-    val outside = row.shield == AdapterApp.Shield.OUTSIDE
+    val outside = row.shield == AppList.Shield.OUTSIDE
     val word = when {
         row.unscoped -> stringResource(R.string.title_not_in_scope)
         outside && !opensPage -> stringResource(R.string.title_restrict)
@@ -757,15 +656,13 @@ private fun RestrictButton(row: AdapterApp.Row, width: Dp, onClick: () -> Unit) 
 @Composable
 private fun AppsCompactBar(
     state: AppsState,
-    summary: AdapterApp.Summary,
+    summary: AppList.Summary,
     counts: IntArray,
-    largeText: Boolean,
-    alpha: Float,
+    header: FadingHeader,
     onSearch: () -> Unit,
     onBulk: () -> Unit,
     onLegend: () -> Unit
 ) {
-    var filterMenu by remember { mutableStateOf(false) }
     val filterText = filterText(state.filter, state, counts)
     val subtitle = if (state.loaded)
         stringResource(
@@ -775,137 +672,76 @@ private fun AppsCompactBar(
         )
     else
         filterText
-    CompactBar(alpha = alpha) {
-        // A small form of the overview, before the title
-        Box(
-            Modifier
-                .size(32.dp)
-                .clearAndSetSemantics {},
-            contentAlignment = Alignment.Center
-        ) {
+    CompactBar(
+        header,
+        stringResource(R.string.nav_apps),
+        subtitle,
+        icon = {
+            // A small form of the overview
             CircularProgressIndicator(
                 progress = { summary.percent / 100f },
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .padding(end = 12.dp)
+                    .size(32.dp)
+                    .clearAndSetSemantics {},
                 strokeWidth = 4.dp,
                 color = MaterialTheme.colorScheme.primary,
                 trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
             )
         }
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                stringResource(R.string.nav_apps),
-                style = MaterialTheme.typography.titleLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            // With large text both lines do not fit in the fixed height of the bar
-            if (!largeText)
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-        }
-        Box {
-            IconButton(onClick = { filterMenu = true }) {
-                Icon(
-                    painterResource(R.drawable.ic_filter),
-                    contentDescription = stringResource(R.string.title_filter_by, filterText)
-                )
-            }
-            DropdownMenu(expanded = filterMenu, onDismissRequest = { filterMenu = false }) {
-                AdapterApp.Filter.entries.forEach { option ->
-                    DropdownMenuItem(
-                        text = { Text(filterText(option, state, counts)) },
-                        onClick = {
-                            filterMenu = false
-                            state.updateFilter(option)
-                        },
-                        trailingIcon = if (state.filter == option) {
-                            { Icon(painterResource(R.drawable.ic_check), contentDescription = null) }
-                        } else null
-                    )
-                }
-            }
-        }
-        IconButton(onClick = onSearch) {
-            Icon(
-                painterResource(R.drawable.ic_search),
-                contentDescription = stringResource(R.string.menu_search)
-            )
-        }
-        MoreMenu(onBulk, onLegend)
+    ) {
+        ChoiceMenu(
+            R.drawable.ic_filter,
+            stringResource(R.string.title_filter_by, filterText),
+            AppList.Filter.entries,
+            state.filter,
+            label = { filterText(it, state, counts) },
+            onSelect = state::updateFilter
+        )
+        SearchButton(onSearch)
+        AppsMenu(onBulk, onLegend)
     }
 }
 
 // The same in the header and in the compact bar
 @Composable
-private fun MoreMenu(onBulk: () -> Unit, onLegend: () -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { expanded = true }) {
-            Icon(
-                painterResource(R.drawable.ic_more),
-                contentDescription = stringResource(R.string.title_more)
-            )
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.menu_bulk)) },
-                onClick = {
-                    expanded = false
-                    onBulk()
-                }
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.title_shields)) },
-                onClick = {
-                    expanded = false
-                    onLegend()
-                }
-            )
-        }
-    }
-}
+private fun AppsMenu(onBulk: () -> Unit, onLegend: () -> Unit) =
+    MoreMenu(MenuAction(R.string.menu_bulk, onClick = onBulk), MenuAction(R.string.title_shields, onClick = onLegend))
 
 // A filter with how many apps it has, once they are loaded
 @Composable
-private fun filterText(value: AdapterApp.Filter, state: AppsState, counts: IntArray): String {
+private fun filterText(value: AppList.Filter, state: AppsState, counts: IntArray): String {
     val title = stringResource(filterTitle(value))
     return if (state.loaded) stringResource(R.string.title_count, title, counts[value.ordinal]) else title
 }
 
-private fun filterTitle(value: AdapterApp.Filter) = when (value) {
-    AdapterApp.Filter.USER -> R.string.title_filter_user
-    AdapterApp.Filter.SYSTEM -> R.string.title_filter_system
-    AdapterApp.Filter.ALL -> R.string.title_all
+private fun filterTitle(value: AppList.Filter) = when (value) {
+    AppList.Filter.USER -> R.string.title_filter_user
+    AppList.Filter.SYSTEM -> R.string.title_filter_system
+    AppList.Filter.ALL -> R.string.title_all
 }
 
-private fun sortTitle(value: AdapterApp.Sort) = when (value) {
-    AdapterApp.Sort.NAME -> R.string.sort_name
-    AdapterApp.Sort.RECENT -> R.string.sort_recent
-    AdapterApp.Sort.INSTALLED -> R.string.sort_installed
+private fun sortTitle(value: AppList.Sort) = when (value) {
+    AppList.Sort.NAME -> R.string.sort_name
+    AppList.Sort.RECENT -> R.string.sort_recent
+    AppList.Sort.INSTALLED -> R.string.sort_installed
 }
 
-private fun overviewTitle(value: AdapterApp.Filter) = when (value) {
-    AdapterApp.Filter.USER -> R.plurals.title_overview_user
-    AdapterApp.Filter.SYSTEM -> R.plurals.title_overview_system
-    AdapterApp.Filter.ALL -> R.plurals.title_overview_all
+private fun overviewTitle(value: AppList.Filter) = when (value) {
+    AppList.Filter.USER -> R.plurals.title_overview_user
+    AppList.Filter.SYSTEM -> R.plurals.title_overview_system
+    AppList.Filter.ALL -> R.plurals.title_overview_all
 }
 
-private fun sectionTitle(value: AdapterApp.Section) = when (value) {
-    AdapterApp.Section.ATTENTION -> R.string.section_apps_attention
-    AdapterApp.Section.NEW -> R.string.section_apps_new
-    AdapterApp.Section.RECENT -> R.string.section_apps_recent
-    AdapterApp.Section.ALL -> R.string.section_apps_all
+private fun sectionTitle(value: AppList.Section) = when (value) {
+    AppList.Section.ATTENTION -> R.string.section_apps_attention
+    AppList.Section.NEW -> R.string.section_apps_new
+    AppList.Section.RECENT -> R.string.section_apps_recent
+    AppList.Section.ALL -> R.string.section_apps_all
 }
 
-private fun sectionColor(value: AdapterApp.Section) = when (value) {
-    AdapterApp.Section.ATTENTION -> androidx.appcompat.R.attr.colorError
-    AdapterApp.Section.NEW -> R.attr.colorWarning
+private fun sectionColor(value: AppList.Section) = when (value) {
+    AppList.Section.ATTENTION -> androidx.appcompat.R.attr.colorError
+    AppList.Section.NEW -> R.attr.colorWarning
     else -> androidx.appcompat.R.attr.colorPrimary
 }

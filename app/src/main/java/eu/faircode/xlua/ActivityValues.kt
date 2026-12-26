@@ -22,7 +22,6 @@ package eu.faircode.xlua
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.OnBackPressedCallback
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
@@ -40,7 +39,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -49,11 +47,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -71,7 +69,6 @@ import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -100,17 +97,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -377,17 +371,9 @@ class ActivityValues : ActivityBase() {
         }
 
         // Changes which are not saved ask first; the search and the pages close before, see ValuesScreen and ValuePicker.kt
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                if (hasChanges()) confirmDiscard(this@ActivityValues::finish, null)
-                else finish()
-            }
-        })
+        confirmLeaving(::hasChanges)
 
-        setContentView(ComposeView(this).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent { DoppelTheme { ValuesPages() } }
-        })
+        setContentView(composeView(this) { ValuesPages() })
 
         load()
     }
@@ -476,14 +462,16 @@ class ActivityValues : ActivityBase() {
             }
         }, Consumer { ex ->
             // Without the form there is nothing to show; the form shown before stays
-            val text = if (form.isEmpty()) Ui.failure(this, TAG, ex) else null
-            postUnlessGone {
-                loading = false
-                failure = text
-            }
-            // This screen does not load again by itself
-            if (text == null)
+            if (form.isEmpty())
+                loadFailed(TAG, ex) {
+                    loading = false
+                    failure = it
+                }
+            else {
+                postUnlessGone { loading = false }
+                // This screen does not load again by itself
                 Ui.error(this, TAG, ex, Runnable { load() }, Snackbar.LENGTH_INDEFINITE)
+            }
         })
     }
 
@@ -641,11 +629,10 @@ class ActivityValues : ActivityBase() {
     }
 
     // What applies in the row: the value entered or chosen, else the value for all apps or the default, with a tag
-    // which tells which; for an identifier also its mode
-    private fun rowDisplay(field: Field): Triple<String, Int?, Int?> {
+    // which tells which
+    private fun rowDisplay(field: Field): Pair<String, Int?> {
         val global = category == GLOBAL
         var tag: Int? = null
-        var pill: Int? = null
         val shown: String
         if (FakeIds.isId(field.key)) {
             val mode = modes[field.key] ?: savedMode(field.key)
@@ -670,12 +657,10 @@ class ActivityValues : ActivityBase() {
                             tag = R.string.title_tag_default
                         shown = getDefault(field, inherited)
                     } else shown = entered
-                    pill = R.string.title_mode_fixed
                 }
                 else -> {
                     val boot = if (mode == savedMode(field.key)) bootValues[field.key] else null
                     shown = boot ?: getString(R.string.title_mode_boot)
-                    pill = R.string.title_mode_boot
                 }
             }
         } else if (field.type == TYPE_OPERATOR) {
@@ -706,7 +691,7 @@ class ActivityValues : ActivityBase() {
                 else -> getDefault(field, null)
             }
         }
-        return Triple(shown, tag, pill)
+        return shown to tag
     }
 
     private fun validationRule(key: String): Int? = when (key) {
@@ -1065,30 +1050,19 @@ class ActivityValues : ActivityBase() {
                 ) {
                     if (packageName != null)
                         item(key = "own") {
-                            FilterChip(
-                                selected = ownOnly,
-                                onClick = { ownOnly = !ownOnly },
-                                label = { Text(stringResource(R.string.title_own_count, ownCount())) },
-                                leadingIcon = {
-                                    Icon(painterResource(R.drawable.ic_filter), null, Modifier.size(16.dp))
-                                },
-                                modifier = Modifier.semantics {
+                            ChoiceChip(
+                                ownOnly,
+                                stringResource(R.string.title_own_count, ownCount()),
+                                Modifier.semantics {
                                     contentDescription = resources.getString(R.string.title_own_filter)
                                 },
-                                shape = CircleShape,
-                                colors = chipColors(),
-                                border = null
-                            )
+                                leadingIcon = {
+                                    Icon(painterResource(R.drawable.ic_filter), null, Modifier.size(16.dp))
+                                }
+                            ) { ownOnly = !ownOnly }
                         }
                     items(visible.size, key = { visible[it].first.title }) { index ->
-                        FilterChip(
-                            selected = selectedIndex == index,
-                            onClick = { jumpTo(index) },
-                            label = { Text(stringResource(visible[index].first.title)) },
-                            shape = CircleShape,
-                            colors = chipColors(),
-                            border = null
-                        )
+                        ChoiceChip(selectedIndex == index, stringResource(visible[index].first.title)) { jumpTo(index) }
                     }
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainerHigh)
@@ -1106,9 +1080,7 @@ class ActivityValues : ActivityBase() {
                             .onGloballyPositioned {
                                 headerBottom = (it.positionInParent().y + it.size.height).toInt()
                             },
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        style = secondaryText()
                     )
 
                     visible.forEachIndexed { index, (section, fields) ->
@@ -1123,11 +1095,7 @@ class ActivityValues : ActivityBase() {
                         EmptyMessage(stringResource(R.string.title_no_matches), Modifier.fillMaxWidth())
                 }
 
-                val problem = failure
-                if (loading)
-                    Loading(Modifier.align(Alignment.Center))
-                else if (problem != null)
-                    LoadFailed(problem, ::load, Modifier.align(Alignment.Center))
+                LoadState(loading, failure, ::load)
             }
 
             // The bar of the changes, while there are some, with how many values changed
@@ -1195,7 +1163,7 @@ class ActivityValues : ActivityBase() {
         val global = category == GLOBAL
         val own = isOwn(field)
         val open = field.key in expanded
-        val (shown, tag, pill) = rowDisplay(field)
+        val (shown, tag) = rowDisplay(field)
         val mode = modes[field.key] ?: savedMode(field.key)
         val error = if (errorKey == field.key) errorText else null
         val dimmed = locationDimmed(field)
@@ -1250,11 +1218,6 @@ class ActivityValues : ActivityBase() {
                     }
                 }
 
-                if (pill != null && own && !FakeIds.isId(field.key)) {
-                    Spacer(Modifier.size(8.dp))
-                    ValuePill(stringResource(pill))
-                }
-
                 // An identifier on the screen of an app has no arrow: its row has the choice and the switch, for room
                 if (isPicked(field))
                     Icon(
@@ -1264,12 +1227,7 @@ class ActivityValues : ActivityBase() {
                         tint = MaterialTheme.colorScheme.outline
                     )
                 else if (own && (global || !FakeIds.isId(field.key)))
-                    Icon(
-                        painterResource(R.drawable.ic_expand),
-                        null,
-                        Modifier.padding(start = 8.dp).size(20.dp).rotate(if (open) 180f else 0f),
-                        tint = MaterialTheme.colorScheme.outline
-                    )
+                    ExpandArrow(open, Modifier.padding(start = 8.dp))
 
                 if (!global) {
                     Spacer(Modifier.size(8.dp))
@@ -1330,9 +1288,7 @@ class ActivityValues : ActivityBase() {
                 Text(
                     readersText.orEmpty(),
                     Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    style = secondaryText()
                 )
                 if (!global && app != null && unrestricted.isNotEmpty()) {
                     // Screen readers tell which groups a tap restricts
@@ -1385,10 +1341,10 @@ class ActivityValues : ActivityBase() {
         val installed = remember(apps) { apps.mapTo(HashSet()) { it.packageName } }
         var chosen by remember(text) { mutableStateOf(entries.filter { it in installed }.toSet()) }
         var query by remember { mutableStateOf("") }
-        val search = query.trim()
-        val shown = apps.filter {
-            search.isEmpty() || (it.label ?: "").contains(search, true) || it.packageName.contains(search, true) ||
-                    it.uid.toString() == search
+        val shown = remember(apps, query) {
+            val typed = query.trim()
+            val search = Ui.Query(typed)
+            apps.filter { search.`in`(it.label) || search.`in`(it.packageName) || it.uid.toString() == typed }
         }
         AlertDialog(
             onDismissRequest = onDismiss,

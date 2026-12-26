@@ -234,7 +234,7 @@ private fun Details(entry: Entry, onShowValues: () -> Unit, onOpenApp: () -> Uni
     val changes = entry.changes
     val shown = changes?.changes?.take(MAX_CHANGES).orEmpty()
     // The names are a column as wide as the widest one, unless it would leave the values no room
-    val style = metaStyle()
+    val style = secondaryText()
     val names = when {
         changes != null -> shown.map { it.label } + hook
         entry.hasValues -> listOf(real, fake, hook)
@@ -309,7 +309,7 @@ private fun Field(name: String, width: Dp, value: @Composable () -> Unit) {
             Modifier
                 .width(width)
                 .alignByBaseline(),
-            style = metaStyle()
+            style = secondaryText()
         )
         Box(
             Modifier
@@ -355,7 +355,7 @@ internal fun ValueSheet(entry: Entry, onDismiss: () -> Unit) {
             Text(
                 stringResource(R.string.title_pair, entry.app.getLabel(), entry.hookName),
                 Modifier.padding(top = 2.dp),
-                style = metaStyle()
+                style = secondaryText()
             )
             WholeValue(
                 stringResource(R.string.title_log_real),
@@ -394,9 +394,6 @@ private fun marked(parts: List<ValueChanges.Part>, style: SpanStyle, text: (Valu
             if (part.changed) withStyle(style) { append(text(part)) } else append(text(part))
     }
 
-@Composable
-private fun metaStyle() = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-
 // Screen readers do not tell the struck through real value from the fake value on its pill
 @Composable
 private fun RealValue(value: String, maxLines: Int, onLayout: (TextLayoutResult) -> Unit = {}) {
@@ -404,7 +401,7 @@ private fun RealValue(value: String, maxLines: Int, onLayout: (TextLayoutResult)
     Text(
         text = value,
         modifier = Modifier.semantics { contentDescription = description },
-        style = metaStyle().copy(
+        style = secondaryText().copy(
             fontFamily = Mono,
             textDirection = TextDirection.Content,
             textDecoration = TextDecoration.LineThrough

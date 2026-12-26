@@ -27,18 +27,13 @@ import org.junit.Test
 // and the sections collapsed at first
 class AppsFilterTest {
     private fun row(name: String, uid: Int, system: Boolean, restricted: Int, unscoped: Boolean = false) =
-        AdapterApp.Row().apply {
-            app = XApp().apply {
-                packageName = "com.example.$name"
-                label = name.replaceFirstChar { it.uppercase() }
-                this.uid = uid
-                this.system = system
-                assignments = ArrayList()
-            }
-            groups = 29
-            this.restricted = restricted
-            inScope = !unscoped
-        }
+        AppList.Row(XApp().apply {
+            packageName = "com.example.$name"
+            label = name.replaceFirstChar { it.uppercase() }
+            this.uid = uid
+            this.system = system
+            assignments = ArrayList()
+        }, groups = 29, restricted = restricted, inScope = !unscoped)
 
     private val rows = listOf(
         row("maps", 10100, system = false, restricted = 29),
@@ -48,45 +43,45 @@ class AppsFilterTest {
         row("shop", 10104, system = false, restricted = 29, unscoped = true)
     )
 
-    private fun shown(filter: AdapterApp.Filter, query: String): List<String> =
+    private fun shown(filter: AppList.Filter, query: String): List<String> =
         AppsState(Prefs(mapOf("apps_filter" to filter.name))).apply {
             rows = this@AppsFilterTest.rows
             this.query = query
         }.shownRows().map { it.app.label }
 
     @Test fun filterAlone() {
-        assertEquals(listOf("Maps", "Chat", "Shop"), shown(AdapterApp.Filter.USER, ""))
-        assertEquals(listOf("Camera", "Clock"), shown(AdapterApp.Filter.SYSTEM, ""))
-        assertEquals(5, shown(AdapterApp.Filter.ALL, "").size)
+        assertEquals(listOf("Maps", "Chat", "Shop"), shown(AppList.Filter.USER, ""))
+        assertEquals(listOf("Camera", "Clock"), shown(AppList.Filter.SYSTEM, ""))
+        assertEquals(5, shown(AppList.Filter.ALL, "").size)
     }
 
     // An app outside the framework scope is not restricted, also for the search
     @Test fun restrictedAndUnrestricted() {
-        assertEquals(listOf("Maps", "Camera"), shown(AdapterApp.Filter.ALL, "!"))
-        assertEquals(listOf("Chat", "Clock", "Shop"), shown(AdapterApp.Filter.ALL, "?"))
+        assertEquals(listOf("Maps", "Camera"), shown(AppList.Filter.ALL, "!"))
+        assertEquals(listOf("Chat", "Clock", "Shop"), shown(AppList.Filter.ALL, "?"))
     }
 
     @Test fun systemAndUser() {
-        assertEquals(listOf("Camera", "Clock"), shown(AdapterApp.Filter.ALL, "#"))
-        assertEquals(listOf("Maps", "Chat", "Shop"), shown(AdapterApp.Filter.ALL, "@"))
-        assertEquals(listOf("Camera"), shown(AdapterApp.Filter.ALL, "!#"))
-        assertEquals(listOf("Chat", "Shop"), shown(AdapterApp.Filter.ALL, " ?@ "))
+        assertEquals(listOf("Camera", "Clock"), shown(AppList.Filter.ALL, "#"))
+        assertEquals(listOf("Maps", "Chat", "Shop"), shown(AppList.Filter.ALL, "@"))
+        assertEquals(listOf("Camera"), shown(AppList.Filter.ALL, "!#"))
+        assertEquals(listOf("Chat", "Shop"), shown(AppList.Filter.ALL, " ?@ "))
         // Within the filter only
-        assertEquals(emptyList<String>(), shown(AdapterApp.Filter.USER, "#"))
+        assertEquals(emptyList<String>(), shown(AppList.Filter.USER, "#"))
     }
 
     @Test fun textAndUid() {
-        assertEquals(listOf("Camera"), shown(AdapterApp.Filter.ALL, "CAM"))
-        assertEquals(listOf("Clock"), shown(AdapterApp.Filter.ALL, "?#CL"))
-        assertEquals(listOf("Chat"), shown(AdapterApp.Filter.ALL, "10101"))
-        assertEquals(listOf("Maps"), shown(AdapterApp.Filter.ALL, "com.example.maps"))
-        assertEquals(emptyList<String>(), shown(AdapterApp.Filter.ALL, "!chat"))
+        assertEquals(listOf("Camera"), shown(AppList.Filter.ALL, "CAM"))
+        assertEquals(listOf("Clock"), shown(AppList.Filter.ALL, "?#CL"))
+        assertEquals(listOf("Chat"), shown(AppList.Filter.ALL, "10101"))
+        assertEquals(listOf("Maps"), shown(AppList.Filter.ALL, "com.example.maps"))
+        assertEquals(emptyList<String>(), shown(AppList.Filter.ALL, "!chat"))
     }
 
     // A first start shows its apps: all apps is the only section then
     @Test fun noSectionCollapsedAtFirst() {
-        assertEquals(emptyList<AdapterApp.Section>(), AppsState(Prefs(emptyMap())).collapsed.toList())
-        assertEquals(listOf(AdapterApp.Section.ALL), AppsState(Prefs(mapOf("apps_collapsed" to "ALL"))).collapsed.toList())
+        assertEquals(emptyList<AppList.Section>(), AppsState(Prefs(emptyMap())).collapsed.toList())
+        assertEquals(listOf(AppList.Section.ALL), AppsState(Prefs(mapOf("apps_collapsed" to "ALL"))).collapsed.toList())
     }
 
     // Read only: AppsState reads the filter, the sort and the collapsed sections

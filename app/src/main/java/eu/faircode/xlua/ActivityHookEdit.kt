@@ -52,15 +52,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -85,36 +82,31 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDirection
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.res.ResourcesCompat
 import com.google.android.material.snackbar.Snackbar
-import org.json.JSONArray
-import org.json.JSONObject
-import org.luaj.vm2.LuaError
-import org.luaj.vm2.compiler.LuaC
 import java.io.ByteArrayInputStream
 import java.nio.charset.StandardCharsets
 import java.util.UUID
 import java.util.function.Consumer
 import java.util.function.Supplier
 import java.util.regex.Pattern
+import org.json.JSONArray
+import org.json.JSONObject
+import org.luaj.vm2.LuaError
+import org.luaj.vm2.compiler.LuaC
 
 // How Lua names the script which ActivityHookEdit.check compiles
 private val SCRIPT_ERROR = Regex("\\[string \"script\"\\]:(\\d+): (.*)", RegexOption.DOT_MATCHES_ALL)
@@ -294,13 +286,8 @@ class ActivityHookEdit : ActivityBase() {
 
         spinner = (hookId != null)
 
-        setContentView(ComposeView(this).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent {
-                DoppelTheme {
-                    HookEditScreen()
-                }
-            }
+        setContentView(composeView(this) {
+            HookEditScreen()
         })
 
         // A definition which is still loading has no changes
@@ -799,7 +786,6 @@ class ActivityHookEdit : ActivityBase() {
 
     @Composable
     private fun EditorBar() {
-        var menu by remember { mutableStateOf(false) }
         val current = hook
         val title = hookId ?: stringResource(R.string.title_hook_new)
         val subtitle = when {
@@ -808,89 +794,26 @@ class ActivityHookEdit : ActivityBase() {
             builtinIds.contains(current.id) -> R.string.title_hook_overridden
             else -> R.string.title_hook_custom
         }
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .padding(end = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = { onBackPressedDispatcher.onBackPressed() }) {
-                Icon(
-                    painterResource(R.drawable.ic_arrow_back),
-                    contentDescription = stringResource(R.string.title_back)
-                )
-            }
-            Column(
-                Modifier
-                    .weight(1f)
-                    .padding(start = 16.dp, end = 8.dp)
-            ) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (subtitle != null)
-                    Text(
-                        stringResource(subtitle),
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-            }
-            IconButton(
-                onClick = { save() },
+        Toolbar(title, subtitle?.let { stringResource(it) }, { onBackPressedDispatcher.onBackPressed() }) {
+            ActionButton(
+                R.drawable.ic_check,
+                stringResource(R.string.menu_save),
                 enabled = (hookId == null || !loading) && Data.canChangeHooks()
-            ) {
-                Icon(
-                    painterResource(R.drawable.ic_check),
-                    contentDescription = stringResource(R.string.menu_save)
-                )
-            }
+            ) { save() }
             if (current != null) {
-                Box {
-                    IconButton(onClick = { menu = true }) {
-                        Icon(
-                            painterResource(R.drawable.ic_more),
-                            contentDescription = stringResource(R.string.title_more)
-                        )
-                    }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.menu_export)) },
-                            onClick = {
-                                menu = false
-                                Ui.pick(
-                                    this@ActivityHookEdit,
-                                    exportLauncher,
-                                    name.trim().replace(NOT_FILE_NAME, "_") + ".json"
-                                )
-                            }
-                        )
-                        if (!current.isBuiltin)
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        stringResource(
-                                            if (builtinIds.contains(current.id))
-                                                R.string.menu_restore_builtin
-                                            else
-                                                R.string.menu_delete
-                                        )
-                                    )
-                                },
-                                enabled = Data.canChangeHooks(),
-                                onClick = {
-                                    menu = false
-                                    delete()
-                                }
-                            )
-                    }
+                val export = MenuAction(R.string.menu_export) {
+                    Ui.pick(this@ActivityHookEdit, exportLauncher, name.trim().replace(NOT_FILE_NAME, "_") + ".json")
                 }
+                if (current.isBuiltin)
+                    MoreMenu(export)
+                else
+                    MoreMenu(
+                        export,
+                        MenuAction(
+                            if (builtinIds.contains(current.id)) R.string.menu_restore_builtin else R.string.menu_delete,
+                            enabled = Data.canChangeHooks()
+                        ) { delete() }
+                    )
             }
         }
     }

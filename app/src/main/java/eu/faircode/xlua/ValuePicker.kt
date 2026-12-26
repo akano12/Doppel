@@ -40,9 +40,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -157,14 +155,10 @@ private fun Areas(area: Int, onArea: (Int) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         items((-1..names.lastIndex).toList()) { index ->
-            FilterChip(
-                selected = index == area,
-                onClick = { onArea(index) },
-                label = { Text(if (index < 0) stringResource(R.string.title_section_all) else names[index]) },
-                shape = CircleShape,
-                colors = chipColors(),
-                border = null
-            )
+            ChoiceChip(
+                index == area,
+                if (index < 0) stringResource(R.string.title_section_all) else names[index]
+            ) { onArea(index) }
         }
     }
 }
@@ -297,7 +291,7 @@ private fun PickerPage(
                         else if (index > 0)
                             item(contentType = "space") { Box(Modifier.size(12.dp)) }
                         itemsIndexed(section.rows, contentType = { _, _ -> "row" }) { at, row ->
-                            Row(row, at == 0, at == section.rows.lastIndex)
+                            PickerRowItem(row, at == 0, at == section.rows.lastIndex)
                         }
                     }
                 }
@@ -306,7 +300,7 @@ private fun PickerPage(
 }
 
 @Composable
-private fun Row(row: PickerRow, first: Boolean, last: Boolean) {
+private fun PickerRowItem(row: PickerRow, first: Boolean, last: Boolean) {
     val shape = RoundedCornerShape(16.dp)
     Row(
         Modifier.fillMaxWidth()

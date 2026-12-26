@@ -21,60 +21,28 @@ package eu.faircode.xlua
 
 import androidx.activity.OnBackPressedDispatcher
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
 
 private enum class DownloadFilter(@StringRes val title: Int) {
     ALL(R.string.title_all),
@@ -88,6 +56,13 @@ private enum class DownloadFilter(@StringRes val title: Int) {
         AVAILABLE -> state == DownloadState.AVAILABLE
         INSTALLED -> state != DownloadState.AVAILABLE
         UPDATES -> state == DownloadState.UPDATE
+    }
+
+    fun of(counts: DownloadCounts): Int = when (this) {
+        ALL -> counts.all
+        AVAILABLE -> counts.available
+        INSTALLED -> counts.installed
+        UPDATES -> counts.updates
     }
 }
 
@@ -127,10 +102,7 @@ internal fun DownloadsScreen(
     onDismissInstall: () -> Unit
 ) {
     val context = LocalContext.current
-    val density = LocalDensity.current
-    val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
-    val largeText = density.fontScale > 1.3f
 
     // A search restored with the screen is shown again, without the keyboard
     var query by rememberSaveable { mutableStateOf("") }
@@ -151,24 +123,17 @@ internal fun DownloadsScreen(
             filter = option
         }
     }
-    val openSearch = { searchOpen = true }
     // Back closes the search first
     BackCallback(dispatcher, searchOpen) { closeSearch() }
     SearchKeyboard(searchOpen, focusRequester)
 
     // The summary, the chips and the updates count all definitions, whatever the search
-    var available = 0
-    var installed = 0
-    var updates = 0
-    for (entry in data.all)
-        when (downloadState(entry, data.installed)) {
-            DownloadState.AVAILABLE -> available++
-            DownloadState.INSTALLED -> installed++
-            DownloadState.UPDATE -> {
-                installed++
-                updates++
-            }
-        }
+    val counts = remember(data.all, data.installed) { DownloadCounts(data.all, data.installed) }
+    val updates = counts.updates
+    val filterLabel: @Composable (DownloadFilter) -> String = { option ->
+        val title = stringResource(option.title)
+        if (data.loaded) stringResource(R.string.title_count, title, option.of(counts)) else title
+    }
     val collections = data.all.map { it.collection }.toSet().size
     val definitionsText = pluralStringResource(
         R.plurals.title_definition_count,
@@ -180,16 +145,15 @@ internal fun DownloadsScreen(
         collections,
         collections
     )
-    val installedText = if (installed > 0)
-        pluralStringResource(R.plurals.title_installed_count, installed, installed)
+    val installedText = if (counts.installed > 0)
+        pluralStringResource(R.plurals.title_installed_count, counts.installed, counts.installed)
     else
         null
     val summary = if (data.all.isEmpty())
         null
     else
         listOfNotNull(definitionsText, collectionsText, installedText).joinToString(" · ")
-    val filterTitle = stringResource(filter.title)
-    val compactSubtitle = stringResource(R.string.title_pair, definitionsText, filterTitle)
+    val compactSubtitle = stringResource(R.string.title_pair, definitionsText, stringResource(filter.title))
 
     // One collection is open at a time, like the groups of the Hooks tab, at first the first one;
     // searching or filtering shows all collections with matches
@@ -251,23 +215,10 @@ internal fun DownloadsScreen(
         else -> R.string.title_no_matches
     }
 
-    var headerHeight by remember { mutableIntStateOf(0) }
-    val compactAlpha by remember {
-        derivedStateOf {
-            compactHeaderAlpha(
-                listState.firstVisibleItemScrollOffset,
-                headerHeight,
-                pastHeader = listState.firstVisibleItemIndex > 0
-            )
-        }
-    }
+    val header = rememberFadingHeader(listState)
+    val openSearch = rememberSearchOpener(listState) { searchOpen = true }
 
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface)
-            .windowInsetsPadding(screenInsets())
-    ) {
+    Screen {
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
@@ -279,24 +230,16 @@ internal fun DownloadsScreen(
                     query = query,
                     summary = summary,
                     filter = filter,
-                    loaded = data.loaded,
-                    all = data.all.size,
-                    available = available,
-                    installed = installed,
-                    updates = updates,
+                    filterLabel = filterLabel,
                     focusRequester = focusRequester,
-                    headerAlpha = 1f - compactAlpha,
-                    onHeaderHeight = { height ->
-                        if (height != headerHeight)
-                            headerHeight = height
-                    },
+                    modifier = header.fadingOut,
                     onQuery = {
                         // Another search opens all collections again
                         closed.clear()
                         query = it
                     },
                     onFilter = selectFilter,
-                    onSearch = { if (searchOpen) closeSearch() else openSearch() },
+                    onSearch = { if (searchOpen) closeSearch() else searchOpen = true },
                     onBack = onBack
                 )
             }
@@ -361,12 +304,11 @@ internal fun DownloadsScreen(
                         entry = row.entry,
                         first = row.first,
                         last = row.last,
-                        isFirst = index == 0,
                         isLast = index == rows.lastIndex,
                         state = downloadState(row.entry, data.installed),
                         installedHook = data.installed[row.entry.key],
                         builtin = data.builtinIds.contains(row.entry.key),
-                        // Of thousands of installed definitions, so not again for each frame of the header's fade
+                        // Of thousands of installed definitions
                         overlaps = remember(row.entry, data.installed, data.collection) {
                             downloadOverlaps(row.entry, data.installed, data.collection)
                         },
@@ -385,33 +327,19 @@ internal fun DownloadsScreen(
             }
         }
 
-        if (compactAlpha > 0.01f)
-            DownloadsCompactBar(
-                subtitle = compactSubtitle,
-                largeText = largeText,
-                filter = filter,
-                loaded = data.loaded,
-                all = data.all.size,
-                available = available,
-                installed = installed,
-                updates = updates,
-                alpha = compactAlpha,
-                onBack = onBack,
-                onFilter = selectFilter,
-                onSearch = {
-                    // The field of the search is in the header, which takes the focus once it is back in view
-                    scope.launch {
-                        listState.animateScrollToItem(0)
-                        if (!searchOpen)
-                            openSearch()
-                    }
-                }
+        CompactBar(header, stringResource(R.string.title_downloads), compactSubtitle, onBack) {
+            ChoiceMenu(
+                R.drawable.ic_filter,
+                stringResource(if (data.loaded) R.string.title_filter_by else R.string.title_filter, filterLabel(filter)),
+                DownloadFilter.entries,
+                filter,
+                label = filterLabel,
+                onSelect = selectFilter
             )
+            SearchButton(openSearch)
+        }
 
-        if (loading)
-            Loading(Modifier.align(Alignment.Center))
-        else if (failure != null)
-            LoadFailed(failure, onRetry, Modifier.align(Alignment.Center))
+        LoadState(loading, failure, onRetry)
     }
 
     installRequest?.let { request ->
@@ -429,211 +357,33 @@ private fun DownloadsHeader(
     query: String,
     summary: String?,
     filter: DownloadFilter,
-    loaded: Boolean,
-    all: Int,
-    available: Int,
-    installed: Int,
-    updates: Int,
+    filterLabel: @Composable (DownloadFilter) -> String,
     focusRequester: FocusRequester,
-    headerAlpha: Float,
-    onHeaderHeight: (Int) -> Unit,
+    modifier: Modifier,
     onQuery: (String) -> Unit,
     onFilter: (DownloadFilter) -> Unit,
     onSearch: () -> Unit,
     onBack: () -> Unit
 ) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .graphicsLayer { alpha = headerAlpha }
-            .onGloballyPositioned { onHeaderHeight(it.size.height) }
-    ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .padding(start = 4.dp, end = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(
-                    painterResource(R.drawable.ic_arrow_back),
-                    contentDescription = stringResource(R.string.title_back)
-                )
-            }
-            if (searchOpen)
-                SearchField(
-                    query = query,
-                    hint = stringResource(R.string.title_search_downloads),
-                    onQueryChange = onQuery,
-                    modifier = Modifier.weight(1f).padding(start = 4.dp, end = 8.dp),
-                    focusRequester = focusRequester
-                )
-            else {
-                Column(Modifier.weight(1f).padding(start = 8.dp)) {
-                    Text(
-                        text = stringResource(R.string.title_downloads),
-                        modifier = Modifier.semantics { heading() },
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    )
-                    if (summary != null)
-                        Text(
-                            text = summary,
-                            modifier = Modifier.padding(top = 2.dp),
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                }
-                SearchButton(onSearch)
-            }
-        }
-
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(start = 16.dp, top = 8.dp, end = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            DownloadFilter.entries.forEach { option ->
-                FilterChip(
-                    selected = option == filter,
-                    onClick = { onFilter(option) },
-                    label = {
-                        Text(
-                            downloadFilterLabel(
-                                option,
-                                loaded,
-                                all,
-                                available,
-                                installed,
-                                updates
-                            )
-                        )
-                    },
-                    shape = CircleShape,
-                    colors = chipColors(),
-                    border = null
-                )
-            }
-        }
+    Column(modifier.fillMaxWidth()) {
+        SearchToolbar(
+            title = stringResource(R.string.title_downloads),
+            hint = stringResource(R.string.title_search_downloads),
+            searchOpen = searchOpen,
+            query = query,
+            focus = focusRequester,
+            onBack = onBack,
+            onSearch = onSearch,
+            onQuery = onQuery,
+            summary = summary
+        )
+        FilterChips(
+            DownloadFilter.entries,
+            filter,
+            label = filterLabel,
+            modifier = Modifier.fillMaxWidth(),
+            padding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp),
+            onSelect = onFilter
+        )
     }
-}
-
-@Composable
-private fun DownloadsCompactBar(
-    subtitle: String,
-    largeText: Boolean,
-    filter: DownloadFilter,
-    loaded: Boolean,
-    all: Int,
-    available: Int,
-    installed: Int,
-    updates: Int,
-    alpha: Float,
-    onBack: () -> Unit,
-    onFilter: (DownloadFilter) -> Unit,
-    onSearch: () -> Unit
-) {
-    var filterMenu by remember { mutableStateOf(false) }
-    val filterDescription = stringResource(
-        if (loaded) R.string.title_filter_by else R.string.title_filter,
-        downloadFilterLabel(filter, loaded, all, available, installed, updates)
-    )
-    CompactBar(alpha = alpha, startPadding = 4.dp) {
-        IconButton(onClick = onBack) {
-            Icon(
-                painterResource(R.drawable.ic_arrow_back),
-                contentDescription = stringResource(R.string.title_back)
-            )
-        }
-        Spacer(Modifier.width(8.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.title_downloads),
-                style = MaterialTheme.typography.titleLarge.copy(
-                    color = MaterialTheme.colorScheme.onSurface
-                ),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (!largeText)
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-        }
-        Box {
-            IconButton(onClick = { filterMenu = true }) {
-                Icon(
-                    painterResource(R.drawable.ic_filter),
-                    contentDescription = filterDescription
-                )
-            }
-            DropdownMenu(
-                expanded = filterMenu,
-                onDismissRequest = { filterMenu = false }
-            ) {
-                DownloadFilter.entries.forEach { option ->
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                downloadFilterLabel(
-                                    option,
-                                    loaded,
-                                    all,
-                                    available,
-                                    installed,
-                                    updates
-                                )
-                            )
-                        },
-                        onClick = {
-                            filterMenu = false
-                            onFilter(option)
-                        },
-                        trailingIcon = if (option == filter) {
-                            { Icon(painterResource(R.drawable.ic_check), contentDescription = null) }
-                        } else null
-                    )
-                }
-            }
-        }
-        IconButton(onClick = onSearch) {
-            Icon(
-                painterResource(R.drawable.ic_search),
-                contentDescription = stringResource(R.string.menu_search)
-            )
-        }
-    }
-}
-
-@Composable
-private fun downloadFilterLabel(
-    option: DownloadFilter,
-    loaded: Boolean,
-    all: Int,
-    available: Int,
-    installed: Int,
-    updates: Int
-): String {
-    val title = stringResource(option.title)
-    if (!loaded)
-        return title
-    val count = when (option) {
-        DownloadFilter.ALL -> all
-        DownloadFilter.AVAILABLE -> available
-        DownloadFilter.INSTALLED -> installed
-        DownloadFilter.UPDATES -> updates
-    }
-    return stringResource(R.string.title_count, title, count)
 }

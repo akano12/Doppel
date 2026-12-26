@@ -46,6 +46,7 @@ import androidx.lifecycle.Lifecycle;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.lang.ref.WeakReference;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 // Screens are drawn edge-to-edge and share a background thread for service calls, see Ui.submit
@@ -55,7 +56,6 @@ public abstract class ActivityBase extends AppCompatActivity {
     // The screen before it was recreated for other colors, see recreateSmoothly
     private static Bitmap snapshot = null;
 
-    // The screen in front, see front
     private static WeakReference<Activity> resumed = new WeakReference<>(null);
 
     // The screen in front, unless it is closing or gone, like for a message of work which a screen started
@@ -72,7 +72,7 @@ public abstract class ActivityBase extends AppCompatActivity {
     }
 
     // The colors the screen was created with, see onRestart
-    private String palette;
+    private ApplicationEx.Palette palette;
     private boolean black;
 
     @Override
@@ -91,7 +91,7 @@ public abstract class ActivityBase extends AppCompatActivity {
     @Override
     protected void onRestart() {
         super.onRestart();
-        if (!palette.equals(ApplicationEx.getPalette(this)) || black != ApplicationEx.isBlack(this))
+        if (palette != ApplicationEx.getPalette(this) || black != ApplicationEx.isBlack(this))
             recreate();
     }
 
@@ -160,7 +160,6 @@ public abstract class ActivityBase extends AppCompatActivity {
         dialogs.track(dialog, closed);
     }
 
-    // A dialog of the screen is shown
     protected boolean hasDialog() {
         return dialogs.any();
     }
@@ -181,6 +180,12 @@ public abstract class ActivityBase extends AppCompatActivity {
     // Log an error and show it, from any thread
     protected void error(String tag, Throwable ex) {
         Ui.error(this, tag, ex);
+    }
+
+    // A load failed before the screen had something to show: show gets what it says in the place of its content, see LoadFailed
+    protected void loadFailed(String tag, Throwable ex, Consumer<String> show) {
+        String failure = Ui.failure(this, tag, ex);
+        postUnlessGone(() -> show.accept(failure));
     }
 
     // Run on the background thread, errors are shown; not anymore when the screen is gone

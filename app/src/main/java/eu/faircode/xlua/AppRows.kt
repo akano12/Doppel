@@ -20,7 +20,6 @@
 package eu.faircode.xlua
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -115,7 +114,7 @@ internal fun AppSectionHeader(
         title
     )
     // The title has a line of its own with a large font, which breaks it in the middle of a word beside the button
-    val largeText = LocalDensity.current.fontScale > 1.3f
+    val largeText = isLargeText()
     Column(
         Modifier
             .fillMaxWidth()
@@ -232,11 +231,6 @@ internal fun AppGroupRow(
     val describeClick = stringResource(
         if (open) R.string.title_hide_hooks else R.string.title_show_hooks, title
     )
-    val rotation by animateFloatAsState(
-        targetValue = if (open) 180f else 0f,
-        animationSpec = tween(durationMillis = 200),
-        label = "expand"
-    )
     // The icon is placed again by each scroll: its place is asked when it is tapped, not kept up to date
     var iconPlace by remember(group) { mutableStateOf<LayoutCoordinates?>(null) }
     val groupInfo = if (description == null) null else stringResource(R.string.title_group_info, title)
@@ -275,22 +269,12 @@ internal fun AppGroupRow(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Box(
-                    Modifier
-                        .size(36.dp)
-                        .dimmed(!state.outside)
-                        .clip(CircleShape)
-                        .background(background)
-                        .onGloballyPositioned { iconPlace = it },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painterResource(Groups.getIcon(group)),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        tint = foreground
-                    )
-                }
+                GroupIcon(
+                    Groups.getIcon(group),
+                    background,
+                    foreground,
+                    Modifier.dimmed(!state.outside).onGloballyPositioned { iconPlace = it }
+                )
             }
 
             // Dimmed with its switch, which alone looks much like one which can be turned on; not the arrow, since the hooks
@@ -305,9 +289,7 @@ internal fun AppGroupRow(
                 if (description != null)
                     Text(
                         description,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        ),
+                        style = secondaryText(),
                         // All of it once the group is open
                         maxLines = if (open) Int.MAX_VALUE else 1,
                         overflow = TextOverflow.Ellipsis
@@ -333,15 +315,7 @@ internal fun AppGroupRow(
                     )
                 }
 
-            Icon(
-                painterResource(R.drawable.ic_expand),
-                contentDescription = null,
-                modifier = Modifier
-                    .padding(start = 4.dp, end = 6.dp)
-                    .size(20.dp)
-                    .rotate(rotation),
-                tint = MaterialTheme.colorScheme.outline
-            )
+            ExpandArrow(open, Modifier.padding(start = 4.dp, end = 6.dp))
 
             AppSwitch(
                 checked = restricted,
@@ -353,6 +327,10 @@ internal fun AppGroupRow(
         }
     }
 }
+
+// The times of the highlight of a hook which another screen opened, in milliseconds, see AppScreen
+internal const val HIGHLIGHT_FADE = 500 // In and out
+internal const val HIGHLIGHT_STAY = 1500
 
 @Composable
 internal fun AppHookRow(
@@ -382,9 +360,9 @@ internal fun AppHookRow(
     LaunchedEffect(highlighted) {
         if (highlighted) {
             glow.snapTo(0f)
-            glow.animateTo(1f, tween(durationMillis = 500))
-            delay(1500)
-            glow.animateTo(0f, tween(durationMillis = 500))
+            glow.animateTo(1f, tween(HIGHLIGHT_FADE))
+            delay(HIGHLIGHT_STAY.toLong())
+            glow.animateTo(0f, tween(HIGHLIGHT_FADE))
         } else
             glow.snapTo(0f)
     }

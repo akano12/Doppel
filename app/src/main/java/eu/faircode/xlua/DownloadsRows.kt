@@ -26,7 +26,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -59,7 +58,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
@@ -94,19 +92,7 @@ internal fun UpdatesBanner(
             .padding(start = 14.dp, top = 10.dp, end = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            Modifier
-                .size(36.dp)
-                .background(MaterialTheme.colorScheme.surfaceContainerLowest, CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                painterResource(R.drawable.ic_update),
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-                tint = accent
-            )
-        }
+        GroupIcon(R.drawable.ic_update, MaterialTheme.colorScheme.surfaceContainerLowest, accent)
         Column(
             Modifier
                 .weight(1f)
@@ -145,29 +131,19 @@ internal fun DownloadGroupRow(
     installed: Map<String, XHook>,
     onToggle: () -> Unit
 ) {
-    var installedCount = 0
-    var updates = 0
-    for (entry in collection.entries)
-        when (downloadState(entry, installed)) {
-            DownloadState.AVAILABLE -> Unit
-            DownloadState.INSTALLED -> installedCount++
-            DownloadState.UPDATE -> {
-                installedCount++
-                updates++
-            }
-        }
+    val counts = remember(collection.entries, installed) { DownloadCounts(collection.entries, installed) }
 
     val definitionsText = pluralStringResource(
         R.plurals.title_definition_count,
         collection.entries.size,
         collection.entries.size
     )
-    val installedText = if (installedCount > 0)
-        pluralStringResource(R.plurals.title_installed_count, installedCount, installedCount)
+    val installedText = if (counts.installed > 0)
+        pluralStringResource(R.plurals.title_installed_count, counts.installed, counts.installed)
     else
         null
-    val updatesText = if (updates > 0)
-        pluralStringResource(R.plurals.title_update_count, updates, updates)
+    val updatesText = if (counts.updates > 0)
+        pluralStringResource(R.plurals.title_update_count, counts.updates, counts.updates)
     else
         null
     val offText = if (enabled) null else stringResource(R.string.title_collection_off)
@@ -183,10 +159,6 @@ internal fun DownloadGroupRow(
         meta,
         description
     )
-    val accent = MaterialTheme.colorScheme.secondaryContainer
-    val accentText = MaterialTheme.colorScheme.onSecondaryContainer
-    val neutral = MaterialTheme.colorScheme.surfaceContainerHigh
-    val neutralText = MaterialTheme.colorScheme.onSurfaceVariant
 
     Box(
         Modifier
@@ -204,49 +176,7 @@ internal fun DownloadGroupRow(
                     thickness = 1.dp,
                     color = blockDividerColor(MaterialTheme.colorScheme.surfaceContainerLowest)
                 )
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 58.dp)
-                    .padding(start = 14.dp, top = 10.dp, end = 14.dp, bottom = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    Modifier
-                        .size(36.dp)
-                        .background(if (collection.expanded) accent else neutral, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painterResource(R.drawable.ic_group_custom),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        tint = if (collection.expanded) accentText else neutralText
-                    )
-                }
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .padding(start = 12.dp)
-                ) {
-                    Text(
-                        text = collection.name,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            color = MaterialTheme.colorScheme.onSurface
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = meta,
-                        modifier = Modifier.padding(top = 2.dp),
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        ),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+            CollapsibleRow(R.drawable.ic_group_custom, collection.name, meta, collection.expanded) {
                 if (!enabled)
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -270,28 +200,16 @@ internal fun DownloadGroupRow(
                             )
                         }
                     }
-                Icon(
-                    painterResource(R.drawable.ic_expand),
-                    contentDescription = null,
-                    modifier = Modifier
-                        .padding(start = 8.dp)
-                        .size(20.dp)
-                        .rotate(if (collection.expanded) 180f else 0f),
-                    tint = if (collection.expanded) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.outline
-                )
             }
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DownloadItemRow(
     entry: DownloadEntry,
     first: Boolean,
     last: Boolean,
-    isFirst: Boolean,
     isLast: Boolean,
     state: DownloadState,
     installedHook: XHook?,
@@ -361,114 +279,86 @@ internal fun DownloadItemRow(
         stringResource(R.string.title_update),
         entry.name
     )
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .clip(blockShape(isFirst, isLast))
-            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
-            .clickable(onClick = onOpen)
-    ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .padding(start = 10.dp, end = 10.dp, bottom = if (last) 10.dp else 0.dp)
-        ) {
-            Column(
+    PanelRow(first, last, lastOfCard = isLast, onClick = onOpen) {
+        Column(Modifier.padding(start = 12.dp, top = 10.dp, end = 8.dp, bottom = 4.dp)) {
+            Text(
+                text = entry.name,
+                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Mono),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = meta,
+                modifier = Modifier.padding(top = 2.dp),
+                style = secondaryText(),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            // Shows all of it, also when a tap on the row opens the editor
+            if (hasDescription)
+                Text(
+                    text = entry.description.trim(),
+                    modifier = Modifier.fillMaxWidth().clickable(onClick = onExpand).padding(top = 6.dp),
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        // The descriptions are in English in every language
+                        textDirection = TextDirection.Content
+                    ),
+                    maxLines = if (expanded) Int.MAX_VALUE else 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+            // The badges and the actions share a line; the badges wrap to the next line instead of being
+            // cut off, and their row stays, also without badges, to keep the actions at the end
+            Row(
                 Modifier
                     .fillMaxWidth()
-                    .clip(panelShape(first, last))
-                    .background(MaterialTheme.colorScheme.surface)
+                    .padding(top = 2.dp)
+                    .heightIn(min = 40.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                if (!first)
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                        thickness = 1.dp,
-                        color = panelDividerColor()
-                    )
-                Column(Modifier.padding(start = 12.dp, top = 10.dp, end = 8.dp, bottom = 4.dp)) {
-                    Text(
-                        text = entry.name,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontFamily = Mono),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = meta,
-                        modifier = Modifier.padding(top = 2.dp),
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        ),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    // Shows all of it, also when a tap on the row opens the editor
-                    if (hasDescription)
-                        Text(
-                            text = entry.description.trim(),
-                            modifier = Modifier.fillMaxWidth().clickable(onClick = onExpand).padding(top = 6.dp),
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                // The descriptions are in English in every language
-                                textDirection = TextDirection.Content
-                            ),
-                            maxLines = if (expanded) Int.MAX_VALUE else 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-
-                    // The badges and the actions share a line; the badges wrap to the next line instead of being
-                    // cut off, and their row stays, also without badges, to keep the actions at the end
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(top = 2.dp)
-                            .heightIn(min = 40.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        FlowRow(
-                            modifier = Modifier.weight(1f),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            badges.forEach { (text, style) -> DownloadBadge(text, style) }
-                        }
-
-                        val canChange = Data.canChangeHooks()
-                        // Installed definitions can be removed, also when there is an update
-                        if (state != DownloadState.AVAILABLE)
-                            TextButton(
-                                onClick = onRemove,
-                                enabled = canChange,
-                                modifier = Modifier
-                                    .padding(start = 6.dp)
-                                    .semantics { contentDescription = removeDescription }
-                            ) {
-                                Text(stringResource(R.string.title_remove))
-                            }
-                        if (state == DownloadState.INSTALLED)
-                            InstalledLabel()
-                        if (state == DownloadState.AVAILABLE)
-                            FilledTonalButton(
-                                onClick = onInstall,
-                                enabled = canChange,
-                                modifier = Modifier.semantics {
-                                    contentDescription = installDescription
-                                }
-                            ) {
-                                Text(stringResource(R.string.title_install))
-                            }
-                        if (state == DownloadState.UPDATE)
-                            Button(
-                                onClick = onInstall,
-                                enabled = canChange,
-                                modifier = Modifier.semantics {
-                                    contentDescription = updateDescription
-                                }
-                            ) {
-                                Text(stringResource(R.string.title_update))
-                            }
-                    }
+                FlowRow(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    badges.forEach { (text, style) -> DownloadBadge(text, style) }
                 }
+
+                val canChange = Data.canChangeHooks()
+                // Installed definitions can be removed, also when there is an update
+                if (state != DownloadState.AVAILABLE)
+                    TextButton(
+                        onClick = onRemove,
+                        enabled = canChange,
+                        modifier = Modifier
+                            .padding(start = 6.dp)
+                            .semantics { contentDescription = removeDescription }
+                    ) {
+                        Text(stringResource(R.string.title_remove))
+                    }
+                if (state == DownloadState.INSTALLED)
+                    InstalledLabel()
+                if (state == DownloadState.AVAILABLE)
+                    FilledTonalButton(
+                        onClick = onInstall,
+                        enabled = canChange,
+                        modifier = Modifier.semantics {
+                            contentDescription = installDescription
+                        }
+                    ) {
+                        Text(stringResource(R.string.title_install))
+                    }
+                if (state == DownloadState.UPDATE)
+                    Button(
+                        onClick = onInstall,
+                        enabled = canChange,
+                        modifier = Modifier.semantics {
+                            contentDescription = updateDescription
+                        }
+                    ) {
+                        Text(stringResource(R.string.title_update))
+                    }
             }
         }
     }

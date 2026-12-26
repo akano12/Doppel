@@ -19,10 +19,8 @@
 
 package eu.faircode.xlua
 
-import android.content.Context
 import android.graphics.Canvas
 import android.icu.text.DateFormatSymbols
-import android.text.format.DateFormat
 import android.text.format.DateUtils
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -44,7 +42,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -54,19 +51,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -75,14 +65,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.createBitmap
-import java.util.Calendar
 
 @Composable
 internal fun SettingsScreen(
@@ -99,29 +86,21 @@ internal fun SettingsScreen(
     onReport: () -> Unit,
     onLanguage: () -> Unit,
     onTheme: (String) -> Unit,
-    onPalette: (String) -> Unit,
+    onPalette: (ApplicationEx.Palette) -> Unit,
     onIcon: (Int) -> Unit,
     onBlack: (Boolean) -> Unit
 ) {
-    val largeText = LocalDensity.current.fontScale > 1.3f
+    val largeText = isLargeText()
     val navSpace = rememberNavSpace()
     val scroll = rememberScrollState()
 
-    // The header scrolls away; the compact bar fades in over the last part of it, see SettingsCompactBar
-    var headerHeight by remember { mutableIntStateOf(0) }
-    val compactAlpha by remember {
-        derivedStateOf { compactHeaderAlpha(scroll.value, headerHeight) }
-    }
+    val header = rememberFadingHeader(scroll)
 
     val status = data.statusRes?.let { stringResource(it) }
     val compactSubtitle = if (status == null) data.versionText
     else stringResource(R.string.title_pair, status, data.versionText)
 
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface)
-    ) {
+    Screen(insets = false) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -129,21 +108,12 @@ internal fun SettingsScreen(
                 .verticalScroll(scroll)
         ) {
             // The title at the height of the title of the Apps tab
-            Column(
-                Modifier
+            LargeTitle(
+                R.string.nav_settings,
+                header.fadingOut
                     .fillMaxWidth()
-                    .graphicsLayer { alpha = 1f - compactAlpha }
-                    .onGloballyPositioned { headerHeight = it.size.height }
                     .padding(start = 20.dp, top = 32.dp, end = 20.dp, bottom = 12.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.nav_settings),
-                    modifier = Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.headlineMedium.copy(
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                )
-            }
+            )
 
             Column(Modifier.padding(horizontal = 16.dp)) {
                 StatusCard(data, largeText)
@@ -248,13 +218,7 @@ internal fun SettingsScreen(
             }
         }
 
-        if (compactAlpha > 0.01f)
-            SettingsCompactBar(
-                title = stringResource(R.string.nav_settings),
-                subtitle = compactSubtitle,
-                showSubtitle = !largeText,
-                alpha = compactAlpha
-            )
+        CompactBar(header, stringResource(R.string.nav_settings), compactSubtitle)
     }
 }
 
@@ -301,9 +265,7 @@ private fun StatusCard(data: SettingsUi, largeText: Boolean) {
                     Text(
                         text = data.versionText,
                         modifier = Modifier.padding(top = 2.dp),
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        style = secondaryText()
                     )
                 }
             }
@@ -345,26 +307,6 @@ private fun StatCell(@StringRes key: Int, value: String, modifier: Modifier) {
             )
         )
     }
-}
-
-// The days of the week in the order of the language, as Calendar.DAY_OF_WEEK
-@Composable
-internal fun weekDays(): List<Int> {
-    val first = Calendar.getInstance(LocalConfiguration.current.locales[0]).firstDayOfWeek
-    return List(7) { (first - 1 + it) % 7 + 1 }
-}
-
-// The names of the days of the week by Calendar.DAY_OF_WEEK, of the width of DateFormatSymbols
-@Composable
-internal fun dayNames(width: Int): Array<String> =
-    DateFormatSymbols.getInstance(LocalConfiguration.current.locales[0])
-        .getWeekdays(DateFormatSymbols.STANDALONE, width)
-
-internal fun timeText(context: Context, minutes: Int): String {
-    val cal = Calendar.getInstance()
-    cal.set(Calendar.HOUR_OF_DAY, minutes / 60)
-    cal.set(Calendar.MINUTE, minutes % 60)
-    return DateFormat.getTimeFormat(context).format(cal.time)
 }
 
 @Composable
@@ -443,8 +385,8 @@ private fun ThemeRow(selected: String, enabled: Boolean, onTheme: (String) -> Un
 @Composable
 private fun PaletteRow(
     palettes: List<PaletteOption>,
-    selected: String,
-    onPalette: (String) -> Unit
+    selected: ApplicationEx.Palette,
+    onPalette: (ApplicationEx.Palette) -> Unit
 ) {
     Row(
         Modifier
@@ -543,8 +485,8 @@ private fun IconRow(selected: Int, onIcon: (Int) -> Unit) {
                 .weight(1f)
                 .horizontalScroll(rememberScrollState())
         ) {
-            LauncherIcons.ICONS.forEachIndexed { index, icon ->
-                val title = stringResource(LauncherIcons.TITLES[index])
+            LauncherIcons.Icon.entries.forEachIndexed { index, icon ->
+                val title = stringResource(icon.title)
                 Box(
                     Modifier
                         .size(52.dp)
@@ -571,40 +513,10 @@ private fun IconRow(selected: Int, onIcon: (Int) -> Unit) {
                             .padding(4.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        LauncherIcon(icon, Modifier.fillMaxSize())
+                        LauncherIcon(icon.icon, Modifier.fillMaxSize())
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun SettingsCompactBar(
-    title: String,
-    subtitle: String,
-    showSubtitle: Boolean,
-    alpha: Float
-) {
-    CompactBar(alpha = alpha) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge.copy(
-                    color = MaterialTheme.colorScheme.onSurface
-                ),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (showSubtitle)
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
         }
     }
 }

@@ -27,70 +27,67 @@ import org.junit.Test
 import java.text.Collator
 import java.util.Locale
 
-// The sections of the Apps tab, see AdapterApp.Row.getSection
+// The sections of the Apps tab, see AppList.Row.getSection
 class AppSectionsTest {
-    private fun row(): AdapterApp.Row = AdapterApp.Row().apply {
-        app = XApp().apply {
-            packageName = "com.example"
-            uid = 10123
-            installed = NOW - 30 * DAY
-            assignments = ArrayList()
-        }
-        groups = 29
-    }
+    private fun row(): AppList.Row = AppList.Row(XApp().apply {
+        packageName = "com.example"
+        uid = 10123
+        installed = NOW - 30 * DAY
+        assignments = ArrayList()
+    }, groups = 29)
 
     @Test fun failedHookNeedsAttention() {
         val row = row().apply { restricted = 29; assigned = NOW - HOUR; error = true }
-        assertEquals(AdapterApp.Section.ATTENTION, row.getSection(NOW))
+        assertEquals(AppList.Section.ATTENTION, row.getSection(NOW))
     }
 
     @Test fun newAppWithoutRestrictions() {
         val row = row()
         row.app.installed = NOW - 6 * DAY
-        assertEquals(AdapterApp.Section.NEW, row.getSection(NOW))
+        assertEquals(AppList.Section.NEW, row.getSection(NOW))
         row.app.installed = NOW - 8 * DAY
-        assertEquals(AdapterApp.Section.ALL, row.getSection(NOW))
+        assertEquals(AppList.Section.ALL, row.getSection(NOW))
     }
 
     @Test fun newSystemAppIsNotNew() {
         val row = row()
         row.app.installed = NOW - HOUR
         row.app.system = true
-        assertEquals(AdapterApp.Section.ALL, row.getSection(NOW))
+        assertEquals(AppList.Section.ALL, row.getSection(NOW))
     }
 
     @Test fun restrictedNewApp() {
         val row = row().apply { app.installed = NOW - HOUR; restricted = 29; assigned = NOW - HOUR }
-        assertEquals(AdapterApp.Section.RECENT, row.getSection(NOW))
+        assertEquals(AppList.Section.RECENT, row.getSection(NOW))
     }
 
     @Test fun recentForOneDay() {
         val row = row().apply { restricted = 3; used = NOW - 23 * HOUR }
-        assertEquals(AdapterApp.Section.RECENT, row.getSection(NOW))
+        assertEquals(AppList.Section.RECENT, row.getSection(NOW))
         row.used = NOW - 25 * HOUR
-        assertEquals(AdapterApp.Section.ALL, row.getSection(NOW))
+        assertEquals(AppList.Section.ALL, row.getSection(NOW))
         row.assigned = -1
-        assertEquals(AdapterApp.Section.ALL, row.getSection(NOW))
+        assertEquals(AppList.Section.ALL, row.getSection(NOW))
         row.assigned = NOW - HOUR
-        assertEquals(AdapterApp.Section.RECENT, row.getSection(NOW))
+        assertEquals(AppList.Section.RECENT, row.getSection(NOW))
         assertEquals(NOW - HOUR, row.getRecent())
     }
 
     // Nothing is restricted there, whatever was before; unknown is not outside
     @Test fun notRecentOutsideTheScope() {
         val row = row().apply { restricted = 3; used = NOW - HOUR; assigned = NOW - HOUR }
-        assertEquals(AdapterApp.Section.ALL, row.withScope(false).getSection(NOW))
-        assertEquals(AdapterApp.Section.RECENT, row.withScope(true).getSection(NOW))
-        assertEquals(AdapterApp.Section.RECENT, row.withScope(null).getSection(NOW))
-        assertEquals(0, AdapterApp.Summary.of(listOf(row.withScope(false)), AdapterApp.Filter.USER, NOW).recent)
+        assertEquals(AppList.Section.ALL, row.withScope(false).getSection(NOW))
+        assertEquals(AppList.Section.RECENT, row.withScope(true).getSection(NOW))
+        assertEquals(AppList.Section.RECENT, row.withScope(null).getSection(NOW))
+        assertEquals(0, AppList.Summary.of(listOf(row.withScope(false)), AppList.Filter.USER, NOW).recent)
         // What failed is still told
         row.error = true
-        assertEquals(AdapterApp.Section.ATTENTION, row.withScope(false).getSection(NOW))
+        assertEquals(AppList.Section.ATTENTION, row.withScope(false).getSection(NOW))
     }
 
     @Test fun unrestrictedAppIgnoresAssignedTime() {
         val row = row().apply { assigned = NOW - HOUR }
-        assertEquals(AdapterApp.Section.ALL, row.getSection(NOW))
+        assertEquals(AppList.Section.ALL, row.getSection(NOW))
     }
 
     private fun hook(group: String, name: String) = XHook.fromJSON(
@@ -108,11 +105,11 @@ class AppSectionsTest {
         app.assignments.add(kept)
         app.assignments.add(XAssignment(other))
         val available = listOf(location, camera)
-        AdapterApp.setAssigned(app, available, setOf(location.id, camera.id))
+        AppList.setAssigned(app, available, setOf(location.id, camera.id))
         assertEquals(3, app.assignments.size)
         assertTrue(app.assignments.contains(XAssignment(camera)))
         assertEquals(NOW, app.assignments[app.assignments.indexOf(kept)].used)
-        AdapterApp.setAssigned(app, available, emptySet())
+        AppList.setAssigned(app, available, emptySet())
         assertEquals(listOf(XAssignment(other)), app.assignments)
     }
 
@@ -129,16 +126,16 @@ class AppSectionsTest {
 
     @Test fun shieldTellsTheScopeAndTheRestrictions() {
         val row = row()
-        assertEquals(AdapterApp.Shield.OUTSIDE, row.withScope(false).shield)
-        assertEquals(AdapterApp.Shield.OUTSIDE, row.withScope(null).shield)
-        assertEquals(AdapterApp.Shield.NONE, row.withScope(true).shield)
+        assertEquals(AppList.Shield.OUTSIDE, row.withScope(false).shield)
+        assertEquals(AppList.Shield.OUTSIDE, row.withScope(null).shield)
+        assertEquals(AppList.Shield.NONE, row.withScope(true).shield)
         row.restricted = 3
-        assertEquals(AdapterApp.Shield.UNSCOPED, row.withScope(false).shield)
-        assertEquals(AdapterApp.Shield.SOME, row.withScope(null).shield)
-        assertEquals(AdapterApp.Shield.SOME, row.withScope(true).shield)
+        assertEquals(AppList.Shield.UNSCOPED, row.withScope(false).shield)
+        assertEquals(AppList.Shield.SOME, row.withScope(null).shield)
+        assertEquals(AppList.Shield.SOME, row.withScope(true).shield)
         row.restricted = 29
-        assertEquals(AdapterApp.Shield.UNSCOPED, row.withScope(false).shield)
-        assertEquals(AdapterApp.Shield.ALL, row.withScope(true).shield)
+        assertEquals(AppList.Shield.UNSCOPED, row.withScope(false).shield)
+        assertEquals(AppList.Shield.ALL, row.withScope(true).shield)
     }
 
     @Test fun onlyARestrictedAppNeedsTheScope() {
@@ -152,7 +149,7 @@ class AppSectionsTest {
         row.restricted = 29
         assertTrue(row.withScope(false).allRestricted())
         // An app no hook is available for
-        assertFalse(AdapterApp.Row().allRestricted())
+        assertFalse(AppList.Row(XApp()).allRestricted())
     }
 
     @Test fun overviewCountsTheFilter() {
@@ -161,17 +158,17 @@ class AppSectionsTest {
         val system = row().apply { app.system = true; restricted = 3 }
         val idle = row()
         val rows = listOf(restrictedRow, fresh, system, idle)
-        val user = AdapterApp.Summary.of(rows, AdapterApp.Filter.USER, NOW)
+        val user = AppList.Summary.of(rows, AppList.Filter.USER, NOW)
         assertEquals(3, user.total)
         assertEquals(1, user.restricted)
         assertEquals(1, user.review)
         assertEquals(1, user.recent)
         assertEquals(33, user.percent)
-        val all = AdapterApp.Summary.of(rows, AdapterApp.Filter.ALL, NOW)
+        val all = AppList.Summary.of(rows, AppList.Filter.ALL, NOW)
         assertEquals(4, all.total)
         assertEquals(2, all.restricted)
         assertEquals(50, all.percent)
-        assertEquals(0, AdapterApp.Summary.of(emptyList(), AdapterApp.Filter.ALL, NOW).percent)
+        assertEquals(0, AppList.Summary.of(emptyList(), AppList.Filter.ALL, NOW).percent)
     }
 
     @Test fun allAppsAreSorted() {
@@ -180,14 +177,14 @@ class AppSectionsTest {
         val newer = row().apply { app.label = "alpha"; app.installed = NOW - DAY; restricted = 2; used = NOW - DAY }
         val never = row().apply { app.label = "Gamma" }
         val rows = arrayListOf(older, newer, never)
-        rows.sortWith(AdapterApp.comparator(AdapterApp.Sort.NAME, collator))
+        rows.sortWith(AppList.comparator(AppList.Sort.NAME, collator))
         assertEquals(listOf(newer, older, never), rows)
-        rows.sortWith(AdapterApp.comparator(AdapterApp.Sort.RECENT, collator))
+        rows.sortWith(AppList.comparator(AppList.Sort.RECENT, collator))
         assertEquals(listOf(newer, older, never), rows)
-        rows.sortWith(AdapterApp.comparator(AdapterApp.Sort.INSTALLED, collator))
+        rows.sortWith(AppList.comparator(AppList.Sort.INSTALLED, collator))
         assertEquals(listOf(newer, older, never), rows)
         never.app.installed = older.app.installed
-        rows.sortWith(AdapterApp.comparator(AdapterApp.Sort.INSTALLED, collator))
+        rows.sortWith(AppList.comparator(AppList.Sort.INSTALLED, collator))
         assertEquals(listOf(newer, older, never), rows)
     }
 
@@ -202,21 +199,21 @@ class AppSectionsTest {
         val idle = row().apply { app.label = "Gamma" }
         val rows = listOf(failedB, olderNew, usedEarlier, idle, newerNew, failedA, usedLater)
 
-        val sections = AdapterApp.bySection(rows, AdapterApp.Sort.NAME, collator, NOW)
-        assertEquals(listOf(failedA, failedB), sections.getValue(AdapterApp.Section.ATTENTION))
-        assertEquals(listOf(newerNew, olderNew), sections.getValue(AdapterApp.Section.NEW))
-        assertEquals(listOf(usedLater, usedEarlier), sections.getValue(AdapterApp.Section.RECENT))
+        val sections = AppList.bySection(rows, AppList.Sort.NAME, collator, NOW)
+        assertEquals(listOf(failedA, failedB), sections.getValue(AppList.Section.ATTENTION))
+        assertEquals(listOf(newerNew, olderNew), sections.getValue(AppList.Section.NEW))
+        assertEquals(listOf(usedLater, usedEarlier), sections.getValue(AppList.Section.RECENT))
         // All of the rows, also the ones of the other sections, by the sort
         assertEquals(
             listOf("alpha", "Beta", "Delta", "Eta", "Gamma", "Theta", "Zeta"),
-            sections.getValue(AdapterApp.Section.ALL).map { it.app.label }
+            sections.getValue(AppList.Section.ALL).map { it.app.label }
         )
 
         // The sort of the tab does not change the order of the other sections
-        val byInstall = AdapterApp.bySection(rows, AdapterApp.Sort.INSTALLED, collator, NOW)
-        assertEquals(listOf(failedA, failedB), byInstall.getValue(AdapterApp.Section.ATTENTION))
-        assertEquals(listOf(newerNew, olderNew), byInstall.getValue(AdapterApp.Section.NEW))
-        assertEquals(7, byInstall.getValue(AdapterApp.Section.ALL).size)
+        val byInstall = AppList.bySection(rows, AppList.Sort.INSTALLED, collator, NOW)
+        assertEquals(listOf(failedA, failedB), byInstall.getValue(AppList.Section.ATTENTION))
+        assertEquals(listOf(newerNew, olderNew), byInstall.getValue(AppList.Section.NEW))
+        assertEquals(7, byInstall.getValue(AppList.Section.ALL).size)
     }
 
     companion object {

@@ -22,7 +22,6 @@ package eu.faircode.xlua
 import android.app.Activity
 import android.content.Context
 import android.icu.text.DateFormatSymbols
-import android.icu.text.RelativeDateTimeFormatter
 import android.net.Uri
 import android.os.Bundle
 import android.text.format.DateFormat
@@ -44,7 +43,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -53,7 +51,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
@@ -77,16 +74,13 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -205,28 +199,23 @@ class ActivityBackup : ActivityBase() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(ComposeView(this).apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-            setContent {
-                // Not in the background; onResume loads then
-                OnWorkDone { if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) load() }
-                DoppelTheme {
-                    BackupScreen(
-                        auto = BackupState.auto,
-                        working = BackupState.working,
-                        onBack = { onBackPressedDispatcher.onBackPressed() },
-                        onRestore = { Ui.pick(this@ActivityBackup, restoreLauncher, Ui.MIME_JSON) },
-                        onAuto = { on -> auto { AutoBackup.setOn(it, on) } },
-                        onFolder = { Ui.pick(this@ActivityBackup, folderLauncher, null) },
-                        onDays = { days -> auto { AutoBackup.setDays(it, days) } },
-                        onTime = { time -> auto { AutoBackup.setTime(it, time) } },
-                        onKeep = { keep -> auto { AutoBackup.setKeep(it, keep) } },
-                        onNow = ::backupNow,
-                        onFile = ::confirmRestore,
-                        onDelete = ::confirmDelete
-                    )
-                }
-            }
+        setContentView(composeView(this) {
+            // Not in the background; onResume loads then
+            OnWorkDone { if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) load() }
+            BackupScreen(
+                auto = BackupState.auto,
+                working = BackupState.working,
+                onBack = { onBackPressedDispatcher.onBackPressed() },
+                onRestore = { Ui.pick(this@ActivityBackup, restoreLauncher, Ui.MIME_JSON) },
+                onAuto = { on -> auto { AutoBackup.setOn(it, on) } },
+                onFolder = { Ui.pick(this@ActivityBackup, folderLauncher, null) },
+                onDays = { days -> auto { AutoBackup.setDays(it, days) } },
+                onTime = { time -> auto { AutoBackup.setTime(it, time) } },
+                onKeep = { keep -> auto { AutoBackup.setKeep(it, keep) } },
+                onNow = ::backupNow,
+                onFile = ::confirmRestore,
+                onDelete = ::confirmDelete
+            )
         })
         savedInstanceState?.getString(STATE_RESTORING)?.let { confirmRestore(it.toUri()) }
         // Without the list, like in a new process, it is not asked again: nothing was deleted
@@ -375,9 +364,7 @@ internal fun WorkingIndicator() {
         Text(
             text = progress,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-            style = MaterialTheme.typography.bodySmall.copy(
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            ),
+            style = secondaryText(),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -418,28 +405,7 @@ private fun BackupScreen(
             .windowInsetsPadding(screenInsets())
             .verticalScroll(rememberScrollState())
     ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .padding(start = 4.dp, top = 26.dp, end = 8.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(
-                    painterResource(R.drawable.ic_arrow_back),
-                    contentDescription = stringResource(R.string.title_back)
-                )
-            }
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = stringResource(R.string.title_backup_restore),
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            )
-        }
+        LargeToolbar(R.string.title_backup_restore, null, onBack)
 
         // Why there is no backup without a folder, one which was never chosen or one which is gone
         val noFolder = if (auto.chosen) R.string.title_backup_folder_gone else R.string.title_backup_folder_first
@@ -521,9 +487,7 @@ private fun BackupScreen(
                             stringResource(R.string.msg_auto_unchanged)
                         ),
                         modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 12.dp, bottom = 14.dp),
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        style = secondaryText()
                     )
                 }
             }
@@ -552,9 +516,7 @@ private fun BackupScreen(
                     Text(
                         text = stringResource(R.string.title_auto_swipe_hint),
                         modifier = Modifier.padding(start = 16.dp, top = 6.dp, end = 16.dp),
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        style = secondaryText()
                     )
             }
 
@@ -568,25 +530,6 @@ private fun BackupScreen(
             onTime(it)
         }
 }
-
-// The day and time of the next backup: today by name, since its weekday reads like that of next week
-private fun nextText(context: Context, next: Long): String {
-    if (!DateUtils.isToday(next))
-        return DateUtils.formatDateTime(
-            context, next,
-            DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_WEEKDAY or DateUtils.FORMAT_SHOW_TIME
-        )
-    return relativeFormat(context).combineDateAndTime(
-        todayText(context), DateUtils.formatDateTime(context, next, DateUtils.FORMAT_SHOW_TIME)
-    )
-}
-
-private fun relativeFormat(context: Context) =
-    RelativeDateTimeFormatter.getInstance(context.resources.configuration.locales[0])
-
-// The word for today within a sentence
-internal fun todayText(context: Context): String =
-    relativeFormat(context).format(RelativeDateTimeFormatter.Direction.THIS, RelativeDateTimeFormatter.AbsoluteUnit.DAY)
 
 // The circles of the days, which the choices of Keep line up with
 private val DAY_SIZE = 32.dp
@@ -724,9 +667,7 @@ private fun BackupFileRow(backup: AutoBackup.Entry, enabled: Boolean, onRestore:
                 text = stringResource(
                     if (backup.automatic) R.string.title_auto_file_automatic else R.string.title_auto_file_yours
                 ),
-                style = MaterialTheme.typography.bodySmall.copy(
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                style = secondaryText()
             )
         }
     }
@@ -777,7 +718,7 @@ internal fun showRestored(activity: Activity, theme: String?): AlertDialog? {
     if (r.ownerOnly)
         lines.add(context.getString(R.string.title_restore_owner))
     if (r.replaced.isNotEmpty())
-        lines.add(context.getString(R.string.title_restore_replaced, names(context, r.replaced)))
+        lines.add(context.getString(R.string.title_restore_replaced, Ui.names(context, r.replaced)))
     if (r.failed > 0)
         lines.add(context.resources.getQuantityString(R.plurals.title_restore_failed, r.failed, r.failed))
     lines.add(
@@ -794,7 +735,7 @@ internal fun showRestored(activity: Activity, theme: String?): AlertDialog? {
                 R.plurals.title_restore_missing,
                 r.missing.size,
                 r.missing.size,
-                names(context, r.missing)
+                Ui.names(context, r.missing)
             )
         )
     if (r.renamed > 0)
@@ -806,9 +747,9 @@ internal fun showRestored(activity: Activity, theme: String?): AlertDialog? {
     if (r.partial > 0)
         lines.add(context.resources.getQuantityString(R.plurals.title_restore_partial, r.partial, r.partial))
     if (r.stopped.isNotEmpty())
-        lines.add(context.getString(R.string.title_restore_stopped, names(context, r.stopped)))
+        lines.add(context.getString(R.string.title_restore_stopped, Ui.names(context, r.stopped)))
     if (r.reboot.isNotEmpty())
-        lines.add(context.getString(R.string.title_restore_reboot, names(context, r.reboot)))
+        lines.add(context.getString(R.string.title_restore_reboot, Ui.names(context, r.reboot)))
 
     val builder = MaterialAlertDialogBuilder(context).setTitle(R.string.title_restore_done)
     if (r.unscoped.isEmpty())
@@ -822,33 +763,4 @@ internal fun showRestored(activity: Activity, theme: String?): AlertDialog? {
             .setNegativeButton(R.string.title_not_now, null)
     }
     return builder.setMessage(lines.joinToString("\n\n")).show()
-}
-
-// The question to add restricted apps to the scope of the framework
-internal fun scopeOffer(context: Context, apps: List<XApp>): String = context.resources.getQuantityString(
-    R.plurals.msg_scope_offer, apps.size, apps.first().getLabel(), apps.size
-)
-
-// Asks the framework to add the apps to its scope, which asks the user, and stops the added ones, so they start in it.
-// The framework answers when it likes, also when the screen is gone, and maybe more than once, see Scope.add: answered gets
-// the packages it added, or why it failed, to show
-internal fun addToScope(activity: Activity, apps: List<XApp>, answered: (added: List<String>, failure: String?) -> Unit) {
-    val context = activity.applicationContext
-    Ui.message(activity, activity.getString(R.string.msg_scope_requested))
-    Ui.submit(Ui.Task {
-        Scope.add(apps.map { it.packageName }) { added, failure ->
-            apps.filter { it.packageName in added && it.stopsAutomatically() }.forEach { app ->
-                runCatching { Data.forceStop(context, app) }.onFailure { ex -> Ui.error(activity, "XLua.Scope", ex) }
-            }
-            answered(added, failure?.let { activity.getString(R.string.msg_scope_failed, it) })
-        }
-    }) { ex -> Ui.error(activity, "XLua.Scope", ex) }
-}
-
-// At most a few names, which can be many, like the apps of another device
-internal fun names(context: Context, names: List<String>): String {
-    val max = 5
-    val separator = context.getString(R.string.title_list_separator)
-    val shown = names.take(max).joinToString(separator)
-    return if (names.size > max) shown + separator + "…" else shown
 }
