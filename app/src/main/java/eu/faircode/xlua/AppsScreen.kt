@@ -351,7 +351,7 @@ private fun AppsHeader(
 
         // How many apps of the filter are restricted and what there is to look at; opens the Activity tab
         if (showOverview)
-            OverviewCard(summary, state.filter, onOverview)
+            OverviewCard(if (state.loaded) summary else null, state.filter, onOverview)
 
         Row(
             Modifier
@@ -369,19 +369,7 @@ private fun AppsHeader(
                     FilterChip(
                         selected = state.filter == option,
                         onClick = { state.updateFilter(option) },
-                        label = {
-                            // The count follows the first load; the chips have their title until then
-                            Text(
-                                if (state.loaded)
-                                    stringResource(
-                                        R.string.title_count,
-                                        stringResource(filterTitle(option)),
-                                        counts[option.ordinal]
-                                    )
-                                else
-                                    stringResource(filterTitle(option))
-                            )
-                        },
+                        label = { Text(filterText(option, state, counts)) },
                         shape = CircleShape,
                         border = null,
                         colors = chipColors()
@@ -411,25 +399,27 @@ private fun AppsHeader(
     }
 }
 
+// Without a summary, until the apps are loaded, the card keeps its place and says nothing
 @Composable
-private fun OverviewCard(summary: AdapterApp.Summary, filter: AdapterApp.Filter, onClick: () -> Unit) {
-    val restricted = pluralStringResource(
+private fun OverviewCard(summary: AdapterApp.Summary?, filter: AdapterApp.Filter, onClick: () -> Unit) {
+    val restricted = if (summary == null) "" else pluralStringResource(
         overviewTitle(filter), summary.total, summary.restricted, summary.total
     )
     val parts = buildList {
-        if (summary.review > 0)
+        if (summary != null && summary.review > 0)
             add(pluralStringResource(R.plurals.title_overview_review, summary.review, summary.review))
-        if (summary.recent > 0)
+        if (summary != null && summary.recent > 0)
             add(pluralStringResource(R.plurals.title_overview_recent, summary.recent, summary.recent))
     }
-    val meta = if (parts.isEmpty()) stringResource(R.string.title_overview_none) else parts.joinToString(" · ")
+    val meta = when {
+        summary == null -> ""
+        parts.isEmpty() -> stringResource(R.string.title_overview_none)
+        else -> parts.joinToString(" · ")
+    }
+    val title = stringResource(R.string.title_overview)
     // Screen readers hear what the card opens, as its description
-    val described = stringResource(
-        R.string.title_described3,
-        stringResource(R.string.title_overview),
-        restricted,
-        meta
-    )
+    val described = if (summary == null) title
+    else stringResource(R.string.title_described3, title, restricted, meta)
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -452,14 +442,15 @@ private fun OverviewCard(summary: AdapterApp.Summary, filter: AdapterApp.Filter,
                 contentAlignment = Alignment.Center
             ) {
                 CircularProgressIndicator(
-                    progress = { summary.percent / 100f },
+                    progress = { (summary?.percent ?: 0) / 100f },
                     modifier = Modifier.fillMaxSize(),
                     strokeWidth = 6.dp
                 )
-                Text(
-                    NumberFormat.getPercentInstance().format(summary.percent / 100.0),
-                    style = MaterialTheme.typography.labelLarge
-                )
+                if (summary != null)
+                    Text(
+                        NumberFormat.getPercentInstance().format(summary.percent / 100.0),
+                        style = MaterialTheme.typography.labelLarge
+                    )
             }
             Column(Modifier.weight(1f).padding(start = 14.dp)) {
                 Text(restricted, style = MaterialTheme.typography.titleMedium)
@@ -812,16 +803,15 @@ private fun AppsCompactBar(
 ) {
     var filterMenu by remember { mutableStateOf(false) }
     var moreMenu by remember { mutableStateOf(false) }
-    val filterText = stringResource(
-        R.string.title_count,
-        stringResource(filterTitle(state.filter)),
-        counts[state.filter.ordinal]
-    )
-    val subtitle = stringResource(
-        R.string.title_pair,
-        stringResource(R.string.title_compact_apps, summary.restricted, summary.total),
+    val filterText = filterText(state.filter, state, counts)
+    val subtitle = if (state.loaded)
+        stringResource(
+            R.string.title_pair,
+            stringResource(R.string.title_compact_apps, summary.restricted, summary.total),
+            filterText
+        )
+    else
         filterText
-    )
     CompactBar(alpha = alpha) {
         // A small form of the overview, before the title
         Box(
@@ -866,13 +856,8 @@ private fun AppsCompactBar(
             }
             DropdownMenu(expanded = filterMenu, onDismissRequest = { filterMenu = false }) {
                 AdapterApp.Filter.entries.forEach { option ->
-                    val text = stringResource(
-                        R.string.title_count,
-                        stringResource(filterTitle(option)),
-                        counts[option.ordinal]
-                    )
                     DropdownMenuItem(
-                        text = { Text(text) },
+                        text = { Text(filterText(option, state, counts)) },
                         onClick = {
                             filterMenu = false
                             state.updateFilter(option)
@@ -908,6 +893,13 @@ private fun AppsCompactBar(
             }
         }
     }
+}
+
+// A filter with how many apps it has, once they are loaded
+@Composable
+private fun filterText(value: AdapterApp.Filter, state: AppsState, counts: IntArray): String {
+    val title = stringResource(filterTitle(value))
+    return if (state.loaded) stringResource(R.string.title_count, title, counts[value.ordinal]) else title
 }
 
 private fun filterTitle(value: AdapterApp.Filter) = when (value) {
