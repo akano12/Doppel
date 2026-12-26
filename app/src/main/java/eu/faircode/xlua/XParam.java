@@ -162,7 +162,7 @@ public class XParam {
     private void checkArgument(int index) {
         if (this.field != null)
             throw new IllegalStateException("Field " + this.field.getName() + " has no arguments");
-        if (index < 0 || index >= (this.param.args == null ? 0 : this.param.args.length))
+        if (index < 0 || index >= this.param.args.length)
             throw new ArrayIndexOutOfBoundsException("Argument #" + index);
     }
 

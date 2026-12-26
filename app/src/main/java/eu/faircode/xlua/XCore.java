@@ -652,12 +652,11 @@ class XCore {
 
             @Override
             void before(XCall call) {
-                if (call.args != null)
-                    for (Object arg : call.args)
-                        if (arg instanceof Context) {
-                            install((Context) arg);
-                            break;
-                        }
+                for (Object arg : call.args)
+                    if (arg instanceof Context) {
+                        install((Context) arg);
+                        break;
+                    }
             }
 
             // Without a context argument, with the application made
@@ -1300,7 +1299,7 @@ class XCore {
                     return;
                 sendDue(context);
                 try {
-                    if (filter != null && (call.args == null || call.args.length == 0 ||
+                    if (filter != null && (call.args.length == 0 ||
                             !filter.matches(call.args, function.equals("after"))))
                         return;
                 } catch (Throwable ex) {
@@ -1679,11 +1678,8 @@ class XCore {
     private static String describe(XCall call) {
         StringBuilder sb = new StringBuilder();
         sb.append("\nArguments:\n");
-        if (call.args == null)
-            sb.append("null\n");
-        else
-            for (int i = 0; i < call.args.length; i++)
-                sb.append(i).append(": ").append(describe(call.args[i])).append('\n');
+        for (int i = 0; i < call.args.length; i++)
+            sb.append(i).append(": ").append(describe(call.args[i])).append('\n');
         sb.append("\nReturn:\n").append(describe(call.getResult())).append('\n');
         return sb.toString();
     }
