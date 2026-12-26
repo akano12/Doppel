@@ -1899,7 +1899,7 @@ class XCore {
         StrictMode.setThreadPolicy(StrictMode.ThreadPolicy.LAX);
         try {
             // Few calls, each one transaction of the service; in parts, since errors have stack traces and a call
-            // is limited in size (1 MB for all calls which system server receives from the app at once)
+            // is limited in size (1 MB for all calls which system server receives at once)
             for (int i = 0; i < work.size(); i += REPORTS_PER_CALL)
                 try {
                     sender.send(context, new ArrayList<>(work.subList(i, Math.min(work.size(), i + REPORTS_PER_CALL))));

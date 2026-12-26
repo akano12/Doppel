@@ -71,7 +71,8 @@ import java.util.function.Supplier;
 
 // The service in system server, called through the settings provider (see XCore.hookSettings).
 // Apps can report usage and read their own restrictions, settings and fake values, the settings for all apps and the
-// version of the service, everything else is limited to system server and the app.
+// version of the service, everything else is limited to the app and the system uid, which system server shares with some
+// system apps, like Settings.
 class XProvider {
     private static final String TAG = "XLua.Provider";
 
@@ -2235,7 +2236,7 @@ class XProvider {
     // The app id of the app, which it has for all users until it is installed again after a removal, see ReceiverPackage
     static volatile int managerAppId = -1;
 
-    // The service answers system server, the app and apps with assignments which are in the LSPosed scope. Other apps get
+    // The service answers the system uid, the app and apps with assignments which are in the LSPosed scope. Other apps get
     // the answers of a device without Doppel, so they cannot detect it nor read the values of settings.
     // Apps with assignments get the answers of a device without Doppel for everything but their start-up queries and
     // reports, see XCore.serve, and their own code gets them for these too, see XCore.hideService.
@@ -2361,7 +2362,7 @@ class XProvider {
         return permitted(callingUid, packages, moduleSigners, () -> getModuleSigners(context));
     }
 
-    // Whether a caller with the packages of its uid is system server or the app with the signers of the module which
+    // Whether a caller with the packages of its uid has the system uid or is the app with the signers of the module which
     // runs; only a caller with the name of the app costs the lookup of its signers, see XProviderTest
     static boolean permitted(int callingUid, String[] packages, Set<String> module, Supplier<Set<String>> signers) {
         return (Util.getAppId(callingUid) == Process.SYSTEM_UID ||

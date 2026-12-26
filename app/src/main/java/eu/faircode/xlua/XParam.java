@@ -363,7 +363,7 @@ public class XParam {
         try {
             PackageManager pm = this.context.getPackageManager();
             // By the app id in the user of the app: getNameForUid gives the name of an app also for its uid in another user,
-            // even one which does not exist, but Android 13 and later refuse this lookup for another user
+            // even one which does not exist, but Android 12 and later refuse this lookup for another user
             String[] packages = pm.getPackagesForUid(Util.getUserUid(Util.getUserId(getUid()), Util.getAppId(uid)));
             if (packages != null)
                 for (String packageName : packages)
