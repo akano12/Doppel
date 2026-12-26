@@ -77,7 +77,7 @@ function fake(param, result, hms)
     local time = result:getTime()
     local type = param:getSetting('location.type')
     if type == 'coarse' then
-        -- Meters, 10 km by default, see ActivityValues
+        -- Meters, 10 km by default, see ValueFields
         local grid = tonumber(param:getSetting('location.accuracy'))
         if grid == nil or grid <= 0 then
             grid = 10000

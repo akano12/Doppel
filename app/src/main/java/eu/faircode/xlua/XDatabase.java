@@ -444,7 +444,7 @@ class XDatabase {
     }
 
     // Whether a definition with the id of a built-in one was installed from Downloads, where each has a version; a built-in
-    // one has none, so one the user edited has 0, see ActivityHookEdit
+    // one has none, so one the user edited has 0, see HookForm
     static boolean isDownloaded(String collection, int version) {
         return (Util.COLLECTION_DEFAULT.equals(collection) && version > 0);
     }

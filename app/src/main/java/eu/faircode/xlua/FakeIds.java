@@ -69,7 +69,7 @@ final class FakeIds {
     static final String BOOT = "boot"; // New each boot, a value of its own for each developer, see getBootValues
     static final String BOOT_ALL = "boot_all"; // The same value for all apps
 
-    static final String INHERIT = "inherit"; // An app takes the mode of all apps, see ActivityValues
+    static final String INHERIT = "inherit"; // An app takes the mode of all apps, see ValuesForm
 
     private FakeIds() {
     }
@@ -98,7 +98,7 @@ final class FakeIds {
         return false;
     }
 
-    // The mode saved for all apps, with its default, or saved for an app, INHERIT for none, see ActivityValues
+    // The mode saved for all apps, with its default, or saved for an app, INHERIT for none, see ValuesForm
     static String getSavedMode(String key, Map<String, String> values, boolean global) {
         if (global)
             return getMode(key, values, null);
