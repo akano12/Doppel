@@ -612,10 +612,10 @@
     <string name="title_update_all">Обновить все</string>
     <string name="msg_update_sure">Установить %1$s заново? Внесённые в него изменения будут заменены.</string>
     <plurals name="msg_update_all">
-        <item quantity="one">Обновить %1$d хук?</item>
-        <item quantity="few">Обновить %1$d хука?</item>
-        <item quantity="many">Обновить %1$d хуков?</item>
-        <item quantity="other">Обновить %1$d хука?</item>
+        <item quantity="one">Обновить %1$d хук? Изменения в нём будут заменены.</item>
+        <item quantity="few">Обновить %1$d хука? Изменения в них будут заменены.</item>
+        <item quantity="many">Обновить %1$d хуков? Изменения в них будут заменены.</item>
+        <item quantity="other">Обновить %1$d хука? Изменения в них будут заменены.</item>
     </plurals>
     <plurals name="msg_updated">
         <item quantity="one">Обновлён %1$d хук</item>

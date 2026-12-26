@@ -377,6 +377,7 @@ internal fun DownloadsScreen(
                             else
                                 onExpandEntry(row.entry.id)
                         },
+                        onExpand = { onExpandEntry(row.entry.id) },
                         onInstall = { onInstall(row.entry) },
                         onRemove = { onRemove(row.entry) }
                     )

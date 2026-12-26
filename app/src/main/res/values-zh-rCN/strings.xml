@@ -477,7 +477,7 @@
     <string name="title_update_all">全部更新</string>
     <string name="msg_update_sure">重新安装 %1$s？对它所做的更改将被替换。</string>
     <plurals name="msg_update_all">
-        <item quantity="other">更新 %1$d 个 Hook？</item>
+        <item quantity="other">更新 %1$d 个 Hook？对它们所做的更改将被替换。</item>
     </plurals>
     <plurals name="msg_updated">
         <item quantity="other">已更新 %1$d 个 Hook</item>

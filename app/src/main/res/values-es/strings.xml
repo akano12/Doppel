@@ -564,9 +564,9 @@
     <string name="title_update_all">Actualizar todo</string>
     <string name="msg_update_sure">¿Instalar %1$s de nuevo? Los cambios que le hayas hecho se reemplazan.</string>
     <plurals name="msg_update_all">
-        <item quantity="one">¿Actualizar %1$d hook?</item>
-        <item quantity="many">¿Actualizar %1$d hooks?</item>
-        <item quantity="other">¿Actualizar %1$d hooks?</item>
+        <item quantity="one">¿Actualizar %1$d hook? Se reemplazarán los cambios hechos en él.</item>
+        <item quantity="many">¿Actualizar %1$d hooks? Se reemplazarán los cambios hechos en ellos.</item>
+        <item quantity="other">¿Actualizar %1$d hooks? Se reemplazarán los cambios hechos en ellos.</item>
     </plurals>
     <plurals name="msg_updated">
         <item quantity="one">%1$d hook actualizado</item>

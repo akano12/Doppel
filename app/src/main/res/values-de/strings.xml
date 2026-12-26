@@ -521,8 +521,8 @@
     <string name="title_update_all">Alle aktualisieren</string>
     <string name="msg_update_sure">%1$s erneut installieren? Daran vorgenommene Änderungen werden ersetzt.</string>
     <plurals name="msg_update_all">
-        <item quantity="one">%1$d Hook aktualisieren?</item>
-        <item quantity="other">%1$d Hooks aktualisieren?</item>
+        <item quantity="one">%1$d Hook aktualisieren? Änderungen daran werden ersetzt.</item>
+        <item quantity="other">%1$d Hooks aktualisieren? Änderungen daran werden ersetzt.</item>
     </plurals>
     <plurals name="msg_updated">
         <item quantity="one">%1$d Hook aktualisiert</item>

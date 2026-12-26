@@ -564,9 +564,9 @@
     <string name="title_update_all">Tout mettre à jour</string>
     <string name="msg_update_sure">Réinstaller %1$s ? Les modifications qui y ont été apportées sont remplacées.</string>
     <plurals name="msg_update_all">
-        <item quantity="one">Mettre à jour %1$d hook ?</item>
-        <item quantity="many">Mettre à jour %1$d hooks ?</item>
-        <item quantity="other">Mettre à jour %1$d hooks ?</item>
+        <item quantity="one">Mettre à jour %1$d hook ? Les modifications apportées seront remplacées.</item>
+        <item quantity="many">Mettre à jour %1$d hooks ? Les modifications apportées seront remplacées.</item>
+        <item quantity="other">Mettre à jour %1$d hooks ? Les modifications apportées seront remplacées.</item>
     </plurals>
     <plurals name="msg_updated">
         <item quantity="one">%1$d hook mis à jour</item>

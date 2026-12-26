@@ -697,12 +697,12 @@
     <string name="title_update_all">تحديث الكل</string>
     <string name="msg_update_sure">تثبيت %1$s من جديد؟ سيتم استبدال التغييرات التي أُجريت عليه.</string>
     <plurals name="msg_update_all">
-        <item quantity="zero">تحديث الخطافات (%1$d)؟</item>
-        <item quantity="one">تحديث الخطافات (%1$d)؟</item>
-        <item quantity="two">تحديث الخطافات (%1$d)؟</item>
-        <item quantity="few">تحديث الخطافات (%1$d)؟</item>
-        <item quantity="many">تحديث الخطافات (%1$d)؟</item>
-        <item quantity="other">تحديث الخطافات (%1$d)؟</item>
+        <item quantity="zero">تحديث الخطافات (%1$d)؟ ستُستبدل التغييرات التي أُجريت عليها.</item>
+        <item quantity="one">تحديث الخطافات (%1$d)؟ ستُستبدل التغييرات التي أُجريت عليها.</item>
+        <item quantity="two">تحديث الخطافات (%1$d)؟ ستُستبدل التغييرات التي أُجريت عليها.</item>
+        <item quantity="few">تحديث الخطافات (%1$d)؟ ستُستبدل التغييرات التي أُجريت عليها.</item>
+        <item quantity="many">تحديث الخطافات (%1$d)؟ ستُستبدل التغييرات التي أُجريت عليها.</item>
+        <item quantity="other">تحديث الخطافات (%1$d)؟ ستُستبدل التغييرات التي أُجريت عليها.</item>
     </plurals>
     <plurals name="msg_updated">
         <item quantity="zero">الخطافات المحدّثة: %1$d</item>

@@ -578,8 +578,8 @@
     <string name="title_update_all">Update all</string>
     <string name="msg_update_sure">Install %1$s again? Changes made to it are replaced.</string>
     <plurals name="msg_update_all">
-        <item quantity="one">Update %1$d hook?</item>
-        <item quantity="other">Update %1$d hooks?</item>
+        <item quantity="one">Update %1$d hook? Changes made to it are replaced.</item>
+        <item quantity="other">Update %1$d hooks? Changes made to them are replaced.</item>
     </plurals>
     <plurals name="msg_updated">
         <item quantity="one">Updated %1$d hook</item>
