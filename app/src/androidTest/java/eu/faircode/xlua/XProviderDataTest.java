@@ -77,7 +77,6 @@ public class XProviderDataTest {
         SQLiteDatabase.deleteDatabase(file);
     }
 
-    // Any app can report, so each report of a call must be of the caller and complete, else none is stored
     // The reports of a call are Bundles; a list of something else, which any app with assignments can send, is an
     // invalid call, not an error of the service, also after the binder, which delivers the list parceled
     @Test
@@ -119,6 +118,7 @@ public class XProviderDataTest {
         }
     }
 
+    // An app reports of itself only: with a report of another app or an incomplete one, none of the call is stored
     @Test
     public void reportsOfTheCallerOnly() {
         Map<String, XHook> hooks = hooks(hook("A", "G"));

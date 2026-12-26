@@ -555,25 +555,23 @@ public class XCoreTest {
         IInterface provider = () -> binder;
         IInterface another = Binder::new;
         try {
-            for (int sdk : new int[]{28}) {
-                XCore.settingsBinder = null;
-                Object[] early = {"app", XProvider.METHOD, "reports", null};
-                XCore.markCall(early, sdk, provider);
-                assertEquals(XProvider.METHOD, early[1]);
+            XCore.settingsBinder = null;
+            Object[] early = {"app", XProvider.METHOD, "reports", null};
+            XCore.markCall(early, 28, provider);
+            assertEquals(XProvider.METHOD, early[1]);
 
-                XCore.settingsBinder = binder;
-                Object[] own = {"app", XProvider.METHOD, "reports", null};
-                XCore.markCall(own, sdk, provider);
-                assertEquals(XCore.OWN, own[1]);
-                for (Object proxy : new Object[]{another, null, "proxy"}) {
-                    Object[] other = {"app", XProvider.METHOD, "reports", null};
-                    XCore.markCall(other, sdk, proxy);
-                    assertEquals(XProvider.METHOD, other[1]);
-                }
-                Object[] get = {"app", "GET_system", "x", null};
-                XCore.markCall(get, sdk, provider);
-                assertEquals("GET_system", get[1]);
+            XCore.settingsBinder = binder;
+            Object[] marked = {"app", XProvider.METHOD, "reports", null};
+            XCore.markCall(marked, 28, provider);
+            assertEquals(XCore.OWN, marked[1]);
+            for (Object proxy : new Object[]{another, null, "proxy"}) {
+                Object[] other = {"app", XProvider.METHOD, "reports", null};
+                XCore.markCall(other, 28, proxy);
+                assertEquals(XProvider.METHOD, other[1]);
             }
+            Object[] get = {"app", "GET_system", "x", null};
+            XCore.markCall(get, 28, provider);
+            assertEquals("GET_system", get[1]);
 
             // From Android 10 the authority tells the provider, whatever the binder
             Object[][] layouts = {{"app", "settings", XProvider.METHOD, "reports", null},
