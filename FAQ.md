@@ -46,7 +46,7 @@ nor the secret of the default fake Android IDs, so on another device, or after a
 
 This message means that:
 
-* The Xposed framework is not running: check that it is active in its manager app (like LSPosed).
+* The Xposed framework is not running: check in the manager app of LSPosed or Vector that it is active.
 * Doppel is not running: check that Doppel is enabled in the manager app, with *System Framework* in its scope,
   and restart the device (hard reboot) after installing or updating Doppel.
 * There is a problem with the Doppel service: check the log of the manager app for Doppel problems.

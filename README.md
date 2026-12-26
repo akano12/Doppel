@@ -282,7 +282,7 @@ Help
 
 * Questions: see the [FAQ](FAQ.md), or ask in the [XDA thread](https://xdaforums.com/t/module-6-0-lsposed-doppel-fake-data-for-apps-maintained-continuation-of-xprivacylua.4806280/)
 * Problems with Doppel: open an [issue](https://github.com/akano12/Doppel/issues)
-* Problems with LSPosed or another framework: ask where that framework is supported
+* Problems with LSPosed or Vector itself: ask where the framework is supported
 
 Doppel with Island and similar apps is not supported.
 
