@@ -287,7 +287,9 @@ private fun LogHeader(
                         modifier = Modifier.size(18.dp)
                     )
                 },
-                shape = CircleShape
+                shape = CircleShape,
+                colors = choiceChipColors(),
+                border = null
             )
         else if (chosen == null && !over && !state.queryOpen)
             Text(
