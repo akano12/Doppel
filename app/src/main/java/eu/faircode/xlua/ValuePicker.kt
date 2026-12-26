@@ -50,6 +50,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -169,9 +170,11 @@ internal fun OperatorPicker(picker: Picker, value: String?) {
     val context = LocalContext.current.applicationContext
     val locale = LocalConfiguration.current.locales[0]
     val current = remember(value) { Operators.parse(value) }
-    val countries = remember(locale) { Operators.countries(context, locale) }
-    val operators = remember { Operators.table(context).operators }
-    val counts = remember { operators.groupingBy { it.country }.eachCount() }
+    var choices by remember(locale) { mutableStateOf(Operators.loaded(locale)) }
+    LaunchedEffect(locale) {
+        if (choices == null) choices = withContext(Dispatchers.Default) { Operators.load(context, locale) }
+    }
+    val counts = remember(choices) { choices?.operators.orEmpty().groupingBy { it.country }.eachCount() }
     var country by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     val list = rememberLazyListState()
@@ -185,18 +188,19 @@ internal fun OperatorPicker(picker: Picker, value: String?) {
         selected = operator.value == current?.value
     ) { picker.onPick(operator.value) }
 
-    val sections = remember(query, country, value, locale, picker.none, picker.noneText) {
+    val sections = remember(choices, query, country, value, locale, picker.none, picker.noneText) {
+        val loaded = choices ?: return@remember null
         val typed = query.trim()
         val opened = country
         if (opened != null) {
-            val ofOpened = Operators.of(context, opened)
+            val ofOpened = Operators.of(loaded.operators, opened)
             // The one chosen first, which a long list would hide
             val rows = if (typed.isEmpty()) ofOpened.sortedByDescending { it.value == current?.value }
             else Operators.find(ofOpened, typed)
             listOf(PickerSection(null, rows.map { row(it, false) }))
         } else {
             val search = Ui.Query(typed)
-            val shown = countries.filter { search.`in`(it.name) }.map {
+            val shown = loaded.countries.filter { search.`in`(it.name) }.map {
                 PickerRow(it.name, end = counts[it.code].toString(), opens = true) {
                     country = it.code
                     query = ""
@@ -210,7 +214,7 @@ internal fun OperatorPicker(picker: Picker, value: String?) {
                 )
             } else listOf(
                 PickerSection(countriesTitle, shown),
-                PickerSection(operatorsTitle, Operators.find(operators, typed).map { row(it, true) })
+                PickerSection(operatorsTitle, Operators.find(loaded.operators, typed).map { row(it, true) })
             )
         }
     }
@@ -253,8 +257,10 @@ private fun PickerPage(
     }
     BackCallback(picker.dispatcher, true) { if (searchOpen) closeSearch() else onBack() }
     SearchKeyboard(searchOpen, focus)
+    // As a state, since the effect keeps what it was started with
+    val shownFor by rememberUpdatedState(query to filter)
     LaunchedEffect(list) {
-        snapshotFlow { query to filter }.drop(1).collect { list.scrollToItem(0) }
+        snapshotFlow { shownFor }.drop(1).collect { list.scrollToItem(0) }
     }
 
     Column(

@@ -98,5 +98,8 @@ class PickerSearchTest {
         val names = Operators.find(operators, "vodafone").map { it.name.startsWith("vodafone", ignoreCase = true) }
         assertTrue(names.first() && !names.last())
         assertEquals(names.sortedDescending(), names)
+        val german = Operators.of(operators, "de")
+        assertTrue(german.isNotEmpty() && german.all { it.country == "de" })
+        assertEquals(german.map { it.name.lowercase(Locale.ROOT) }.sorted(), german.map { it.name.lowercase(Locale.ROOT) })
     }
 }

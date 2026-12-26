@@ -58,8 +58,17 @@ internal object Operators {
     @Volatile
     private var table: Table? = null
 
+    // What the page offers: all operators, and their countries by their name in the language of the app
+    class Choices(val operators: List<Operator>, val countries: List<Country>)
+
     @Volatile
-    private var countries: Pair<Locale, List<Country>>? = null
+    private var choices: Pair<Locale, Choices>? = null
+
+    // The forms of the codes and the ids of a value, made once: each line of the file is checked with them
+    private val MCC = Regex("\\d{3}")
+    private val MNC = Regex("\\d{2,3}")
+    private val COUNTRY = Regex("[a-z]{2}")
+    private val ID = Regex("-?\\d{1,9}")
 
     fun table(context: Context): Table {
         table?.let { return it }
@@ -83,31 +92,33 @@ internal object Operators {
         return Table(operators, names)
     }
 
-    // The countries of the operators by their name in the language of the app, once for each language
-    fun countries(context: Context, locale: Locale): List<Country> {
-        countries?.let { if (it.first == locale) return it.second }
-        val table = table(context)
+    // The choices when they were made for the language before, see load
+    fun loaded(locale: Locale): Choices? = choices?.takeIf { it.first == locale }?.second
+
+    // Once for each language; it reads more than a thousand lines, so not on the main thread
+    fun load(context: Context, locale: Locale): Choices {
+        loaded(locale)?.let { return it }
+        val operators = table(context).operators
         val collator = Collator.getInstance(locale)
-        val list = table.operators.map { it.country }.distinct()
-            .map { Country(it, countryName(table, it, locale)) }
+        val countries = operators.map { it.country }.distinct()
+            .map { Country(it, countryName(context, it, locale)) }
             .sortedWith { a, b -> collator.compare(a.name, b.name) }
-        countries = Pair(locale, list)
-        return list
+        val made = Choices(operators, countries)
+        choices = Pair(locale, made)
+        return made
     }
 
-    fun countryName(context: Context, code: String, locale: Locale): String = countryName(table(context), code, locale)
-
     // The name of the country in the language of the app; one Java has no name for, like ab of Abkhazia, has the one of
-    // the file
-    private fun countryName(table: Table, code: String, locale: Locale): String {
+    // the file, which is read for such a one only: the values show the name of a country on the main thread
+    fun countryName(context: Context, code: String, locale: Locale): String {
         val name = Locale.Builder().setRegion(code).build().getDisplayCountry(locale)
         if (name.isNotEmpty() && !name.equals(code, ignoreCase = true)) return name
-        return table.names[code] ?: code.uppercase(Locale.ROOT)
+        return table(context).names[code] ?: code.uppercase(Locale.ROOT)
     }
 
     // The operators of a country by name
-    fun of(context: Context, country: String): List<Operator> =
-        table(context).operators.filter { it.country == country }.sortedBy { it.name.lowercase(Locale.ROOT) }
+    fun of(operators: List<Operator>, country: String): List<Operator> =
+        operators.filter { it.country == country }.sortedBy { it.name.lowercase(Locale.ROOT) }
 
     // The operators for what is typed, a name or the codes; the names which start with it come first
     fun find(operators: List<Operator>, typed: String): List<Operator> {
@@ -128,9 +139,8 @@ internal object Operators {
         val (mcc, mnc, country, id, codesId) = parts
         val carrierName = parts[5]
         val name = parts[6]
-        val number = Regex("-?\\d{1,9}")
-        if (!mcc.matches(Regex("\\d{3}")) || !mnc.matches(Regex("\\d{2,3}")) || !country.matches(Regex("[a-z]{2}")) ||
-            !id.matches(number) || !codesId.matches(number) || (id == "-1") != carrierName.isEmpty() || name.isBlank()
+        if (!mcc.matches(MCC) || !mnc.matches(MNC) || !country.matches(COUNTRY) ||
+            !id.matches(ID) || !codesId.matches(ID) || (id == "-1") != carrierName.isEmpty() || name.isBlank()
         ) return null
         return Operator(mcc, mnc, country, id.toInt(), codesId.toInt(), carrierName, name)
     }
