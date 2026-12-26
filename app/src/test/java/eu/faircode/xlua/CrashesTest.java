@@ -27,6 +27,8 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
+import hook.Interceptor;
+
 // What a problem report gets of a crash record of Android, and what it must not get
 public class CrashesTest {
     // A debug build with hooks on Android 17, shortened
@@ -57,7 +59,7 @@ public class CrashesTest {
             "      #01 pc 00000000008ea8f7  /apex/com.android.art/lib64/libart.so (art::Runtime::Abort(char const*)+1607) " +
                     "(BuildId: ee39087e94b33f52a6702ae4ffb86dc0)",
             "      #02 pc 0000000000100000  /apex/com.android.art/lib64/libart.so (art_quick_invoke_stub+806) (BuildId: ee39)",
-            "      #33 pc 00000000008401cc  [anon:dalvik-DEX data] (eu.faircode.xlua.ModernBackend$Hooks.intercept+132)",
+            "      #33 pc 00000000008401cc  [anon:dalvik-DEX data] (" + Interceptor.class.getName() + ".intercept+132)",
             "      #34 pc 0000000000001000  /data/app/~~Zm9vYmFyYmF6cXV4==/com.example.web-c2VjcmV0c2VjcmV0==/base.apk!libweb.so " +
                     "(offset 0x4000)",
             "      #231 pc 00000000001f2475  [anon_shmem:dalvik-jit-code-cache] (offset 0x2000000) " +
@@ -81,7 +83,7 @@ public class CrashesTest {
                 "#00 abort libc.so",
                 "#01 art::Runtime::Abort(char const*) libart.so",
                 // Without #02, which runs Java code
-                "#33 eu.faircode.xlua.ModernBackend$Hooks.intercept",
+                "#33 " + Interceptor.class.getName() + ".intercept",
                 // Without the random parts of the path
                 "#34 pc 0000000000001000 libweb.so",
                 "#231 eu.faircode.xlua.XCore.installAll"), crash.calls);
@@ -127,7 +129,7 @@ public class CrashesTest {
                 "Account of Jane Doe",
                 "at home in Amsterdam",
                 "\tat com.example.mail.Main.start(Main.java:12)",
-                "\tat eu.faircode.xlua.ModernBackend$Hooks.intercept(SourceFile:40)",
+                "\tat " + Interceptor.class.getName() + ".intercept(SourceFile:40)",
                 "Caused by: java.lang.NullPointerException: No profile in /data/user/0/com.example.mail/files/jane.db",
                 "\tat java.lang.reflect.Method.invoke(Native Method)",
                 "\t... 12 more"));
@@ -138,10 +140,20 @@ public class CrashesTest {
         assertEquals(String.join("\n",
                 "java.lang.RuntimeException: Unable to start activity for <email>",
                 "  at com.example.mail.Main.start(Main.java:12)",
-                "  at eu.faircode.xlua.ModernBackend$Hooks.intercept(SourceFile:40)",
+                "  at " + Interceptor.class.getName() + ".intercept(SourceFile:40)",
                 "Caused by: java.lang.NullPointerException: No profile in <path>",
                 "  at java.lang.reflect.Method.invoke(Native Method)",
                 "  ... 12 more"), crash.calls);
+    }
+
+    // The interceptors of OkHttp have a method of the same name, in a class whose short name can be the same too
+    @Test
+    public void interceptorOfTheApp() {
+        String own = Interceptor.class.getName();
+        for (String name : new String[]{"okhttp3.internal.http.CallServerInterceptor", "a." + own, own + "2"})
+            assertEquals(name, Crashes.WHERE_APP, Crashes.parse("data_app_crash", 5, String.join("\n",
+                    "Process: com.example.mail", "Package: com.example.mail v7", "", "java.io.IOException: closed",
+                    "\tat " + name + ".intercept(SourceFile:12)")).where);
     }
 
     @Test

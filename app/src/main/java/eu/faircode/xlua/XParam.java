@@ -76,6 +76,8 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
+import hook.Interceptor;
+
 public class XParam {
     private static final String TAG = "XLua.XParam";
 
@@ -582,7 +584,7 @@ public class XParam {
         boolean hookBelow = false;
         for (int i = frames.length - 1; i >= 0; i--) {
             String name = frames[i].getClassName();
-            if (startsWith(name, HOOK_FRAMES) || (hookBelow && startsWith(name, REFLECTION_FRAMES)))
+            if (Interceptor.isFrame(frames[i]) || startsWith(name, HOOK_FRAMES) || (hookBelow && startsWith(name, REFLECTION_FRAMES)))
                 hookBelow = true;
             else {
                 hookBelow = false;

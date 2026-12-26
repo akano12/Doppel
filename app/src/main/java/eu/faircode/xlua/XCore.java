@@ -453,7 +453,7 @@ class XCore {
     static final String OWN = XProvider.COLUMN + "own";
 
     // StrictMode gives an app the stack of its own call which read a file or left one open, in a listener (Android 9 and
-    // later) and in the log. Inside a hooked method that stack has the frames of the hook, which name Doppel. All reports
+    // later) and in the log. Inside a hooked method that stack has the frames of the hook. All reports
     // of a process, also those it sends to the caller of a binder call, are made by this constructor, before anyone gets
     // them, and the stack of the caller is added to a report of another process by addLocalStack. Both run for a report
     // only, so other calls cost nothing.
@@ -708,7 +708,7 @@ class XCore {
         // right before Instrumentation.newApplication makes the application, so the hooks are installed by a hook there,
         // which returns before the code of the app runs. newApplication is not hooked then: the constructor, static
         // initializer and attachBaseContext of the app's Application run inside it, so each app in the scope, also without
-        // restrictions, would find the frames of the hook, which name Doppel, in a stack trace it takes there. Should a
+        // restrictions, would find the frames of the hook in a stack trace it takes there. Should a
         // system not call the hooked method, the hooks are installed by the next message of the main thread, so late, but
         // not never: the application, its providers and its onCreate run in the message which is handled now.
         // https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android16-release/core/java/android/app/LoadedApk.java

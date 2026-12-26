@@ -32,6 +32,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import hook.Interceptor;
 import io.github.libxposed.api.XposedInterface;
 
 import static org.junit.Assert.assertArrayEquals;
@@ -287,7 +288,7 @@ public class ModernBackendTest {
     private static final StackTraceElement PROCEED_ORIGINAL = new StackTraceElement("m", "proceed", "r8-map-id-5f3c", 82);
     private static final StackTraceElement PROCEED_HOOKER = new StackTraceElement("m", "proceed", "r8-map-id-5f3c", 149);
     private static final StackTraceElement DOPPEL = new StackTraceElement(
-            "eu.faircode.xlua.ModernBackend$Hooks", "intercept", "ModernBackend.java", 63);
+            Interceptor.class.getName(), "intercept", "Interceptor.java", 63);
     private static final StackTraceElement PROCEED_CHAIN = new StackTraceElement("m", "proceed", "r8-map-id-5f3c", 35);
     private static final StackTraceElement CALLBACK = new StackTraceElement("r0", "callback", "r8-map-id-5f3c", 24);
     private static final StackTraceElement[] CALLER = {
@@ -330,7 +331,7 @@ public class ModernBackendTest {
         assertArrayEquals(frames(top, CALLER), ModernBackend.unhooked(trace, here(trace, DOPPEL), member));
 
         // A release build can rename the class, not the method of the interface of the framework
-        StackTraceElement release = new StackTraceElement("eu.faircode.xlua.a1", "intercept", "SourceFile", 63);
+        StackTraceElement release = new StackTraceElement("a1", "intercept", "SourceFile", 63);
         trace = frames(top, HOOK_BRIDGE, PROCEED_ORIGINAL, PROCEED_HOOKER, release, PROCEED_CHAIN, CALLBACK, stub("getCanonicalPath"), CALLER);
         assertArrayEquals(frames(top, CALLER), ModernBackend.unhooked(trace, here(trace, release), member));
 
@@ -413,7 +414,7 @@ public class ModernBackendTest {
         };
         StackTraceElement outer = new StackTraceElement("java.io.File", "getCanonicalFile", "File.java", 643);
         StackTraceElement inner = new StackTraceElement(
-                "eu.faircode.xlua.ModernBackend$Hooks", "intercept", "ModernBackend.java", 64); // Told apart by the line
+                Interceptor.class.getName(), "intercept", "Interceptor.java", 64); // Told apart by the line
         StackTraceElement[] trace = frames(top, HOOK_BRIDGE, PROCEED_ORIGINAL, PROCEED_HOOKER, inner,
                 PROCEED_CHAIN, CALLBACK, stub("getCanonicalPath"),
                 outer, HOOK_BRIDGE, PROCEED_ORIGINAL, PROCEED_HOOKER, DOPPEL,

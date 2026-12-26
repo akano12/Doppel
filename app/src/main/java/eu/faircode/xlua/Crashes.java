@@ -31,6 +31,8 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import hook.Interceptor;
+
 // The crashes of apps for a problem report. Android records them itself, in DropBoxManager, which only the system may
 // read, so the service does. A record has much which is private or does not help, like the registers and the build of the
 // device, so the service gives the app only what tells the cause: the error, without what looks personal, and its calls.
@@ -287,11 +289,14 @@ final class Crashes {
     }
 
     private static final String CODE = "eu.faircode.xlua.";
+    // The interceptor is on the stack of each call which Doppel hooks, under the name it has in this build, see Interceptor
+    private static final Pattern INTERCEPTOR =
+            Pattern.compile("(?<![\\w.$])" + Pattern.quote(Interceptor.class.getName()) + "\\.intercept(?=[(+])");
 
     private static void locate(Crash crash, String call) {
         if (call.contains(CODE + "XCore.hookPackage") || call.contains(CODE + "XCore.installAll"))
             crash.where = WHERE_START;
-        else if (crash.where == WHERE_APP && call.contains(CODE))
+        else if (crash.where == WHERE_APP && (call.contains(CODE) || INTERCEPTOR.matcher(call).find()))
             crash.where = WHERE_HOOK;
     }
 

@@ -317,6 +317,7 @@ scripts/check-service.sh       # on a rooted device or emulator with Doppel: who
 How the code fits together (package `eu.faircode.xlua`, kept from XPrivacyLua):
 
 * **Entry point:** `XLuaModule` (*META-INF/xposed/java_init.list*) hands over to `XCore`, the hook engine, through `ModernBackend`.
+  `hook.Interceptor` is outside the package, since apps can see it in stack traces: its name must not tell of Doppel.
 * **Service:** runs in system server, where `XCore.hookSettings` hooks the settings provider. `XProvider` answers, with its
   database (`XDatabase`) in */data/system_de/0/xlua*, and only system server, Doppel and restricted apps for their own data.
 * **In each app in the scope:** `XCore` asks the service for the hooks assigned to the app and installs them before the app's own

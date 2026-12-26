@@ -50,6 +50,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import hook.Interceptor;
+
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -664,11 +666,11 @@ public class XParamTest {
     public void hookFrames() {
         String[] classes = {"java.lang.reflect.Constructor", "java.lang.reflect.Constructor",
                 "org.luaj.vm2.lib.jse.JavaConstructor", "org.luaj.vm2.LuaClosure", "eu.faircode.xlua.XCore$3",
-                "eu.faircode.xlua.ModernBackend$$ExternalSyntheticLambda0", "org.lsposed.lspd.impl.LSPosedBridge",
+                Interceptor.class.getName(), "org.lsposed.lspd.impl.LSPosedBridge",
                 "LSPHooker_", "libcore.io.IoBridge", "java.lang.reflect.Method", "com.example.App"};
         StackTraceElement[] frames = new StackTraceElement[classes.length];
         for (int i = 0; i < classes.length; i++)
-            frames[i] = new StackTraceElement(classes[i], "m", null, i);
+            frames[i] = new StackTraceElement(classes[i], "intercept", null, i);
         assertArrayEquals(Arrays.copyOfRange(frames, 7, 11), XParam.withoutHookFrames(frames));
     }
 

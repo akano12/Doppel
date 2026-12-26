@@ -10,7 +10,9 @@
 -keep class eu.faircode.xlua.XLuaModule { *; }
 -keep class eu.faircode.xlua.XHook { *; }
 -keep class eu.faircode.xlua.XParam { *; }
-# Readable stack traces in the errors shown by the app, the code is small
+# Readable stack traces in the errors shown by the app and in the crashes of a problem report (Crashes), the code is small;
+# XParam.withoutHookFrames finds the frames of the engine and of LuaJ by these names. Not of hook.Interceptor, which stays on
+# the stack of hooked methods, where apps find it
 -keepnames class eu.faircode.xlua.** { *; }
 
 # LuaJ creates these library functions by reflection (LibFunction.bind), the rest can be shrunk;

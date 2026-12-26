@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+import hook.Interceptor;
 import io.github.libxposed.api.XposedInterface;
 
 // Modern libxposed API (LSPosed and compatible frameworks)
@@ -60,7 +61,7 @@ class ModernBackend implements XBackend {
     // exception, like of a file which does not exist, or by a script took most of a call of a method with many hooks. They
     // run like interceptors inside each other, the first one hooked outermost: before in this order until one of them
     // answers, the method unless one did, and after in the reverse order for those whose before ran.
-    private final class Hooks implements XposedInterface.Hooker {
+    private final class Hooks implements Interceptor.Hooks {
         private final Member member;
         // Replaced as a whole, so a call runs the hooks there were when it began
         private volatile Callback[] callbacks = new Callback[0];
@@ -82,7 +83,7 @@ class ModernBackend implements XBackend {
                     // The protective mode would swallow them and call the original method instead.
                     xposed.hook((Executable) member)
                             .setExceptionMode(XposedInterface.ExceptionMode.PASSTHROUGH)
-                            .intercept(this);
+                            .intercept(new Interceptor(this));
                 } catch (Throwable ex) {
                     callbacks = before;
                     throw ex;
@@ -90,43 +91,61 @@ class ModernBackend implements XBackend {
         }
 
         @Override
-        public Object intercept(XposedInterface.Chain chain) throws Throwable {
-            Callback[] callbacks = this.callbacks;
-            XCall[] calls = new XCall[callbacks.length];
-            Object[] args = chain.getArgs().toArray();
-            Object result = null;
-            Throwable thrown = null;
+        public Interceptor.Call before(XposedInterface.Chain chain) {
+            return new Running(member, callbacks, chain);
+        }
+    }
 
-            // A result set before skips the hooks after this one and the original method, but its after is still called
-            boolean answered = false;
-            int last = -1;
+    // A call of a hooked method, from the first before to the last after
+    private static final class Running implements Interceptor.Call {
+        private final Member member;
+        private final Object thisObject;
+        private final Callback[] callbacks;
+        private final XCall[] calls;
+        private Object[] args;
+        // A result set before skips the hooks after this one and the original method, but its after is still called
+        private boolean answered = false;
+        private Throwable failed = null; // By the before which answered
+        private int last = -1;
+
+        Running(Member member, Callback[] callbacks, XposedInterface.Chain chain) {
+            this.member = member;
+            this.thisObject = chain.getThisObject();
+            this.callbacks = callbacks;
+            this.calls = new XCall[callbacks.length];
+            this.args = chain.getArgs().toArray();
             while (!answered && ++last < callbacks.length) {
                 // Its own arguments, so a hook does not see what a later one changes
-                XCall call = new XCall(member, chain.getThisObject(), last == 0 ? args : args.clone());
+                XCall call = new XCall(member, thisObject, last == 0 ? args : args.clone());
                 try {
                     callbacks[last].before(call);
                     calls[last] = call;
                     answered = call.isReturnEarly();
                 } catch (Throwable ex) {
-                    thrown = ex;
+                    failed = ex;
                     answered = true;
                 }
                 args = call.args;
             }
-            if (!answered)
-                try {
-                    result = chain.proceed(args);
-                } catch (Throwable ex) {
-                    thrown = ex;
-                }
+        }
+
+        @Override
+        public Object[] getArgs() {
+            return (answered ? null : args);
+        }
+
+        @Override
+        public Object after(Object result, Throwable thrown) throws Throwable {
+            if (answered)
+                thrown = failed;
 
             Throwable hidden = null;
             StackTraceElement[] here = null;
             // An exception whose constructor is hooked, like MediaCodec.CryptoException, has the frames too, though not thrown
-            if (thrown == null && !answered && chain.getThisObject() instanceof Throwable && member instanceof Constructor)
+            if (thrown == null && !answered && thisObject instanceof Throwable && member instanceof Constructor)
                 try {
-                    here = new Throwable().getStackTrace();
-                    hideMade((Throwable) chain.getThisObject(), member, here);
+                    here = here();
+                    hideMade((Throwable) thisObject, member, here);
                 } catch (Throwable ignored) {
                 }
             for (int i = Math.min(last, callbacks.length - 1); ; i--) {
@@ -139,7 +158,7 @@ class ModernBackend implements XBackend {
                     hidden = thrown;
                     try {
                         if (here == null)
-                            here = new Throwable().getStackTrace();
+                            here = here();
                         hideHook(thrown, member, here);
                     } catch (Throwable ignored) {
                     }
@@ -165,6 +184,15 @@ class ModernBackend implements XBackend {
                 throw thrown;
             return result;
         }
+
+        // The stack from the interceptor down, empty when it is not on it
+        private static StackTraceElement[] here() {
+            StackTraceElement[] trace = new Throwable().getStackTrace();
+            int interceptor = 0;
+            while (interceptor < trace.length && !Interceptor.isFrame(trace[interceptor]))
+                interceptor++;
+            return Arrays.copyOfRange(trace, interceptor, trace.length);
+        }
     }
 
     @Override
@@ -188,12 +216,13 @@ class ModernBackend implements XBackend {
     }
 
     // On a device without Doppel the stack trace of an exception of a method goes from the method straight to its caller.
-    // The frames in between are those of the hook: the call of the original method by the framework, the interceptors,
-    // of which this one names Doppel, and the stub which LSPlant made to stand in for the method. An exception made
-    // under this call, so its trace ends with the frames below here, loses them, and so do its causes and suppressed ones.
+    // The frames in between are those of the hook: the call of the original method by the framework, the interceptors
+    // and the stub which LSPlant made to stand in for the method. An exception made under this call, so its trace ends with
+    // the frames below here, loses them, and so do its causes and suppressed ones.
     // shortcut: an exception a script makes has no frame of the method to keep and keeps its frames, and so does a trace
-    // taken inside the method, like by a callback of the app it calls, upgrade when an app is seen looking at them; the
-    // reports of StrictMode, which are such traces, lose them in hideHooks
+    // taken inside the method, like by a callback of the app it calls, where only the framework hides them, like LSPosed
+    // 2.2.1, but not Vector 2.2; none of them names Doppel in a release build, see Interceptor. Upgrade when an app is seen
+    // looking at them; the reports of StrictMode, which are such traces, lose them in hideHooks
     static void hideHook(Throwable ex, Member member, StackTraceElement[] here) {
         for (Throwable next : Util.withCauses(ex)) {
             StackTraceElement[] trace = unhooked(next.getStackTrace(), here, member);
@@ -204,7 +233,7 @@ class ModernBackend implements XBackend {
 
     // The trace without the frames of the hook, or null when it was not made under the call whose stack is here,
     // with here[0] the frame of the interceptor; the frames are found by their place, since the framework's
-    // are obfuscated and a release build renames the synthetic ones of Doppel
+    // are obfuscated and a release build renames the one of the interceptor
     static StackTraceElement[] unhooked(StackTraceElement[] trace, StackTraceElement[] here, Member member) {
         if (!madeUnder(trace, here))
             return null;
@@ -252,9 +281,9 @@ class ModernBackend implements XBackend {
         List<StackTraceElement> kept = new ArrayList<>();
         int from = 0; // The first frame which is not kept or left out yet
         for (int i = 0; i < trace.length; i++) {
-            if (!isInterceptor(trace[i]))
+            if (!Interceptor.isFrame(trace[i]))
                 continue;
-            for (int stub = i + 1, original = -1; original < 0 && stub < trace.length && !isInterceptor(trace[stub]); stub++) {
+            for (int stub = i + 1, original = -1; original < 0 && stub < trace.length && !Interceptor.isFrame(trace[stub]); stub++) {
                 original = original(trace, from, i, trace[stub].getMethodName());
                 if (original >= 0) {
                     kept.addAll(Arrays.asList(trace).subList(from, original + 1));
@@ -266,14 +295,10 @@ class ModernBackend implements XBackend {
         return XParam.withoutHookFrames(kept.toArray(new StackTraceElement[0]));
     }
 
-    private static boolean isInterceptor(StackTraceElement frame) {
-        return "intercept".equals(frame.getMethodName()) && Hooks.class.getName().equals(frame.getClassName());
-    }
-
     // The nearest frame of a hooked method above the interceptor whose stub has this name, or -1
     private int original(StackTraceElement[] trace, int from, int interceptor, String stub) {
         String name = ("constructor".equals(stub) ? "<init>" : stub);
-        for (int i = interceptor - 1; i >= from && !isInterceptor(trace[i]); i--)
+        for (int i = interceptor - 1; i >= from && !Interceptor.isFrame(trace[i]); i--)
             if (name.equals(trace[i].getMethodName()) && isHooked(trace[i].getClassName(), name))
                 return i;
         return -1;
@@ -317,21 +342,14 @@ class ModernBackend implements XBackend {
         return true;
     }
 
-    // The stub is the first frame below the interceptor of Doppel, whose name the interface of the framework fixes,
-    // with the name LSPlant gives it, the one of the method or "constructor"; without it only Doppel's frames go
+    // The stub is the first frame below the interceptor, here[0], with the name LSPlant gives it, the one of the method or
+    // "constructor"; without it only the frame of the interceptor goes. -1 when the interceptor is not on the stack
     private static int stub(StackTraceElement[] here, Member member) {
-        int intercept = indexOf(here, 0, "intercept");
-        if (intercept < 0)
-            return -1;
-        int stub = indexOf(here, intercept + 1, member instanceof Constructor ? "constructor" : member.getName());
-        return (stub < 0 ? intercept : stub);
-    }
-
-    private static int indexOf(StackTraceElement[] here, int from, String method) {
-        for (int i = from; i < here.length; i++)
-            if (method.equals(here[i].getMethodName()))
+        String name = (member instanceof Constructor ? "constructor" : member.getName());
+        for (int i = 1; i < here.length; i++)
+            if (name.equals(here[i].getMethodName()))
                 return i;
-        return -1;
+        return here.length == 0 ? -1 : 0;
     }
 
     @Override
