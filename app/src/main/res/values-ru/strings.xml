@@ -110,6 +110,7 @@
     <string name="msg_hook_saved_as">Сохранено как %1$s, %2$s остаётся без изменений</string>
     <string name="msg_hook_replaces">%1$s уже существует. Сохранение заменит его вместе со скриптом.</string>
     <string name="msg_delete_sure">Удалить «%1$s»?</string>
+    <string name="msg_script_error">Строка %1$d: %2$s</string>
 
     <string name="msg_backup_done">Резервная копия сохранена · настройки: %1$d · пользовательские хуки: %2$d · приложения: %3$d</string>
     <string name="title_restore_done">Резервная копия восстановлена</string>

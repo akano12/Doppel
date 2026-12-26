@@ -134,6 +134,7 @@
     <string name="msg_hook_saved_as">Saved as %1$s, %2$s stays as it was</string>
     <string name="msg_hook_replaces">%1$s exists already. Saving replaces it, with its script.</string>
     <string name="msg_delete_sure">Remove \'%1$s\'?</string>
+    <string name="msg_script_error">Line %1$d: %2$s</string>
 
     <!-- Backup, errors and notifications -->
     <string name="msg_backup_done">Backup saved · settings: %1$d · custom hooks: %2$d · apps: %3$d</string>

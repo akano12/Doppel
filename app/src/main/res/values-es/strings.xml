@@ -108,6 +108,7 @@
     <string name="msg_hook_saved_as">Guardado como %1$s, %2$s queda como estaba</string>
     <string name="msg_hook_replaces">%1$s ya existe. Al guardar se reemplaza, junto con su script.</string>
     <string name="msg_delete_sure">¿Quitar «%1$s»?</string>
+    <string name="msg_script_error">Línea %1$d: %2$s</string>
 
     <string name="msg_backup_done">Copia de seguridad guardada · ajustes: %1$d · hooks personalizados: %2$d · apps: %3$d</string>
     <string name="title_restore_done">Copia de seguridad restaurada</string>

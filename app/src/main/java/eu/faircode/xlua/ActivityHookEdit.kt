@@ -107,6 +107,7 @@ import androidx.core.content.res.ResourcesCompat
 import com.google.android.material.snackbar.Snackbar
 import org.json.JSONArray
 import org.json.JSONObject
+import org.luaj.vm2.LuaError
 import org.luaj.vm2.compiler.LuaC
 import java.io.ByteArrayInputStream
 import java.nio.charset.StandardCharsets
@@ -114,6 +115,27 @@ import java.util.UUID
 import java.util.function.Consumer
 import java.util.function.Supplier
 import java.util.regex.Pattern
+
+// How Lua names the script which ActivityHookEdit.check compiles
+private val SCRIPT_ERROR = Regex("\\[string \"script\"\\]:(\\d+): (.*)", RegexOption.DOT_MATCHES_ALL)
+
+// The line and the message of an error of ActivityHookEdit.check; without a line the whole message
+internal fun scriptError(message: String): Pair<Int?, String> {
+    val (line, text) = SCRIPT_ERROR.matchEntire(message)?.destructured ?: return null to message
+    return line.toIntOrNull() to text
+}
+
+// Where a line of a text starts, the first one being 1, or its last line when it has fewer
+internal fun lineStart(text: CharSequence, line: Int): Int {
+    var start = 0
+    for (i in 1 until line) {
+        val end = text.indexOf('\n', start)
+        if (end < 0)
+            break
+        start = end + 1
+    }
+    return start
+}
 
 // Edit a hook definition; saving creates or updates a custom definition
 class ActivityHookEdit : ActivityBase() {
@@ -216,6 +238,7 @@ class ActivityHookEdit : ActivityBase() {
 
     private var scriptFocused by mutableStateOf(false)
     private var scriptFocusPending by mutableStateOf(false)
+    private var scriptLine: Int? = null // Where the cursor goes with the focus, see showScriptError
     private var focusPending by mutableStateOf<Field?>(null)
     private var scriptEditText: EditText? = null
     private var scriptHighlighter: LuaHighlighter? = null
@@ -518,6 +541,15 @@ class ActivityHookEdit : ActivityBase() {
         null
     }
 
+    // A script which does not compile, at the script like the error of a field, with the cursor on the line
+    private fun showScriptError(ex: LuaError) {
+        val (line, message) = scriptError(ex.message.orEmpty())
+        errors[Field.Script] = if (line == null) message else getString(R.string.msg_script_error, line, message)
+        scriptLine = line
+        tab = 1
+        scriptFocusPending = true
+    }
+
     // The enabled switch of the definition enables or disables it
     private fun save() {
         val jhook = getDefinitionOrShowError() ?: return
@@ -534,7 +566,12 @@ class ActivityHookEdit : ActivityBase() {
         val before = hook?.id
         val store = Runnable {
             run(TAG, Ui.Task {
-                check(jhook)
+                try {
+                    check(jhook)
+                } catch (ex: LuaError) {
+                    postUnlessGone { showScriptError(ex) }
+                    return@Task
+                }
                 val saved = Data.putCustom(context, jhook)
                 runOnUiThread {
                     knownIds.add(saved.id)
@@ -1345,7 +1382,11 @@ class ActivityHookEdit : ActivityBase() {
         LaunchedEffect(scriptFocusPending) {
             if (scriptFocusPending) {
                 scriptFocusPending = false
-                scriptEditText?.requestFocus()
+                scriptEditText?.let { editText ->
+                    editText.requestFocus()
+                    scriptLine?.let { editText.setSelection(lineStart(editText.text, it)) }
+                }
+                scriptLine = null
             }
         }
     }

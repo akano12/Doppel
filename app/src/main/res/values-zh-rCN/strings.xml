@@ -104,6 +104,7 @@
     <string name="msg_hook_saved_as">已另存为 %1$s，%2$s 保持不变</string>
     <string name="msg_hook_replaces">%1$s 已存在。保存将替换它及其脚本。</string>
     <string name="msg_delete_sure">移除“%1$s”？</string>
+    <string name="msg_script_error">第 %1$d 行：%2$s</string>
 
     <string name="msg_backup_done">备份已保存 · 设置：%1$d · 自定义 Hook：%2$d · 应用：%3$d</string>
     <string name="title_restore_done">备份已恢复</string>

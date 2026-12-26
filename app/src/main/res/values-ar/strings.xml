@@ -114,6 +114,7 @@
     <string name="msg_hook_saved_as">تم الحفظ باسم %1$s، ويبقى %2$s كما هو</string>
     <string name="msg_hook_replaces">%1$s موجود بالفعل. سيؤدي الحفظ إلى استبداله مع البرنامج النصي الخاص به.</string>
     <string name="msg_delete_sure">إزالة «%1$s»؟</string>
+    <string name="msg_script_error">السطر %1$d: %2$s</string>
 
     <string name="msg_backup_done">تم حفظ النسخة الاحتياطية · الإعدادات: %1$d · الخطافات المخصصة: %2$d · التطبيقات: %3$d</string>
     <string name="title_restore_done">تمت استعادة النسخة الاحتياطية</string>

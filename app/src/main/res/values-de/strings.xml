@@ -106,6 +106,7 @@
     <string name="msg_hook_saved_as">Als %1$s gespeichert, %2$s bleibt unverändert</string>
     <string name="msg_hook_replaces">%1$s existiert bereits. Speichern ersetzt ihn samt seinem Skript.</string>
     <string name="msg_delete_sure">„%1$s“ entfernen?</string>
+    <string name="msg_script_error">Zeile %1$d: %2$s</string>
 
     <string name="msg_backup_done">Sicherung gespeichert · Einstellungen: %1$d · benutzerdefinierte Hooks: %2$d · Apps: %3$d</string>
     <string name="title_restore_done">Sicherung wiederhergestellt</string>

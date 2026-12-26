@@ -1387,7 +1387,7 @@ public class LexState extends Constants {
 			return;
 		}
 		default: {
-			this.syntaxerror("unexpected symbol " + t.token + " (" + ((char) t.token) + ")");
+			this.syntaxerror("unexpected " + LUA_QS(txtToken(t.token)));
 			return;
 		}
 		}

@@ -108,6 +108,7 @@
     <string name="msg_hook_saved_as">Enregistré sous %1$s, %2$s reste inchangé</string>
     <string name="msg_hook_replaces">%1$s existe déjà. L’enregistrement le remplace, ainsi que son script.</string>
     <string name="msg_delete_sure">Supprimer « %1$s » ?</string>
+    <string name="msg_script_error">Ligne %1$d : %2$s</string>
 
     <string name="msg_backup_done">Sauvegarde enregistrée · paramètres : %1$d · hooks personnalisés : %2$d · applis : %3$d</string>
     <string name="title_restore_done">Sauvegarde restaurée</string>
