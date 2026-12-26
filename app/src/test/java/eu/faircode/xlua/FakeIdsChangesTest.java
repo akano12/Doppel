@@ -32,7 +32,7 @@ public class FakeIdsChangesTest {
     private static final String KEY = FakeIds.ANDROID_ID;
     private static final String MODE = KEY + FakeIds.MODE;
 
-    // Like ActivityValues.getChanges
+    // Like ValuesForm.changes
     private static Map<String, String> changes(boolean global, String chosen, String value, Map<String, String> values) {
         Map<String, String> changed = new HashMap<>();
         FakeIds.putChanges(changed, KEY, chosen, FakeIds.getSavedMode(KEY, values, global), value, values);
