@@ -143,7 +143,7 @@ public class ReceiverPackage extends BroadcastReceiver {
             // an app which is not running is not, since a device without Doppel would not stop it. A failed stop
             // does not keep the notification of the new app.
             // shortcut: what the first run did stays, like identifiers it stored, and a process which asked for its
-            // hooks after they were written, or which is not in the LSPosed scope, is stopped too; record the queries
+            // hooks after they were written, or which is not in the scope, is stopped too; record the queries
             // the service refused to tell these apart when it matters
             try {
                 if (runs(context.getSystemService(ActivityManager.class).getRunningAppProcesses(), packageName, uid) &&

@@ -37,7 +37,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import io.github.libxposed.service.XposedService;
 import io.github.libxposed.service.XposedServiceHelper;
 
-// Adds an app to Doppel's own LSPosed scope from the manager, so the user does not open the framework.
+// Adds an app to Doppel's own scope in the framework from the manager, so the user does not open the framework.
 // The framework delivers its service to this app through ScopeProvider, which replaces the provider of the libxposed
 // service library in the manifest. Without a framework, and on Android 9 with Vector 2.2, which delivers it with a call
 // Android has from version 10, everything here is a no-op and the toggle is hidden (see ActivityApp). inScope, getScope,

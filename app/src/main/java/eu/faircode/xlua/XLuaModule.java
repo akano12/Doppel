@@ -64,7 +64,7 @@ public class XLuaModule extends XposedModule {
                 ? XCore.SETTINGS_PACKAGE.equals(packageName)
                 : XCore.isApp(packageName, param.isFirstPackage())))
             return;
-        // Once: the framework calls this each time the class loader of a package is updated (LoadedApk
+        // Once: Vector calls this, against the API, each time the class loader of a package is updated (LoadedApk
         // .updateApplicationInfo), like after each change of an overlay of Android, as for the colors of a wallpaper, and
         // each call would add the same hooks again
         hooked = true;

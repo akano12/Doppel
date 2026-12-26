@@ -45,7 +45,7 @@ if (keystorePropertiesFile.exists())
     keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
 
 android {
-    // The code keeps the package of XPrivacyLua, the app has its own: Doppel is a module of its own in LSPosed
+    // The code keeps the package of XPrivacyLua, the app has its own: Doppel is a module of its own in the framework
     namespace = 'eu.faircode.xlua'
     // Compose 1.13 needs 37.1, see libs.versions.toml
     compileSdk {
@@ -159,14 +159,13 @@ dependencies {
     implementation libs.androidx.fragment
     implementation libs.material
 
-    // The manager uses the libxposed service API to add an app to its own LSPosed scope, see Scope.
+    // The manager uses the libxposed service API to add an app to its own scope in the framework, see Scope.
     // The api is provided by the framework, so it is never bundled, should a version of the service depend on it.
     implementation(libs.libxposed.service) {
         exclude group: 'io.github.libxposed', module: 'api'
     }
 
-    // Provided at runtime by the Xposed framework
-    // Modern API: https://github.com/libxposed/api (LSPosed and compatible frameworks)
+    // Provided at runtime by LSPosed or Vector: https://github.com/libxposed/api
     compileOnly libs.libxposed.api
 
     testImplementation libs.junit

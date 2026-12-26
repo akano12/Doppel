@@ -635,7 +635,7 @@ class XCore {
 
     // First package of an app process
     // shortcut: the app's own AppComponentFactory (Android 9 and later) is made, and makes the class loader (Android 10
-    // and later), before the entry point runs, so whatever the factory reads is the real value, like a Build field it copies;
+    // and later), before the entry point runs, so whatever it reads there is the real value, like a Build field it copies;
     // install the hooks which need no context from onPackageLoaded of the libxposed API (Android 10 and later only) once
     // the assigned hooks can be got there without one
     void hookApplication(final String packageName, ClassLoader classLoader) throws Throwable {

@@ -33,7 +33,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import hook.Interceptor;
 import io.github.libxposed.api.XposedInterface;
 
-// Modern libxposed API (LSPosed and compatible frameworks)
+// The libxposed API of LSPosed and Vector
 // https://github.com/libxposed/api
 class ModernBackend implements XBackend {
     private static final String TAG = "XLua.Modern";

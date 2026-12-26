@@ -98,7 +98,7 @@ class XProvider {
     private static volatile Map<String, XHook> hooks = null;
     private static volatile Map<String, XHook> builtins = null;
     private static volatile boolean reload = false; // A database which was opened again needs its definitions and scopes again
-    // The LSPosed scope the manager of each user told the service, see putScope; a user without an entry never did
+    // The scope in the framework the manager of each user told the service, see putScope; a user without an entry never did
     private static volatile Map<Integer, Set<String>> scopes = null;
     private static volatile Set<Integer> assigned = null; // See mayAnswer
     private static byte[] bootSecret = null; // See getBootSecret
@@ -821,7 +821,7 @@ class XProvider {
         return result;
     }
 
-    // The LSPosed scope of the user of the caller, which its manager reads from the framework, see Scope: the packages,
+    // The scope in the framework of the user of the caller, which its manager reads from the framework, see Scope: the packages,
     // also none, and system for system server. Told when the framework connects to the manager, after each change it
     // makes and when a screen reads a changed scope, so the service can leave out the apps which are not in it, see
     // answers; a manager of another user cannot tell it.
@@ -2236,7 +2236,7 @@ class XProvider {
     // The app id of the app, which it has for all users until it is installed again after a removal, see ReceiverPackage
     static volatile int managerAppId = -1;
 
-    // The service answers the system uid, the app and apps with assignments which are in the LSPosed scope. Other apps get
+    // The service answers the system uid, the app and apps with assignments which are in the scope. Other apps get
     // the answers of a device without Doppel, so they cannot detect it nor read the values of settings.
     // Apps with assignments get the answers of a device without Doppel for everything but their start-up queries and
     // reports, see XCore.serve, and their own code gets them for these too, see XCore.hideService.
