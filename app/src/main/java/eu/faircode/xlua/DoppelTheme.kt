@@ -636,7 +636,9 @@ internal fun AppSwitch(
             uncheckedTrackColor = Color.Transparent,
             uncheckedBorderColor = Color.Transparent
         ) else SwitchDefaults.colors(
-            checkedTrackColor = if (partial) primary.copy(alpha = 0x80 / 255f) else primary
+            checkedTrackColor = if (partial) primary.copy(alpha = 0x80 / 255f) else primary,
+            // The default is as light or dark as the thumb it is on in most palettes
+            checkedIconColor = primary
         )
     )
 }
