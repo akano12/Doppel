@@ -443,6 +443,17 @@ public class LocationScriptTest {
         assertEquals(4, result.arg(4).todouble(), 0);
     }
 
+    // The page of the fake values shows 0 for one which is not set, and the other one stays as it is set
+    @Test
+    public void missingCoordinateIsZero() {
+        Varargs latitude = after(52.37, 4.89, "{ ['location.type'] = 'set', ['location.latitude'] = '10.5' }");
+        assertEquals(10.5, latitude.arg(2).todouble(), 4 / 111000.0);
+        assertEquals(0, latitude.arg(3).todouble(), 4 / 111000.0 / Math.cos(Math.toRadians(10.5)));
+        Varargs longitude = after(52.37, 4.89, "{ ['location.type'] = 'set', ['location.longitude'] = '-20' }");
+        assertEquals(0, longitude.arg(2).todouble(), 4 / 111000.0);
+        assertEquals(-20, longitude.arg(3).todouble(), 4 / 111000.0);
+    }
+
     // The altitude and the movement are of a device at sea level which stays where it is; the extras keep only what
     // tells nothing of the place, like the number of satellites, which a fix of the GNSS always has
     @Test

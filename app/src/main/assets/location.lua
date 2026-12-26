@@ -90,12 +90,8 @@ function fake(param, result, hms)
     local longitude = 0
     if type == 'set' then
         -- Settings are text, Location.setLatitude needs a number
-        latitude = tonumber(param:getSetting('location.latitude'))
-        longitude = tonumber(param:getSetting('location.longitude'))
-        if latitude == nil or longitude == nil then
-            latitude = 0
-            longitude = 0
-        end
+        latitude = tonumber(param:getSetting('location.latitude')) or 0
+        longitude = tonumber(param:getSetting('location.longitude')) or 0
     end
 
     -- Within the accuracy, drifting slowly like the fixes of a device which stays where it is
