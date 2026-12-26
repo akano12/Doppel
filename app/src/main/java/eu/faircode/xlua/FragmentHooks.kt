@@ -100,6 +100,7 @@ class FragmentHooks : FragmentBase() {
         savedInstanceState: Bundle?
     ): View {
         val context = requireContext()
+        val bar = (requireActivity() as ActivityMain).bar
         hidden = isHidden
         return ComposeView(context).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
@@ -107,6 +108,7 @@ class FragmentHooks : FragmentBase() {
                 DoppelTheme {
                     HooksScreen(
                         data = ui,
+                        bar = bar,
                         hidden = hidden,
                         dispatcher = requireActivity().onBackPressedDispatcher,
                         onAnchor = { view -> (activity as? ActivityMain)?.addButton = view },

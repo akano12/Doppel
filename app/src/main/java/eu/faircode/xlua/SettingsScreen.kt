@@ -65,6 +65,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -86,6 +87,7 @@ import java.util.Calendar
 @Composable
 internal fun SettingsScreen(
     data: SettingsUi,
+    bar: NavBarState,
     onRestrictNew: (Boolean) -> Unit,
     onNotifyNew: (Boolean) -> Unit,
     onCollections: () -> Unit,
@@ -123,6 +125,7 @@ internal fun SettingsScreen(
         Column(
             Modifier
                 .fillMaxSize()
+                .nestedScroll(rememberNavBarScroll(bar, scroll))
                 .verticalScroll(scroll)
         ) {
             // The title at the height of the title of the Apps tab

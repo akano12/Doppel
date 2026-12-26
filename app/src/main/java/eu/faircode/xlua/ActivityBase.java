@@ -125,8 +125,13 @@ public abstract class ActivityBase extends AppCompatActivity {
                     WindowInsetsCompat.Type.displayCutout() |
                     WindowInsetsCompat.Type.ime());
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            onKeyboard(insets.getInsets(WindowInsetsCompat.Type.ime()).bottom > 0);
             return WindowInsetsCompat.CONSUMED;
         });
+    }
+
+    // Whether the keyboard takes a part of a screen which builds its views itself, see applyInsets
+    protected void onKeyboard(boolean open) {
     }
 
     // Going back from a screen with changes which are not saved asks first

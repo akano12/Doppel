@@ -207,6 +207,7 @@
     <string name="msg_no_service_restart">O Doppel está ativado no seu framework Xposed com “Framework do Sistema” (System Framework) no escopo, mas ainda não está em execução. Reinicie o dispositivo.</string>
 
     <string name="title_search_apps">Nome, pacote ou uid</string>
+    <string name="title_search_signs">! mostra só os apps restritos, ? só os outros</string>
     <string name="title_filter_user">Usuário</string>
     <string name="title_filter_system">Sistema</string>
     <string name="title_count">%1$s · %2$d</string>

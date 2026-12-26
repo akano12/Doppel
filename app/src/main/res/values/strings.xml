@@ -225,6 +225,7 @@
 
     <!-- Apps -->
     <string name="title_search_apps">Name, package or uid</string>
+    <string name="title_search_signs">! shows only restricted apps, ? only the others</string>
     <string name="title_filter_user">User</string>
     <string name="title_filter_system">System</string>
     <!-- A title with a count, like a filter chip -->

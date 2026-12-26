@@ -63,6 +63,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -78,6 +79,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -109,6 +111,7 @@ internal sealed interface AppListItem {
 @Composable
 internal fun AppsScreen(
     state: AppsState,
+    bar: NavBarState,
     hidden: Boolean,
     dispatcher: OnBackPressedDispatcher,
     onRefresh: () -> Unit,
@@ -154,6 +157,8 @@ internal fun AppsScreen(
 
     SearchKeyboard(state.searchOpen, focusRequester)
 
+    LaunchedEffect(state.filter, state.sort, state.query) { bar.show() }
+
     // The header scrolls away; the compact bar fades in over the last part of it, see AppsCompactBar
     var headerHeight by remember { mutableIntStateOf(0) }
     val compactAlpha by remember {
@@ -178,7 +183,7 @@ internal fun AppsScreen(
         ) {
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().nestedScroll(rememberNavBarScroll(bar, listState)),
                 contentPadding = PaddingValues(top = 2.dp, bottom = 16.dp + navSpace)
             ) {
                 item(key = "header") {
@@ -349,8 +354,18 @@ private fun AppsHeader(
             }
         }
 
-        // How many apps of the filter are restricted and what there is to look at; opens the Activity tab
-        if (showOverview)
+        // How many apps of the filter are restricted and what there is to look at; opens the Activity tab. The search has
+        // its room for the results
+        if (state.searchOpen) {
+            if (state.query.isEmpty())
+                Text(
+                    stringResource(R.string.title_search_signs),
+                    Modifier.padding(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 4.dp),
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                )
+        } else if (showOverview)
             OverviewCard(if (state.loaded) summary else null, state.filter, onOverview)
 
         Row(

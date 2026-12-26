@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -75,6 +76,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -89,14 +91,15 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.edit
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.ViewCompat
 import androidx.fragment.app.Fragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 // Top level screens: apps, activity, hooks and settings
 class ActivityMain : ActivityBase(), Ui.Anchored {
@@ -135,6 +138,7 @@ class ActivityMain : ActivityBase(), Ui.Anchored {
     private var checked: Runnable? = null // What to show after checking the service, when the screen was left meanwhile
     private var anchor: View? = null // The bar of the tabs, which messages are shown above
     var addButton: View? = null // Behind the button to add a hook, which messages on that tab are shown above
+    internal val bar = NavBarState()
 
     // Back on another tab opens the Apps tab, like most apps with tabs; added first, so a tab with its search open
     // closes the search first, see BackCallback
@@ -203,6 +207,10 @@ class ActivityMain : ActivityBase(), Ui.Anchored {
         outState.putInt(STATE_SELECTED, selected)
     }
 
+    override fun onKeyboard(open: Boolean) {
+        bar.keyboard = open
+    }
+
     private fun unavailable(version: Int): String {
         val bound = Scope.available()
         return getString(
@@ -247,6 +255,7 @@ class ActivityMain : ActivityBase(), Ui.Anchored {
                 setContent {
                     DoppelTheme {
                         NavBar(
+                            bar = bar,
                             selected = selected,
                             onSelect = { itemId -> select(itemId) },
                             onAnchor = { view -> anchor = view },
@@ -300,6 +309,7 @@ class ActivityMain : ActivityBase(), Ui.Anchored {
             return
         selected = itemId
         toApps.isEnabled = (itemId != R.id.nav_apps)
+        bar.show()
         show(getTab(itemId))
     }
 
@@ -375,19 +385,29 @@ private val NavTabs = listOf(
 )
 
 // The bar of the tabs, floating as a pill: the selected tab has its icon next to its label and the width it needs,
-// the other tabs are icons, named for screen readers, which share the rest of the width
+// the other tabs are icons, named for screen readers, which share the rest of the width. It slides out below the screen to
+// make room, see NavBarState
 @Composable
 private fun NavBar(
+    bar: NavBarState,
     selected: Int,
     onSelect: (Int) -> Unit,
     onAnchor: (View) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val shape = RoundedCornerShape(dimensionResource(R.dimen.nav_floating_radius))
+    val space = rememberNavSpace()
+    val out by animateFloatAsState(
+        targetValue = if (bar.shown && !bar.keyboard) 0f else 1f,
+        animationSpec = bar.animation(),
+        label = "bar"
+    )
     Box(modifier) {
         Box(
             Modifier
                 .align(Alignment.BottomCenter)
+                .offset { IntOffset(0, (space.toPx() * out).roundToInt()) }
+                .graphicsLayer { alpha = 1f - out }
                 .padding(
                     start = dimensionResource(R.dimen.nav_floating_margin_sides),
                     end = dimensionResource(R.dimen.nav_floating_margin_sides),
@@ -401,16 +421,7 @@ private fun NavBar(
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
                 .padding(horizontal = dimensionResource(R.dimen.nav_floating_padding))
         ) {
-            // The anchor of messages: a view of the size of the bar, since a Snackbar takes a view only
-            AndroidView(
-                factory = { context ->
-                    View(context).apply {
-                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                        onAnchor(this)
-                    }
-                },
-                modifier = Modifier.matchParentSize()
-            )
+            MessageAnchor(onAnchor)
 
             NavBarItems(selected = selected, onSelect = onSelect)
         }

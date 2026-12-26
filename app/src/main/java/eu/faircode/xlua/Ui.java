@@ -164,8 +164,11 @@ final class Ui {
             if (activity == null)
                 return;
             Snackbar snackbar = Snackbar.make(activity.findViewById(android.R.id.content), message, Snackbar.LENGTH_LONG);
-            if (activity instanceof Anchored)
+            if (activity instanceof Anchored) {
                 snackbar.setAnchorView(((Anchored) activity).getMessageAnchor());
+                // Down with the bar when it makes room, see MessageAnchor
+                snackbar.setAnchorViewLayoutListenerEnabled(true);
+            }
             // The default of two lines cuts what a failure says
             ((TextView) snackbar.getView().findViewById(com.google.android.material.R.id.snackbar_text)).setMaxLines(ERROR_LINES);
             // Time to read the message and to reach its action, like Undo; the action belongs to the screen which

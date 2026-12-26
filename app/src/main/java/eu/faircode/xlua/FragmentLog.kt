@@ -77,12 +77,14 @@ class FragmentLog : FragmentBase() {
         savedInstanceState: Bundle?
     ): View {
         val dispatcher = requireActivity().onBackPressedDispatcher
+        val bar = (requireActivity() as? ActivityMain)?.bar
         return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 DoppelTheme {
                     LogScreen(
                         state = state,
+                        bar = bar,
                         over = from != null,
                         hidden = hiddenNow,
                         dispatcher = dispatcher,

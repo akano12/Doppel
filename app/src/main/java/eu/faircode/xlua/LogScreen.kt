@@ -64,6 +64,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -83,6 +84,7 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun LogScreen(
     state: LogState,
+    bar: NavBarState?,
     over: Boolean,
     hidden: Boolean,
     dispatcher: OnBackPressedDispatcher,
@@ -122,6 +124,8 @@ internal fun LogScreen(
         snapshotFlow { state.app }.drop(1).collect { listState.scrollToItem(0) }
     }
 
+    LaunchedEffect(state.app, state.query) { bar?.show() }
+
     // The header scrolls away; the compact bar fades in over the last part of it, see LogCompactBar
     var headerHeight by remember { mutableIntStateOf(0) }
     val compactAlpha by remember {
@@ -148,7 +152,7 @@ internal fun LogScreen(
         ) {
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().nestedScroll(rememberNavBarScroll(bar, listState)),
                 contentPadding = PaddingValues(bottom = 16.dp + if (over) 0.dp else navSpace)
             ) {
                 item(key = "header") {

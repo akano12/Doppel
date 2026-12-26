@@ -207,6 +207,7 @@
     <string name="msg_no_service_restart">Doppel est activé dans votre framework Xposed avec « Framework système » (System Framework) dans sa portée, mais il n’est pas encore actif. Redémarrez l’appareil.</string>
 
     <string name="title_search_apps">Nom, package ou uid</string>
+    <string name="title_search_signs">! affiche seulement les applis restreintes, ? seulement les autres</string>
     <string name="title_filter_user">Utilisateur</string>
     <string name="title_filter_system">Système</string>
     <string name="title_count">%1$s · %2$d</string>

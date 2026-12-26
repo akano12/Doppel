@@ -23,6 +23,7 @@ import android.content.Context
 import android.view.View
 import androidx.activity.OnBackPressedDispatcher
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -37,6 +38,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -70,7 +72,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -78,6 +79,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -89,9 +91,9 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.edit
 import kotlinx.coroutines.launch
 import java.util.IdentityHashMap
@@ -184,6 +186,7 @@ private fun hookGroups(
 @Composable
 internal fun HooksScreen(
     data: HooksUi,
+    bar: NavBarState,
     hidden: Boolean,
     dispatcher: OnBackPressedDispatcher,
     onAnchor: (View) -> Unit,
@@ -278,18 +281,7 @@ internal fun HooksScreen(
         }
     }
 
-    var fabExpanded by remember { mutableStateOf(true) }
-    LaunchedEffect(listState) {
-        var previous = listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
-        snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }
-            .collect { now ->
-                val delta = (now.first - previous.first) * 10000 + (now.second - previous.second)
-                if (delta > 0) fabExpanded = false
-                else if (delta < 0) fabExpanded = true
-                previous = now
-            }
-    }
-    LaunchedEffect(filterIndex, query) { fabExpanded = true }
+    LaunchedEffect(filterIndex, query) { bar.show() }
 
     val emptyText = when {
         data.hooks.isEmpty() -> R.string.title_no_hooks
@@ -305,7 +297,7 @@ internal fun HooksScreen(
     ) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().nestedScroll(rememberNavBarScroll(bar, listState)),
             contentPadding = PaddingValues(bottom = 96.dp + navSpace)
         ) {
             item {
@@ -401,6 +393,12 @@ internal fun HooksScreen(
 
         val canAdd = Data.canChangeHooks()
         val scheme = MaterialTheme.colorScheme
+        // With the bar: into its room when it slides out, and out below the screen while the keyboard is open
+        val down by animateDpAsState(
+            targetValue = if (bar.keyboard) 72.dp + navSpace else if (bar.shown) 0.dp else navSpace,
+            animationSpec = bar.animation(),
+            label = "add"
+        )
         // This button cannot be switched off, so it gets the colors of one which is, and neither a ripple nor an action
         CompositionLocalProvider(
             LocalRippleConfiguration provides if (canAdd) LocalRippleConfiguration.current else null
@@ -408,18 +406,12 @@ internal fun HooksScreen(
             Box(
                 Modifier
                     .align(Alignment.BottomEnd)
+                    .offset { IntOffset(0, down.roundToPx()) }
+                    // Its shadow would show above the keyboard
+                    .graphicsLayer { alpha = if (bar.keyboard) 0f else 1f }
                     .padding(end = 16.dp, bottom = 16.dp + navSpace)
             ) {
-                // The anchor of messages: a view of the size of the button, since a Snackbar takes a view only
-                AndroidView(
-                    factory = { context ->
-                        View(context).apply {
-                            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                            onAnchor(this)
-                        }
-                    },
-                    modifier = Modifier.matchParentSize()
-                )
+                MessageAnchor(onAnchor)
                 ExtendedFloatingActionButton(
                     text = { Text(stringResource(R.string.menu_add)) },
                     icon = {
@@ -430,7 +422,7 @@ internal fun HooksScreen(
                         )
                     },
                     onClick = { if (canAdd) onAdd() },
-                    expanded = fabExpanded,
+                    expanded = bar.shown,
                     containerColor = if (canAdd) FloatingActionButtonDefaults.containerColor
                     else scheme.surfaceContainerHighest,
                     contentColor = if (canAdd) contentColorFor(FloatingActionButtonDefaults.containerColor)

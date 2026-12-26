@@ -221,6 +221,7 @@
     <string name="msg_no_service_restart">Doppel включён в вашем фреймворке Xposed, и «Системный фреймворк» (System Framework) входит в его область действия, но он ещё не запущен. Перезагрузите устройство.</string>
 
     <string name="title_search_apps">Имя, пакет или uid</string>
+    <string name="title_search_signs">! — только ограниченные приложения, ? — только остальные</string>
     <string name="title_filter_user">Пользовательские</string>
     <string name="title_filter_system">Системные</string>
     <string name="title_count">%1$s · %2$d</string>

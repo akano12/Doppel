@@ -193,6 +193,7 @@
     <string name="msg_no_service_restart">Doppel ist in deinem Xposed-Framework mit „System-Framework“ im Geltungsbereich aktiviert, läuft aber noch nicht. Starte das Gerät neu.</string>
 
     <string name="title_search_apps">Name, Paket oder UID</string>
+    <string name="title_search_signs">! zeigt nur eingeschränkte Apps, ? nur die anderen</string>
     <string name="title_filter_user">Benutzer</string>
     <string name="title_filter_system">System</string>
     <string name="title_count">%1$s · %2$d</string>

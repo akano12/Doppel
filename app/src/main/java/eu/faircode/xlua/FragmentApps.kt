@@ -87,12 +87,14 @@ class FragmentApps : FragmentBase() {
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val context = requireContext()
+        val bar = (requireActivity() as ActivityMain).bar
         return ComposeView(context).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 DoppelTheme {
                     AppsScreen(
                         state = state,
+                        bar = bar,
                         hidden = hiddenNow,
                         dispatcher = requireActivity().onBackPressedDispatcher,
                         onRefresh = { state.refreshing = true; load() },

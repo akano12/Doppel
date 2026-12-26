@@ -179,6 +179,7 @@
     <string name="msg_no_service_restart">Doppel 已在 Xposed 框架中启用，且“系统框架”（System Framework）已在其作用域中，但尚未运行。请重启设备。</string>
 
     <string name="title_search_apps">名称、包名或 uid</string>
+    <string name="title_search_signs">! 只显示受限制的应用，? 只显示其他应用</string>
     <string name="title_filter_user">用户</string>
     <string name="title_filter_system">系统</string>
     <string name="title_count">%1$s · %2$d</string>

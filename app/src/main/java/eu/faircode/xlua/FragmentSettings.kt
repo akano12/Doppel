@@ -105,6 +105,7 @@ class FragmentSettings : FragmentBase() {
             iconSelected = LauncherIcons.getSelected(context, -1),
             black = ApplicationEx.isBlack(context)
         )
+        val bar = (requireActivity() as ActivityMain).bar
         return ComposeView(context).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
@@ -113,6 +114,7 @@ class FragmentSettings : FragmentBase() {
                 DoppelTheme {
                     SettingsScreen(
                         data = ui,
+                        bar = bar,
                         onRestrictNew = ::setRestrictNew,
                         onNotifyNew = ::setNotifyNew,
                         onCollections = ::selectCollections,
