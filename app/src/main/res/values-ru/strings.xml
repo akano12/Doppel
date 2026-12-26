@@ -779,7 +779,7 @@
     <string name="title_auto_keep_all">Все</string>
     <string name="title_auto_now">Создать резервную копию</string>
     <string name="title_backup_into">В %1$s</string>
-    <string name="title_auto_last">Последняя резервная копия %1$s</string>
+    <string name="title_auto_last">Последняя резервная копия · %1$s</string>
     <string name="title_auto_never">Автоматических резервных копий ещё нет</string>
     <string name="msg_auto_unchanged">С последней резервной копии ничего не изменилось</string>
     <string name="msg_auto_failed">Не удалось создать автоматическую резервную копию</string>

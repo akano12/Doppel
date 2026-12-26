@@ -236,7 +236,7 @@
     <string name="section_apps_recent">Restricted recently</string>
     <string name="section_apps_all">All apps</string>
     <string name="title_review_error">A hook failed</string>
-    <string name="title_installed_ago">Installed %1$s</string>
+    <string name="title_installed_ago">Installed · %1$s</string>
     <string name="title_review">Review</string>
     <string name="title_restrictions_added">Restrictions added</string>
     <string name="title_last_call">Last call: %1$s, %2$s</string>
@@ -735,7 +735,7 @@
     <string name="title_auto_keep_all">All</string>
     <string name="title_auto_now">Back up now</string>
     <string name="title_backup_into">Into %1$s</string>
-    <string name="title_auto_last">Last backup %1$s</string>
+    <string name="title_auto_last">Last backup · %1$s</string>
     <string name="title_auto_never">No automatic backup yet</string>
     <string name="msg_auto_unchanged">Nothing changed since the last backup</string>
     <string name="msg_auto_failed">Automatic backup failed</string>
@@ -835,7 +835,7 @@
     <string name="title_problem_report">Problem report</string>
     <string name="title_problem_report_hint">Details to add when you report a problem</string>
     <string name="title_report">Report</string>
-    <string name="title_crashed_restricted">Crashed %1$s while restricted</string>
+    <string name="title_crashed_restricted">Crashed while restricted (%1$s)</string>
     <string name="section_report_setup">Setup</string>
     <string name="section_report_cause">Likely cause</string>
     <string name="section_report_crashes">Crashes</string>

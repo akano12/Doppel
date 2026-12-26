@@ -672,7 +672,7 @@
     <string name="title_auto_keep_all">Alle</string>
     <string name="title_auto_now">Jetzt sichern</string>
     <string name="title_backup_into">In %1$s</string>
-    <string name="title_auto_last">Letzte Sicherung %1$s</string>
+    <string name="title_auto_last">Letzte Sicherung · %1$s</string>
     <string name="title_auto_never">Noch keine automatische Sicherung</string>
     <string name="msg_auto_unchanged">Seit der letzten Sicherung hat sich nichts geändert</string>
     <string name="msg_auto_failed">Automatische Sicherung fehlgeschlagen</string>

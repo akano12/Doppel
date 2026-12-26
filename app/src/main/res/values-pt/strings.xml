@@ -727,7 +727,7 @@
     <string name="title_auto_keep_all">Todos</string>
     <string name="title_auto_now">Fazer backup agora</string>
     <string name="title_backup_into">Em %1$s</string>
-    <string name="title_auto_last">Último backup %1$s</string>
+    <string name="title_auto_last">Último backup · %1$s</string>
     <string name="title_auto_never">Nenhum backup automático ainda</string>
     <string name="msg_auto_unchanged">Nada mudou desde o último backup</string>
     <string name="msg_auto_failed">O backup automático falhou</string>
