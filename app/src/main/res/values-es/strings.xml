@@ -697,7 +697,7 @@
     <string name="msg_cleared">Restricciones y ajustes borrados</string>
     <string name="title_values_global_sub">Identificadores, ubicación, zona horaria y más</string>
     <string name="title_backup_restore">Copia de seguridad y restauración</string>
-    <string name="title_backup_restore_hint">En un archivo, desde un archivo o automáticamente en una carpeta</string>
+    <string name="title_backup_restore_hint">En la carpeta que elijas, de forma manual o automática</string>
     <string name="title_auto_off">Copia automática desactivada</string>
     <string name="title_auto_on">Copia automática: %1$s · %2$s</string>
     <string name="section_backup_files">Archivos</string>
@@ -708,6 +708,8 @@
     <string name="title_backup_folder_hint">La usan «Hacer copia ahora» y las copias automáticas</string>
     <string name="title_backup_folder_none">Ninguna</string>
     <string name="title_auto_folder_missing">No se puede abrir, elígela de nuevo</string>
+    <string name="title_backup_folder_first">Primero elige una carpeta</string>
+    <string name="title_backup_folder_gone">No se puede abrir la carpeta, elígela de nuevo</string>
     <string name="title_auto_days">Días</string>
     <string name="title_auto_time">Hora</string>
     <string name="title_auto_every_day">Todos los días</string>

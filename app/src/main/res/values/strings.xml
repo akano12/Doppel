@@ -709,7 +709,7 @@
     <string name="msg_cleared">Restrictions and settings cleared</string>
     <string name="title_values_global_sub">Identifiers, location, time zone and more</string>
     <string name="title_backup_restore">Backup and restore</string>
-    <string name="title_backup_restore_hint">To a file, from a file, or automatically to a folder</string>
+    <string name="title_backup_restore_hint">Into a folder you choose, by hand or automatically</string>
     <string name="title_auto_off">Automatic backup off</string>
     <string name="title_auto_on">Automatic backup: %1$s · %2$s</string>
     <string name="section_backup_files">Files</string>
@@ -720,6 +720,8 @@
     <string name="title_backup_folder_hint">Used by \"Back up now\" and by automatic backups</string>
     <string name="title_backup_folder_none">None</string>
     <string name="title_auto_folder_missing">Cannot be opened, choose it again</string>
+    <string name="title_backup_folder_first">Choose a folder first</string>
+    <string name="title_backup_folder_gone">The folder cannot be opened, choose it again</string>
     <string name="title_auto_days">Days</string>
     <string name="title_auto_time">Time</string>
     <string name="title_auto_every_day">Every day</string>

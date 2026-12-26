@@ -753,7 +753,7 @@
     <string name="msg_cleared">Ограничения и настройки очищены</string>
     <string name="title_values_global_sub">Идентификаторы, местоположение, часовой пояс и другое</string>
     <string name="title_backup_restore">Резервное копирование и восстановление</string>
-    <string name="title_backup_restore_hint">В файл, из файла или автоматически в папку</string>
+    <string name="title_backup_restore_hint">В выбранную вами папку, вручную или автоматически</string>
     <string name="title_auto_off">Автоматическое резервное копирование выключено</string>
     <string name="title_auto_on">Автоматическое резервное копирование: %1$s · %2$s</string>
     <string name="section_backup_files">Файлы</string>
@@ -764,6 +764,8 @@
     <string name="title_backup_folder_hint">Сюда пишут «Создать резервную копию» и автоматические копии</string>
     <string name="title_backup_folder_none">Не выбрана</string>
     <string name="title_auto_folder_missing">Не удаётся открыть, выберите её снова</string>
+    <string name="title_backup_folder_first">Сначала выберите папку</string>
+    <string name="title_backup_folder_gone">Не удаётся открыть папку, выберите её снова</string>
     <string name="title_auto_days">Дни</string>
     <string name="title_auto_time">Время</string>
     <string name="title_auto_every_day">Каждый день</string>

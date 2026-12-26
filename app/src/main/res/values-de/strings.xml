@@ -646,7 +646,7 @@
     <string name="msg_cleared">Einschränkungen und Einstellungen gelöscht</string>
     <string name="title_values_global_sub">Kennungen, Standort, Zeitzone und mehr</string>
     <string name="title_backup_restore">Sichern und wiederherstellen</string>
-    <string name="title_backup_restore_hint">In eine Datei, aus einer Datei oder automatisch in einen Ordner</string>
+    <string name="title_backup_restore_hint">In einen Ordner deiner Wahl, von Hand oder automatisch</string>
     <string name="title_auto_off">Automatische Sicherung aus</string>
     <string name="title_auto_on">Automatische Sicherung: %1$s · %2$s</string>
     <string name="section_backup_files">Dateien</string>
@@ -657,6 +657,8 @@
     <string name="title_backup_folder_hint">Für „Jetzt sichern“ und automatische Sicherungen</string>
     <string name="title_backup_folder_none">Keiner</string>
     <string name="title_auto_folder_missing">Kann nicht geöffnet werden, erneut wählen</string>
+    <string name="title_backup_folder_first">Zuerst einen Ordner wählen</string>
+    <string name="title_backup_folder_gone">Der Ordner kann nicht geöffnet werden, erneut wählen</string>
     <string name="title_auto_days">Tage</string>
     <string name="title_auto_time">Uhrzeit</string>
     <string name="title_auto_every_day">Jeden Tag</string>

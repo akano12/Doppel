@@ -32,7 +32,7 @@ which has all restrictions, settings and custom hook definitions:
   it runs when the device wakes up, and when the device was off, when it is on again.
 * A backup which is the same as the last one is not written again. *Back up automatically* then shows that nothing changed.
 * *Keep* deletes the oldest automatic backups (*doppel-auto-…*) after a new one, never the ones of *Back up now* (*doppel-backup-…*).
-* *Restore* reads a backup file from anywhere. Or swipe a backup in the list to the right to restore it, to the left to delete it.
+* *Restore* reads a backup file from anywhere. Or tap a backup in the list, or swipe it to the right, to restore it; swipe it to the left to delete it.
   It replaces the settings and custom definitions with the same names and adds the restrictions to the present ones.
 * When you force stop Doppel, Android stops the automatic backups too, until you open Doppel again or the device restarts.
 * Give each device and each profile a folder of its own: they do not tell their automatic backups apart, so *Keep* deletes those of the others too.

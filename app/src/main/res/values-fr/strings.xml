@@ -697,7 +697,7 @@
     <string name="msg_cleared">Restrictions et paramètres effacés</string>
     <string name="title_values_global_sub">Identifiants, position, fuseau horaire et plus</string>
     <string name="title_backup_restore">Sauvegarde et restauration</string>
-    <string name="title_backup_restore_hint">Vers un fichier, à partir d’un fichier ou automatiquement vers un dossier</string>
+    <string name="title_backup_restore_hint">Dans un dossier de votre choix, manuellement ou automatiquement</string>
     <string name="title_auto_off">Sauvegarde automatique désactivée</string>
     <string name="title_auto_on">Sauvegarde automatique : %1$s · %2$s</string>
     <string name="section_backup_files">Fichiers</string>
@@ -708,6 +708,8 @@
     <string name="title_backup_folder_hint">Utilisé par « Sauvegarder maintenant » et par les sauvegardes automatiques</string>
     <string name="title_backup_folder_none">Aucun</string>
     <string name="title_auto_folder_missing">Impossible de l’ouvrir, choisissez-le à nouveau</string>
+    <string name="title_backup_folder_first">Choisissez d’abord un dossier</string>
+    <string name="title_backup_folder_gone">Impossible d’ouvrir le dossier, choisissez-le à nouveau</string>
     <string name="title_auto_days">Jours</string>
     <string name="title_auto_time">Heure</string>
     <string name="title_auto_every_day">Tous les jours</string>

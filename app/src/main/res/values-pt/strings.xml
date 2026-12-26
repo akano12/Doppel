@@ -701,7 +701,7 @@
     <string name="msg_cleared">Restrições e configurações limpas</string>
     <string name="title_values_global_sub">Identificadores, localização, fuso horário e mais</string>
     <string name="title_backup_restore">Backup e restauração</string>
-    <string name="title_backup_restore_hint">Para um arquivo, de um arquivo ou automaticamente para uma pasta</string>
+    <string name="title_backup_restore_hint">Em uma pasta que você escolher, manual ou automaticamente</string>
     <string name="title_auto_off">Backup automático desligado</string>
     <string name="title_auto_on">Backup automático: %1$s · %2$s</string>
     <string name="section_backup_files">Arquivos</string>
@@ -712,6 +712,8 @@
     <string name="title_backup_folder_hint">Usada por “Fazer backup agora” e pelos backups automáticos</string>
     <string name="title_backup_folder_none">Nenhuma</string>
     <string name="title_auto_folder_missing">Não é possível abrir, escolha novamente</string>
+    <string name="title_backup_folder_first">Primeiro escolha uma pasta</string>
+    <string name="title_backup_folder_gone">Não é possível abrir a pasta, escolha-a novamente</string>
     <string name="title_auto_days">Dias</string>
     <string name="title_auto_time">Horário</string>
     <string name="title_auto_every_day">Todos os dias</string>

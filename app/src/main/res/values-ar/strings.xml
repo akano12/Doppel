@@ -854,7 +854,7 @@
     <string name="msg_cleared">تم مسح القيود والإعدادات</string>
     <string name="title_values_global_sub">المعرّفات والموقع والمنطقة الزمنية والمزيد</string>
     <string name="title_backup_restore">النسخ الاحتياطي والاستعادة</string>
-    <string name="title_backup_restore_hint">إلى ملف أو من ملف أو تلقائيًا إلى مجلد</string>
+    <string name="title_backup_restore_hint">إلى مجلد تختاره، يدويًا أو تلقائيًا</string>
     <string name="title_auto_off">النسخ الاحتياطي التلقائي متوقف</string>
     <string name="title_auto_on">النسخ الاحتياطي التلقائي: %1$s · %2$s</string>
     <string name="section_backup_files">الملفات</string>
@@ -865,6 +865,8 @@
     <string name="title_backup_folder_hint">يكتب فيه «نسخ احتياطي الآن» والنسخ التلقائي</string>
     <string name="title_backup_folder_none">لا يوجد</string>
     <string name="title_auto_folder_missing">لا يمكن فتحه، اختره مرة أخرى</string>
+    <string name="title_backup_folder_first">اختر مجلدًا أولًا</string>
+    <string name="title_backup_folder_gone">لا يمكن فتح المجلد، اختره مرة أخرى</string>
     <string name="title_auto_days">الأيام</string>
     <string name="title_auto_time">الوقت</string>
     <string name="title_auto_every_day">كل يوم</string>

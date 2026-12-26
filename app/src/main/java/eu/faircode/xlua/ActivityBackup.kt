@@ -31,6 +31,7 @@ import android.util.Log
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -440,6 +441,8 @@ private fun BackupScreen(
             )
         }
 
+        // Why there is no backup without a folder, one which was never chosen or one which is gone
+        val noFolder = if (auto.chosen) R.string.title_backup_folder_gone else R.string.title_backup_folder_first
         Column(Modifier.padding(horizontal = 16.dp)) {
             WorkingIndicator()
 
@@ -458,7 +461,7 @@ private fun BackupScreen(
                 // Into the folder, so only with one which can be opened
                 SettingsRow(
                     title = R.string.title_auto_now,
-                    subtitle = R.string.title_backup_hint,
+                    subtitle = if (auto.folder == null) noFolder else R.string.title_backup_hint,
                     extra = auto.folder?.let { stringResource(R.string.title_backup_into, it) },
                     onClick = onNow,
                     enabled = !working && auto.folder != null
@@ -476,7 +479,7 @@ private fun BackupScreen(
             SettingsCard {
                 SettingsSwitchRow(
                     title = R.string.title_auto_backup,
-                    subtitle = R.string.title_auto_backup_hint,
+                    subtitle = if (auto.folder == null) noFolder else R.string.title_auto_backup_hint,
                     checked = auto.on,
                     // Also switched off when the folder is gone, without which each backup fails
                     enabled = auto.on || auto.folder != null,
@@ -676,8 +679,8 @@ private fun backupTime(context: Context, time: Long): String = DateUtils.formatD
     DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH
 )
 
-// A backup in the folder: swiped to the end it is restored, to the start deleted, each after a question, while the row
-// goes back; screen readers get both as actions
+// A backup in the folder: tapped or swiped to the end it is restored, swiped to the start deleted, each after a question,
+// while the row goes back; screen readers get both as actions
 @Composable
 private fun BackupFileRow(backup: AutoBackup.Entry, enabled: Boolean, onRestore: () -> Unit, onDelete: () -> Unit) {
     val context = LocalContext.current
@@ -700,6 +703,7 @@ private fun BackupFileRow(backup: AutoBackup.Entry, enabled: Boolean, onRestore:
                 .background(MaterialTheme.colorScheme.surfaceContainerLowest)
                 .dimmed(enabled)
                 .heightIn(min = 56.dp)
+                .clickable(enabled = enabled, onClickLabel = restore, onClick = onRestore)
                 .semantics {
                     if (enabled)
                         customActions = listOf(

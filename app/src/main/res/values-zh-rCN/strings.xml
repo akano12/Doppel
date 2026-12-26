@@ -594,7 +594,7 @@
     <string name="msg_cleared">已清除限制和设置</string>
     <string name="title_values_global_sub">标识符、位置、时区等</string>
     <string name="title_backup_restore">备份和恢复</string>
-    <string name="title_backup_restore_hint">备份到文件、从文件恢复，或自动备份到文件夹</string>
+    <string name="title_backup_restore_hint">备份到你选择的文件夹，可手动或自动进行</string>
     <string name="title_auto_off">自动备份已关闭</string>
     <string name="title_auto_on">自动备份：%1$s · %2$s</string>
     <string name="section_backup_files">文件</string>
@@ -605,6 +605,8 @@
     <string name="title_backup_folder_hint">“立即备份”和自动备份都写入此文件夹</string>
     <string name="title_backup_folder_none">未选择</string>
     <string name="title_auto_folder_missing">无法打开，请重新选择</string>
+    <string name="title_backup_folder_first">请先选择文件夹</string>
+    <string name="title_backup_folder_gone">无法打开文件夹，请重新选择</string>
     <string name="title_auto_days">日期</string>
     <string name="title_auto_time">时间</string>
     <string name="title_auto_every_day">每天</string>
