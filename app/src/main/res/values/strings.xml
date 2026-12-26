@@ -288,10 +288,6 @@
     <string name="title_filter_by">Filter: %1$s</string>
     <!-- The same words for any count in English -->
     <string name="title_compact_apps" tools:ignore="PluralsCandidate">%1$d of %2$d restricted</string>
-    <plurals name="title_compact_all">
-        <item quantity="one">%1$d in all</item>
-        <item quantity="other">%1$d in all</item>
-    </plurals>
     <plurals name="title_group_count">
         <item quantity="one">%1$d group</item>
         <item quantity="other">%1$d groups</item>
@@ -302,7 +298,7 @@
     <string name="title_filter_empty">Nothing to show</string>
     <!-- The screen of an app for which no hook is available, like with only a collection without hooks for it -->
     <string name="title_no_available_hooks">No hooks available for this app</string>
-    <!-- Two parts on one line, like the group restricted last and when, or the apps and the errors of the Activity tab -->
+    <!-- Two parts on one line, like the group restricted last and when -->
     <string name="title_pair">%1$s · %2$s</string>
     <!-- Screen readers: what a button or row is, and what it is for -->
     <string name="title_described">%1$s, %2$s</string>
@@ -442,21 +438,18 @@
     <!-- Below the parts of a long value which differ -->
     <string name="title_log_same">The rest is the same</string>
     <string name="title_log_whole">Whole text</string>
-    <string name="title_stat_errors">Errors</string>
-    <!-- A day of the Activity tab for screen readers, and how many hooks restricted last on it -->
-    <string name="title_bar">%1$s: %2$s</string>
     <string name="title_today">Today</string>
     <string name="title_yesterday">Yesterday</string>
     <string name="title_hook_failed">Hook failed: %1$s</string>
+    <!-- Below the title of the Activity tab, which has a row for each hook below its day -->
+    <string name="title_history">What apps last asked for, by day</string>
+    <!-- The title of a list of apps, one of which is chosen -->
+    <string name="title_log_apps">Show activity of</string>
     <string name="title_search_log">App, group or hook</string>
     <string name="title_search_log_app">Group or hook</string>
     <plurals name="title_stat_apps">
         <item quantity="one">%1$d app</item>
         <item quantity="other">%1$d apps</item>
-    </plurals>
-    <plurals name="title_stat_errors_count">
-        <item quantity="one">%1$d error</item>
-        <item quantity="other">%1$d errors</item>
     </plurals>
     <string name="title_log_empty">No restrictions applied yet</string>
     <string name="title_log_no_errors">No hooks failed</string>

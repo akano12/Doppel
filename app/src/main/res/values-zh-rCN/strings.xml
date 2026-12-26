@@ -232,9 +232,6 @@
     <string name="title_filter">筛选</string>
     <string name="title_filter_by">筛选：%1$s</string>
     <string name="title_compact_apps">已限制 %1$d/%2$d</string>
-    <plurals name="title_compact_all">
-        <item quantity="other">共 %1$d</item>
-    </plurals>
     <plurals name="title_group_count">
         <item quantity="other">%1$d 个分组</item>
     </plurals>
@@ -356,18 +353,15 @@
     <string name="title_log_hook">Hook</string>
     <string name="title_log_same">其余部分相同</string>
     <string name="title_log_whole">完整文本</string>
-    <string name="title_stat_errors">错误</string>
-    <string name="title_bar">%1$s：%2$s</string>
     <string name="title_today">今天</string>
     <string name="title_yesterday">昨天</string>
     <string name="title_hook_failed">Hook 失败：%1$s</string>
+    <string name="title_history">各应用最近请求的内容，按天显示</string>
+    <string name="title_log_apps">显示以下应用的活动</string>
     <string name="title_search_log">应用、分组或 Hook</string>
     <string name="title_search_log_app">分组或 Hook</string>
     <plurals name="title_stat_apps">
         <item quantity="other">%1$d 个应用</item>
-    </plurals>
-    <plurals name="title_stat_errors_count">
-        <item quantity="other">%1$d 个错误</item>
     </plurals>
     <string name="title_log_empty">尚未应用任何限制</string>
     <string name="title_log_no_errors">没有失败的 Hook</string>

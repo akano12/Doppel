@@ -20,6 +20,7 @@
 package eu.faircode.xlua
 
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -34,12 +35,10 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 
-// What hooks did: the last restriction of each hook per app, and hooks which failed; of all apps or of one app.
-// The screen is the Activity tab of the main screen and the log of one app, see ActivityLog.
+// What hooks did: the last restriction of each hook per app, and hooks which failed, see LogScreen. The Activity tab of the
+// main screen, or the same above the page of an app, with that app chosen, see ActivityLog.
 class FragmentLog : FragmentBase() {
-    private var only: String? = null
-    private var onlyUid = -1
-    private var label: String? = null
+    private var from: String? = null // The app whose page is below
     private lateinit var state: LogState
     // Back closes the search of the tab shown only
     private var hiddenNow by mutableStateOf(false)
@@ -47,29 +46,23 @@ class FragmentLog : FragmentBase() {
     companion object {
         private const val TAG = "XLua.Log"
         private const val ARG_PACKAGE = "package"
-        private const val ARG_UID = "uid"
-        private const val ARG_LABEL = "label"
 
-        // The log of one app, see ActivityLog
+        // Above the page of an app, see ActivityLog
         @JvmStatic
-        fun forApp(packageName: String?, uid: Int, label: String?): FragmentLog {
+        fun forApp(packageName: String?): FragmentLog {
             val args = Bundle()
             args.putString(ARG_PACKAGE, packageName)
-            args.putInt(ARG_UID, uid)
-            args.putString(ARG_LABEL, label)
             return FragmentLog().apply { arguments = args }
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        arguments?.let { args ->
-            only = args.getString(ARG_PACKAGE)
-            onlyUid = args.getInt(ARG_UID, -1)
-            label = args.getString(ARG_LABEL)
-        }
-        // Keeps the search and the rows shown in full when the screen is recreated
+        from = arguments?.getString(ARG_PACKAGE)
+        // Keeps the search, the app chosen and the rows shown in full when the screen is recreated
         state = ViewModelProvider(this)[LogState::class.java]
+        if (savedInstanceState == null && from != null)
+            state.choose(from)
         hiddenNow = isHidden
     }
 
@@ -89,9 +82,8 @@ class FragmentLog : FragmentBase() {
             setContent {
                 DoppelTheme {
                     LogScreen(
-                        only = only,
-                        label = label,
                         state = state,
+                        over = from != null,
                         hidden = hiddenNow,
                         dispatcher = dispatcher,
                         onBack = { dispatcher.onBackPressed() },
@@ -102,18 +94,26 @@ class FragmentLog : FragmentBase() {
                         onRetry = {
                             state.failure = null
                             load()
-                        }
+                        },
+                        onOpenApp = ::openApp
                     )
                 }
             }
         }
     }
 
+    // The page of the app with the hook. The one below is shown again instead of another one on top of the log; it takes the
+    // hook only, so another app gets a page of its own.
+    private fun openApp(entry: Entry) {
+        val intent = ActivityApp.getIntent(requireContext(), entry.app.packageName, entry.app.uid, entry.hook)
+        if (entry.app.packageName == from)
+            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        startActivity(intent)
+    }
+
     override fun load() {
         val context = requireContext()
         val appContext = context.applicationContext
-        val only = this.only
-        val onlyUid = this.onlyUid
         if (!state.loadedOnce)
             state.loading = true
         submit {
@@ -121,15 +121,8 @@ class FragmentLog : FragmentBase() {
                 val apps = HashMap<String, XApp>()
                 val groups = HashMap<String, String>() // By hook id, of the hooks available
                 val errors = ArrayList<Entry>()
-                // The log of one app needs only that app; restrictions of other apps are left out, like of uninstalled apps
-                val list = ArrayList<XApp>()
-                if (only == null)
-                    list.addAll(Data.getApps(appContext))
-                else {
-                    val app = Data.getApp(appContext, only, onlyUid)
-                    if (app != null)
-                        list.add(app)
-                }
+                // Restrictions of other apps are left out, like of uninstalled ones
+                val list = Data.getApps(appContext)
                 for (app in list) {
                     apps[app.packageName + ":" + app.uid] = app
                     for (assignment in app.assignments) {
@@ -173,6 +166,7 @@ class FragmentLog : FragmentBase() {
                 post {
                     state.entries = entries
                     state.errors = errors
+                    state.apps = list.associateBy { it.packageName }
                     state.loadedOnce = true
                     state.failure = null
                     state.loading = false
@@ -222,10 +216,8 @@ internal class Entry {
 
 // Not private, since the ViewModel factory creates it by reflection
 class LogState(private val saved: SavedStateHandle) : ViewModel() {
-    // Either the hooks which failed, or the restrictions of a day by its start, or all of both
-    internal var errorsOnly by mutableStateOf(saved.get<Boolean>(STATE_ERRORS) ?: false)
-        private set
-    internal var day by mutableStateOf(saved.get<Long>(STATE_DAY))
+    // The package name of the app whose activity is shown, else of all apps
+    internal var app by mutableStateOf(saved.get<String>(STATE_APP))
         private set
     internal var queryOpen by mutableStateOf(saved.get<Boolean>(STATE_SEARCH) ?: false)
     internal var query by mutableStateOf(saved.get<String>(STATE_QUERY) ?: "")
@@ -235,6 +227,7 @@ class LogState(private val saved: SavedStateHandle) : ViewModel() {
     internal var loadedOnce by mutableStateOf(false)
     internal var entries by mutableStateOf<List<Entry>>(emptyList())
     internal var errors by mutableStateOf<List<Entry>>(emptyList())
+    internal var apps by mutableStateOf<Map<String, XApp>>(emptyMap()) // By package name
     // The key of the entry whose error is shown in full, see entryKey
     internal var detail by mutableStateOf(saved.get<String>(STATE_DETAIL))
     // The key of the entry whose values are shown in full
@@ -244,18 +237,12 @@ class LogState(private val saved: SavedStateHandle) : ViewModel() {
         saved.get<ArrayList<String>>(STATE_EXPANDED)?.let { addAll(it) }
     }
 
-    internal fun showAll() = show(errors = false, start = null)
-
-    internal fun showErrors() = show(errors = true, start = null)
-
-    internal fun showDay(start: Long) = show(errors = false, start = start)
-
-    private fun show(errors: Boolean, start: Long?) {
-        errorsOnly = errors
-        day = start
-        saved[STATE_ERRORS] = errors
-        saved[STATE_DAY] = start
+    internal fun choose(packageName: String?) {
+        app = packageName
+        saved[STATE_APP] = packageName
     }
+
+    internal fun label(packageName: String): String = apps[packageName]?.getLabel() ?: packageName
 
     internal fun updateDetail(key: String?) {
         detail = key
@@ -284,8 +271,7 @@ class LogState(private val saved: SavedStateHandle) : ViewModel() {
     }
 
     companion object {
-        private const val STATE_ERRORS = "errors"
-        private const val STATE_DAY = "day"
+        private const val STATE_APP = "app"
         private const val STATE_DETAIL = "detail"
         private const val STATE_VALUES = "values"
         private const val STATE_SEARCH = "search"

@@ -24,18 +24,14 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.widget.FrameLayout;
 
-// The log of one app, opened from the screen of the app, like the Activity tab: the header of the log
-// has back and the app as its title, see FragmentLog
+// The Activity tab above the page of an app, with that app chosen and a way back to the page, see FragmentLog
 public class ActivityLog extends ActivityBase {
     private static final String EXTRA_PACKAGE = "package";
-    private static final String EXTRA_UID = "uid";
     private static final String EXTRA_LABEL = "label";
 
-    // A uid of -1 takes the app by its package name only, see Data.getApp
-    static Intent getIntent(Context context, String packageName, int uid, String label) {
+    static Intent getIntent(Context context, String packageName, String label) {
         Intent intent = new Intent(context, ActivityLog.class);
         intent.putExtra(EXTRA_PACKAGE, packageName);
-        intent.putExtra(EXTRA_UID, uid);
         intent.putExtra(EXTRA_LABEL, label);
         return intent;
     }
@@ -56,10 +52,7 @@ public class ActivityLog extends ActivityBase {
         // Else the fragment is restored by the framework
         if (savedInstanceState == null)
             getSupportFragmentManager().beginTransaction()
-                    .add(R.id.content, FragmentLog.forApp(
-                            getIntent().getStringExtra(EXTRA_PACKAGE),
-                            getIntent().getIntExtra(EXTRA_UID, -1),
-                            label))
+                    .add(R.id.content, FragmentLog.forApp(getIntent().getStringExtra(EXTRA_PACKAGE)))
                     .commit();
     }
 }

@@ -332,14 +332,6 @@
     <string name="title_filter">تصفية</string>
     <string name="title_filter_by">تصفية: %1$s</string>
     <string name="title_compact_apps">المقيدة: %1$d من %2$d</string>
-    <plurals name="title_compact_all">
-        <item quantity="zero">الإجمالي: %1$d</item>
-        <item quantity="one">الإجمالي: %1$d</item>
-        <item quantity="two">الإجمالي: %1$d</item>
-        <item quantity="few">الإجمالي: %1$d</item>
-        <item quantity="many">الإجمالي: %1$d</item>
-        <item quantity="other">الإجمالي: %1$d</item>
-    </plurals>
     <plurals name="title_group_count">
         <item quantity="zero">%1$d فئة</item>
         <item quantity="one">%1$d فئة</item>
@@ -531,11 +523,11 @@
     <string name="title_log_hook">الخطاف</string>
     <string name="title_log_same">الباقي كما هو</string>
     <string name="title_log_whole">النص كاملًا</string>
-    <string name="title_stat_errors">الأخطاء</string>
-    <string name="title_bar">%1$s: %2$s</string>
     <string name="title_today">اليوم</string>
     <string name="title_yesterday">أمس</string>
     <string name="title_hook_failed">فشل الخطاف: %1$s</string>
+    <string name="title_history">آخر ما طلبته التطبيقات، حسب اليوم</string>
+    <string name="title_log_apps">عرض نشاط</string>
     <string name="title_search_log">تطبيق أو فئة أو خطاف</string>
     <string name="title_search_log_app">فئة أو خطاف</string>
     <plurals name="title_stat_apps">
@@ -545,14 +537,6 @@
         <item quantity="few">%1$d تطبيقات</item>
         <item quantity="many">%1$d تطبيقًا</item>
         <item quantity="other">%1$d تطبيق</item>
-    </plurals>
-    <plurals name="title_stat_errors_count">
-        <item quantity="zero">%1$d خطأ</item>
-        <item quantity="one">%1$d خطأ</item>
-        <item quantity="two">%1$d خطآن</item>
-        <item quantity="few">%1$d أخطاء</item>
-        <item quantity="many">%1$d خطأً</item>
-        <item quantity="other">%1$d خطأ</item>
     </plurals>
     <string name="title_log_empty">لم تُطبَّق أي قيود بعد</string>
     <string name="title_log_no_errors">لم يفشل أي خطاف</string>

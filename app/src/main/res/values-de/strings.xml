@@ -252,10 +252,6 @@
     <string name="title_filter">Filter</string>
     <string name="title_filter_by">Filter: %1$s</string>
     <string name="title_compact_apps">%1$d von %2$d eingeschränkt</string>
-    <plurals name="title_compact_all">
-        <item quantity="one">%1$d insgesamt</item>
-        <item quantity="other">%1$d insgesamt</item>
-    </plurals>
     <plurals name="title_group_count">
         <item quantity="one">%1$d Gruppe</item>
         <item quantity="other">%1$d Gruppen</item>
@@ -391,20 +387,16 @@
     <string name="title_log_hook">Hook</string>
     <string name="title_log_same">Der Rest ist gleich</string>
     <string name="title_log_whole">Ganzer Text</string>
-    <string name="title_stat_errors">Fehler</string>
-    <string name="title_bar">%1$s: %2$s</string>
     <string name="title_today">Heute</string>
     <string name="title_yesterday">Gestern</string>
     <string name="title_hook_failed">Hook fehlgeschlagen: %1$s</string>
+    <string name="title_history">Was Apps zuletzt abgefragt haben, nach Tagen</string>
+    <string name="title_log_apps">Aktivität anzeigen von</string>
     <string name="title_search_log">App, Gruppe oder Hook</string>
     <string name="title_search_log_app">Gruppe oder Hook</string>
     <plurals name="title_stat_apps">
         <item quantity="one">%1$d App</item>
         <item quantity="other">%1$d Apps</item>
-    </plurals>
-    <plurals name="title_stat_errors_count">
-        <item quantity="one">%1$d Fehler</item>
-        <item quantity="other">%1$d Fehler</item>
     </plurals>
     <string name="title_log_empty">Noch keine Einschränkungen angewendet</string>
     <string name="title_log_no_errors">Keine Hooks fehlgeschlagen</string>

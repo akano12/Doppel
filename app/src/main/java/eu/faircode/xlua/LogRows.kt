@@ -20,7 +20,6 @@
 package eu.faircode.xlua
 
 import android.content.Context
-import android.content.Intent
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -92,10 +91,11 @@ internal fun LogRow(
     first: Boolean,
     last: Boolean,
     open: Boolean,
-    only: String?,
+    showApp: Boolean,
     onToggle: () -> Unit,
     onShowError: () -> Unit,
-    onShowValues: () -> Unit
+    onShowValues: () -> Unit,
+    onOpenApp: () -> Unit
 ) {
     val context = LocalContext.current
     val scheme = MaterialTheme.colorScheme
@@ -162,8 +162,7 @@ internal fun LogRow(
                     )
                     if (entry.time > 0)
                         Text(
-                            text = if (error) dayTime(context, entry.time)
-                            else DateUtils.formatDateTime(context, entry.time, DateUtils.FORMAT_SHOW_TIME),
+                            text = DateUtils.formatDateTime(context, entry.time, DateUtils.FORMAT_SHOW_TIME),
                             modifier = Modifier
                                 .padding(start = 8.dp)
                                 .alignByBaseline(),
@@ -178,8 +177,8 @@ internal fun LogRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // The log of one app has its name in the header
-                    if (only == null) {
+                    // With one app chosen its name is in the header
+                    if (showApp) {
                         AppIcon(entry.app.packageName, entry.app.icon, 16.dp)
                         Text(
                             text = entry.app.getLabel(),
@@ -219,18 +218,7 @@ internal fun LogRow(
         }
 
         if (open && !error)
-            Details(
-                entry = entry,
-                onShowValues = onShowValues,
-                onOpenApp = {
-                    // The screen of the app with the hook; the log of one app is opened from that screen,
-                    // which is shown again instead of another one on top of the log
-                    val intent = ActivityApp.getIntent(context, entry.app.packageName, entry.app.uid, entry.hook)
-                    if (only != null)
-                        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                    context.startActivity(intent)
-                }
-            )
+            Details(entry, onShowValues, onOpenApp)
     }
 }
 

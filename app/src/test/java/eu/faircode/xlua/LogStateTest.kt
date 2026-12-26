@@ -21,25 +21,25 @@ package eu.faircode.xlua
 
 import androidx.lifecycle.SavedStateHandle
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 // What the log keeps when its screen is recreated, also after the process was killed
 class LogStateTest {
-    @Test fun filterAndDetailComeBackFromTheSavedState() {
+    @Test fun chosenAppAndDetailComeBackFromTheSavedState() {
         val saved = SavedStateHandle()
         val state = LogState(saved)
-        state.showErrors()
+        state.choose("com.example")
         state.updateDetail("com.example/10123/Get.Location")
 
         val restored = LogState(saved)
-        assertTrue(restored.errorsOnly)
+        assertEquals("com.example", restored.app)
         assertEquals("com.example/10123/Get.Location", restored.detail)
 
         restored.updateDetail(null)
         assertNull(LogState(saved).detail)
+        restored.choose(null)
+        assertNull(LogState(saved).app)
     }
 
     @Test fun openedRowsAndValuesComeBackFromTheSavedState() {
@@ -64,25 +64,5 @@ class LogStateTest {
         assertEquals("getString/android_id", shortName("Settings.Secure.getString/android_id"))
         assertEquals("query/com.example.data", shortName("ContentResolver.query/com.example.data"))
         assertEquals("custom", shortName("custom"))
-    }
-
-    // The errors and a day are not shown at once, and everything is shown again without either
-    @Test fun errorsAndDayReplaceEachOther() {
-        val saved = SavedStateHandle()
-        val state = LogState(saved)
-        assertFalse(state.errorsOnly)
-        assertNull(state.day)
-
-        state.showErrors()
-        state.showDay(1_766_620_800_000)
-        val restored = LogState(saved)
-        assertFalse(restored.errorsOnly)
-        assertEquals(1_766_620_800_000, restored.day)
-
-        restored.showErrors()
-        assertNull(LogState(saved).day)
-        restored.showAll()
-        assertFalse(LogState(saved).errorsOnly)
-        assertNull(LogState(saved).day)
     }
 }

@@ -106,7 +106,7 @@ class ActivityApp : ActivityBase() {
                             load()
                         },
                         onLog = {
-                            startActivity(ActivityLog.getIntent(this@ActivityApp, state.packageName, state.uid, state.label))
+                            startActivity(ActivityLog.getIntent(this@ActivityApp, state.packageName, state.label))
                         },
                         onAppInfo = ::showAppInfo,
                         onReport = {

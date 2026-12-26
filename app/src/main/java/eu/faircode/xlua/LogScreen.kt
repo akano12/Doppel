@@ -19,8 +19,8 @@
 
 package eu.faircode.xlua
 
+import android.text.format.DateUtils
 import androidx.activity.OnBackPressedDispatcher
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,83 +30,80 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
-private fun entryKey(entry: Entry): String =
-    entry.app.packageName + "/" + entry.app.uid + "/" + entry.hook
-
+// The Activity tab: each hook which restricted an app or failed, by day, the last first. One app can be chosen, which the
+// page of an app does when it opens the log above it (over), with a way back.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LogScreen(
-    only: String?,
-    label: String?,
     state: LogState,
+    over: Boolean,
     hidden: Boolean,
     dispatcher: OnBackPressedDispatcher,
     onBack: () -> Unit,
     onRefresh: () -> Unit,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
+    onOpenApp: (Entry) -> Unit
 ) {
     val context = LocalContext.current
-    val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val focusRequester = remember { FocusRequester() }
-    val largeText = density.fontScale > 1.3f
-    val title = if (only == null) stringResource(R.string.nav_activity) else (label ?: "")
+    var choosing by rememberSaveable { mutableStateOf(false) }
 
-    val data = remember(state.entries, state.errors, state.errorsOnly, state.day, state.query) {
-        buildScreenData(context, state.entries, state.errors, state.errorsOnly, state.day, state.query)
+    val chosen = state.app
+    val query = remember(state.query) { state.query.trim().let { if (it.isEmpty()) null else Ui.Query(it) } }
+    val items = remember(state.entries, state.errors, chosen, query) {
+        fun shown(list: List<Entry>) = list.filter {
+            (chosen == null || it.app.packageName == chosen) && (query == null || it.matches(context, query))
+        }
+        logItems(logOf(shown(state.entries), shown(state.errors)))
     }
 
     fun closeSearch() {
@@ -118,6 +115,12 @@ internal fun LogScreen(
     BackCallback(dispatcher, state.queryOpen && !hidden) { closeSearch() }
 
     SearchKeyboard(state.queryOpen, focusRequester)
+
+    // Another app starts at the top. Not another search: its field is in the list, which would lose letters typed while the
+    // list scrolls.
+    LaunchedEffect(Unit) {
+        snapshotFlow { state.app }.drop(1).collect { listState.scrollToItem(0) }
+    }
 
     // The header scrolls away; the compact bar fades in over the last part of it, see LogCompactBar
     var headerHeight by remember { mutableIntStateOf(0) }
@@ -146,77 +149,67 @@ internal fun LogScreen(
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 16.dp + if (only == null) navSpace else 0.dp)
+                contentPadding = PaddingValues(bottom = 16.dp + if (over) 0.dp else navSpace)
             ) {
-                item {
+                item(key = "header") {
                     LogHeader(
-                        only = only,
-                        title = title,
-                        data = data,
                         state = state,
-                        largeText = largeText,
+                        over = over,
                         focusRequester = focusRequester,
-                        onHeaderHeight = { height -> if (height != headerHeight) headerHeight = height },
+                        modifier = Modifier.onGloballyPositioned { headerHeight = it.size.height },
                         onBack = onBack,
                         onToggleSearch = {
                             if (state.queryOpen)
                                 closeSearch()
                             else
                                 state.updateSearchOpen(true)
-                        }
+                        },
+                        onChoose = { choosing = true }
                     )
                 }
-                // Keyed, so a reload, which makes new items, keeps the rows in view where they are
-                items(
-                    data.items.size,
-                    key = { index ->
-                        when (val item = data.items[index]) {
-                            is LogItem.Header -> "h:" + item.text
-                            is LogItem.Row -> (if (item.error) "e:" else "d:") + entryKey(item.entry)
-                        }
-                    },
-                    contentType = { index -> if (data.items[index] is LogItem.Header) "header" else "row" }
-                ) { index ->
-                    when (val item = data.items[index]) {
-                        is LogItem.Header -> SectionLabel(
-                            item.text,
+                // Keyed, so a reload, which makes new rows, keeps those in view where they are
+                items(items, key = { it.key }, contentType = { it.type }) { item ->
+                    when (item) {
+                        is LogItem.Day -> SectionLabel(
+                            dayTitle(context, item.start),
                             Modifier
                                 .fillMaxWidth()
                                 .padding(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 6.dp)
                         )
 
-                        is LogItem.Row -> {
+                        is LogItem.Row -> Box(Modifier.padding(horizontal = 16.dp)) {
                             val key = entryKey(item.entry)
-                            Box(Modifier.padding(horizontal = 16.dp)) {
-                                LogRow(
-                                    entry = item.entry,
-                                    first = item.first,
-                                    last = item.last,
-                                    open = state.expanded.contains(key),
-                                    only = only,
-                                    onToggle = { state.toggleExpanded(key) },
-                                    onShowError = { state.updateDetail(key) },
-                                    onShowValues = { state.updateValues(key) }
-                                )
-                            }
+                            LogRow(
+                                entry = item.entry,
+                                first = item.first,
+                                last = item.last,
+                                open = state.expanded.contains(key),
+                                showApp = chosen == null,
+                                onToggle = { state.toggleExpanded(key) },
+                                onShowError = { state.updateDetail(key) },
+                                onShowValues = { state.updateValues(key) },
+                                onOpenApp = { onOpenApp(item.entry) }
+                            )
                         }
                     }
                 }
                 // Below the header, which it would else be drawn over in a low window, like above a keyboard
-                if (!state.loading && state.failure == null && data.items.isEmpty())
+                if (!state.loading && state.failure == null && items.isEmpty())
                     item(key = "empty") {
-                        EmptyMessage(stringResource(data.emptyText), Modifier.fillMaxWidth())
+                        // Nothing logged, or nothing which the search matches
+                        val nothing = query == null || (state.entries.isEmpty() && state.errors.isEmpty())
+                        EmptyMessage(
+                            stringResource(if (nothing) R.string.title_log_empty else R.string.title_no_matches),
+                            Modifier.fillMaxWidth()
+                        )
                     }
             }
         }
 
-        if (compactAlpha > 0.01f) {
+        if (compactAlpha > 0.01f)
             LogCompactBar(
-                only = only,
-                title = title,
-                data = data,
                 state = state,
-                largeText = largeText,
+                over = over,
                 alpha = compactAlpha,
                 onBack = onBack,
                 onSearch = {
@@ -226,9 +219,9 @@ internal fun LogScreen(
                         if (!state.queryOpen)
                             state.updateSearchOpen(true)
                     }
-                }
+                },
+                onChoose = { choosing = true }
             )
-        }
 
         val failure = state.failure
         if (state.loading)
@@ -236,6 +229,9 @@ internal fun LogScreen(
         else if (failure != null)
             LoadFailed(failure, onRetry, Modifier.align(Alignment.Center))
     }
+
+    if (choosing)
+        AppsSheet(state) { choosing = false }
 
     // Shown again after a recreation, which a dialog of the platform would leak its window for; gone with a reload
     // which no longer has the error
@@ -250,276 +246,217 @@ internal fun LogScreen(
         ValueSheet(restricted) { state.updateValues(null) }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LogHeader(
-    only: String?,
-    title: String,
-    data: ScreenData,
     state: LogState,
-    largeText: Boolean,
+    over: Boolean,
     focusRequester: FocusRequester,
-    onHeaderHeight: (Int) -> Unit,
+    modifier: Modifier,
     onBack: () -> Unit,
-    onToggleSearch: () -> Unit
+    onToggleSearch: () -> Unit,
+    onChoose: () -> Unit
 ) {
-    // Stays while it is on, also when a reload has no errors anymore, to switch it off
-    val showErrors = state.failure == null && (data.hasErrors || state.errorsOnly)
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .onGloballyPositioned { onHeaderHeight(it.size.height) }
-    ) {
-        // The title at the height of the title of the Apps tab; the log of one app has back and the app as the title
+    val scheme = MaterialTheme.colorScheme
+    val chosen = state.app
+    Column(modifier.fillMaxWidth()) {
+        // The title at the height of the title of the Apps tab
         Row(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
-                .padding(start = if (only == null) 20.dp else 4.dp, top = 26.dp, end = 8.dp),
+                .padding(start = if (over) 4.dp else 20.dp, top = 26.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (only != null) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        painterResource(R.drawable.ic_arrow_back),
-                        contentDescription = stringResource(R.string.title_back)
-                    )
-                }
-                Spacer(Modifier.width(8.dp))
-            }
-
-            if (state.queryOpen) {
+            if (over)
+                BackButton(onBack)
+            if (state.queryOpen)
                 SearchField(
                     query = state.query,
-                    hint = stringResource(if (only == null) R.string.title_search_log else R.string.title_search_log_app),
+                    hint = stringResource(if (chosen == null) R.string.title_search_log else R.string.title_search_log_app),
                     focusRequester = focusRequester,
                     onQueryChange = state::updateQuery,
                     modifier = Modifier.weight(1f)
                 )
-            } else
+            else
                 Text(
-                    text = title,
+                    text = stringResource(R.string.nav_activity),
                     modifier = Modifier
                         .weight(1f)
                         .semantics { heading() },
-                    style = if (only == null)
-                        MaterialTheme.typography.headlineMedium.copy(color = MaterialTheme.colorScheme.onSurface)
-                    else
-                        MaterialTheme.typography.titleLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                    style = (if (over) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium)
+                        .copy(color = scheme.onSurface),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-
-            if (showErrors && !largeText)
-                ErrorsChip(data, state)
             SearchToggleButton(state.queryOpen, onToggleSearch)
+            if (!state.queryOpen)
+                ChooseButton(state, onChoose)
         }
-        // The title has no room beside it in a large font
-        if (showErrors && largeText)
-            ErrorsChip(data, state, Modifier.padding(start = 16.dp))
 
-        // Without a log its numbers would say that nothing was restricted
-        if (state.failure == null)
-            DaysRow(data, state, Modifier.padding(start = 16.dp, top = 10.dp, end = 16.dp, bottom = 8.dp))
-    }
-}
-
-// How many hooks failed, which shows them only, or everything again
-@Composable
-private fun ErrorsChip(data: ScreenData, state: LogState, modifier: Modifier = Modifier) {
-    FilterChip(
-        selected = state.errorsOnly,
-        onClick = { if (state.errorsOnly) state.showAll() else state.showErrors() },
-        label = { Text(data.errorsText, maxLines = 1) },
-        modifier = modifier,
-        shape = CircleShape,
-        colors = FilterChipDefaults.filterChipColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer,
-            labelColor = MaterialTheme.colorScheme.onErrorContainer,
-            selectedContainerColor = MaterialTheme.colorScheme.error,
-            selectedLabelColor = MaterialTheme.colorScheme.onError
-        ),
-        border = null
-    )
-}
-
-// The last week, each day with a bar for how much was restricted on it: a day shows its entries only, and all of them when tapped again
-@Composable
-private fun DaysRow(data: ScreenData, state: LogState, modifier: Modifier) {
-    val scheme = MaterialTheme.colorScheme
-    val max = data.week.maxOf { it.count }
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        for (day in data.week) {
-            val selected = day === data.day
-            val content = when {
-                selected -> scheme.onPrimary
-                day === data.week.last() -> scheme.primary
-                else -> scheme.onSurfaceVariant
-            }
-            Column(
-                Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(if (selected) scheme.primary else scheme.surfaceContainerLowest)
-                    .selectable(selected, role = Role.Button) {
-                        if (selected) state.showAll() else state.showDay(day.start)
-                    }
-                    .clearAndSetSemantics { contentDescription = day.description }
-                    .padding(horizontal = 2.dp, vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                DayText(day.weekday, MaterialTheme.typography.labelSmall, content)
-                DayText(day.date, MaterialTheme.typography.titleMedium, content)
-                Box(Modifier.padding(top = 2.dp).height(20.dp), contentAlignment = Alignment.BottomCenter) {
-                    Box(
-                        Modifier
-                            .size(8.dp, if (day.count == 0) 2.dp else maxOf(4.dp, 20.dp * day.count / max))
-                            .background(
-                                when {
-                                    selected -> scheme.inversePrimary
-                                    day.count == 0 -> scheme.surfaceContainerHighest
-                                    else -> scheme.primaryContainer
-                                },
-                                RoundedCornerShape(2.dp)
-                            )
+        // Known once the apps are loaded
+        if (chosen != null && state.loadedOnce)
+            FilterChip(
+                selected = true,
+                onClick = { state.choose(null) },
+                label = { Text(state.label(chosen), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                modifier = Modifier.padding(start = 16.dp, top = 4.dp, end = 16.dp),
+                leadingIcon = state.apps[chosen]?.let { app -> { AppIcon(app.packageName, app.icon, 24.dp) } },
+                trailingIcon = {
+                    Icon(
+                        painterResource(R.drawable.ic_close),
+                        contentDescription = stringResource(R.string.section_apps_all),
+                        modifier = Modifier.size(18.dp)
                     )
-                }
-            }
-        }
-    }
-}
-
-// Smaller where a seventh of the width has no room for it, like a weekday in a large font
-@Composable
-private fun DayText(text: String, style: TextStyle, color: Color) {
-    Text(
-        text = text,
-        style = style.copy(color = color),
-        autoSize = TextAutoSize.StepBased(minFontSize = style.fontSize * 0.5f, maxFontSize = style.fontSize),
-        maxLines = 1
-    )
-}
-
-@Composable
-private fun Bars(values: IntArray, modifier: Modifier) {
-    val none = MaterialTheme.colorScheme.surfaceContainerHigh
-    val some = MaterialTheme.colorScheme.primaryContainer
-    val most = MaterialTheme.colorScheme.primary
-    val rtl = LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
-    Canvas(modifier.clearAndSetSemantics {}) {
-        if (values.isEmpty())
-            return@Canvas
-        val max = values.max()
-        // Narrow views have narrower gaps, like the bars in the compact bar
-        val gap = minOf(3.dp.toPx(), size.width / (values.size * 4f))
-        val barWidth = (size.width - gap * (values.size - 1)) / values.size
-        val line = 2.dp.toPx()
-        val radius = CornerRadius(1.dp.toPx())
-        for (i in values.indices) {
-            val x = if (rtl) size.width - barWidth - i * (barWidth + gap) else i * (barWidth + gap)
-            val height = if (values[i] == 0) line else maxOf(line, size.height * values[i] / max)
-            drawRoundRect(
-                color = if (values[i] == 0) none else if (values[i] == max) most else some,
-                topLeft = androidx.compose.ui.geometry.Offset(x, size.height - height),
-                size = androidx.compose.ui.geometry.Size(barWidth, height),
-                cornerRadius = radius
+                },
+                shape = CircleShape
             )
-        }
+        else if (chosen == null && !over && !state.queryOpen)
+            Text(
+                text = stringResource(R.string.title_history),
+                modifier = Modifier.padding(horizontal = 20.dp),
+                style = MaterialTheme.typography.bodyMedium.copy(color = scheme.onSurfaceVariant)
+            )
     }
 }
 
 @Composable
 private fun LogCompactBar(
-    only: String?,
-    title: String,
-    data: ScreenData,
     state: LogState,
-    largeText: Boolean,
+    over: Boolean,
     alpha: Float,
     onBack: () -> Unit,
-    onSearch: () -> Unit
+    onSearch: () -> Unit,
+    onChoose: () -> Unit
 ) {
-    var menu by remember { mutableStateOf(false) }
-    // Screen readers tell the filter
-    val all = stringResource(R.string.title_all)
-    val errors = stringResource(R.string.title_stat_errors)
-    val filterDescription = stringResource(
-        R.string.title_filter_by,
-        if (state.errorsOnly) errors else data.day?.title ?: all
-    )
-    CompactBar(
-        alpha = alpha,
-        startPadding = if (only == null) 20.dp else 4.dp
-    ) {
-        if (only != null) {
-            IconButton(onClick = onBack) {
-                Icon(
-                    painterResource(R.drawable.ic_arrow_back),
-                    contentDescription = stringResource(R.string.title_back)
-                )
-            }
-            Spacer(Modifier.width(8.dp))
-        }
+    CompactBar(alpha = alpha, startPadding = if (over) 4.dp else 20.dp) {
+        if (over)
+            BackButton(onBack)
         Column(Modifier.weight(1f)) {
             Text(
-                text = title,
+                text = stringResource(R.string.nav_activity),
                 style = MaterialTheme.typography.titleLarge.copy(color = MaterialTheme.colorScheme.onSurface),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            if (!largeText)
+            // No room for it in a large font
+            if (LocalDensity.current.fontScale <= 1.3f)
                 Text(
-                    text = data.compactSummary,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    ),
+                    text = state.app?.let { state.label(it) } ?: stringResource(R.string.title_history),
+                    style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
         }
-        Bars(
-            values = remember(data) { IntArray(data.week.size) { data.week[it].count } },
-            modifier = Modifier
-                .padding(start = 8.dp)
-                .size(64.dp, 24.dp)
-        )
-        Box {
-            IconButton(onClick = { menu = true }) {
-                Icon(
-                    painterResource(R.drawable.ic_filter),
-                    contentDescription = filterDescription
-                )
-            }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                @Composable
-                fun option(text: String, selected: Boolean, onSelect: () -> Unit) = DropdownMenuItem(
-                    text = { Text(text) },
-                    onClick = {
-                        onSelect()
-                        menu = false
-                    },
-                    trailingIcon = if (selected) {
-                        {
-                            Icon(
-                                painterResource(R.drawable.ic_check),
-                                contentDescription = null
-                            )
-                        }
-                    } else null
-                )
-                option(all, !state.errorsOnly && data.day == null) { state.showAll() }
-                // The days which have something to show, the newest first
-                data.week.asReversed().filter { it.count > 0 || it === data.day }.forEach { day ->
-                    option(day.title, day === data.day) { state.showDay(day.start) }
-                }
-                option(errors, state.errorsOnly) { state.showErrors() }
-            }
-        }
         IconButton(onClick = onSearch) {
-            Icon(
-                painterResource(R.drawable.ic_search),
-                contentDescription = stringResource(R.string.menu_search)
-            )
+            Icon(painterResource(R.drawable.ic_search), contentDescription = stringResource(R.string.menu_search))
         }
+        ChooseButton(state, onChoose)
+    }
+}
+
+@Composable
+private fun BackButton(onBack: () -> Unit) {
+    IconButton(onClick = onBack) {
+        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.title_back))
+    }
+    Spacer(Modifier.width(8.dp))
+}
+
+// Screen readers tell the app chosen
+@Composable
+private fun ChooseButton(state: LogState, onChoose: () -> Unit) {
+    val app = state.app
+    IconButton(onClick = onChoose) {
+        Icon(
+            painterResource(R.drawable.ic_filter),
+            contentDescription = stringResource(
+                R.string.title_filter_by,
+                if (app == null) stringResource(R.string.section_apps_all) else state.label(app)
+            ),
+            tint = if (app == null) LocalContentColor.current else MaterialTheme.colorScheme.primary
+        )
+    }
+}
+
+// The apps which have something in the log, the last active one first, of which one is chosen
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AppsSheet(state: LogState, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
+    val today = remember { Ui.startOfDay(System.currentTimeMillis()) }
+    val apps = remember(state.entries, state.errors) {
+        (state.errors + state.entries).sortedByDescending { it.time }.distinctBy { it.app.packageName }
+    }
+
+    fun choose(packageName: String?) {
+        state.choose(packageName)
+        scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
+    }
+
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        Text(
+            stringResource(R.string.title_log_apps),
+            Modifier
+                .padding(start = 24.dp, end = 24.dp, bottom = 8.dp)
+                .semantics { heading() },
+            style = MaterialTheme.typography.titleLarge
+        )
+        LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
+            item {
+                ChoiceRow(stringResource(R.string.section_apps_all), null, state.app == null, { choose(null) }) {
+                    Box(
+                        Modifier
+                            .size(36.dp)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.ic_grid_view),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            items(apps, key = { it.app.packageName }) { entry ->
+                val app = entry.app
+                val time = if (entry.time >= today)
+                    DateUtils.formatDateTime(context, entry.time, DateUtils.FORMAT_SHOW_TIME)
+                else dayTitle(context, entry.time)
+                ChoiceRow(app.getLabel(), time, state.app == app.packageName, { choose(app.packageName) }) {
+                    AppIcon(app.packageName, app.icon, 36.dp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChoiceRow(name: String, time: String?, selected: Boolean, onClick: () -> Unit, icon: @Composable () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .selectable(selected, role = Role.RadioButton, onClick = onClick)
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 24.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        icon()
+        Text(
+            text = name,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (time != null)
+            Text(time, style = MaterialTheme.typography.bodySmall.copy(color = scheme.onSurfaceVariant))
+        if (selected)
+            Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = scheme.primary)
     }
 }
