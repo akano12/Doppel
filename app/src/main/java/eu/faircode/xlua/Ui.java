@@ -25,6 +25,8 @@ import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.icu.text.MeasureFormat;
 import android.icu.util.Measure;
 import android.icu.util.MeasureUnit;
@@ -247,7 +249,7 @@ final class Ui {
 
     // Start an app, else say that it cannot be started, like most system apps
     static void launch(Activity activity, String packageName, String label) {
-        Intent launch = activity.getPackageManager().getLaunchIntentForPackage(packageName);
+        Intent launch = getLaunchIntent(activity, packageName);
         if (launch == null)
             message(activity, activity.getString(R.string.msg_cannot_open, label));
         else
@@ -256,6 +258,21 @@ final class Ui {
             } catch (ActivityNotFoundException | SecurityException ignored) {
                 message(activity, activity.getString(R.string.msg_cannot_open, label));
             }
+    }
+
+    // The intent which starts an app, null for an app without a screen to start. Android tells the app which app started it
+    // (Activity.getReferrer): up to Android 12 always, from Android 13 when it can see that app. This would name Doppel, also
+    // to an app whose hooks hide Doppel, so the intent names the home screen, which starts apps else.
+    @Nullable
+    static Intent getLaunchIntent(Context context, String packageName) {
+        PackageManager pm = context.getPackageManager();
+        Intent launch = pm.getLaunchIntentForPackage(packageName);
+        ResolveInfo home = pm.resolveActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
+                PackageManager.MATCH_DEFAULT_ONLY);
+        if (launch != null && home != null)
+            launch.putExtra(Intent.EXTRA_REFERRER,
+                    new Uri.Builder().scheme("android-app").authority(home.activityInfo.packageName).build());
+        return launch;
     }
 
     // The file picker of Android, which a ROM can have left out: a message instead of a crash
