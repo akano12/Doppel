@@ -168,7 +168,10 @@ With many restrictions you might notice a slight delay when starting apps, but g
 <a name="faq14"></a>
 **(14) Will Doppel keep running after updating?**
 
-Yes, with the old version until you restart the device; until then the app shows *Module not running or updated*, see [(3)](#user-content-faq3).
+Only after you restart the device, so restart it right after updating. Until then the app shows *Module not running or updated*, see [(3)](#user-content-faq3).
+
+Apps which were already running keep their fake values, but an app which starts after the update gets the real ones until the restart.
+Doppel shows the notification *Restrictions not applied* for each such app.
 
 <a name="faq16"></a>
 **(16) Can apps with root access be restricted?**
