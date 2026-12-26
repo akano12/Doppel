@@ -264,20 +264,23 @@ private fun LogHeader(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
-                .padding(start = if (over) 4.dp else 20.dp, top = 26.dp, end = 8.dp),
+                .padding(start = if (over || state.queryOpen) 4.dp else 20.dp, top = 26.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // Back closes the search first, see LogScreen
             if (over)
                 BackButton(onBack)
+            else if (state.queryOpen)
+                SearchBackButton(onToggleSearch)
             if (state.queryOpen)
                 SearchField(
                     query = state.query,
                     hint = stringResource(if (chosen == null) R.string.title_search_log else R.string.title_search_log_app),
                     focusRequester = focusRequester,
                     onQueryChange = state::updateQuery,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f).padding(start = if (over) 0.dp else 4.dp, end = 8.dp)
                 )
-            else
+            else {
                 Text(
                     text = stringResource(R.string.nav_activity),
                     modifier = Modifier
@@ -288,9 +291,9 @@ private fun LogHeader(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-            SearchToggleButton(state.queryOpen, onToggleSearch)
-            if (!state.queryOpen)
+                SearchButton(onToggleSearch)
                 ChooseButton(state, onChoose)
+            }
         }
 
         // Known once the apps are loaded
@@ -347,9 +350,7 @@ private fun LogCompactBar(
                     overflow = TextOverflow.Ellipsis
                 )
         }
-        IconButton(onClick = onSearch) {
-            Icon(painterResource(R.drawable.ic_search), contentDescription = stringResource(R.string.menu_search))
-        }
+        SearchButton(onSearch)
         ChooseButton(state, onChoose)
     }
 }

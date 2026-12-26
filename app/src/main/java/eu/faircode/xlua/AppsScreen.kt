@@ -304,10 +304,11 @@ private fun AppsHeader(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
-                .padding(start = 20.dp, top = 26.dp, end = 8.dp),
+                .padding(start = if (state.searchOpen) 4.dp else 20.dp, top = 26.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (state.searchOpen)
+            if (state.searchOpen) {
+                SearchBackButton(onToggleSearch)
                 SearchField(
                     query = state.query,
                     hint = stringResource(R.string.title_search_apps),
@@ -316,10 +317,10 @@ private fun AppsHeader(
                         // Another search opens all sections again
                         state.searchClosed = emptySet()
                     },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).padding(start = 4.dp),
                     focusRequester = focusRequester
                 )
-            else
+            } else {
                 Text(
                     text = stringResource(R.string.nav_apps),
                     modifier = Modifier
@@ -327,7 +328,8 @@ private fun AppsHeader(
                         .semantics { heading() },
                     style = MaterialTheme.typography.headlineMedium.copy(color = MaterialTheme.colorScheme.onSurface)
                 )
-            SearchToggleButton(state.searchOpen, onToggleSearch)
+                SearchButton(onToggleSearch)
+            }
             Box {
                 IconButton(onClick = { moreMenu = true }) {
                     Icon(

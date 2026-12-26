@@ -536,7 +536,7 @@ private fun AppBar(
                         overflow = TextOverflow.Ellipsis
                     )
             }
-            SearchToggleButton(false, onSearch)
+            SearchButton(onSearch)
             if (state.launchable)
                 IconButton(onClick = onLaunch) {
                     Icon(

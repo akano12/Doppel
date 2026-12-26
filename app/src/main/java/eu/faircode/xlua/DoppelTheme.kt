@@ -352,16 +352,19 @@ internal fun SearchKeyboard(open: Boolean, focusRequester: FocusRequester) {
     }
 }
 
-// The button of the search of a screen, which opens it and closes it again
+// The button which opens the search of a screen. The arrow before the field closes it: that of the screen, or of the search
+// on a tab, which has no way back; a cross beside the field would look like the one in it, which clears the text
 @Composable
-internal fun SearchToggleButton(open: Boolean, onClick: () -> Unit) {
+internal fun SearchButton(onClick: () -> Unit) {
     IconButton(onClick = onClick) {
-        Icon(
-            painterResource(if (open) R.drawable.ic_close else R.drawable.ic_search),
-            contentDescription = stringResource(
-                if (open) R.string.title_close_search else R.string.menu_search
-            )
-        )
+        Icon(painterResource(R.drawable.ic_search), contentDescription = stringResource(R.string.menu_search))
+    }
+}
+
+@Composable
+internal fun SearchBackButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.title_close_search))
     }
 }
 
@@ -390,10 +393,10 @@ internal fun SearchToolbar(
                 query = query,
                 hint = hint,
                 onQueryChange = onQuery,
-                modifier = Modifier.weight(1f).padding(start = 4.dp),
+                modifier = Modifier.weight(1f).padding(start = 4.dp, end = 8.dp),
                 focusRequester = focus
             )
-        else
+        else {
             Column(Modifier.weight(1f).padding(start = 16.dp)) {
                 Text(
                     title,
@@ -414,7 +417,8 @@ internal fun SearchToolbar(
                         overflow = TextOverflow.Ellipsis
                     )
             }
-        SearchToggleButton(searchOpen, onSearch)
+            SearchButton(onSearch)
+        }
     }
 }
 

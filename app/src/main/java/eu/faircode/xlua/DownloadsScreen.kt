@@ -465,10 +465,10 @@ private fun DownloadsHeader(
                     query = query,
                     hint = stringResource(R.string.title_search_downloads),
                     onQueryChange = onQuery,
-                    modifier = Modifier.weight(1f).padding(start = 4.dp),
+                    modifier = Modifier.weight(1f).padding(start = 4.dp, end = 8.dp),
                     focusRequester = focusRequester
                 )
-            else
+            else {
                 Column(Modifier.weight(1f).padding(start = 8.dp)) {
                     Text(
                         text = stringResource(R.string.title_downloads),
@@ -488,7 +488,8 @@ private fun DownloadsHeader(
                             overflow = TextOverflow.Ellipsis
                         )
                 }
-            SearchToggleButton(searchOpen, onSearch)
+                SearchButton(onSearch)
+            }
         }
 
         Row(

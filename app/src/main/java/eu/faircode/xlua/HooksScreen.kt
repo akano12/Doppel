@@ -471,18 +471,19 @@ private fun HooksHeader(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
-                .padding(start = 20.dp, top = 26.dp, end = 8.dp),
+                .padding(start = if (searchOpen) 4.dp else 20.dp, top = 26.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (searchOpen)
+            if (searchOpen) {
+                SearchBackButton(onSearch)
                 SearchField(
                     query = query,
                     hint = stringResource(R.string.title_search_hooks),
                     onQueryChange = onQuery,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).padding(start = 4.dp),
                     focusRequester = focusRequester
                 )
-            else
+            } else
                 Column(Modifier.weight(1f)) {
                     Text(
                         text = title,
@@ -505,7 +506,8 @@ private fun HooksHeader(
                     contentDescription = stringResource(R.string.title_downloads)
                 )
             }
-            SearchToggleButton(searchOpen, onSearch)
+            if (!searchOpen)
+                SearchButton(onSearch)
             Box {
                 IconButton(onClick = { menu = true }) {
                     Icon(
