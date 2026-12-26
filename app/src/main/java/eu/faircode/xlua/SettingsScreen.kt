@@ -224,13 +224,20 @@ internal fun SettingsScreen(
 
 @Composable
 private fun StatusCard(data: SettingsUi, largeText: Boolean) {
+    val scheme = MaterialTheme.colorScheme
     val available = data.statusRes == R.string.title_module_active
-    val container = if (available)
-        MaterialTheme.colorScheme.primaryContainer
-    else themeColor(R.attr.colorWarningContainer)
-    val content = if (available)
-        MaterialTheme.colorScheme.onPrimaryContainer
-    else themeColor(R.attr.colorOnWarningContainer)
+    // Neutral until the service answered, not like a module which is not active
+    val loading = data.statusRes == null
+    val container = when {
+        loading -> scheme.surfaceContainerHigh
+        available -> scheme.primaryContainer
+        else -> themeColor(R.attr.colorWarningContainer)
+    }
+    val content = when {
+        loading -> scheme.onSurfaceVariant
+        available -> scheme.onPrimaryContainer
+        else -> themeColor(R.attr.colorOnWarningContainer)
+    }
 
     SettingsCard {
         Column(Modifier.padding(16.dp)) {
@@ -243,7 +250,7 @@ private fun StatusCard(data: SettingsUi, largeText: Boolean) {
                 ) {
                     Icon(
                         painterResource(
-                            if (available) R.drawable.ic_shield else R.drawable.ic_shield_off
+                            if (available || loading) R.drawable.ic_shield else R.drawable.ic_shield_off
                         ),
                         contentDescription = null,
                         modifier = Modifier.size(24.dp),
