@@ -309,11 +309,10 @@ internal fun AppScreen(
             null
     }
     val unscoped = restricted > 0 && state.outside
-    val summary = when {
-        state.waiting.isNotEmpty() -> stringResource(R.string.title_scope_waiting)
-        unscoped -> stringResource(R.string.title_pair, baseSummary, stringResource(R.string.title_nothing_applied))
-        else -> baseSummary
-    }
+    val summary = if (unscoped)
+        stringResource(R.string.title_pair, baseSummary, stringResource(R.string.title_nothing_applied))
+    else
+        baseSummary
 
     Column(
         Modifier
@@ -354,6 +353,7 @@ internal fun AppScreen(
 
                             AppItem.Options -> OptionsCard(
                                 state = state,
+                                unscoped = unscoped,
                                 lastCall = if (lastCall == null) stringResource(R.string.title_log_empty)
                                 else stringResource(
                                     R.string.title_last_call,
@@ -379,15 +379,6 @@ internal fun AppScreen(
                                     Banner(
                                         icon = R.drawable.ic_error,
                                         text = stringResource(R.string.title_integrity_protection)
-                                    )
-
-                                // Like of a restored backup, or after the app was removed from the scope
-                                if (unscoped && !state.asked)
-                                    Banner(
-                                        icon = R.drawable.ic_error,
-                                        text = stringResource(R.string.title_not_in_scope_hint),
-                                        button = stringResource(R.string.title_add_to_scope),
-                                        onButton = { onScope(true) }
                                     )
 
                                 if (state.crashed > 0 && app.assignments.isNotEmpty() && !state.outside)
@@ -419,6 +410,7 @@ internal fun AppScreen(
                                 section = item.title,
                                 allGroups = item.groups,
                                 whole = item.whole,
+                                enabled = !state.outside,
                                 lookup = lookup,
                                 onSection = onSection
                             )
@@ -567,11 +559,6 @@ private fun OverviewCard(
     onRestrictAll: () -> Unit
 ) {
     val warning = themeColor(R.attr.colorWarning)
-    // All which is not restricted yet waits for the scope
-    val waits = state.waiting.isNotEmpty() && remember(state.waiting, state.tick, app, state.grouped) {
-        val assigned = app.assignments.mapTo(HashSet()) { it.id }
-        state.grouped.values.all { hooks -> hooks.all { it.id in state.waiting || it.id in assigned } }
-    }
     val progress by animateFloatAsState(
         targetValue = if (total == 0) 0f else restricted.toFloat() / total,
         animationSpec = tween(),
@@ -630,12 +617,13 @@ private fun OverviewCard(
                     .heightIn(min = 64.dp)
                     .triStateToggleable(
                         state = toggleState(restricted > 0, restricted > 0 && !complete),
+                        enabled = !state.outside,
                         role = Role.Switch,
                         onClick = onRestrictAll
                     ),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(44.dp).dimmed(!state.outside), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(
                         progress = { progress },
                         modifier = Modifier.fillMaxSize(),
@@ -650,7 +638,7 @@ private fun OverviewCard(
                         )
                     )
                 }
-                Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                Column(Modifier.weight(1f).padding(start = 14.dp).dimmed(!state.outside)) {
                     Text(
                         stringResource(R.string.title_restrict_all_groups),
                         style = MaterialTheme.typography.titleMedium
@@ -659,11 +647,7 @@ private fun OverviewCard(
                         summary,
                         Modifier.padding(top = 2.dp),
                         style = MaterialTheme.typography.bodySmall.copy(
-                            color = when {
-                                state.waiting.isNotEmpty() -> MaterialTheme.colorScheme.primary
-                                unscoped -> warning
-                                else -> MaterialTheme.colorScheme.onSurfaceVariant
-                            }
+                            color = if (unscoped) warning else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     )
                 }
@@ -671,7 +655,7 @@ private fun OverviewCard(
                     checked = restricted > 0,
                     partial = restricted > 0 && !complete,
                     modifier = Modifier.padding(start = 8.dp),
-                    waiting = waits
+                    enabled = !state.outside
                 )
             }
         }
@@ -681,6 +665,7 @@ private fun OverviewCard(
 @Composable
 private fun OptionsCard(
     state: AppState,
+    unscoped: Boolean,
     lastCall: String,
     onLog: () -> Unit,
     onValues: () -> Unit,
@@ -702,16 +687,24 @@ private fun OptionsCard(
     ) {
         Column {
             // Add the app to Doppel's scope without opening the framework; shown when a framework with the
-            // libxposed service is connected, not for system server or Doppel itself, see Scope and refreshScope
+            // libxposed service is connected, not for system server or Doppel itself, see Scope and refreshScope.
+            // Outside the scope the row stands out and tells why the switches are off, the only one to add the app with. It
+            // has restrictions there like of a restored backup, or after it was removed from the scope
             if (state.scopeVisible)
                 CheckRow(
                     title = stringResource(R.string.title_scope),
                     subtitle = stringResource(
-                        if (state.asked) R.string.title_scope_waiting else R.string.title_scope_hint
+                        when {
+                            state.asked -> R.string.title_scope_waiting
+                            unscoped -> R.string.title_not_in_scope_hint
+                            state.outside -> R.string.title_scope_needed
+                            else -> R.string.title_scope_hint
+                        }
                     ),
                     checked = state.scopeChecked,
                     onChange = onScope,
-                    waiting = state.asked
+                    waiting = state.asked,
+                    attention = state.outside && !state.asked
                 )
 
             if (state.scopeVisible)
@@ -746,14 +739,16 @@ private fun OptionsCard(
 
             if (state.hasValues) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                val values = if (state.values == 0)
-                    stringResource(R.string.title_values_none)
-                else
-                    pluralStringResource(R.plurals.title_values_own, state.values, state.values)
+                val values = when {
+                    state.outside -> stringResource(R.string.title_values_scope)
+                    state.values == 0 -> stringResource(R.string.title_values_none)
+                    else -> pluralStringResource(R.plurals.title_values_own, state.values, state.values)
+                }
                 LinkRow(
                     title = stringResource(R.string.title_values_app),
                     subtitle = values,
-                    onClick = onValues
+                    onClick = onValues,
+                    enabled = !state.outside
                 )
             }
         }
@@ -768,19 +763,28 @@ private fun CheckRow(
     checked: Boolean,
     onChange: (Boolean) -> Unit,
     enabled: Boolean = true,
-    waiting: Boolean = false
+    waiting: Boolean = false,
+    attention: Boolean = false
 ) {
     val primary = MaterialTheme.colorScheme.primary
+    val onWarning = themeColor(R.attr.colorOnWarningContainer)
     OptionRow(
         title = title,
         subtitle = subtitle,
-        subtitleColor = if (waiting) primary else MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.toggleable(
-            value = checked,
-            enabled = enabled,
-            role = Role.Checkbox,
-            onValueChange = onChange
-        )
+        titleColor = if (attention) onWarning else Color.Unspecified,
+        subtitleColor = when {
+            waiting -> primary
+            attention -> onWarning
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        modifier = Modifier
+            .then(if (attention) Modifier.background(themeColor(R.attr.colorWarningContainer)) else Modifier)
+            .toggleable(
+                value = checked,
+                enabled = enabled,
+                role = Role.Checkbox,
+                onValueChange = onChange
+            )
     ) {
         Checkbox(
             checked = checked,
@@ -789,19 +793,22 @@ private fun CheckRow(
                 .minimumInteractiveComponentSize()
                 .then(if (waiting) Modifier.dashedOutline(primary, DpSize(20.dp, 20.dp), 3.dp) else Modifier),
             enabled = enabled,
-            colors = if (waiting) CheckboxDefaults.colors(uncheckedColor = Color.Transparent)
-            else CheckboxDefaults.colors()
+            colors = when {
+                waiting -> CheckboxDefaults.colors(uncheckedColor = Color.Transparent)
+                attention -> CheckboxDefaults.colors(uncheckedColor = themeColor(R.attr.colorWarning))
+                else -> CheckboxDefaults.colors()
+            }
         )
     }
 }
 
 // A row which opens another screen
 @Composable
-private fun LinkRow(title: String, subtitle: String, onClick: () -> Unit) {
+private fun LinkRow(title: String, subtitle: String, onClick: () -> Unit, enabled: Boolean = true) {
     OptionRow(
         title = title,
         subtitle = subtitle,
-        modifier = Modifier.clickable(onClick = onClick)
+        modifier = Modifier.dimmed(enabled).clickable(enabled = enabled, onClick = onClick)
     ) {
         Icon(
             painterResource(R.drawable.ic_chevron_right),
@@ -817,6 +824,7 @@ private fun OptionRow(
     title: String,
     subtitle: String,
     modifier: Modifier,
+    titleColor: Color = Color.Unspecified,
     subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     trailing: @Composable () -> Unit
 ) {
@@ -829,7 +837,7 @@ private fun OptionRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(title, style = MaterialTheme.typography.bodyLarge.copy(color = titleColor))
             Text(
                 subtitle,
                 style = MaterialTheme.typography.bodySmall.copy(color = subtitleColor)

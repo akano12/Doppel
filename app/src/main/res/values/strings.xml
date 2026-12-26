@@ -241,6 +241,7 @@
     <string name="title_uid">uid %1$d</string>
     <string name="title_of">%1$d of %2$d</string>
     <string name="title_values_none">All from the values for all apps</string>
+    <string name="title_values_scope">Add the app to the scope first</string>
     <plurals name="title_values_own">
         <item quantity="one">%1$d own value, the rest from all apps</item>
         <item quantity="other">%1$d own values, the rest from all apps</item>
@@ -379,6 +380,7 @@
     <string name="msg_scope_failed">Could not change the scope: %1$s</string>
     <string name="title_not_in_scope">No scope</string>
     <string name="title_not_in_scope_hint">Restricted, but not in the framework scope: nothing is applied</string>
+    <string name="title_scope_needed">Turn this on to restrict the app</string>
     <string name="title_add_to_scope">Add to scope</string>
     <string name="title_not_now">Not now</string>
     <plurals name="msg_scope_offer">

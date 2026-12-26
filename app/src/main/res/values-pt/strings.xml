@@ -222,6 +222,7 @@
     <string name="title_uid">uid %1$d</string>
     <string name="title_of">%1$d de %2$d</string>
     <string name="title_values_none">Todos dos valores para todos os apps</string>
+    <string name="title_values_scope">Primeiro adicione o app ao escopo</string>
     <plurals name="title_values_own">
         <item quantity="one">%1$d valor próprio, o resto de todos os apps</item>
         <item quantity="many">%1$d valores próprios, o resto de todos os apps</item>
@@ -367,6 +368,7 @@
     <string name="msg_scope_failed">Não foi possível alterar o escopo: %1$s</string>
     <string name="title_not_in_scope">Sem escopo</string>
     <string name="title_not_in_scope_hint">Restringido, mas fora do escopo do framework: nada é aplicado</string>
+    <string name="title_scope_needed">Ative para restringir o app</string>
     <string name="title_add_to_scope">Adicionar ao escopo</string>
     <string name="title_not_now">Agora não</string>
     <plurals name="msg_scope_offer">

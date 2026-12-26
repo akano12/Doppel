@@ -264,6 +264,7 @@
     <string name="title_uid">uid %1$d</string>
     <string name="title_of">%1$d من %2$d</string>
     <string name="title_values_none">كلها من قيم كل التطبيقات</string>
+    <string name="title_values_scope">أضف التطبيق إلى النطاق أولًا</string>
     <plurals name="title_values_own">
         <item quantity="zero">القيم الخاصة: %1$d، والباقي من كل التطبيقات</item>
         <item quantity="one">القيم الخاصة: %1$d، والباقي من كل التطبيقات</item>
@@ -463,6 +464,7 @@
     <string name="msg_scope_failed">تعذّر تغيير النطاق: %1$s</string>
     <string name="title_not_in_scope">خارج النطاق</string>
     <string name="title_not_in_scope_hint">مقيد، لكنه خارج نطاق إطار العمل: لا يُطبَّق شيء</string>
+    <string name="title_scope_needed">فعّل هذا الخيار لتقييد التطبيق</string>
     <string name="title_add_to_scope">إضافة إلى النطاق</string>
     <string name="title_not_now">ليس الآن</string>
     <plurals name="msg_scope_offer">

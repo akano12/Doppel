@@ -208,6 +208,7 @@
     <string name="title_uid">UID %1$d</string>
     <string name="title_of">%1$d von %2$d</string>
     <string name="title_values_none">Alle aus den Werten für alle Apps</string>
+    <string name="title_values_scope">Zuerst die App zum Geltungsbereich hinzufügen</string>
     <plurals name="title_values_own">
         <item quantity="one">%1$d eigener Wert, der Rest von allen Apps</item>
         <item quantity="other">%1$d eigene Werte, der Rest von allen Apps</item>
@@ -335,6 +336,7 @@
     <string name="msg_scope_failed">Der Geltungsbereich konnte nicht geändert werden: %1$s</string>
     <string name="title_not_in_scope">Kein Bereich</string>
     <string name="title_not_in_scope_hint">Eingeschränkt, aber nicht im Framework-Geltungsbereich: Nichts wird angewendet</string>
+    <string name="title_scope_needed">Einschalten, um die App einzuschränken</string>
     <string name="title_add_to_scope">Zum Geltungsbereich hinzufügen</string>
     <string name="title_not_now">Nicht jetzt</string>
     <plurals name="msg_scope_offer">

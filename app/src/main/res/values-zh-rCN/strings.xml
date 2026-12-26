@@ -194,6 +194,7 @@
     <string name="title_uid">uid %1$d</string>
     <string name="title_of">%1$d/%2$d</string>
     <string name="title_values_none">全部来自所有应用的值</string>
+    <string name="title_values_scope">请先将应用添加到作用域</string>
     <plurals name="title_values_own">
         <item quantity="other">%1$d 个自有值，其余来自所有应用</item>
     </plurals>
@@ -303,6 +304,7 @@
     <string name="msg_scope_failed">无法更改作用域：%1$s</string>
     <string name="title_not_in_scope">无作用域</string>
     <string name="title_not_in_scope_hint">已限制，但不在框架作用域中：不会应用任何限制</string>
+    <string name="title_scope_needed">开启后才能限制此应用</string>
     <string name="title_add_to_scope">添加到作用域</string>
     <string name="title_not_now">以后再说</string>
     <plurals name="msg_scope_offer">

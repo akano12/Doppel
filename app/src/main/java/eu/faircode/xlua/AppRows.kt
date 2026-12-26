@@ -98,6 +98,7 @@ internal fun AppSectionHeader(
     section: Int,
     allGroups: List<String>,
     whole: Boolean,
+    enabled: Boolean,
     lookup: AssignmentIndex,
     onSection: (List<String>) -> Unit
 ) {
@@ -135,6 +136,7 @@ internal fun AppSectionHeader(
                 modifier = Modifier
                     .padding(start = 8.dp)
                     .semantics { contentDescription = described },
+                enabled = enabled,
                 contentPadding = PaddingValues(horizontal = 12.dp)
             ) {
                 Text(button)
@@ -210,10 +212,7 @@ internal fun AppGroupRow(
         restricted -> MaterialTheme.colorScheme.onSecondaryContainer
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
-    // Turned on outside the scope: restricted once the framework adds the app
-    val waits = hooks.any { it.id in state.waiting }
     val metaColor = when {
-        waits -> MaterialTheme.colorScheme.primary
         failed -> MaterialTheme.colorScheme.error
         restricted && state.outside -> themeColor(R.attr.colorWarning)
         restricted -> MaterialTheme.colorScheme.primary
@@ -221,7 +220,6 @@ internal fun AppGroupRow(
     }
     // A restricted group which did not restrict anything yet has nothing to say, the switch tells
     val meta = when {
-        waits -> stringResource(R.string.title_scope_waiting)
         assignments.isEmpty() -> stringResource(R.string.title_not_restricted)
         failed -> stringResource(R.string.title_group_error)
         state.outside -> stringResource(R.string.title_nothing_applied)
@@ -280,6 +278,7 @@ internal fun AppGroupRow(
                 Box(
                     Modifier
                         .size(36.dp)
+                        .dimmed(!state.outside)
                         .clip(CircleShape)
                         .background(background)
                         .onGloballyPositioned { iconPlace = it },
@@ -294,7 +293,9 @@ internal fun AppGroupRow(
                 }
             }
 
-            Column(Modifier.weight(1f).padding(start = 8.dp)) {
+            // Dimmed with its switch, which alone looks much like one which can be turned on; not the arrow, since the hooks
+            // can still be shown
+            Column(Modifier.weight(1f).padding(start = 8.dp).dimmed(!state.outside)) {
                 Text(
                     title,
                     style = MaterialTheme.typography.titleMedium,
@@ -346,7 +347,7 @@ internal fun AppGroupRow(
                 checked = restricted,
                 partial = restricted && assignments.size < hooks.size,
                 description = switchDescription,
-                waiting = waits,
+                enabled = !state.outside,
                 onCheckedChange = { onGroup(group) }
             )
         }
@@ -361,9 +362,7 @@ internal fun AppHookRow(
     onHook: (XHook, Boolean) -> Unit
 ) {
     val context = LocalContext.current
-    val waits = hook.id in state.waiting
     val color = when {
-        waits -> MaterialTheme.colorScheme.primary
         assignment == null -> MaterialTheme.colorScheme.onSurfaceVariant
         assignment.exception != null -> MaterialTheme.colorScheme.error
         assignment.restricted && assignment.used > 0 -> MaterialTheme.colorScheme.primary
@@ -372,7 +371,6 @@ internal fun AppHookRow(
     // The dot of a hook which is not restricted is fainter than its text
     val dot = if (assignment == null) MaterialTheme.colorScheme.outline else color
     val status = when {
-        waits -> stringResource(R.string.title_scope_waiting)
         assignment == null -> stringResource(R.string.title_not_restricted)
         assignment.exception != null -> stringResource(R.string.title_hook_state_failed)
         assignment.restricted && assignment.used > 0 ->
@@ -402,17 +400,18 @@ internal fun AppHookRow(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
-                .toggleable(value = assignment != null, role = Role.Switch) { onHook(hook, it) }
+                .toggleable(value = assignment != null, enabled = !state.outside, role = Role.Switch) { onHook(hook, it) }
                 .padding(start = 8.dp, top = 4.dp, end = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 Modifier
                     .size(6.dp)
+                    .dimmed(!state.outside)
                     .clip(CircleShape)
                     .background(dot)
             )
-            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+            Column(Modifier.weight(1f).padding(start = 10.dp).dimmed(!state.outside)) {
                 Text(
                     hook.name,
                     style = MaterialTheme.typography.bodySmall.copy(
@@ -432,7 +431,7 @@ internal fun AppHookRow(
             AppSwitch(
                 checked = assignment != null,
                 partial = false,
-                waiting = waits,
+                enabled = !state.outside,
                 modifier = Modifier
                     .padding(start = 8.dp)
                     .graphicsLayer {

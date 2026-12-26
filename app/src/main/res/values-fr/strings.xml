@@ -222,6 +222,7 @@
     <string name="title_uid">uid %1$d</string>
     <string name="title_of">%1$d sur %2$d</string>
     <string name="title_values_none">Toutes issues des valeurs pour toutes les applis</string>
+    <string name="title_values_scope">Ajoutez d’abord l’appli à la portée</string>
     <plurals name="title_values_own">
         <item quantity="one">%1$d valeur propre, le reste de toutes les applis</item>
         <item quantity="many">%1$d valeurs propres, le reste de toutes les applis</item>
@@ -367,6 +368,7 @@
     <string name="msg_scope_failed">Impossible de modifier la portée : %1$s</string>
     <string name="title_not_in_scope">Hors portée</string>
     <string name="title_not_in_scope_hint">Restreinte, mais hors de la portée du framework : rien n’est appliqué</string>
+    <string name="title_scope_needed">Activez cette option pour restreindre l’appli</string>
     <string name="title_add_to_scope">Ajouter à la portée</string>
     <string name="title_not_now">Pas maintenant</string>
     <plurals name="msg_scope_offer">

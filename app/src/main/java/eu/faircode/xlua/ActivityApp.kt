@@ -254,42 +254,29 @@ class ActivityApp : ActivityBase() {
             val inScope = Scope.inScope(pkg)
             postUnlessGone {
                 if (state.app?.packageName == pkg)
-                    setScope(inScope)
+                    state.tellScope(inScope)
             }
         }
     }
 
-    // In the scope, what was turned on outside it is restricted now
-    private fun setScope(inScope: Boolean) {
-        val waited = state.tellScope(inScope)
-        if (waited.isNotEmpty())
-            assign(state.grouped.values.flatten().filter { it.id in waited }, true)
-    }
-
-    // Asks the framework to add the app to its scope, which asks the user. The box and the hooks to restrict with it wait
-    // for the answer, since a restriction does nothing outside the scope
-    private fun askScope(hooks: List<XHook>) {
+    // Asks the framework to add the app to its scope, which asks the user; the box waits for the answer
+    private fun askScope() {
         val app = state.app ?: return
-        state.wait(hooks)
+        state.asked = true
         val request = ++state.scopeRequests
         addToScope(this, listOf(app)) { added, failure ->
-            if (app.packageName in added)
-                // Also when the screen is gone, since the user can approve in a notification after leaving it: the app
-                // should not be in the scope without what was turned on for it
-                runOnUiThread {
+            postUnlessGone {
+                if (app.packageName in added) {
                     state.dirty = !app.stopsAutomatically()
                     state.tick++
-                    setScope(true)
-                }
-            else if (failure != null)
-                postUnlessGone {
+                    state.tellScope(true)
+                } else if (failure != null && request == state.scopeRequests) {
                     // LSPosed fails a request still open when a newer one comes, which reports for itself (Vector drops
                     // it unanswered)
-                    if (request == state.scopeRequests) {
-                        state.stopWaiting()
-                        Ui.message(this, failure)
-                    }
+                    state.asked = false
+                    Ui.message(this, failure)
                 }
+            }
         }
     }
 
@@ -299,7 +286,7 @@ class ActivityApp : ActivityBase() {
         val app = state.app ?: return
         val pkg = app.packageName
         if (checked)
-            askScope(emptyList())
+            askScope()
         else {
             state.scopeChecked = false
             scopeChanged {
@@ -308,7 +295,7 @@ class ActivityApp : ActivityBase() {
                 val inScope = Scope.inScope(pkg)
                 postUnlessGone {
                     if (state.app?.packageName == pkg)
-                        setScope(inScope)
+                        state.tellScope(inScope)
                 }
             }
         }
@@ -426,11 +413,6 @@ class ActivityApp : ActivityBase() {
         // By id, once: a group can have hundreds of hooks and an app thousands of assignments
         val assigned = app.assignments.mapTo(HashSet()) { it.id }
         val hooks = candidates.filter { (it.id in assigned) != assign }
-        // Removing needs no scope
-        if (assign && hooks.isNotEmpty() && state.outside) {
-            askScope(hooks)
-            return
-        }
         if (assign)
             hooks.forEach { app.assignments.add(XAssignment(it)) }
         else {
@@ -446,8 +428,7 @@ class ActivityApp : ActivityBase() {
         state.dirty = !app.stopsAutomatically()
         state.changes++
         val context = applicationContext
-        // Not run, which does nothing when the screen is gone, see askScope
-        Ui.submit(Ui.Task {
+        run(TAG) {
             try {
                 Data.assign(context, app, hooks, assign)
             } catch (ex: Throwable) {
@@ -458,7 +439,7 @@ class ActivityApp : ActivityBase() {
                 }
                 throw ex
             }
-        }) { ex -> error(TAG, ex) }
+        }
     }
 
     private fun forceStop() {
@@ -546,9 +527,6 @@ internal class AppState(val packageName: String, var uid: Int) {
     var scopeVisible by mutableStateOf(false)
     var scopeChecked by mutableStateOf(false)
     var asked by mutableStateOf(false) // The framework was asked for the scope and gave no answer yet
-        private set
-    var waiting by mutableStateOf<Set<String>>(emptySet()) // The ids of the hooks to restrict once it adds the app
-        private set
     var loading by mutableStateOf(true)
     var loaded by mutableStateOf(false)
     var failure by mutableStateOf<String?>(null) // Why the app is not shown, see LoadFailed
@@ -566,27 +544,15 @@ internal class AppState(val packageName: String, var uid: Int) {
 
     val query: String get() = text.trim()
 
-    // Known to be outside the scope, where no restriction applies
+    // Known to be outside the scope, where no restriction and no fake value applies: what the screen has for them is off until
+    // the app is in it. Not when the scope cannot be told, like without a framework connected
     val outside: Boolean get() = scopeVisible && !scopeChecked
 
-    fun wait(hooks: List<XHook>) {
-        asked = true
-        waiting = waiting + hooks.map { it.id }
-    }
-
-    // Returns the ids which waited
-    fun stopWaiting(): Set<String> {
-        val waited = waiting
-        asked = false
-        waiting = emptySet()
-        return waited
-    }
-
-    // Whether the app is in the scope; returns the ids of the hooks which waited for it. Outside it they still wait, since
-    // the screen also reads the scope while the request is open
-    fun tellScope(inScope: Boolean): Set<String> {
+    // Outside the scope a request stays open, since the screen also reads the scope while it waits for the answer
+    fun tellScope(inScope: Boolean) {
         scopeVisible = true
         scopeChecked = inScope
-        return if (inScope) stopWaiting() else emptySet()
+        if (inScope)
+            asked = false
     }
 }

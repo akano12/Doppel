@@ -236,6 +236,7 @@
     <string name="title_uid">uid %1$d</string>
     <string name="title_of">%1$d из %2$d</string>
     <string name="title_values_none">Всё из значений для всех приложений</string>
+    <string name="title_values_scope">Сначала добавьте приложение в область</string>
     <plurals name="title_values_own">
         <item quantity="one">%1$d своё значение, остальные от всех приложений</item>
         <item quantity="few">%1$d своих значения, остальные от всех приложений</item>
@@ -399,6 +400,7 @@
     <string name="msg_scope_failed">Не удалось изменить область действия: %1$s</string>
     <string name="title_not_in_scope">Вне области</string>
     <string name="title_not_in_scope_hint">Ограничено, но не входит в область действия фреймворка: ничего не применяется</string>
+    <string name="title_scope_needed">Включите, чтобы ограничить приложение</string>
     <string name="title_add_to_scope">Добавить в область</string>
     <string name="title_not_now">Не сейчас</string>
     <plurals name="msg_scope_offer">

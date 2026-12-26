@@ -601,8 +601,7 @@ internal fun AppBadge(text: String, description: String? = null, code: Boolean =
     }
 }
 
-// A switch of a group or a hook: part of a group shows the icon of a partial state on a track of its own, and one which
-// waits for the scope a dashed outline. In a row which
+// A switch of a group or a hook: part of a group shows the icon of a partial state on a track of its own. In a row which
 // toggles as a whole it has no description and no action, else screen readers get the row and the switch; it keeps the room
 @Composable
 internal fun AppSwitch(
@@ -610,18 +609,16 @@ internal fun AppSwitch(
     partial: Boolean,
     modifier: Modifier = Modifier,
     description: String? = null,
-    waiting: Boolean = false,
+    enabled: Boolean = true,
     onCheckedChange: ((Boolean) -> Unit)? = null
 ) {
     val primary = MaterialTheme.colorScheme.primary
-    val waits = waiting && !checked
     Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
         modifier = modifier
             .then(if (onCheckedChange == null) Modifier.minimumInteractiveComponentSize() else Modifier)
-            .then(if (description == null) Modifier else Modifier.semantics { contentDescription = description })
-            .then(if (waits) Modifier.dashedOutline(primary, DpSize(52.dp, 32.dp), 16.dp) else Modifier),
+            .then(if (description == null) Modifier else Modifier.semantics { contentDescription = description }),
         thumbContent = if (partial) {
             {
                 Icon(
@@ -631,11 +628,8 @@ internal fun AppSwitch(
                 )
             }
         } else null,
-        colors = if (waits) SwitchDefaults.colors(
-            uncheckedThumbColor = primary,
-            uncheckedTrackColor = Color.Transparent,
-            uncheckedBorderColor = Color.Transparent
-        ) else SwitchDefaults.colors(
+        enabled = enabled,
+        colors = SwitchDefaults.colors(
             checkedTrackColor = if (partial) primary.copy(alpha = 0x80 / 255f) else primary,
             // The default is as light or dark as the thumb it is on in most palettes
             checkedIconColor = primary
@@ -643,7 +637,7 @@ internal fun AppSwitch(
     )
 }
 
-// The outline of a switch or box which waits for an answer, in the middle of it, since its touch target is larger
+// The outline of a box which waits for an answer, in the middle of it, since its touch target is larger
 internal fun Modifier.dashedOutline(color: Color, outline: DpSize, radius: Dp): Modifier = drawWithContent {
     drawContent()
     val stroke = 2.dp.toPx()

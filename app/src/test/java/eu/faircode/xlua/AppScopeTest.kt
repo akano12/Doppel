@@ -19,19 +19,13 @@
 
 package eu.faircode.xlua
 
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-// What is turned on in the screen of an app outside the scope, which is restricted once the framework adds the app
+// Whether the screen of an app knows it to be outside the scope, where its switches are off
 class AppScopeTest {
     private val state = AppState("com.example", 10123)
-
-    private fun hook(name: String) = XHook.fromJSON(
-        """{"collection":"Test","group":"Test","name":"$name","author":"Test","className":"java.lang.Object",""" +
-                """"methodName":"toString","parameterTypes":[],"returnType":"java.lang.String","minSdk":1,"luaScript":""}"""
-    )
 
     @Test fun onlyOutsideWhenTheScopeIsKnown() {
         assertFalse(state.outside)
@@ -41,26 +35,12 @@ class AppScopeTest {
         assertFalse(state.outside)
     }
 
-    @Test fun hooksWaitForTheApproval() {
-        val first = hook("a")
-        val second = hook("b")
-        state.wait(listOf(first))
-        state.wait(listOf(first, second))
+    @Test fun requestStaysOpenUntilTheAppIsAdded() {
+        state.asked = true
         // Reading the scope while the request is open changes nothing
-        assertEquals(emptySet<String>(), state.tellScope(false))
+        state.tellScope(false)
         assertTrue(state.asked)
-        assertEquals(setOf(first.id, second.id), state.waiting)
-        assertEquals(setOf(first.id, second.id), state.tellScope(true))
+        state.tellScope(true)
         assertFalse(state.asked)
-        // Not once more
-        assertEquals(emptySet<String>(), state.tellScope(true))
-    }
-
-    @Test fun declinedHooksAreForgotten() {
-        state.wait(listOf(hook("a")))
-        state.stopWaiting()
-        assertFalse(state.asked)
-        // Added to the scope later, without them
-        assertEquals(emptySet<String>(), state.tellScope(true))
     }
 }

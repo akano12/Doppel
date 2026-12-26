@@ -76,6 +76,18 @@ class AppSectionsTest {
         assertEquals(NOW - HOUR, row.getRecent())
     }
 
+    // Nothing is restricted there, whatever was before; unknown is not outside
+    @Test fun notRecentOutsideTheScope() {
+        val row = row().apply { restricted = 3; used = NOW - HOUR; assigned = NOW - HOUR }
+        assertEquals(AdapterApp.Section.ALL, row.withScope(false).getSection(NOW))
+        assertEquals(AdapterApp.Section.RECENT, row.withScope(true).getSection(NOW))
+        assertEquals(AdapterApp.Section.RECENT, row.withScope(null).getSection(NOW))
+        assertEquals(0, AdapterApp.Summary.of(listOf(row.withScope(false)), AdapterApp.Filter.USER, NOW).recent)
+        // What failed is still told
+        row.error = true
+        assertEquals(AdapterApp.Section.ATTENTION, row.withScope(false).getSection(NOW))
+    }
+
     @Test fun unrestrictedAppIgnoresAssignedTime() {
         val row = row().apply { assigned = NOW - HOUR }
         assertEquals(AdapterApp.Section.ALL, row.getSection(NOW))

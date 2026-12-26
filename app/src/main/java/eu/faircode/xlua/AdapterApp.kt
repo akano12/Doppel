@@ -67,8 +67,9 @@ internal class AdapterApp private constructor() {
                 return Section.ATTENTION
             if (!app.system && restricted == 0 && groups > 0 && app.installed > 0 && now - app.installed < INSTALLED)
                 return Section.NEW
+            // Outside the scope nothing is restricted, whatever was changed or restricted before
             val recent = getRecent()
-            if (recent > 0 && now - recent < RECENT)
+            if (inScope != false && recent > 0 && now - recent < RECENT)
                 return Section.RECENT
             return Section.ALL
         }
