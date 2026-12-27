@@ -125,11 +125,9 @@ function before(hook, param)
         return false
     end
 
-    -- The listener is the last argument of both variants; Android throws for a null one or a null executor
-    local count = hook:getParameterTypes()['length']
-    local listener = param:getArgument(count - 1)
-    local executor = (count == 2 and param:getArgument(0) or nil)
-    if listener == nil or (count == 2 and executor == nil) then
+    -- The variant without an executor calls the one with it; Android throws for a null executor or listener
+    local executor, listener = param:getArgument(0), param:getArgument(1)
+    if executor == nil or listener == nil then
         return false
     end
     -- A listener added twice, which Android refuses with the message of its version
@@ -150,15 +148,9 @@ function before(hook, param)
         return true
     end
 
-    local runnable = luajava.createProxy('java.lang.Runnable', { run = function()
+    executor:execute(luajava.createProxy('java.lang.Runnable', { run = function()
         listener:onThermalStatusChanged(0) -- THERMAL_STATUS_NONE
-    end })
-    if executor ~= nil then
-        executor:execute(runnable)
-    else
-        local looper = luajava.bindClass('android.os.Looper'):getMainLooper()
-        luajava.newInstance('android.os.Handler', looper):post(runnable)
-    end
+    end }))
     return true
 end
 

@@ -745,7 +745,7 @@ function after(hook, param)
         end
         param:setResult(0)
         return true, param:getArgument(0)
-    elseif method == 'get' or method == 'native_get' then
+    elseif method == 'native_get' then
         -- Properties which are not set stay empty, or the default of get(key, default), a fake value would tell they
         -- are faked; an empty fake is what get gives for a property which is not set
         local result = param:getResult()

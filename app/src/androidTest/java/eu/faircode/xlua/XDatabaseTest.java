@@ -404,6 +404,62 @@ public class XDatabaseTest {
         });
     }
 
+    // The restriction of a hook which is left out on this Android version moves to the one which does it here, also when an
+    // older version of Doppel had another name for it; one the user edited, and the hooks of other versions, stay
+    @Test
+    public void limitedHooksMoveOnTheirVersions() throws Throwable {
+        Set<String> expected = new HashSet<>();
+        db = XDatabase.open(file);
+        db.write(d -> {
+            for (Object[] limited : XDatabase.LIMITED) {
+                String name = (String) limited[0], to = XDatabase.limitedTo(name);
+                d.execSQL("INSERT INTO assignment (package, uid, hook) VALUES ('com.example', 10123, ?)",
+                        new Object[]{XHook.builtinId(name)});
+                expected.add(XHook.builtinId(to == null ? name : to));
+            }
+            d.execSQL("INSERT INTO assignment (package, uid, hook) VALUES ('com.renamed', 10124, ?)",
+                    new Object[]{XHook.builtinId("SystemProperties.get/device")});
+            return null;
+        });
+        db.close();
+        db = XDatabase.open(file);
+        db.read(d -> {
+            assertEquals(expected, hooks(d, "com.example"));
+            assertEquals(set(XHook.builtinId(Util.SDK < 30 ? "SystemProperties.native_get/device" :
+                    "SystemProperties.native_get.default/device")), hooks(d, "com.renamed"));
+            return null;
+        });
+
+        // The first one of this version
+        String edited = null;
+        for (Object[] limited : XDatabase.LIMITED)
+            if (edited == null && XDatabase.limitedTo((String) limited[0]) != null)
+                edited = (String) limited[0];
+        final String name = edited;
+        db.write(d -> {
+            d.execSQL("INSERT INTO hook VALUES (?, ?)", new Object[]{XHook.builtinId(name),
+                    "{\"collection\": \"Privacy\", \"name\": \"" + name + "\"}"});
+            d.execSQL("INSERT INTO assignment (package, uid, hook) VALUES ('com.edited', 10125, ?)",
+                    new Object[]{XHook.builtinId(name)});
+            return null;
+        });
+        db.close();
+        db = XDatabase.open(file);
+        db.read(d -> {
+            assertEquals(set(XHook.builtinId(name)), hooks(d, "com.edited"));
+            return null;
+        });
+    }
+
+    private static Set<String> hooks(SQLiteDatabase d, String packageName) {
+        Set<String> hooks = new HashSet<>();
+        try (Cursor c = d.rawQuery("SELECT hook FROM assignment WHERE package = ?", new String[]{packageName})) {
+            while (c.moveToNext())
+                hooks.add(c.getString(0));
+        }
+        return hooks;
+    }
+
     // A definition the user edited under a former name of a built-in one keeps its apps at each start, one installed from
     // Downloads, which has a version, does not
     @Test

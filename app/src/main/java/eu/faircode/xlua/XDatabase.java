@@ -243,8 +243,8 @@ class XDatabase {
             {"TelephonyManager/getSimCountryIso", "TelephonyManager.getSimCountryIso"},
             {"TelephonyManager/getSimOperator", "TelephonyManager.getSimOperator"},
             {"TelephonyManager/getSimOperatorName", "TelephonyManager.getSimOperatorName"},
-            {"SystemProperties.get", "SystemProperties.get/serial"},
-            {"SystemProperties.get/default", "SystemProperties.get.default/serial"},
+            {"SystemProperties.get", "SystemProperties.native_get/serial"},
+            {"SystemProperties.get/default", "SystemProperties.native_get.default/serial"},
             // Settings.*.getString calls getStringForUser, which is hooked; Settings.System gives android_id from Secure
             {"Settings.Secure.getString", "Settings.Secure.getStringForUser/android_id"},
             {"Settings.Secure.getString/android_id", "Settings.Secure.getStringForUser/android_id"},
@@ -317,7 +317,80 @@ class XDatabase {
             // The charge time and battery saver are faked at the binder proxies, which BatteryManager and PowerManager call
             {"BatteryManager.computeChargeTimeRemaining", "IBatteryStats.computeChargeTimeRemaining"},
             {"PowerManager.isPowerSaveMode", "IPowerManager.isPowerSaveMode"},
+            // The getters of properties call the native methods, which are hooked; get(key) calls native_get(key), which
+            // calls native_get(key, default) from Android 11, see LIMITED
+            {"SystemProperties.get/operator", "SystemProperties.native_get/operator"},
+            {"SystemProperties.get.default/operator", "SystemProperties.native_get.default/operator"},
+            {"SystemProperties.getInt/operator", "SystemProperties.native_get_int/operator"},
+            {"SystemProperties.getLong/operator", "SystemProperties.native_get_long/operator"},
+            {"SystemProperties.get/device", "SystemProperties.native_get/device"},
+            {"SystemProperties.get.default/device", "SystemProperties.native_get.default/device"},
+            {"SystemProperties.getLong/device", "SystemProperties.native_get_long/device"},
+            {"SystemProperties.getInt/device", "SystemProperties.native_get_int/device"},
+            {"SystemProperties.get/serial", "SystemProperties.native_get/serial"},
+            {"SystemProperties.get.default/serial", "SystemProperties.native_get.default/serial"},
+            {"SystemProperties.getInt/serial", "SystemProperties.native_get_int/serial"},
+            {"SystemProperties.getLong/serial", "SystemProperties.native_get_long/serial"},
+            {"SystemProperties.get/debugging", "SystemProperties.native_get/debugging"},
+            {"SystemProperties.get.default/debugging", "SystemProperties.native_get.default/debugging"},
+            {"SystemProperties.getInt/debugging", "SystemProperties.native_get_int/debugging"},
+            {"SystemProperties.getLong/debugging", "SystemProperties.native_get_long/debugging"},
+            {"SystemProperties.getBoolean/debugging", "SystemProperties.native_get_boolean/debugging"},
+            {"SystemProperties.get/locale", "SystemProperties.native_get/locale"},
+            {"SystemProperties.get.default/locale", "SystemProperties.native_get.default/locale"},
+            {"SystemProperties.get/resources", "SystemProperties.native_get/resources"},
+            {"SystemProperties.get.default/resources", "SystemProperties.native_get.default/resources"},
+            {"SystemProperties.get/timezone", "SystemProperties.native_get/timezone"},
+            {"SystemProperties.get.default/timezone", "SystemProperties.native_get.default/timezone"},
+            // These call the variants with a subscription and with an executor, which are hooked
+            {"CarrierConfigManager.getConfig", "CarrierConfigManager.getConfigForSubId"},
+            {"CarrierConfigManager.getConfig/keys", "CarrierConfigManager.getConfigForSubId/keys"},
+            {"PowerManager.addThermalStatusListener", "PowerManager.addThermalStatusListener/executor"},
+            {"PowerManager.addThermalHeadroomListener", "PowerManager.addThermalHeadroomListener/executor"},
     };
+
+    // Built-in hooks which are left out on Android versions where their method calls one which is hooked in the same group:
+    // name, the hook which does it there, and the first and the last of these versions. An app which restricts the left out
+    // one gets the other one instead, see upgrade and Backup.renamedForThisSdk.
+    static final Object[][] LIMITED = new Object[][]{
+            {"Context.sendOrderedBroadcast/hidden", "Context.sendOrderedBroadcast.options/hidden", 34, 999},
+            {"PackageManager.queryIntentActivityOptions", "PackageManager.queryIntentActivityOptions.33", 33, 999},
+            {"PendingIntent.getActivity", "PendingIntent.getActivity/options", 28, 30},
+            {"PendingIntent.getActivities", "PendingIntent.getActivities/options", 28, 30},
+            {"NetworkStatsManager.queryDetailsForUid", "NetworkStatsManager.queryDetailsForUidTagState", 28, 28},
+            {"NetworkStatsManager.queryDetailsForUidTag", "NetworkStatsManager.queryDetailsForUidTagState", 28, 28},
+            {"SystemProperties.native_get/operator", "SystemProperties.native_get.default/operator", 30, 999},
+            {"SystemProperties.native_get/device", "SystemProperties.native_get.default/device", 30, 999},
+            {"TelephonyManager.getNetworkCountryIso", "TelephonyManager.getNetworkCountryIso.30", 30, 999},
+            {"SystemProperties.native_get/serial", "SystemProperties.native_get.default/serial", 30, 999},
+            {"TelephonyManager.registerTelephonyCallback", "TelephonyManager.registerTelephonyCallback.33", 33, 999},
+            {"PackageManager.hasSystemFeature/camera", "PackageManager.hasSystemFeature/version/camera", 36, 999},
+            {"PackageManager.queryIntentActivityOptions/speech", "PackageManager.queryIntentActivityOptions.33/speech", 33, 999},
+            {"PendingIntent.getActivity/speech", "PendingIntent.getActivity/options/speech", 28, 30},
+            {"PendingIntent.getActivities/speech", "PendingIntent.getActivities/options/speech", 28, 30},
+            {"IntentSender.sendIntent/permission/speech", "IntentSender.sendIntent/executor/speech", 36, 999},
+            {"IntentSender.sendIntent/options/speech", "IntentSender.sendIntent/executor/speech", 36, 999},
+            {"PackageManager.hasSystemFeature/microphone", "PackageManager.hasSystemFeature/version/microphone", 36, 999},
+            {"PackageManager.getPackageArchiveInfo/analytics", "PackageManager.getPackageArchiveInfo/flags/analytics", 33, 999},
+            {"PackageManager.hasSystemFeature/biometrics", "PackageManager.hasSystemFeature/version/biometrics", 36, 999},
+            {"SystemProperties.native_get/debugging", "SystemProperties.native_get.default/debugging", 30, 999},
+            {"PackageManager.hasSystemFeature", "PackageManager.hasSystemFeature/version", 36, 999},
+            {"InputDevice.getDevice", "InputManager.getInputDevice", 28, 33},
+            {"SystemProperties.native_get/locale", "SystemProperties.native_get.default/locale", 30, 999},
+            {"LocationManager.addNmeaListener24a", "LocationManager.addNmeaListener24b", 28, 29},
+            {"LocationManager.registerGnssStatusCallback24a", "LocationManager.registerGnssStatusCallback24b", 28, 29},
+            {"PackageManager.hasSystemFeature/sensors", "PackageManager.hasSystemFeature/version/sensors", 36, 999},
+            {"SystemProperties.native_get/resources", "SystemProperties.native_get.default/resources", 30, 999},
+            {"SystemProperties.native_get/timezone", "SystemProperties.native_get.default/timezone", 30, 999},
+    };
+
+    // The name of the hook which does what a built-in one does on other Android versions, or null, see LIMITED
+    static String limitedTo(String name) {
+        for (Object[] limited : LIMITED)
+            if (limited[0].equals(name) && Util.SDK >= (int) limited[2] && Util.SDK <= (int) limited[3])
+                return (String) limited[1];
+        return null;
+    }
 
     // Built-in hook names removed by this and former versions, without a definition which took over; their assignments
     // are removed unless a custom definition has the same id, like one of Downloads, see XProvider.removeObsoleteAssignments
@@ -618,17 +691,14 @@ class XDatabase {
                         }
                 }
 
-                // An assignment with the new id can exist already, then the one with the old id is removed
-                for (String[] renamed : RENAMED) {
-                    String[] from = new String[]{XHook.builtinId(renamed[0])};
-                    if (edited.contains(from[0]))
-                        continue;
-                    ContentValues cv = new ContentValues();
-                    cv.put("hook", XHook.builtinId(renamed[1]));
-                    long rows = db.updateWithOnConflict("assignment", cv, "hook = ?", from, SQLiteDatabase.CONFLICT_IGNORE);
-                    long removed = db.delete("assignment", "hook = ?", from);
-                    if (rows > 0 || removed > 0)
-                        Log.i(TAG, "Renamed hook " + from[0] + " into " + cv.get("hook") + " rows=" + rows + " removed=" + removed);
+                for (String[] renamed : RENAMED)
+                    if (!edited.contains(XHook.builtinId(renamed[0])))
+                        rename(db, renamed[0], renamed[1]);
+                // After the renames, which can give a hook which is left out on this Android version
+                for (Object[] limited : LIMITED) {
+                    String to = limitedTo((String) limited[0]);
+                    if (to != null && !edited.contains(XHook.builtinId((String) limited[0])))
+                        rename(db, (String) limited[0], to);
                 }
                 for (Object[] adopted : ADOPTED) {
                     String[] id = new String[]{XHook.builtinId((String) adopted[0])};
@@ -666,6 +736,17 @@ class XDatabase {
         } catch (Throwable ex) {
             Log.e(TAG, Log.getStackTraceString(ex));
         }
+    }
+
+    // An assignment with the new id can exist already, then the one with the old id is removed
+    private static void rename(SQLiteDatabase db, String name, String to) {
+        String[] from = new String[]{XHook.builtinId(name)};
+        ContentValues cv = new ContentValues();
+        cv.put("hook", XHook.builtinId(to));
+        long rows = db.updateWithOnConflict("assignment", cv, "hook = ?", from, SQLiteDatabase.CONFLICT_IGNORE);
+        long removed = db.delete("assignment", "hook = ?", from);
+        if (rows > 0 || removed > 0)
+            Log.i(TAG, "Renamed hook " + from[0] + " into " + cv.get("hook") + " rows=" + rows + " removed=" + removed);
     }
 
     // For the test of the migrations, see XDatabaseTest; the service never closes its database, Android does when it is corrupt

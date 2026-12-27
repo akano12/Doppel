@@ -842,7 +842,7 @@ public class LocaleScriptTest {
         Varargs result = Scripts.run(globals,
                 "local function prop(key, value)\n" +
                         "  local param = paramof(value, { [0] = key })\n" +
-                        "  after(hookof('android.os.SystemProperties', 'get'), param)\n" +
+                        "  after(hookof('android.os.SystemProperties', 'native_get'), param)\n" +
                         "  return param.result\n" +
                         "end\n" +
                         "local setting = paramof('de-DE,tr-TR', { [0] = 'resolver', [1] = 'system_locales' })\n" +
@@ -867,7 +867,7 @@ public class LocaleScriptTest {
 
         // Only the properties run the script of the property hooks
         Varargs keys = Scripts.run(globals, "local keys = {}\n" +
-                "for _, key in ipairs(filter(hookof('android.os.SystemProperties', 'get'))) do keys[key] = true end\n" +
+                "for _, key in ipairs(filter(hookof('android.os.SystemProperties', 'native_get'))) do keys[key] = true end\n" +
                 "return keys['persist.sys.locale'], keys['ro.miui.region'], keys['ro.product.model'],\n" +
                 "  filter(hookof('java.util.Locale', 'setDefault'))");
         assertTrue(keys.arg(1).toboolean());
@@ -922,8 +922,8 @@ public class LocaleScriptTest {
                         "isset = function(param, key) return props[key] ~= nil end\n" +
                         "local function prop(key, value, default)\n" +
                         "  local param = paramof(value, { [0] = key, [1] = default })\n" +
-                        "  local restricted = after(hookof('android.os.SystemProperties', 'get', 2, " +
-                        "'SystemProperties.get.default/locale'), param)\n" +
+                        "  local restricted = after(hookof('android.os.SystemProperties', 'native_get', 2, " +
+                        "'SystemProperties.native_get.default/locale'), param)\n" +
                         "  return restricted, param.result\n" +
                         "end\n" +
                         "local a, b = prop('persist.sys.locale', 'd', 'd')\n" +
@@ -948,26 +948,25 @@ public class LocaleScriptTest {
         assertEquals(Scripts.function("systemproperties_get", "isset"), Scripts.function("locale", "isset"));
     }
 
-    // SystemProperties.get(key) calls native_get(key), which apps also reach by reflection: faked once
+    // SystemProperties.get(key) calls native_get(key), which apps also reach by reflection: a fake value stays
     @Test
     public void nativeGetIsFakedOnce() throws Exception {
         Varargs result = Scripts.run(load(),
                 "local first = paramof('de-DE', { [0] = 'persist.sys.locale' })\n" +
-                        "local restricted = after(hookof('android.os.SystemProperties', 'native_get', 1, " +
-                        "'SystemProperties.native_get/locale'), first)\n" +
+                        "local hook = hookof('android.os.SystemProperties', 'native_get', 1, 'SystemProperties.native_get/locale')\n" +
+                        "local restricted = after(hook, first)\n" +
                         "local second = paramof(first.result, { [0] = 'persist.sys.locale' })\n" +
-                        "return restricted, first.result, after(hookof('android.os.SystemProperties', 'get', 1, " +
-                        "'SystemProperties.get/locale'), second)");
+                        "return restricted, first.result, after(hook, second)");
         assertTrue(result.arg(1).toboolean());
         assertEquals("en-US", result.arg(2).tojstring());
         assertFalse(result.arg(3).toboolean());
     }
 
     // From Android 11 get(key) calls native_get(key), which calls native_get(key, ''), as get(key, default) calls
-    // native_get(key, default) on all versions: the innermost hook fakes, the others see the fake; a property which is
-    // not set gives the default, which stays
+    // native_get(key, default) on all versions, which is hooked: a fake value stays, and a property which is not set gives
+    // the default, which stays
     @Test
-    public void nativeGetWithDefaultIsFakedFirst() throws Exception {
+    public void nativeGetWithDefaultIsFaked() throws Exception {
         Varargs result = Scripts.run(load(),
                 "local props = { ['persist.sys.locale'] = 'de-DE' }\n" +
                         "isset = function(param, key) return props[key] ~= nil end\n" +
@@ -975,27 +974,23 @@ public class LocaleScriptTest {
                         "'SystemProperties.native_get.default/locale')\n" +
                         "local first = paramof('de-DE', { [0] = 'persist.sys.locale', [1] = '' })\n" +
                         "local restricted = after(hook, first)\n" +
-                        "local native = after(hookof('android.os.SystemProperties', 'native_get', 1, " +
-                        "'SystemProperties.native_get/locale'), paramof(first.result, { [0] = 'persist.sys.locale' }))\n" +
-                        "local get = after(hookof('android.os.SystemProperties', 'get', 1, 'SystemProperties.get/locale'), " +
-                        "paramof(first.result, { [0] = 'persist.sys.locale' }))\n" +
+                        "local same = after(hook, paramof(first.result, { [0] = 'persist.sys.locale', [1] = '' }))\n" +
                         "local defaulted = paramof('de-DE', { [0] = 'persist.sys.locale', [1] = 'd' })\n" +
                         "local restrictedDefault = after(hook, defaulted)\n" +
                         "props = {}\n" +
                         "local unset = paramof('', { [0] = 'persist.sys.locale', [1] = '' })\n" +
                         "local kept = paramof('d', { [0] = 'persist.sys.locale', [1] = 'd' })\n" +
-                        "return restricted, first.result, native, get, restrictedDefault, defaulted.result, " +
+                        "return restricted, first.result, same, restrictedDefault, defaulted.result, " +
                         "after(hook, unset), unset.result, after(hook, kept), kept.result");
         assertTrue(result.arg(1).toboolean());
         assertEquals("en-US", result.arg(2).tojstring());
         assertFalse(result.arg(3).toboolean());
-        assertFalse(result.arg(4).toboolean());
-        assertTrue(result.arg(5).toboolean());
-        assertEquals("en-US", result.arg(6).tojstring());
-        assertFalse(result.arg(7).toboolean());
-        assertEquals("", result.arg(8).tojstring());
-        assertFalse(result.arg(9).toboolean());
-        assertEquals("d", result.arg(10).tojstring());
+        assertTrue(result.arg(4).toboolean());
+        assertEquals("en-US", result.arg(5).tojstring());
+        assertFalse(result.arg(6).toboolean());
+        assertEquals("", result.arg(7).tojstring());
+        assertFalse(result.arg(8).toboolean());
+        assertEquals("d", result.arg(9).tojstring());
     }
 
     // Once when installed: the defaults by LocaleList.setDefault, and user.locale

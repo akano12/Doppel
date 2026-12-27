@@ -3534,6 +3534,7 @@
     ],
     "returnType": "void",
     "minSdk": 28,
+    "maxSdk": 33,
     "luaScript": "@component_hidden"
   },
   {
@@ -6324,6 +6325,7 @@
     ],
     "returnType": "java.util.List",
     "minSdk": 28,
+    "maxSdk": 32,
     "luaScript": "@generic_filter_by_uid"
   },
   {
@@ -6671,7 +6673,7 @@
       "int"
     ],
     "returnType": "android.app.PendingIntent",
-    "minSdk": 28,
+    "minSdk": 31,
     "luaScript": "@package_probe"
   },
   {
@@ -6740,7 +6742,7 @@
       "int"
     ],
     "returnType": "android.app.PendingIntent",
-    "minSdk": 28,
+    "minSdk": 31,
     "luaScript": "@package_probe"
   },
   {
@@ -8146,7 +8148,7 @@
       "int"
     ],
     "returnType": "android.app.usage.NetworkStats",
-    "minSdk": 28,
+    "minSdk": 29,
     "luaScript": "@network_stats_filter"
   },
   {
@@ -8165,7 +8167,7 @@
       "int"
     ],
     "returnType": "android.app.usage.NetworkStats",
-    "minSdk": 28,
+    "minSdk": 29,
     "luaScript": "@network_stats_filter"
   },
   {
@@ -13550,7 +13552,7 @@
       "android.location.OnNmeaMessageListener"
     ],
     "returnType": "boolean",
-    "minSdk": 28,
+    "minSdk": 30,
     "luaScript": "@gnss_register"
   },
   {
@@ -13999,7 +14001,7 @@
       "android.location.GnssStatus$Callback"
     ],
     "returnType": "boolean",
-    "minSdk": 28,
+    "minSdk": 30,
     "luaScript": "@gnss_register"
   },
   {
@@ -15933,6 +15935,7 @@
     ],
     "returnType": "boolean",
     "minSdk": 28,
+    "maxSdk": 35,
     "luaScript": "@features"
   },
   {
@@ -19102,23 +19105,6 @@
   {
     "collection": "Privacy",
     "group": "Read.Identifiers",
-    "name": "SystemProperties.get/serial",
-    "author": "M66B",
-    "className": "android.os.SystemProperties",
-    "methodName": "get",
-    "parameterTypes": [
-      "java.lang.String"
-    ],
-    "returnType": "java.lang.String",
-    "minSdk": 28,
-    "settings": [
-      "value.serial"
-    ],
-    "luaScript": "@systemproperties_get"
-  },
-  {
-    "collection": "Privacy",
-    "group": "Read.Identifiers",
     "name": "SystemProperties.native_get/serial",
     "author": "M66B",
     "className": "android.os.SystemProperties",
@@ -19128,68 +19114,15 @@
     ],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "maxSdk": 29,
     "optional": true,
     "settings": [
       "value.serial"
     ],
     "luaScript": "@systemproperties_get"
   },
-  {
-    "collection": "Privacy",
-    "group": "Read.Identifiers",
-    "name": "SystemProperties.get.default/serial",
-    "author": "M66B",
-    "className": "android.os.SystemProperties",
-    "methodName": "get",
-    "parameterTypes": [
-      "java.lang.String",
-      "java.lang.String"
-    ],
-    "returnType": "java.lang.String",
-    "minSdk": 28,
-    "settings": [
-      "value.serial"
-    ],
-    "luaScript": "@systemproperties_get"
-  },
-  {
-    "collection": "Privacy",
-    "group": "Read.Identifiers",
-    "name": "SystemProperties.getInt/serial",
-    "author": "akano12",
-    "className": "android.os.SystemProperties",
-    "methodName": "getInt",
-    "parameterTypes": [
-      "java.lang.String",
-      "int"
-    ],
-    "returnType": "int",
-    "minSdk": 28,
-    "settings": [
-      "value.serial"
-    ],
-    "luaScript": "@systemproperties_get"
-  },
-  {
-    "collection": "Privacy",
-    "group": "Read.Identifiers",
-    "name": "SystemProperties.getLong/serial",
-    "author": "akano12",
-    "className": "android.os.SystemProperties",
-    "methodName": "getLong",
-    "parameterTypes": [
-      "java.lang.String",
-      "long"
-    ],
-    "returnType": "long",
-    "minSdk": 28,
-    "settings": [
-      "value.serial"
-    ],
-    "luaScript": "@systemproperties_get"
-  },
-  // The natives behind get(key, default), getInt and getLong, which apps reach by reflection: native_get_long any app,
-  // the others apps made for Android 9 and before
+  // The natives which get(key, default), getInt and getLong call; apps also reach them by reflection: native_get_long any
+  // app, the others apps made for Android 9 and before
   {
     "collection": "Privacy",
     "group": "Read.Identifiers",
@@ -21762,6 +21695,7 @@
     ],
     "returnType": "void",
     "minSdk": 31,
+    "maxSdk": 32,
     "luaScript": "@telephonymanager_registertelephonycallback"
   },
   {
@@ -29241,6 +29175,7 @@
     ],
     "returnType": "java.util.List",
     "minSdk": 28,
+    "maxSdk": 32,
     "luaScript": "@recognizer_intent"
   },
   {
@@ -29275,7 +29210,7 @@
       "int"
     ],
     "returnType": "android.app.PendingIntent",
-    "minSdk": 28,
+    "minSdk": 31,
     "luaScript": "@recognizer_intent"
   },
   {
@@ -29310,7 +29245,7 @@
       "int"
     ],
     "returnType": "android.app.PendingIntent",
-    "minSdk": 28,
+    "minSdk": 31,
     "luaScript": "@recognizer_intent"
   },
   {
@@ -29449,6 +29384,7 @@
     ],
     "returnType": "void",
     "minSdk": 28,
+    "maxSdk": 35,
     "luaScript": "@recognizer_intent"
   },
   {
@@ -29469,6 +29405,7 @@
     ],
     "returnType": "void",
     "minSdk": 34,
+    "maxSdk": 35,
     "optional": true,
     "luaScript": "@recognizer_intent"
   },
@@ -29505,6 +29442,7 @@
     ],
     "returnType": "boolean",
     "minSdk": 28,
+    "maxSdk": 35,
     "luaScript": "@features"
   },
   {
@@ -32120,6 +32058,7 @@
     ],
     "returnType": "android.content.pm.PackageInfo",
     "minSdk": 28,
+    "maxSdk": 32,
     "luaScript": "@analytics_metadata"
   },
   {
@@ -34363,6 +34302,7 @@
     ],
     "returnType": "boolean",
     "minSdk": 28,
+    "maxSdk": 35,
     "luaScript": "@features"
   },
   {
@@ -36309,23 +36249,6 @@
   {
     "collection": "Privacy",
     "group": "Use.Tracking",
-    "name": "SystemProperties.get/operator",
-    "author": "M66B",
-    "className": "android.os.SystemProperties",
-    "methodName": "get",
-    "parameterTypes": [
-      "java.lang.String"
-    ],
-    "returnType": "java.lang.String",
-    "minSdk": 28,
-    "settings": [
-      "sim.operator"
-    ],
-    "luaScript": "@systemproperties_get"
-  },
-  {
-    "collection": "Privacy",
-    "group": "Use.Tracking",
     "name": "SystemProperties.native_get/operator",
     "author": "M66B",
     "className": "android.os.SystemProperties",
@@ -36335,68 +36258,15 @@
     ],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "maxSdk": 29,
     "optional": true,
     "settings": [
       "sim.operator"
     ],
     "luaScript": "@systemproperties_get"
   },
-  {
-    "collection": "Privacy",
-    "group": "Use.Tracking",
-    "name": "SystemProperties.get.default/operator",
-    "author": "M66B",
-    "className": "android.os.SystemProperties",
-    "methodName": "get",
-    "parameterTypes": [
-      "java.lang.String",
-      "java.lang.String"
-    ],
-    "returnType": "java.lang.String",
-    "minSdk": 28,
-    "settings": [
-      "sim.operator"
-    ],
-    "luaScript": "@systemproperties_get"
-  },
-  {
-    "collection": "Privacy",
-    "group": "Use.Tracking",
-    "name": "SystemProperties.getInt/operator",
-    "author": "akano12",
-    "className": "android.os.SystemProperties",
-    "methodName": "getInt",
-    "parameterTypes": [
-      "java.lang.String",
-      "int"
-    ],
-    "returnType": "int",
-    "minSdk": 28,
-    "settings": [
-      "sim.operator"
-    ],
-    "luaScript": "@systemproperties_get"
-  },
-  {
-    "collection": "Privacy",
-    "group": "Use.Tracking",
-    "name": "SystemProperties.getLong/operator",
-    "author": "akano12",
-    "className": "android.os.SystemProperties",
-    "methodName": "getLong",
-    "parameterTypes": [
-      "java.lang.String",
-      "long"
-    ],
-    "returnType": "long",
-    "minSdk": 28,
-    "settings": [
-      "sim.operator"
-    ],
-    "luaScript": "@systemproperties_get"
-  },
-  // The natives behind get(key, default), getInt and getLong, which apps reach by reflection: native_get_long any app,
-  // the others apps made for Android 9 and before
+  // The natives which get(key, default), getInt and getLong call; apps also reach them by reflection: native_get_long any
+  // app, the others apps made for Android 9 and before
   {
     "collection": "Privacy",
     "group": "Use.Tracking",
@@ -36516,21 +36386,6 @@
   {
     "collection": "Privacy",
     "group": "Use.Tracking",
-    "name": "SystemProperties.get/device",
-    "author": "akano12",
-    "className": "android.os.SystemProperties",
-    "methodName": "get",
-    "parameterTypes": [
-      "java.lang.String"
-    ],
-    "returnType": "java.lang.String",
-    "minSdk": 28,
-    "usage": false,
-    "luaScript": "@systemproperties_get"
-  },
-  {
-    "collection": "Privacy",
-    "group": "Use.Tracking",
     "name": "SystemProperties.native_get/device",
     "author": "akano12",
     "className": "android.os.SystemProperties",
@@ -36540,55 +36395,8 @@
     ],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "maxSdk": 29,
     "optional": true,
-    "usage": false,
-    "luaScript": "@systemproperties_get"
-  },
-  {
-    "collection": "Privacy",
-    "group": "Use.Tracking",
-    "name": "SystemProperties.get.default/device",
-    "author": "akano12",
-    "className": "android.os.SystemProperties",
-    "methodName": "get",
-    "parameterTypes": [
-      "java.lang.String",
-      "java.lang.String"
-    ],
-    "returnType": "java.lang.String",
-    "minSdk": 28,
-    "usage": false,
-    "luaScript": "@systemproperties_get"
-  },
-  {
-    "collection": "Privacy",
-    "group": "Use.Tracking",
-    "name": "SystemProperties.getLong/device",
-    "author": "akano12",
-    "className": "android.os.SystemProperties",
-    "methodName": "getLong",
-    "parameterTypes": [
-      "java.lang.String",
-      "long"
-    ],
-    "returnType": "long",
-    "minSdk": 28,
-    "usage": false,
-    "luaScript": "@systemproperties_get"
-  },
-  {
-    "collection": "Privacy",
-    "group": "Use.Tracking",
-    "name": "SystemProperties.getInt/device",
-    "author": "akano12",
-    "className": "android.os.SystemProperties",
-    "methodName": "getInt",
-    "parameterTypes": [
-      "java.lang.String",
-      "int"
-    ],
-    "returnType": "int",
-    "minSdk": 28,
     "usage": false,
     "luaScript": "@systemproperties_get"
   },
@@ -36626,8 +36434,8 @@
     "minSdk": 28,
     "luaScript": "@systemproperties_get"
   },
-  // The natives behind get(key, default), getInt and getLong, which apps reach by reflection: native_get_long any app,
-  // the others apps made for Android 9 and before
+  // The natives which get(key, default), getInt and getLong call; apps also reach them by reflection: native_get_long any
+  // app, the others apps made for Android 9 and before
   {
     "collection": "Privacy",
     "group": "Use.Tracking",
@@ -37162,32 +36970,6 @@
   {
     "collection": "Privacy",
     "group": "Use.Tracking",
-    "name": "CarrierConfigManager.getConfig",
-    "author": "akano12",
-    "className": "android.telephony.CarrierConfigManager",
-    "methodName": "getConfig",
-    "parameterTypes": [],
-    "returnType": "android.os.PersistableBundle",
-    "minSdk": 28,
-    "luaScript": "@mms_useragent"
-  },
-  {
-    "collection": "Privacy",
-    "group": "Use.Tracking",
-    "name": "CarrierConfigManager.getConfig/keys",
-    "author": "akano12",
-    "className": "android.telephony.CarrierConfigManager",
-    "methodName": "getConfig",
-    "parameterTypes": [
-      "java.lang.String[]"
-    ],
-    "returnType": "android.os.PersistableBundle",
-    "minSdk": 34,
-    "luaScript": "@mms_useragent"
-  },
-  {
-    "collection": "Privacy",
-    "group": "Use.Tracking",
     "name": "CarrierConfigManager.getConfigForSubId",
     "author": "akano12",
     "className": "android.telephony.CarrierConfigManager",
@@ -37708,6 +37490,7 @@
     ],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "maxSdk": 29,
     "settings": [
       "sim.operator"
     ],
@@ -40883,20 +40666,6 @@
   {
     "collection": "Privacy",
     "group": "Use.Tracking",
-    "name": "PowerManager.addThermalStatusListener",
-    "author": "akano12",
-    "className": "android.os.PowerManager",
-    "methodName": "addThermalStatusListener",
-    "parameterTypes": [
-      "android.os.PowerManager$OnThermalStatusChangedListener"
-    ],
-    "returnType": "void",
-    "minSdk": 29,
-    "luaScript": "@device_details"
-  },
-  {
-    "collection": "Privacy",
-    "group": "Use.Tracking",
     "name": "PowerManager.addThermalStatusListener/executor",
     "author": "akano12",
     "className": "android.os.PowerManager",
@@ -40921,20 +40690,6 @@
     ],
     "returnType": "void",
     "minSdk": 29,
-    "luaScript": "@device_details"
-  },
-  {
-    "collection": "Privacy",
-    "group": "Use.Tracking",
-    "name": "PowerManager.addThermalHeadroomListener",
-    "author": "akano12",
-    "className": "android.os.PowerManager",
-    "methodName": "addThermalHeadroomListener",
-    "parameterTypes": [
-      "android.os.PowerManager$OnThermalHeadroomChangedListener"
-    ],
-    "returnType": "void",
-    "minSdk": 36,
     "luaScript": "@device_details"
   },
   {
@@ -44436,6 +44191,7 @@
     ],
     "returnType": "boolean",
     "minSdk": 28,
+    "maxSdk": 35,
     "luaScript": "@biometrics"
   },
   {
@@ -45436,6 +45192,7 @@
     ],
     "returnType": "boolean",
     "minSdk": 28,
+    "maxSdk": 35,
     "settings": [
       "features.keep"
     ],
@@ -47498,7 +47255,7 @@
       "int"
     ],
     "returnType": "android.view.InputDevice",
-    "minSdk": 28,
+    "minSdk": 34,
     "luaScript": "@input_devices"
   },
   // A listener hears of the devices which are connected, changed and removed
@@ -48036,24 +47793,6 @@
   {
     "collection": "Privacy",
     "group": "Read.Timezone",
-    "name": "SystemProperties.get/timezone",
-    "author": "akano12",
-    "className": "android.os.SystemProperties",
-    "methodName": "get",
-    "parameterTypes": [
-      "java.lang.String"
-    ],
-    "returnType": "java.lang.String",
-    "minSdk": 28,
-    "usage": false,
-    "settings": [
-      "value.timezone"
-    ],
-    "luaScript": "@systemproperties_get"
-  },
-  {
-    "collection": "Privacy",
-    "group": "Read.Timezone",
     "name": "SystemProperties.native_get/timezone",
     "author": "akano12",
     "className": "android.os.SystemProperties",
@@ -48063,6 +47802,7 @@
     ],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "maxSdk": 29,
     "optional": true,
     "usage": false,
     "settings": [
@@ -48070,26 +47810,7 @@
     ],
     "luaScript": "@systemproperties_get"
   },
-  {
-    "collection": "Privacy",
-    "group": "Read.Timezone",
-    "name": "SystemProperties.get.default/timezone",
-    "author": "akano12",
-    "className": "android.os.SystemProperties",
-    "methodName": "get",
-    "parameterTypes": [
-      "java.lang.String",
-      "java.lang.String"
-    ],
-    "returnType": "java.lang.String",
-    "minSdk": 28,
-    "usage": false,
-    "settings": [
-      "value.timezone"
-    ],
-    "luaScript": "@systemproperties_get"
-  },
-  // What get(key, default) calls, and from Android 11 get(key) too, which apps reach by reflection
+  // What get(key, default) calls, and from Android 11 get(key) too; apps also reach it by reflection
   {
     "collection": "Privacy",
     "group": "Read.Timezone",
@@ -48111,42 +47832,6 @@
     "luaScript": "@systemproperties_get"
   },
   // The numbers of the offset of the zone (persist.sys.time.offset, Android 14 and 15)
-  {
-    "collection": "Privacy",
-    "group": "Read.Timezone",
-    "name": "SystemProperties.getInt/timezone",
-    "author": "akano12",
-    "className": "android.os.SystemProperties",
-    "methodName": "getInt",
-    "parameterTypes": [
-      "java.lang.String",
-      "int"
-    ],
-    "returnType": "int",
-    "minSdk": 28,
-    "settings": [
-      "value.timezone"
-    ],
-    "luaScript": "@systemproperties_get"
-  },
-  {
-    "collection": "Privacy",
-    "group": "Read.Timezone",
-    "name": "SystemProperties.getLong/timezone",
-    "author": "akano12",
-    "className": "android.os.SystemProperties",
-    "methodName": "getLong",
-    "parameterTypes": [
-      "java.lang.String",
-      "long"
-    ],
-    "returnType": "long",
-    "minSdk": 28,
-    "settings": [
-      "value.timezone"
-    ],
-    "luaScript": "@systemproperties_get"
-  },
   {
     "collection": "Privacy",
     "group": "Read.Timezone",
@@ -50228,24 +49913,6 @@
   {
     "collection": "Privacy",
     "group": "Read.Locale",
-    "name": "SystemProperties.get/locale",
-    "author": "akano12",
-    "className": "android.os.SystemProperties",
-    "methodName": "get",
-    "parameterTypes": [
-      "java.lang.String"
-    ],
-    "returnType": "java.lang.String",
-    "minSdk": 28,
-    "usage": false,
-    "settings": [
-      "value.locale"
-    ],
-    "luaScript": "@locale"
-  },
-  {
-    "collection": "Privacy",
-    "group": "Read.Locale",
     "name": "SystemProperties.native_get/locale",
     "author": "akano12",
     "className": "android.os.SystemProperties",
@@ -50255,6 +49922,7 @@
     ],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "maxSdk": 29,
     "optional": true,
     "usage": false,
     "settings": [
@@ -50262,26 +49930,7 @@
     ],
     "luaScript": "@locale"
   },
-  {
-    "collection": "Privacy",
-    "group": "Read.Locale",
-    "name": "SystemProperties.get.default/locale",
-    "author": "akano12",
-    "className": "android.os.SystemProperties",
-    "methodName": "get",
-    "parameterTypes": [
-      "java.lang.String",
-      "java.lang.String"
-    ],
-    "returnType": "java.lang.String",
-    "minSdk": 28,
-    "usage": false,
-    "settings": [
-      "value.locale"
-    ],
-    "luaScript": "@locale"
-  },
-  // What get(key, default) calls, and from Android 11 get(key) too, which apps reach by reflection
+  // What get(key, default) calls, and from Android 11 get(key) too; apps also reach it by reflection
   {
     "collection": "Privacy",
     "group": "Read.Locale",
@@ -53592,21 +53241,6 @@
   {
     "collection": "Privacy",
     "group": "Read.Debugging",
-    "name": "SystemProperties.get/debugging",
-    "author": "akano12",
-    "className": "android.os.SystemProperties",
-    "methodName": "get",
-    "parameterTypes": [
-      "java.lang.String"
-    ],
-    "returnType": "java.lang.String",
-    "minSdk": 28,
-    "usage": false,
-    "luaScript": "@systemproperties_get"
-  },
-  {
-    "collection": "Privacy",
-    "group": "Read.Debugging",
     "name": "SystemProperties.native_get/debugging",
     "author": "akano12",
     "className": "android.os.SystemProperties",
@@ -53616,77 +53250,14 @@
     ],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "maxSdk": 29,
     "optional": true,
     "usage": false,
     "luaScript": "@systemproperties_get"
   },
-  {
-    "collection": "Privacy",
-    "group": "Read.Debugging",
-    "name": "SystemProperties.get.default/debugging",
-    "author": "akano12",
-    "className": "android.os.SystemProperties",
-    "methodName": "get",
-    "parameterTypes": [
-      "java.lang.String",
-      "java.lang.String"
-    ],
-    "returnType": "java.lang.String",
-    "minSdk": 28,
-    "usage": false,
-    "luaScript": "@systemproperties_get"
-  },
   // Not debuggable, like ro.debuggable of a user build, which apps read as a number or a flag too
-  {
-    "collection": "Privacy",
-    "group": "Read.Debugging",
-    "name": "SystemProperties.getInt/debugging",
-    "author": "akano12",
-    "className": "android.os.SystemProperties",
-    "methodName": "getInt",
-    "parameterTypes": [
-      "java.lang.String",
-      "int"
-    ],
-    "returnType": "int",
-    "minSdk": 28,
-    "usage": false,
-    "luaScript": "@systemproperties_get"
-  },
-  {
-    "collection": "Privacy",
-    "group": "Read.Debugging",
-    "name": "SystemProperties.getLong/debugging",
-    "author": "akano12",
-    "className": "android.os.SystemProperties",
-    "methodName": "getLong",
-    "parameterTypes": [
-      "java.lang.String",
-      "long"
-    ],
-    "returnType": "long",
-    "minSdk": 28,
-    "usage": false,
-    "luaScript": "@systemproperties_get"
-  },
-  {
-    "collection": "Privacy",
-    "group": "Read.Debugging",
-    "name": "SystemProperties.getBoolean/debugging",
-    "author": "akano12",
-    "className": "android.os.SystemProperties",
-    "methodName": "getBoolean",
-    "parameterTypes": [
-      "java.lang.String",
-      "boolean"
-    ],
-    "returnType": "boolean",
-    "minSdk": 28,
-    "usage": false,
-    "luaScript": "@systemproperties_get"
-  },
-  // The natives behind get(key, default), getInt, getLong and getBoolean, which apps reach by reflection: native_get_long
-  // any app, the others apps made for Android 9 and before
+  // The natives which get(key, default), getInt, getLong and getBoolean call; apps also reach them by reflection:
+  // native_get_long any app, the others apps made for Android 9 and before
   {
     "collection": "Privacy",
     "group": "Read.Debugging",
@@ -56115,21 +55686,6 @@
   {
     "collection": "Privacy",
     "group": "Read.Resources",
-    "name": "SystemProperties.get/resources",
-    "author": "akano12",
-    "className": "android.os.SystemProperties",
-    "methodName": "get",
-    "parameterTypes": [
-      "java.lang.String"
-    ],
-    "returnType": "java.lang.String",
-    "minSdk": 28,
-    "usage": false,
-    "luaScript": "@systemproperties_get"
-  },
-  {
-    "collection": "Privacy",
-    "group": "Read.Resources",
     "name": "SystemProperties.native_get/resources",
     "author": "akano12",
     "className": "android.os.SystemProperties",
@@ -56139,27 +55695,12 @@
     ],
     "returnType": "java.lang.String",
     "minSdk": 28,
+    "maxSdk": 29,
     "optional": true,
     "usage": false,
     "luaScript": "@systemproperties_get"
   },
-  {
-    "collection": "Privacy",
-    "group": "Read.Resources",
-    "name": "SystemProperties.get.default/resources",
-    "author": "akano12",
-    "className": "android.os.SystemProperties",
-    "methodName": "get",
-    "parameterTypes": [
-      "java.lang.String",
-      "java.lang.String"
-    ],
-    "returnType": "java.lang.String",
-    "minSdk": 28,
-    "usage": false,
-    "luaScript": "@systemproperties_get"
-  },
-  // The native behind get(key, default), which apps made for Android 9 and before reach by reflection
+  // The native which get(key, default) calls; apps made for Android 9 and before also reach it by reflection
   {
     "collection": "Privacy",
     "group": "Read.Resources",

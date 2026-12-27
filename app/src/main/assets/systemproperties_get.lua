@@ -741,7 +741,7 @@ function after(hook, param)
         param:setResult(0)
         return true, key
     end
-    -- The natives of getInt, getLong and getBoolean, which apps reach by reflection, read the property like them
+    -- The natives which getInt, getLong and getBoolean call, and which apps reach by reflection
     method = NATIVES[method] or method
     if method == 'getInt' or method == 'getLong' or method == 'getBoolean' then
         return typed(hook, param, key, result, method)
@@ -771,7 +771,6 @@ function after(hook, param)
         elseif fake == '' then
             fake = empty
         end
-        -- Already fake: get(key) calls the hooked native_get(key)
         if fake == result then
             return false
         end

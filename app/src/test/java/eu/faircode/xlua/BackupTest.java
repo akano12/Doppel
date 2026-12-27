@@ -25,6 +25,7 @@ import android.content.ContextWrapper;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.junit.Rule;
 import org.junit.Test;
 
 import java.util.ArrayDeque;
@@ -49,6 +50,9 @@ import static org.junit.Assert.assertTrue;
 
 // What a backup of an older version restores into the definitions of this version (Backup.renamed, Backup.completing)
 public class BackupTest {
+    @Rule
+    public final SdkRule sdk = new SdkRule();
+
     private static final String PREFIX = Util.COLLECTION_DEFAULT + ".";
     private static final List<String> COLLECTION = Collections.singletonList(Util.COLLECTION_DEFAULT);
 
@@ -62,6 +66,22 @@ public class BackupTest {
             // Fully renamed, also when a name was renamed again later
             assertEquals(rename[0], now, Backup.renamed(now));
         }
+    }
+
+    // A definition which is left out on this Android version gives its restrictions to the one which does it here, also after
+    // a rename, like the database upgrade does; the others keep theirs
+    @Test
+    public void limitedDefinitionsGetTheOneOfThisVersion() {
+        String[] names = {"SystemProperties.get", "SystemProperties.get/serial", "SystemProperties.native_get/serial"};
+        for (String name : names) {
+            sdk.set(29);
+            assertEquals(name, PREFIX + "SystemProperties.native_get/serial", Backup.renamedForThisSdk(PREFIX + name));
+            sdk.set(30);
+            assertEquals(name, PREFIX + "SystemProperties.native_get.default/serial", Backup.renamedForThisSdk(PREFIX + name));
+        }
+        assertEquals(PREFIX + "Location.createFromParcel", Backup.renamedForThisSdk(PREFIX + "Location.createFromParcel"));
+        assertEquals("Custom.SystemProperties.native_get/serial",
+                Backup.renamedForThisSdk("Custom.SystemProperties.native_get/serial"));
     }
 
     // Other definitions keep their id, like custom ones of another collection
@@ -599,6 +619,32 @@ public class BackupTest {
         service.builtins.put(now, hook("Get.Location", now.substring(PREFIX.length()), null, true));
         Backup.restore(context, service, Backup.parse(context, "{\"format\": 1, " + restriction));
         assertEquals(Collections.singleton(now), service.assignments.get("b.app"));
+    }
+
+    // A backup of an older version, or of an older Android, restricts with the definition which does it on this version,
+    // unless the user edited the one which is left out
+    @Test
+    public void restoreRestrictsWithTheDefinitionOfThisVersion() throws Throwable {
+        Context context = new ContextWrapper(null);
+        String name = "PackageManager.queryIntentActivityOptions", now = "PackageManager.queryIntentActivityOptions.33";
+        String restriction = "\"restrictions\": [{\"package\": \"b.app\", \"hooks\": [\"" + PREFIX + name + "\"]}]}";
+        for (int version : new int[]{32, 33}) {
+            sdk.set(version);
+            FakeService service = service();
+            for (String builtin : new String[]{name, now})
+                service.builtins.put(PREFIX + builtin, XHook.fromJSON("{\"builtin\": true, " +
+                        jhook(builtin, "").replace("Custom", Util.COLLECTION_DEFAULT).substring(1)));
+            Backup.restore(context, service, Backup.parse(context, "{\"format\": 1, " + restriction));
+            assertEquals("Version " + version, Collections.singleton(PREFIX + (version < 33 ? name : now)),
+                    service.assignments.get("b.app"));
+        }
+
+        FakeService service = service();
+        service.builtins.put(PREFIX + now, hook("Get.Applications", now, null, true));
+        String definition = jhook(name, "function after(hook, param) return false end")
+                .replace("\"collection\": \"Custom\"", "\"collection\": \"" + Util.COLLECTION_DEFAULT + "\"");
+        Backup.restore(context, service, Backup.parse(context, "{\"format\": 1, \"hooks\": [" + definition + "], " + restriction));
+        assertEquals(Collections.singleton(PREFIX + name), service.assignments.get("b.app"));
     }
 
     // The screen shows each app a restore is at, also one which is not installed, of all apps of the backup

@@ -107,12 +107,12 @@ public class DeviceValuesScriptTest {
             assertEquals(key, "unknown", Scripts.run(globals, "return fakedevice('" + key + "', 'x')").arg1().tojstring());
         // The values for apps in a compatibility mode are not set, also those a name with a partition matches
         for (String key : new String[]{"ro.hardware", "ro.product.model", "ro.bootloader", "ro.build.fingerprint"})
-            assertEquals(key, "", Scripts.run(globals, "return run(hookof('SystemProperties.get/device', 'get'), " +
+            assertEquals(key, "", Scripts.run(globals, "return run(hookof('SystemProperties.native_get/device', 'native_get'), " +
                     "paramof('x', { [0] = 'ro.appcompat_override." + key + "' }))").arg(2).tojstring());
         // The default sounds are those of AOSP
         for (String[] c : new String[][]{{"ringtone", "Ring_Synth_04.ogg"}, {"notification_sound", "pixiedust.ogg"},
                 {"alarm_alert", "Alarm_Classic.ogg"}})
-            assertEquals(c[0], c[1], Scripts.run(globals, "return run(hookof('SystemProperties.get/device', 'get'), " +
+            assertEquals(c[0], c[1], Scripts.run(globals, "return run(hookof('SystemProperties.native_get/device', 'native_get'), " +
                     "paramof('Over_the_Horizon.ogg', { [0] = 'ro.config." + c[0] + "' }))").arg(2).tojstring());
         // The versions of Android itself stay
         for (String key : new String[]{"ro.build.version.sdk", "ro.build.version.release", "ro.build.version.codename"})
@@ -133,14 +133,15 @@ public class DeviceValuesScriptTest {
         // change; ANGLE as the driver of the system stays, which GraphicsEnvironment checks in Java to set it up
         assertTrue(Scripts.run(globals, "return fakedevice('ro.hardware.egl', 'angle')").arg1().isnil());
         // A property of the device not starting with ro. is faked by get too
-        assertEquals("unknown", Scripts.run(globals, "return run(hookof('SystemProperties.get/device', 'get'), " +
+        assertEquals("unknown", Scripts.run(globals, "return run(hookof('SystemProperties.native_get/device', 'native_get'), " +
                 "paramof('SM-S918B', { [0] = 'persist.sys.exif.model' }))").arg(2).tojstring());
         // The thumbprint, which only some makers set, holds the release, ID and incremental of the build: not set
         for (String key : new String[]{"ro.build.thumbprint", "ro.vendor.build.thumbprint"}) {
             String real = "'14/UQ1A.240205.004/11269751:user/release-keys'";
-            assertEquals(key, "", Scripts.run(globals, "return run(hookof('SystemProperties.get/device', 'get'), " +
+            assertEquals(key, "", Scripts.run(globals, "return run(hookof('SystemProperties.native_get/device', 'native_get'), " +
                     "paramof(" + real + ", { [0] = '" + key + "' }))").arg(2).tojstring());
-            assertEquals(key, "def", Scripts.run(globals, "return run(hookof('SystemProperties.get.default/device', 'get'), " +
+            assertEquals(key, "def", Scripts.run(globals,
+                    "return run(hookof('SystemProperties.native_get.default/device', 'native_get'), " +
                     "paramof(" + real + ", { [0] = '" + key + "', [1] = 'def' }))").arg(2).tojstring());
         }
 
@@ -148,7 +149,7 @@ public class DeviceValuesScriptTest {
         for (String key : new String[]{"ro.build.version.security_patch", "ro.vendor.build.security_patch",
                 "ro.system.build.version.security_patch"})
             assertEquals(key, "", Scripts.run(globals, "return fakedevice('" + key + "', '2025-05-05')").arg1().tojstring());
-        Varargs result = Scripts.run(globals, "return run(hookof('SystemProperties.get/device', 'get'), " +
+        Varargs result = Scripts.run(globals, "return run(hookof('SystemProperties.native_get/device', 'native_get'), " +
                 "paramof('2025-05-05', { [0] = 'ro.build.version.security_patch' }))");
         assertTrue(result.arg1().toboolean());
         assertEquals("", result.arg(2).tojstring());
@@ -156,13 +157,13 @@ public class DeviceValuesScriptTest {
                 "paramof('2025-05-05', { [0] = 'ro.vendor.build.security_patch', [1] = 'def' }))");
         assertTrue(result.arg1().toboolean());
         assertEquals("def", result.arg(2).tojstring());
-        // get(key, default) calls the hooked native_get(key, default), which faked it already
+        // The default stays, which is the fake value of a property which is not set
         Scripts.run(globals, "PROPERTIES = { ['ro.vendor.build.security_patch'] = '2025-05-05' }");
-        assertFalse(Scripts.run(globals, "return run(hookof('SystemProperties.get.default/device', 'get'), " +
+        assertFalse(Scripts.run(globals, "return run(hookof('SystemProperties.native_get.default/device', 'native_get'), " +
                 "paramof('def', { [0] = 'ro.vendor.build.security_patch', [1] = 'def' }))").arg1().toboolean());
         // Not a number, so getInt gives the default, which stays, like for a property which is not set
         Scripts.run(globals, "PROPERTIES = { ['ro.build.version.security_patch'] = '2025-05-05' }");
-        assertFalse(typed(globals, "getInt", "ro.build.version.security_patch", "7", "7").arg1().toboolean());
+        assertFalse(typed(globals, "native_get_int", "ro.build.version.security_patch", "7", "7").arg1().toboolean());
     }
 
     // A handle reads a property natively without its name (SystemProperties.find, Android 11 and later): there is none for
@@ -358,30 +359,30 @@ public class DeviceValuesScriptTest {
                 // The logger buffer Off of the developer options, with the tag it keeps on
                 {"persist.log.tag", "Settings", ""}, {"persist.log.tag", "Settings,I", "I"}, {"persist.log.tag.snet_event_log", "I", ""}};
         for (String[] c : cases) {
-            Varargs result = Scripts.run(globals, "return run(hookof('SystemProperties.get/debugging', 'get'), " +
+            Varargs result = Scripts.run(globals, "return run(hookof('SystemProperties.native_get/debugging', 'native_get'), " +
                     "paramof('" + c[1] + "', { [0] = '" + c[0] + "' }))");
             assertTrue(c[0] + " " + c[1], result.arg1().toboolean());
             assertEquals(c[0] + " " + c[1], c[2], result.arg(2).tojstring());
         }
         // A property not set gives the default of get(key, default), and getInt and getBoolean the number and flag
-        assertEquals("def", Scripts.run(globals, "return run(hookof('SystemProperties.get.default/debugging', 'get'), " +
+        assertEquals("def", Scripts.run(globals, "return run(hookof('SystemProperties.native_get.default/debugging', 'native_get'), " +
                 "paramof('16M', { [0] = 'persist.logd.size.main', [1] = 'def' }))").arg(2).tojstring());
-        assertEquals(0, Scripts.run(globals, "return run(hookof('SystemProperties.getInt/debugging', 'getInt'), " +
+        assertEquals(0, Scripts.run(globals, "return run(hookof('SystemProperties.native_get_int/debugging', 'native_get_int'), " +
                 "paramof(1, { [0] = 'ro.debuggable', [1] = 0 }))").arg(2).toint());
-        assertFalse(Scripts.run(globals, "return run(hookof('SystemProperties.getBoolean/debugging', 'getBoolean'), " +
+        assertFalse(Scripts.run(globals, "return run(hookof('SystemProperties.native_get_boolean/debugging', 'native_get_boolean'), " +
                 "paramof(true, { [0] = 'ro.debuggable', [1] = false }))").arg(2).toboolean());
-        Varargs flag = Scripts.run(globals, "return run(hookof('SystemProperties.getBoolean/debugging', 'getBoolean'), " +
+        Varargs flag = Scripts.run(globals, "return run(hookof('SystemProperties.native_get_boolean/debugging', 'native_get_boolean'), " +
                 "paramof(false, { [0] = 'ro.debuggable', [1] = true }))");
         assertFalse(flag.arg1().toboolean());
         assertFalse(flag.arg(2).toboolean());
-        assertEquals(262144, Scripts.run(globals, "return run(hookof('SystemProperties.getInt/debugging', 'getInt'), " +
+        assertEquals(262144, Scripts.run(globals, "return run(hookof('SystemProperties.native_get_int/debugging', 'native_get_int'), " +
                 "paramof(1048576, { [0] = 'persist.logd.size', [1] = 262144 }))").arg(2).toint());
         // The USB functions are no numbers, which getInt leaves
-        assertFalse(Scripts.run(globals, "return run(hookof('SystemProperties.getInt/debugging', 'getInt'), " +
+        assertFalse(Scripts.run(globals, "return run(hookof('SystemProperties.native_get_int/debugging', 'native_get_int'), " +
                 "paramof(5, { [0] = 'sys.usb.config', [1] = 0 }))").arg1().toboolean());
         for (String[] c : new String[][]{{"init.svc.adbd", "stopped"}, {"sys.usb.state", "mtp"}, {"sys.usb.state", ""}})
-            assertFalse(c[0] + " " + c[1], Scripts.run(globals, "return run(hookof('SystemProperties.get/debugging', " +
-                    "'get'), paramof('" + c[1] + "', { [0] = '" + c[0] + "' }))").arg1().toboolean());
+            assertFalse(c[0] + " " + c[1], Scripts.run(globals, "return run(hookof('SystemProperties.native_get/debugging', " +
+                    "'native_get'), paramof('" + c[1] + "', { [0] = '" + c[0] + "' }))").arg1().toboolean());
     }
 
     // A build which is not debuggable is a user build signed with release keys (AOSP main.mk and sysprop.mk, the
@@ -409,29 +410,31 @@ public class DeviceValuesScriptTest {
                 {"debug.tracing.battery_stats.phone_signal_strength", "4", ""}, {"debug.tracing.battery_stats.gps", "0", ""},
                 {"dalvik.vm.lockprof.threshold", "500", ""}, {"ro.kernel.android.checkjni", "1", ""}};
         for (String[] c : cases) {
-            Varargs result = Scripts.run(globals, "return run(hookof('SystemProperties.get/debugging', 'get'), " +
+            Varargs result = Scripts.run(globals, "return run(hookof('SystemProperties.native_get/debugging', 'native_get'), " +
                     "paramof('" + c[1] + "', { [0] = '" + c[0] + "' }))");
             assertTrue(c[0] + " " + c[1], result.arg1().toboolean());
             assertEquals(c[0] + " " + c[1], c[2], result.arg(2).tojstring());
-            // get(key) calls the hooked native_get(key), which faked it already
-            assertFalse(c[0] + " " + c[2], Scripts.run(globals, "return run(hookof('SystemProperties.get/debugging', " +
-                    "'get'), paramof('" + c[2] + "', { [0] = '" + c[0] + "' }))").arg1().toboolean());
+            // A fake value stays, like of the property set to it
+            assertFalse(c[0] + " " + c[2], Scripts.run(globals, "return run(hookof('SystemProperties.native_get/debugging', " +
+                    "'native_get'), paramof('" + c[2] + "', { [0] = '" + c[0] + "' }))").arg1().toboolean());
         }
         String[][] kept = {{"ro.build.type", "user"}, {"ro.build.type", "unknown"}, {"ro.build.tags", "release-keys"},
                 {"ro.build.fingerprint", "google/a/b:14/X/1:user/release-keys"}, {"ro.build.fingerprint", "unknown"},
                 {"ro.build.display.id", "UE1A.230829.036.A1"}, {"ro.build.display.id", "unknown"},
                 {"ro.build.version.security_patch", "2023-09-05"}, {"ro.build.type.x", "userdebug"}};
         for (String[] c : kept)
-            assertFalse(c[0] + " " + c[1], Scripts.run(globals, "return run(hookof('SystemProperties.get/debugging', " +
-                    "'get'), paramof('" + c[1] + "', { [0] = '" + c[0] + "' }))").arg1().toboolean());
+            assertFalse(c[0] + " " + c[1], Scripts.run(globals, "return run(hookof('SystemProperties.native_get/debugging', " +
+                    "'native_get'), paramof('" + c[1] + "', { [0] = '" + c[0] + "' }))").arg1().toboolean());
         // With Use.Tracking too, whichever hook runs last: unknown, and of the fingerprint the one Android makes of it
         String unknown = "unknown/unknown/unknown:14/unknown/unknown:unknown/unknown";
         for (String[] c : new String[][]{cases[0], cases[4], cases[8]}) {
             Varargs result = Scripts.run(globals, "local arguments = { [0] = '" + c[0] + "' }\n" +
-                    "local _, debugging = run(hookof('SystemProperties.get/debugging', 'get'), paramof('" + c[1] + "', arguments))\n" +
-                    "local _, device = run(hookof('SystemProperties.get/device', 'get'), paramof('" + c[1] + "', arguments))\n" +
-                    "local _, first = run(hookof('SystemProperties.get/device', 'get'), paramof(debugging, arguments))\n" +
-                    "local _, last = run(hookof('SystemProperties.get/debugging', 'get'), paramof(device, arguments))\n" +
+                    "local typehook = hookof('SystemProperties.native_get/debugging', 'native_get')\n" +
+                    "local devicehook = hookof('SystemProperties.native_get/device', 'native_get')\n" +
+                    "local _, debugging = run(typehook, paramof('" + c[1] + "', arguments))\n" +
+                    "local _, device = run(devicehook, paramof('" + c[1] + "', arguments))\n" +
+                    "local _, first = run(devicehook, paramof(debugging, arguments))\n" +
+                    "local _, last = run(typehook, paramof(device, arguments))\n" +
                     "return first, last");
             String expected = (c == cases[4] ? unknown : "unknown");
             assertEquals(c[0], expected, result.arg(1).tojstring());
@@ -439,13 +442,13 @@ public class DeviceValuesScriptTest {
         }
         // The numbers and flags of getInt and getBoolean
         Scripts.run(globals, "PROPERTIES = { ['dalvik.vm.lockprof.threshold'] = '500', ['ro.adb.secure'] = '0' }");
-        assertEquals(0, Scripts.run(globals, "return run(hookof('SystemProperties.getInt/debugging', 'getInt'), " +
+        assertEquals(0, Scripts.run(globals, "return run(hookof('SystemProperties.native_get_int/debugging', 'native_get_int'), " +
                 "paramof(500, { [0] = 'dalvik.vm.lockprof.threshold', [1] = 0 }))").arg(2).toint());
-        assertTrue(Scripts.run(globals, "return run(hookof('SystemProperties.getBoolean/debugging', 'getBoolean'), " +
+        assertTrue(Scripts.run(globals, "return run(hookof('SystemProperties.native_get_boolean/debugging', 'native_get_boolean'), " +
                 "paramof(false, { [0] = 'ro.adb.secure', [1] = false }))").arg(2).toboolean());
         // Not set gives the default, like init reads it, set only by the debug ramdisk
         Scripts.run(globals, "PROPERTIES = { ['ro.force.debuggable'] = '1' }");
-        Varargs forced = Scripts.run(globals, "return run(hookof('SystemProperties.getBoolean/debugging', 'getBoolean'), " +
+        Varargs forced = Scripts.run(globals, "return run(hookof('SystemProperties.native_get_boolean/debugging', 'native_get_boolean'), " +
                 "paramof(true, { [0] = 'ro.force.debuggable', [1] = false }))");
         assertTrue(forced.arg1().toboolean());
         assertFalse(forced.arg(2).toboolean());
@@ -541,14 +544,14 @@ public class DeviceValuesScriptTest {
                 {"debugging", "persist.logd.size", "'d'", "'d'", "false", "d"},
                 {"debugging", "persist.logd.size", "'16M'", "nil", "true", null}};
         for (String[] c : cases) {
-            Varargs result = Scripts.run(globals, "return run(hookof('SystemProperties.get.default/" + c[0] +
-                    "', 'get'), paramof(" + c[2] + ", { [0] = '" + c[1] + "', [1] = " + c[3] + " }))");
+            Varargs result = Scripts.run(globals, "return run(hookof('SystemProperties.native_get.default/" + c[0] +
+                    "', 'native_get'), paramof(" + c[2] + ", { [0] = '" + c[1] + "', [1] = " + c[3] + " }))");
             String name = c[0] + " " + c[1] + " " + c[2] + " " + c[3];
             assertEquals(name, Boolean.parseBoolean(c[4]), result.arg1().toboolean());
             assertEquals(name, c[5], result.arg(2).isnil() ? null : result.arg(2).tojstring());
         }
         // Without a default: an empty fake is empty
-        assertEquals("", Scripts.run(globals, "return run(hookof('SystemProperties.get/serial', 'get'), " +
+        assertEquals("", Scripts.run(globals, "return run(hookof('SystemProperties.native_get/serial', 'native_get'), " +
                 "paramof('8949', { [0] = 'ril.iccid.sim1' }))").arg(2).tojstring());
     }
 
@@ -559,19 +562,19 @@ public class DeviceValuesScriptTest {
         Globals globals = load("systemproperties_get");
         Scripts.run(globals, "PROPERTIES = { ['ro.product.model'] = 'Pixel 7', ['ro.debuggable'] = '1', " +
                 "['ro.build.date.utc'] = '5' }");
-        assertEquals("unknown", Scripts.run(globals, "return run(hookof('SystemProperties.get.default/device', 'get'), " +
+        assertEquals("unknown", Scripts.run(globals, "return run(hookof('SystemProperties.native_get.default/device', 'native_get'), " +
                 "paramof('Pixel 7', { [0] = 'ro.product.model', [1] = 'Pixel 7' }))").arg(2).tojstring());
-        Varargs flag = Scripts.run(globals, "return run(hookof('SystemProperties.getBoolean/debugging', 'getBoolean'), " +
+        Varargs flag = Scripts.run(globals, "return run(hookof('SystemProperties.native_get_boolean/debugging', 'native_get_boolean'), " +
                 "paramof(true, { [0] = 'ro.debuggable', [1] = true }))");
         assertTrue(flag.arg1().toboolean());
         assertFalse(flag.arg(2).toboolean());
-        assertEquals(0, typed(globals, "getLong", "ro.build.date.utc", "5", "5").arg(2).toint());
+        assertEquals(0, typed(globals, "native_get_long", "ro.build.date.utc", "5", "5").arg(2).toint());
         // Not set, the default stays
-        assertEquals("Pixel 7", Scripts.run(globals, "return run(hookof('SystemProperties.get.default/device', 'get'), " +
+        assertEquals("Pixel 7", Scripts.run(globals, "return run(hookof('SystemProperties.native_get.default/device', 'native_get'), " +
                 "paramof('Pixel 7', { [0] = 'ro.product.name', [1] = 'Pixel 7' }))").arg(2).tojstring());
 
         Scripts.run(globals, "luajava.bindClass = function(name) error('hidden') end");
-        assertEquals("unknown", Scripts.run(globals, "return run(hookof('SystemProperties.get.default/device', 'get'), " +
+        assertEquals("unknown", Scripts.run(globals, "return run(hookof('SystemProperties.native_get.default/device', 'native_get'), " +
                 "paramof('Pixel 7', { [0] = 'ro.product.name', [1] = 'Pixel 7' }))").arg(2).tojstring());
     }
 
@@ -1494,18 +1497,18 @@ public class DeviceValuesScriptTest {
                 {"gsm.operator.alpha", "Telekom.de", "unknown"}, {"gsm.sim.operator.alpha", "Telekom.de", "unknown"},
                 {"gsm.operator.iso-country", "de", ""}, {"gsm.sim.operator.iso-country", "de", ""}};
         for (String[] c : cases) {
-            Varargs result = Scripts.run(globals, "return run(hookof('SystemProperties.get.default/operator', 'get'), " +
+            Varargs result = Scripts.run(globals, "return run(hookof('SystemProperties.native_get.default/operator', 'native_get'), " +
                     "paramof('" + c[1] + "', { [0] = '" + c[0] + "', [1] = '' }))");
             assertTrue(c[0], result.arg1().toboolean());
             assertEquals(c[0], c[2], result.arg(2).tojstring());
         }
         // The list of a phone with two SIM slots keeps its form, empty slots stay
         for (String[] c : new String[][]{{",310260", ",00101"}, {"26201,310260", "00101,00101"}, {"26201,", "00101,"}})
-            assertEquals(c[0], c[1], Scripts.run(globals, "return run(hookof('SystemProperties.get/operator', 'get'), " +
+            assertEquals(c[0], c[1], Scripts.run(globals, "return run(hookof('SystemProperties.native_get/operator', 'native_get'), " +
                     "paramof('" + c[0] + "', { [0] = 'gsm.sim.operator.numeric' }))").arg(2).tojstring());
-        assertFalse(Scripts.run(globals, "return run(hookof('SystemProperties.get/operator', 'get'), " +
+        assertFalse(Scripts.run(globals, "return run(hookof('SystemProperties.native_get/operator', 'native_get'), " +
                 "paramof('', { [0] = 'gsm.operator.numeric' }))").arg1().toboolean());
-        assertFalse(Scripts.run(globals, "return run(hookof('SystemProperties.get/operator', 'get'), " +
+        assertFalse(Scripts.run(globals, "return run(hookof('SystemProperties.native_get/operator', 'native_get'), " +
                 "paramof('26201', { [0] = 'gsm.operator.foo' }))").arg1().toboolean());
     }
 
@@ -1515,19 +1518,19 @@ public class DeviceValuesScriptTest {
         Globals globals = load("systemproperties_get");
         Varargs result = Scripts.run(globals, "local function keys(name)\n" +
                 "  local result = {}\n" +
-                "  for _, key in ipairs(filter(hookof(name, 'get'))) do result[key] = true end\n" +
+                "  for _, key in ipairs(filter(hookof(name, 'native_get'))) do result[key] = true end\n" +
                 "  return result\n" +
                 "end\n" +
-                "local operator = keys('SystemProperties.get/operator')\n" +
-                "local serial = keys('SystemProperties.get/serial')\n" +
+                "local operator = keys('SystemProperties.native_get/operator')\n" +
+                "local serial = keys('SystemProperties.native_get/serial')\n" +
+                "local device = keys('SystemProperties.native_get/device')\n" +
                 "assert(serial['*iccid*'] and serial['*Iccid*'] and serial['*ICCID*'] and serial['persist.radio.serialno'])\n" +
-                "return keys('SystemProperties.get.default/serial')['ril.serialnumber'],\n" +
-                "  operator['gsm.sim.operator.iso-country'], #filter(hookof('SystemProperties.get/operator', 'get')),\n" +
-                "  keys('SystemProperties.get/timezone')['persist.sys.timezone'] and\n" +
-                "    keys('SystemProperties.get/timezone')['persist.sys.time.dst_transition'],\n" +
-                "  keys('SystemProperties.get/device')['ro.*'] == nil and keys('SystemProperties.get/device')['ro.hardware.*'] and\n" +
-                "    keys('SystemProperties.get/device')['ro.build.date.utc'] and keys('SystemProperties.get/device')['*.soc.*'],\n" +
-                "  keys('SystemProperties.getInt/device')['gsm.version.baseband']");
+                "return keys('SystemProperties.native_get.default/serial')['ril.serialnumber'],\n" +
+                "  operator['gsm.sim.operator.iso-country'], #filter(hookof('SystemProperties.native_get/operator', 'native_get')),\n" +
+                "  keys('SystemProperties.native_get/timezone')['persist.sys.timezone'] and\n" +
+                "    keys('SystemProperties.native_get/timezone')['persist.sys.time.dst_transition'],\n" +
+                "  device['ro.*'] == nil and device['ro.hardware.*'] and device['ro.build.date.utc'] and device['*.soc.*'],\n" +
+                "  keys('SystemProperties.native_get_int/device')['gsm.version.baseband']");
         assertTrue(result.arg(1).toboolean());
         assertTrue(result.arg(2).toboolean());
         assertEquals(8, result.arg(3).toint());
@@ -1547,7 +1550,7 @@ public class DeviceValuesScriptTest {
     public void offsetsOfTheTimeZoneAreNotSet() throws Exception {
         Globals globals = load("systemproperties_get");
         Scripts.run(globals, "PROPERTIES = { ['persist.sys.time.offset'] = '10800000' }");
-        for (String method : new String[]{"getInt", "getLong", "native_get_int", "native_get_long"}) {
+        for (String method : new String[]{"native_get_int", "native_get_long"}) {
             String call = "return run(hookof('SystemProperties." + method + "/timezone', '" + method + "'), " +
                     "paramof(%s, { [0] = '%s', [1] = %s }))";
             Varargs result = Scripts.run(globals, String.format(call, "10800000", "persist.sys.time.offset", "-1"));
@@ -1562,22 +1565,22 @@ public class DeviceValuesScriptTest {
     @Test
     public void numbersOfPropertiesAreFaked() throws Exception {
         Globals globals = load("systemproperties_get");
-        Varargs result = typed(globals, "getLong", "ro.build.date.utc", "1736100000", "0");
+        Varargs result = typed(globals, "native_get_long", "ro.build.date.utc", "1736100000", "0");
         assertTrue(result.arg1().toboolean());
         assertEquals(0, result.arg(2).toint());
-        result = typed(globals, "getInt", "ro.vendor.build.date.utc", "1736100000", "-1");
+        result = typed(globals, "native_get_int", "ro.vendor.build.date.utc", "1736100000", "-1");
         assertTrue(result.arg1().toboolean());
         assertEquals(0, result.arg(2).toint());
 
         // A fake which is no number gives the default
-        result = typed(globals, "getLong", "ro.build.version.incremental", "12025142", "-1");
+        result = typed(globals, "native_get_long", "ro.build.version.incremental", "12025142", "-1");
         assertTrue(result.arg1().toboolean());
         assertEquals(-1, result.arg(2).toint());
 
         // Not set, or not a number: the default stays
-        assertFalse(typed(globals, "getLong", "ro.build.date.utc", "5", "5").arg1().toboolean());
-        assertFalse(typed(globals, "getInt", "ro.build.version.sdk", "36", "0").arg1().toboolean());
-        assertFalse(typed(globals, "getInt", "persist.sys.foo", "1", "0").arg1().toboolean());
+        assertFalse(typed(globals, "native_get_long", "ro.build.date.utc", "5", "5").arg1().toboolean());
+        assertFalse(typed(globals, "native_get_int", "ro.build.version.sdk", "36", "0").arg1().toboolean());
+        assertFalse(typed(globals, "native_get_int", "persist.sys.foo", "1", "0").arg1().toboolean());
 
         assertEquals(26, Scripts.run(globals, "return number('0x1a', 'getInt')").arg1().toint());
         assertTrue(Scripts.run(globals, "return number('12 ', 'getInt')").arg1().isnil());
@@ -1585,10 +1588,10 @@ public class DeviceValuesScriptTest {
         assertEquals(3000000000L, Scripts.run(globals, "return number('3000000000', 'getLong')").arg1().tolong());
     }
 
-    // getInt, getLong and getBoolean call natives, which apps reach by reflection: those fake like the getters, the
-    // getter around them sees the fake and changes nothing; a property which is not set keeps the default
+    // getInt, getLong and getBoolean call natives, which apps also reach by reflection: a fake number stays, and a property
+    // which is not set keeps the default
     @Test
-    public void nativeNumbersAreFakedFirst() throws Exception {
+    public void nativeNumbersAreFaked() throws Exception {
         Globals globals = load("systemproperties_get");
         Varargs result = Scripts.run(globals,
                 "PROPERTIES = { ['gsm.operator.numeric'] = '310260', ['ro.build.date.utc'] = '1720722121' }\n" +
@@ -1596,7 +1599,7 @@ public class DeviceValuesScriptTest {
                         "paramof(310260, { [0] = 'gsm.operator.numeric', [1] = 0 }))\n" +
                         "local date, zero = run(hookof('SystemProperties.native_get_long/device', 'native_get_long'), " +
                         "paramof(1720722121, { [0] = 'ro.build.date.utc', [1] = -1 }))\n" +
-                        "local again = run(hookof('SystemProperties.getLong/device', 'getLong'), " +
+                        "local again = run(hookof('SystemProperties.native_get_long/device', 'native_get_long'), " +
                         "paramof(zero, { [0] = 'ro.build.date.utc', [1] = -1 }))\n" +
                         "local int, small = run(hookof('SystemProperties.native_get_int/operator', 'native_get_int'), " +
                         "paramof(310260, { [0] = 'gsm.operator.numeric', [1] = 0 }))\n" +
@@ -1634,11 +1637,11 @@ public class DeviceValuesScriptTest {
     @Test
     public void iccidOfNumbersIsEmpty() throws Exception {
         Globals globals = load("systemproperties_get");
-        Varargs result = Scripts.run(globals, "return run(hookof('SystemProperties.getLong/serial', 'getLong'), " +
+        Varargs result = Scripts.run(globals, "return run(hookof('SystemProperties.native_get_long/serial', 'native_get_long'), " +
                 "paramof('8988211000000000000', { [0] = 'ril.iccid.sim1', [1] = '0' }))");
         assertTrue(result.arg1().toboolean());
         assertEquals(0, result.arg(2).toint());
-        result = Scripts.run(globals, "return run(hookof('SystemProperties.getInt/serial', 'getInt'), " +
+        result = Scripts.run(globals, "return run(hookof('SystemProperties.native_get_int/serial', 'native_get_int'), " +
                 "paramof('12345', { [0] = 'ril.iccid.sim1', [1] = '-1' }))");
         assertTrue(result.arg1().toboolean());
         assertEquals(-1, result.arg(2).toint());
@@ -4243,8 +4246,8 @@ public class DeviceValuesScriptTest {
         }
     }
 
-    // SystemProperties.get(key) calls native_get(key), which apps also reach by reflection: the fake value is made once
-    // and the hook of get, which gets it, neither changes nor reports anything
+    // SystemProperties.get(key) calls native_get(key), which apps also reach by reflection: the fake value is made once, a
+    // hook which gets it neither changes nor reports anything
     @Test
     public void nativeGetIsFakedOnce() throws Exception {
         Globals globals = load("systemproperties_get");
@@ -4259,8 +4262,7 @@ public class DeviceValuesScriptTest {
         for (String[] c : cases) {
             Varargs result = Scripts.run(globals, "local hook = hookof('SystemProperties.native_get/" + c[0] + "', 'native_get')\n" +
                     "local restricted, fake = run(hook, paramof('" + c[2] + "', { [0] = '" + c[1] + "' }))\n" +
-                    "local again, same = run(hookof('SystemProperties.get/" + c[0] + "', 'get'), " +
-                    "paramof(fake, { [0] = '" + c[1] + "' }))\n" +
+                    "local again, same = run(hook, paramof(fake, { [0] = '" + c[1] + "' }))\n" +
                     "return restricted, fake, again, same, #filter(hook) > 0");
             assertTrue(c[1], result.arg(1).toboolean());
             assertEquals(c[1], c[3], result.arg(2).tojstring());
@@ -4271,39 +4273,34 @@ public class DeviceValuesScriptTest {
     }
 
     // From Android 11 get(key) calls native_get(key), which calls native_get(key, ''), as get(key, default) calls
-    // native_get(key, default) on all versions: the innermost hook fakes, the others see the fake; a property which is
-    // not set gives the default, which stays
+    // native_get(key, default) on all versions, which is hooked: a fake value stays, and a property which is not set gives
+    // the default, which stays
     @Test
-    public void nativeGetWithDefaultIsFakedFirst() throws Exception {
+    public void nativeGetWithDefaultIsFaked() throws Exception {
         Globals globals = load("systemproperties_get");
         Varargs result = Scripts.run(globals,
                 "PROPERTIES = { ['persist.sys.timezone'] = 'Europe/Berlin' }\n" +
                         "local hook = hookof('SystemProperties.native_get.default/timezone', 'native_get')\n" +
                         "local restricted, fake = run(hook, paramof('Europe/Berlin', { [0] = 'persist.sys.timezone', [1] = '' }))\n" +
-                        "local native = run(hookof('SystemProperties.native_get/timezone', 'native_get'), " +
-                        "paramof(fake, { [0] = 'persist.sys.timezone' }))\n" +
-                        "local get = run(hookof('SystemProperties.get/timezone', 'get'), " +
-                        "paramof(fake, { [0] = 'persist.sys.timezone' }))\n" +
+                        "local same = run(hook, paramof(fake, { [0] = 'persist.sys.timezone', [1] = '' }))\n" +
                         "local defaulted, other = run(hook, paramof('Europe/Berlin', { [0] = 'persist.sys.timezone', [1] = 'd' }))\n" +
-                        "local again = run(hookof('SystemProperties.get.default/timezone', 'get'), " +
-                        "paramof(other, { [0] = 'persist.sys.timezone', [1] = 'd' }))\n" +
+                        "local again = run(hook, paramof(other, { [0] = 'persist.sys.timezone', [1] = 'd' }))\n" +
                         "PROPERTIES = {}\n" +
                         "local unset, empty = run(hook, paramof('', { [0] = 'persist.sys.timezone', [1] = '' }))\n" +
                         "local kept, default = run(hook, paramof('d', { [0] = 'persist.sys.timezone', [1] = 'd' }))\n" +
-                        "return restricted, fake, native, get, defaulted, other, again, unset, empty, kept, default, " +
+                        "return restricted, fake, same, defaulted, other, again, unset, empty, kept, default, " +
                         "filter(hook)[1]");
         assertTrue(result.arg(1).toboolean());
         assertEquals("UTC", result.arg(2).tojstring());
         assertFalse(result.arg(3).toboolean());
-        assertFalse(result.arg(4).toboolean());
-        assertTrue(result.arg(5).toboolean());
-        assertEquals("UTC", result.arg(6).tojstring());
+        assertTrue(result.arg(4).toboolean());
+        assertEquals("UTC", result.arg(5).tojstring());
+        assertFalse(result.arg(6).toboolean());
         assertFalse(result.arg(7).toboolean());
-        assertFalse(result.arg(8).toboolean());
-        assertEquals("", result.arg(9).tojstring());
-        assertFalse(result.arg(10).toboolean());
-        assertEquals("d", result.arg(11).tojstring());
-        assertEquals("persist.sys.timezone", result.arg(12).tojstring());
+        assertEquals("", result.arg(8).tojstring());
+        assertFalse(result.arg(9).toboolean());
+        assertEquals("d", result.arg(10).tojstring());
+        assertEquals("persist.sys.timezone", result.arg(11).tojstring());
     }
 
     // Input devices by id and luajava for the lookups, which must not run the hooks (see XParam.unhooked)

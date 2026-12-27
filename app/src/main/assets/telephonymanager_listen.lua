@@ -130,10 +130,10 @@ function nocells(when, param)
         elseif param:isInstance(value, 'android.telephony.CellLocation') then
             -- Android sends a location only when it changes, and the callback gets the empty one always, so only one
             -- after each registration: more would tell when the device changes cells. Known by identity, since a
-            -- delivery can run this twice, by the hooks of both forms of registerTelephonyCallback (Android 13) or
-            -- through a method which calls the one of its super class. Android sends it again when an app asks for it
-            -- (from Android 12 an old one, see telephonymanager_listen), once to each callback, which a request of the
-            -- app lets through for 10 s (requestLocationUpdate, see telephonymanager_listen)
+            -- delivery can run this twice, through a method which calls the one of its super class. Android sends it
+            -- again when an app asks for it (from Android 12 an old one, see telephonymanager_listen), once to each
+            -- callback, which a request of the app lets through for 10 s (requestLocationUpdate, see
+            -- telephonymanager_listen)
             local callback = param:getThis()
             local delivery = luajava.bindClass('java.lang.System'):identityHashCode(value)
             local first = param:getValue('nocells', callback)

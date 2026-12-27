@@ -926,7 +926,7 @@ public class FingerprintScriptsTest {
             assertEquals(c[0], c[1], Scripts.run(properties, "return heap('" + c[0] + "')").arg1().tojstring());
         assertTrue(Scripts.run(properties, "return heap('0.75')").arg1().isnil());
         result = Scripts.run(properties, "local p = paramof('576m', { [0] = 'dalvik.vm.heapsize' })\n" +
-                "local restricted = after(hookof('SystemProperties.get/resources'), p)\n" +
+                "local restricted = after(hookof('SystemProperties.native_get/resources'), p)\n" +
                 "return restricted, p.result");
         assertTrue(result.arg1().toboolean());
         assertEquals("512m", result.arg(2).tojstring());
@@ -935,7 +935,7 @@ public class FingerprintScriptsTest {
                 {"dalvik.vm.heapmaxfree", "8m"}, {"dalvik.vm.heaptargetutilization", "0.75"}};
         for (String[] c : others) {
             result = Scripts.run(properties, "local p = paramof('" + c[1] + "', { [0] = '" + c[0] + "' })\n" +
-                    "return after(hookof('SystemProperties.get/resources'), p), p.result");
+                    "return after(hookof('SystemProperties.native_get/resources'), p), p.result");
             assertFalse(c[0], result.arg1().toboolean());
             assertEquals(c[0], c[1], result.arg(2).tojstring());
         }
@@ -2397,12 +2397,11 @@ public class FingerprintScriptsTest {
                         "end\n" +
                         "luajava.createProxy = function(name, object) assert(name == 'java.lang.Runnable') return object end\n" +
                         "luajava.bindClass = function(name)\n" +
-                        "  if name == 'android.os.Build$VERSION' then return { SDK_INT = sdk } end\n" +
-                        "  assert(name == 'android.os.Looper')\n" +
-                        "  return { getMainLooper = function(self) return 'main' end } end\n" +
+                        "  assert(name == 'android.os.Build$VERSION')\n" +
+                        "  return { SDK_INT = sdk } end\n" +
                         "sdk = 34 manager = 'activity'\n" +
                         // A map of Java by equals, here by the key of a listener, like two equal objects
-                        "luajava.newInstance = function(name, looper)\n" +
+                        "luajava.newInstance = function(name, message)\n" +
                         "  if name == 'java.util.HashMap' then return 'empty' end\n" +
                         "  if name == 'java.util.concurrent.ConcurrentHashMap' then\n" +
                         "    local entries = {}\n" +
@@ -2412,9 +2411,8 @@ public class FingerprintScriptsTest {
                         "      remove = function(self, listener)\n" +
                         "        local value = entries[key(listener)] entries[key(listener)] = nil return value end }\n" +
                         "  end\n" +
-                        "  if name == 'java.lang.IllegalArgumentException' then return 'IllegalArgumentException: ' .. looper end\n" +
-                        "  assert(name == 'android.os.Handler' and looper == 'main')\n" +
-                        "  return { post = function(self, runnable) posted[#posted + 1] = runnable end }\n" +
+                        "  assert(name == 'java.lang.IllegalArgumentException')\n" +
+                        "  return 'IllegalArgumentException: ' .. message\n" +
                         "end\n" +
                         "executor = { execute = function(self, runnable) posted[#posted + 1] = runnable end }\n" +
                         "listener = { toString = function(self) return 'L' end,\n" +
@@ -2423,9 +2421,9 @@ public class FingerprintScriptsTest {
                         "    answers[#answers + 1] = tostring(headroom ~= headroom) .. ' ' .. tostring(forecast ~= forecast) ..\n" +
                         "      ' ' .. seconds .. ' ' .. thresholds end }");
 
-        // By the main thread, once, and the blocked listener is removed once; Android throws for the second time
+        // By the executor, once, and the blocked listener is removed once; Android throws for the second time
         Varargs result = Scripts.run(globals,
-                "local added, skipped = call('addThermalStatusListener', listener)\n" +
+                "local added, skipped = call('addThermalStatusListener', executor, listener)\n" +
                         "local count = #posted\n" +
                         "drain() drain()\n" +
                         "local removed, skipped2 = call('removeThermalStatusListener', listener)\n" +
@@ -2454,8 +2452,8 @@ public class FingerprintScriptsTest {
 
         // A listener added twice: Android refuses it with the message of its version
         result = Scripts.run(globals,
-                "call('addThermalStatusListener', listener)\n" +
-                        "local again, set = call('addThermalStatusListener', listener)\n" +
+                "call('addThermalStatusListener', executor, listener)\n" +
+                        "local again, set = call('addThermalStatusListener', executor, listener)\n" +
                         "local old = thrown\n" +
                         "call('removeThermalStatusListener', listener)\n" +
                         "sdk = 36\n" +
@@ -2472,8 +2470,8 @@ public class FingerprintScriptsTest {
 
         // One object listening to both is removed from both: Android would throw for the second one too
         result = Scripts.run(globals,
-                "call('addThermalStatusListener', listener)\n" +
-                        "call('addThermalHeadroomListener', listener)\n" +
+                "call('addThermalStatusListener', executor, listener)\n" +
+                        "call('addThermalHeadroomListener', executor, listener)\n" +
                         "local _, status = call('removeThermalStatusListener', listener)\n" +
                         "local _, headroom = call('removeThermalHeadroomListener', listener)\n" +
                         "local _, again = call('removeThermalHeadroomListener', listener)\n" +
@@ -2488,8 +2486,8 @@ public class FingerprintScriptsTest {
         result = Scripts.run(globals,
                 "local first = { key = 'same', toString = function(self) return 'E' end }\n" +
                         "local second = { key = 'same', toString = function(self) return 'E' end }\n" +
-                        "call('addThermalStatusListener', first)\n" +
-                        "local again, set = call('addThermalStatusListener', second)\n" +
+                        "call('addThermalStatusListener', executor, first)\n" +
+                        "local again, set = call('addThermalStatusListener', executor, second)\n" +
                         "local refused = thrown\n" +
                         "local _, removed = call('removeThermalStatusListener', second)\n" +
                         "local _, gone = call('removeThermalStatusListener', first)\n" +
@@ -2504,10 +2502,10 @@ public class FingerprintScriptsTest {
         // Each PowerManager keeps its own listeners, like the one of an activity and the one of the application: a
         // listener added to one is not added to the other, so removing it there throws, and adding it there is no repeat
         result = Scripts.run(globals,
-                "call('addThermalStatusListener', listener)\n" +
+                "call('addThermalStatusListener', executor, listener)\n" +
                         "manager = 'application'\n" +
                         "local _, removed = call('removeThermalStatusListener', listener)\n" +
-                        "local _, added = call('addThermalStatusListener', listener)\n" +
+                        "local _, added = call('addThermalStatusListener', executor, listener)\n" +
                         "local refused = thrown\n" +
                         "call('removeThermalStatusListener', listener)\n" +
                         "manager = 'activity'\n" +
@@ -2521,7 +2519,7 @@ public class FingerprintScriptsTest {
 
         // Android throws for null itself, the other hooks of the script do nothing before the call
         result = Scripts.run(globals,
-                "local a, b = call('addThermalStatusListener', nil)\n" +
+                "local a, b = call('addThermalStatusListener', executor, nil)\n" +
                         "local c, d = call('addThermalStatusListener', nil, listener)\n" +
                         "local e, f = call('getCurrentThermalStatus')\n" +
                         "return a, b, c, d, e, f");

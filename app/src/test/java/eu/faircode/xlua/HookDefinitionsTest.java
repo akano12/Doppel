@@ -23,6 +23,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.Assume;
 import org.junit.BeforeClass;
+import org.junit.Rule;
 import org.junit.Test;
 import org.luaj.vm2.Globals;
 import org.luaj.vm2.LuaClosure;
@@ -65,6 +66,9 @@ import static org.junit.Assert.fail;
 
 // Validates the built-in hook definitions (assets/hooks.json) and their Lua scripts
 public class HookDefinitionsTest {
+    @Rule
+    public final SdkRule sdk = new SdkRule();
+
     private static final File ASSETS = new File("src/main/assets");
     private static final File STRINGS = new File("src/main/res/values/strings.xml");
 
@@ -825,6 +829,35 @@ public class HookDefinitionsTest {
             assertFalse("Removed hook exists " + removed, names.contains(removed));
     }
 
+    // A hook which is left out on some Android versions is covered there by one of the same group, which does the same for the
+    // same apps, and is there on all the others from its first version on, see XDatabase.LIMITED
+    @Test
+    public void limitedHooksAreCovered() throws Exception {
+        Set<String> names = new HashSet<>();
+        for (Object[] limited : XDatabase.LIMITED) {
+            String name = (String) limited[0];
+            JSONObject hook = hook(name), cover = hook((String) limited[1]);
+            assertTrue("Limited twice " + name, names.add(name));
+            assertNotNull(name, hook);
+            assertNotNull(name + " " + limited[1], cover);
+            for (String key : new String[]{"group", "luaScript", "settings", "excludePackages", "usage", "notify", "enabled"})
+                assertEquals(name + " " + key, hook.opt(key) + "", cover.opt(key) + "");
+            int from = (int) limited[2], to = (int) limited[3];
+            assertTrue(name, from <= to && (from == 28 || to == 999));
+            assertEquals(name, from == 28 ? to + 1 : from - 1, from == 28 ? hook.getInt("minSdk") : hook.getInt("maxSdk"));
+            assertTrue(name, cover.getInt("minSdk") <= from && cover.optInt("maxSdk", 999) >= to);
+
+            for (int version = 28; version <= 38; version++) {
+                sdk.set(version);
+                String covering = XDatabase.limitedTo(name);
+                assertEquals(name + " " + version, version >= from && version <= to ? limited[1] : null, covering);
+                // Not left out itself there, so one step is enough
+                if (covering != null)
+                    assertNull(name + " " + version, XDatabase.limitedTo(covering));
+            }
+        }
+    }
+
     // A built-in hook of a release is still one, or renamed or removed, else its assignments stay as dead rows and an app
     // which restricted only it loses the restriction of its group, see XDatabase.upgrade
     @Test
@@ -1071,10 +1104,10 @@ public class HookDefinitionsTest {
             check("BlockGuardOs.open/" + variant, "libcore.io.BlockGuardOs open(java.lang.String,int,int) @systemproperties_get 28-");
             check("UnixNativeDispatcher.open/" + variant,
                     "sun.nio.fs.UnixNativeDispatcher open(sun.nio.fs.UnixPath,int,int) @systemproperties_get 28-");
-            String group = hook("SystemProperties.get/" + variant).getString("group");
+            String group = hook("SystemProperties.native_get/" + variant).getString("group");
             for (String name : new String[]{"BlockGuardOs.open/", "UnixNativeDispatcher.open/"}) {
                 assertEquals(name + variant, group, hook(name + variant).getString("group"));
-                assertEquals(name + variant, hook("SystemProperties.get/" + variant).optJSONArray("settings") + "",
+                assertEquals(name + variant, hook("SystemProperties.native_get/" + variant).optJSONArray("settings") + "",
                         hook(name + variant).optJSONArray("settings") + "");
             }
         }
@@ -1619,7 +1652,8 @@ public class HookDefinitionsTest {
         check("IInputManager.getInputDeviceIds", "android.hardware.input.IInputManager$Stub$Proxy getInputDeviceIds() @input_devices 28- optional");
         check("IInputManager.getInputDevice", "android.hardware.input.IInputManager$Stub$Proxy getInputDevice(int) @input_devices 28- optional");
         check("InputDevice.getDeviceIds", d + "getDeviceIds() @input_devices 28-");
-        check("InputDevice.getDevice", d + "getDevice(int) @input_devices 28-");
+        // Up to Android 13 it calls InputManager.getInputDevice of this group
+        check("InputDevice.getDevice", d + "getDevice(int) @input_devices 34-");
         for (String method : new String[]{"getName", "getVendorId", "getProductId", "getDescriptor", "toString"})
             check("InputDevice." + method, d + method + "() @input_devices 28-");
         for (String method : new String[]{"getVendorId", "getProductId", "getDescriptor"})
@@ -1846,8 +1880,6 @@ public class HookDefinitionsTest {
         check("ApplicationExitInfo.getTraceInputStream/timezone",
                 "android.app.ApplicationExitInfo getTraceInputStream() @exit_times 30-");
         String properties = "android.os.SystemProperties ";
-        check("SystemProperties.getInt/timezone", properties + "getInt(" + s + ",int) @systemproperties_get 28-");
-        check("SystemProperties.getLong/timezone", properties + "getLong(" + s + ",long) @systemproperties_get 28-");
         check("SystemProperties.native_get_int/timezone",
                 properties + "native_get_int(" + s + ",int) @systemproperties_get 28- optional");
         check("SystemProperties.native_get_long/timezone",
@@ -2542,9 +2574,9 @@ public class HookDefinitionsTest {
         check("NetworkStatsManager.querySummaryForUser", nsm + "querySummaryForUser(" + query + ") @network_stats_filter 28-");
         check("NetworkStats.getSummaryAggregate", "android.app.usage.NetworkStats getSummaryAggregate() " +
                 "@network_stats_filter 28- optional");
-        check("NetworkStatsManager.queryDetailsForUid", nsm + "queryDetailsForUid(" + query + ",int) @network_stats_filter 28-");
+        check("NetworkStatsManager.queryDetailsForUid", nsm + "queryDetailsForUid(" + query + ",int) @network_stats_filter 29-");
         check("NetworkStatsManager.queryDetailsForUidTag", nsm + "queryDetailsForUidTag(" + query + ",int,int) " +
-                "@network_stats_filter 28-");
+                "@network_stats_filter 29-");
         check("NetworkStatsManager.queryDetailsForUidTagState", nsm + "queryDetailsForUidTagState(" + query + ",int,int,int) " +
                 "@network_stats_filter 28-");
         // The exact free space, Bluetooth input devices, battery saver, NSD by a request, sleep of Play services
@@ -2975,15 +3007,15 @@ public class HookDefinitionsTest {
                 {"PackageManager.queryIntentActivities/flags/speech", pm + " queryIntentActivities(" + i + "," + pm +
                         "$ResolveInfoFlags) @recognizer_intent 33-"},
                 {"PackageManager.queryIntentActivityOptions/speech", pm + " queryIntentActivityOptions(" +
-                        "android.content.ComponentName," + i + "[]," + i + ",int) @recognizer_intent 28-"},
+                        "android.content.ComponentName," + i + "[]," + i + ",int) @recognizer_intent 28-32"},
                 {"PackageManager.queryIntentActivityOptions.33/speech", pm + " queryIntentActivityOptions(" +
                         "android.content.ComponentName,java.util.List," + i + "," + pm + "$ResolveInfoFlags) @recognizer_intent 33-"},
                 {"PendingIntent.getActivity/speech", pi + " getActivity(android.content.Context,int," + i +
-                        ",int) @recognizer_intent 28-"},
+                        ",int) @recognizer_intent 31-"},
                 {"PendingIntent.getActivity/options/speech", pi + " getActivity(android.content.Context,int," + i +
                         ",int,android.os.Bundle) @recognizer_intent 28-"},
                 {"PendingIntent.getActivities/speech", pi + " getActivities(android.content.Context,int," + i +
-                        "[],int) @recognizer_intent 28-"},
+                        "[],int) @recognizer_intent 31-"},
                 {"PendingIntent.getActivities/options/speech", pi + " getActivities(android.content.Context,int," + i +
                         "[],int,android.os.Bundle) @recognizer_intent 28-"},
                 // The fill-ins, where Android makes the call on each version
@@ -2999,10 +3031,10 @@ public class HookDefinitionsTest {
                 {"IntentSender.sendIntent/speech", "android.content.IntentSender sendIntent(android.content.Context,int," + i +
                         ",android.content.IntentSender$OnFinished,android.os.Handler) @recognizer_intent 28-"},
                 {"IntentSender.sendIntent/permission/speech", "android.content.IntentSender sendIntent(android.content.Context,int," + i +
-                        ",android.content.IntentSender$OnFinished,android.os.Handler,java.lang.String) @recognizer_intent 28-"},
+                        ",android.content.IntentSender$OnFinished,android.os.Handler,java.lang.String) @recognizer_intent 28-35"},
                 {"IntentSender.sendIntent/options/speech", "android.content.IntentSender sendIntent(android.content.Context,int," + i +
                         ",android.content.IntentSender$OnFinished,android.os.Handler,java.lang.String,android.os.Bundle)" +
-                        " @recognizer_intent 34- optional"},
+                        " @recognizer_intent 34-35 optional"},
                 {"IntentSender.sendIntent/executor/speech", "android.content.IntentSender sendIntent(android.content.Context,int," + i +
                         ",java.lang.String,android.os.Bundle,java.util.concurrent.Executor,android.content.IntentSender$OnFinished)" +
                         " @recognizer_intent 36-"},
@@ -3896,7 +3928,7 @@ public class HookDefinitionsTest {
                 for (String key : new String[]{"className", "methodName", "parameterTypes", "returnType", "minSdk", "luaScript"})
                     assertEquals(name + " " + key, device.get(key).toString(), area.get(key).toString());
                 assertFalse(name, area.has("maxSdk") || area.has("optional"));
-                assertEquals(name, hook("SystemProperties.get/" + variant).getString("group"), area.getString("group"));
+                assertEquals(name, hook("SystemProperties.native_get/" + variant).getString("group"), area.getString("group"));
             }
     }
 
@@ -3904,7 +3936,7 @@ public class HookDefinitionsTest {
     // the flags of the type are hidden (Build.java oreo-mr1-release to main), so not in the SDK
     @Test
     public void userBuildFields() throws Exception {
-        String group = hook("SystemProperties.get/debugging").getString("group");
+        String group = hook("SystemProperties.native_get/debugging").getString("group");
         for (String field : new String[]{"TYPE", "TAGS", "FINGERPRINT", "DISPLAY", "IS_DEBUGGABLE", "IS_ENG", "IS_USERDEBUG",
                 "IS_USER"}) {
             boolean flag = field.startsWith("IS_");
@@ -4272,35 +4304,33 @@ public class HookDefinitionsTest {
         check("Debug.getMemInfo", "android.os.Debug getMemInfo(long[]) @resources 28- optional");
         for (String variant : new String[]{"serial", "operator", "device", "timezone", "debugging", "resources"})
             check("SystemProperties.native_get/" + variant, "android.os.SystemProperties native_get(" + s +
-                    ") @systemproperties_get 28- optional");
-        check("SystemProperties.native_get/locale", "android.os.SystemProperties native_get(" + s + ") @locale 28- optional");
-        // native_get(key, default), which apps for Android 9 and before reach by reflection; a name with .default/,
-        // so the scripts keep the default of a property which is not set
+                    ") @systemproperties_get 28-29 optional");
+        check("SystemProperties.native_get/locale", "android.os.SystemProperties native_get(" + s + ") @locale 28-29 optional");
+        // native_get(key, default), which get(key, default) calls and from Android 11 native_get(key) too; a name with
+        // .default/, so the scripts keep the default of a property which is not set
         check("SystemProperties.native_get.default/timezone", "android.os.SystemProperties native_get(" + s + "," + s +
                 ") @systemproperties_get 28- optional");
         check("SystemProperties.native_get.default/locale", "android.os.SystemProperties native_get(" + s + "," + s +
                 ") @locale 28- optional");
-        // The natives of get(key, default), getInt, getLong and getBoolean for each variant which hooks the getter, in its
-        // group and with its settings
-        String[][] natives = {{"native_get.default", "get.default", "native_get(" + s + "," + s + ")"},
-                {"native_get_int", "getInt", "native_get_int(" + s + ",int)"},
-                {"native_get_long", "getLong", "native_get_long(" + s + ",long)"},
-                {"native_get_boolean", "getBoolean", "native_get_boolean(" + s + ",boolean)"}};
-        int pairs = 0;
-        for (String variant : new String[]{"serial", "operator", "device", "timezone", "debugging", "resources"})
-            for (String[] n : natives) {
-                JSONObject getter = hook("SystemProperties." + n[1] + "/" + variant);
-                if (getter == null)
-                    continue;
+        // The natives which get(key, default), getInt, getLong and getBoolean call, for each variant with such properties, in
+        // the group and with the settings of the one of get(key)
+        String numbers = "serial,operator,device,timezone,debugging";
+        String[][] natives = {{"native_get.default", "native_get(" + s + "," + s + ")", numbers + ",resources"},
+                {"native_get_int", "native_get_int(" + s + ",int)", numbers},
+                {"native_get_long", "native_get_long(" + s + ",long)", numbers},
+                {"native_get_boolean", "native_get_boolean(" + s + ",boolean)", "debugging"}};
+        for (String[] n : natives)
+            for (String variant : n[2].split(",")) {
+                JSONObject get = hook("SystemProperties.native_get/" + variant);
                 String name = "SystemProperties." + n[0] + "/" + variant;
-                check(name, "android.os.SystemProperties " + n[2] + " @systemproperties_get 28- optional");
-                assertEquals(name, getter.getString("group"), hook(name).getString("group"));
-                assertEquals(name, getter.optJSONArray("settings") + "", hook(name).optJSONArray("settings") + "");
-                assertEquals(name, getter.optBoolean("usage", true), hook(name).optBoolean("usage", true));
-                assertEquals(name, getter.optString("excludePackages"), hook(name).optString("excludePackages"));
-                pairs++;
+                check(name, "android.os.SystemProperties " + n[1] + " @systemproperties_get 28- optional");
+                assertEquals(name, get.getString("group"), hook(name).getString("group"));
+                assertEquals(name, get.optJSONArray("settings") + "", hook(name).optJSONArray("settings") + "");
+                // The numbers of the time zone count as usage, its name does not
+                assertEquals(name, get.optBoolean("usage", true) || (variant.equals("timezone") && !n[0].endsWith(".default")),
+                        hook(name).optBoolean("usage", true));
+                assertEquals(name, get.optString("excludePackages"), hook(name).optString("excludePackages"));
             }
-        assertEquals(17, pairs);
         check("ITextToSpeechService.getClientDefaultLanguage", "android.speech.tts.ITextToSpeechService$Stub$Proxy " +
                 "getClientDefaultLanguage() @locale 28- optional");
         // The languages of the keyboards, by the same methods on all versions
@@ -4472,10 +4502,8 @@ public class HookDefinitionsTest {
         // The accepted issuers of the platform trust manager agree with the aliases of AndroidCAStore
         check("NetworkSecurityTrustManager.getAcceptedIssuers",
                 "android.security.net.config.NetworkSecurityTrustManager getAcceptedIssuers() @device_details 28- optional");
-        check("PowerManager.addThermalStatusListener", p + " addThermalStatusListener(" + status + ") @device_details 29-");
         check("PowerManager.addThermalStatusListener/executor", p + " addThermalStatusListener(" + e + status + ") @device_details 29-");
         check("PowerManager.removeThermalStatusListener", p + " removeThermalStatusListener(" + status + ") @device_details 29-");
-        check("PowerManager.addThermalHeadroomListener", p + " addThermalHeadroomListener(" + headroom + ") @device_details 36-");
         check("PowerManager.addThermalHeadroomListener/executor", p + " addThermalHeadroomListener(" + e + headroom + ") @device_details 36-");
         check("PowerManager.removeThermalHeadroomListener", p + " removeThermalHeadroomListener(" + headroom + ") @device_details 36-");
         check("SystemVibrator.getInfo", "android.os.SystemVibrator getInfo() @device_details 31- optional");
@@ -4977,7 +5005,7 @@ public class HookDefinitionsTest {
         check("ApplicationInfo.createFromParcel/analytics", "android.content.pm.ApplicationInfo " +
                 "CREATOR:createFromParcel(android.os.Parcel) @analytics_metadata 28-");
         check("PackageManager.getPackageArchiveInfo/analytics", "android.content.pm.PackageManager getPackageArchiveInfo(" + s +
-                ",int) @analytics_metadata 28-");
+                ",int) @analytics_metadata 28-32");
         check("PackageManager.getPackageArchiveInfo/flags/analytics", "android.content.pm.PackageManager getPackageArchiveInfo(" +
                 s + ",android.content.pm.PackageManager$PackageInfoFlags) @analytics_metadata 33-");
         // The settings of Crashlytics and Facebook stored for the app, which they read before the meta-data

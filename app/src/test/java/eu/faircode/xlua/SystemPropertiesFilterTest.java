@@ -36,7 +36,7 @@ import static org.junit.Assert.assertTrue;
 // (XCore.Filter): the script runs only for the properties it can fake, not for all properties apps read
 public class SystemPropertiesFilterTest {
     private static final String STUBS = String.join("\n",
-            // The method of a name like SystemProperties.get/device
+            // The method of a name like SystemProperties.native_get/device
             "function hookof(name)",
             "  return { getName = function(self) return name end,",
             "    getMethodName = function(self) return string.match(name, '^[^.]+%.([^./]+)') end }",
@@ -45,7 +45,7 @@ public class SystemPropertiesFilterTest {
     @Test
     public void devicePropertiesAreFiltered() throws Exception {
         Globals globals = Scripts.load("systemproperties_get", STUBS);
-        LuaValue values = Scripts.run(globals, "return filter(hookof('SystemProperties.get/device'))").arg1();
+        LuaValue values = Scripts.run(globals, "return filter(hookof('SystemProperties.native_get/device'))").arg1();
         assertFalse("no filter for the device properties", values.isnil());
 
         Class<?> type = Class.forName("eu.faircode.xlua.XCore$Filter");
@@ -90,9 +90,9 @@ public class SystemPropertiesFilterTest {
     public void debuggingAndHeapPropertiesAreFiltered() throws Exception {
         Globals globals = Scripts.load("systemproperties_get", STUBS);
         Object debugging = FileScriptsTest.xcoreFilter(
-                Scripts.run(globals, "return filter(hookof('SystemProperties.get/debugging'))").arg1().checktable().unpack());
+                Scripts.run(globals, "return filter(hookof('SystemProperties.native_get/debugging'))").arg1().checktable().unpack());
         Object resources = FileScriptsTest.xcoreFilter(
-                Scripts.run(globals, "return filter(hookof('SystemProperties.get/resources'))").arg1().checktable().unpack());
+                Scripts.run(globals, "return filter(hookof('SystemProperties.native_get/resources'))").arg1().checktable().unpack());
         for (String key : new String[]{"init.svc.adbd", "sys.usb.config", "sys.usb.state", "persist.sys.usb.config",
                 "debug.tracing.battery_stats.data_conn",
                 "ro.debuggable", "ro.secure", "persist.logd.size", "persist.logd.size.main", "persist.logd.size.crash",

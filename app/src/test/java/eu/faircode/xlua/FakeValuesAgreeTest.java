@@ -174,7 +174,7 @@ public class FakeValuesAgreeTest {
             String settings = "{ ['value.timezone'] = " + setting + " }";
             String expected = (setting.equals("'Asia/Tokyo'") ? "Asia/Tokyo" : "UTC");
             assertEquals(setting, expected, run(timezone, "fakeid(paramof(nil, {}, " + settings + "))"));
-            assertEquals(setting, expected, run(properties, "fakeof('SystemProperties.get/timezone', 'get', " +
+            assertEquals(setting, expected, run(properties, "fakeof('SystemProperties.native_get/timezone', 'native_get', " +
                     "'Europe/Berlin', { 'persist.sys.timezone' }, " + settings + ")"));
             assertEquals(setting, expected, run(intent, "fakeof('Intent.createFromParcel/timezone', nil, " +
                     "intentof('Europe/Berlin'), {}, " + settings + "):zone()"));
@@ -221,10 +221,10 @@ public class FakeValuesAgreeTest {
                 Integer.parseInt(run(getters, "fakeof(nil, 'getMnc', 260)")));
         for (String key : new String[]{"gsm.operator.numeric", "gsm.sim.operator.numeric"}) {
             assertEquals(key, operator, run(properties,
-                    "fakeof('SystemProperties.get/operator', 'get', '310260', { '" + key + "' })"));
+                    "fakeof('SystemProperties.native_get/operator', 'native_get', '310260', { '" + key + "' })"));
             // The property areas the app reads as files, also with a list per SIM slot, like get
             assertEquals(key, key + "=" + operator, area(properties, "BlockGuardOs.open/operator", "{}", key, "310260"));
-            String slots = run(properties, "fakeof('SystemProperties.get/operator', 'get', ',310260', { '" + key + "' })");
+            String slots = run(properties, "fakeof('SystemProperties.native_get/operator', 'native_get', ',310260', { '" + key + "' })");
             assertEquals(key, ",00101", slots);
             assertEquals(key, key + "=" + slots, area(properties, "UnixNativeDispatcher.open/operator", "{}", key, ",310260"));
         }
@@ -235,7 +235,7 @@ public class FakeValuesAgreeTest {
             assertEquals(method, name, run(getters, "fakeof(nil, '" + method + "', 'T-Mobile')"));
         for (String key : new String[]{"gsm.operator.alpha", "gsm.sim.operator.alpha"}) {
             assertEquals(key, name, run(properties,
-                    "fakeof('SystemProperties.get/operator', 'get', 'T-Mobile', { '" + key + "' })"));
+                    "fakeof('SystemProperties.native_get/operator', 'native_get', 'T-Mobile', { '" + key + "' })"));
             assertEquals(key, key + "=" + name, area(properties, "BlockGuardOs.open/operator", "{}", key, "T-Mobile"));
         }
         // The broadcasts of the service state and of the names the status bar shows
@@ -262,7 +262,7 @@ public class FakeValuesAgreeTest {
             assertEquals(method, country, run(getters, "fakeof(nil, '" + method + "', 'us')"));
         for (String key : new String[]{"gsm.operator.iso-country", "gsm.sim.operator.iso-country"}) {
             assertEquals(key, country, run(properties,
-                    "fakeof('SystemProperties.get/operator', 'get', 'us', { '" + key + "' })"));
+                    "fakeof('SystemProperties.native_get/operator', 'native_get', 'us', { '" + key + "' })"));
             assertEquals(key, key + "=" + country, area(properties, "BlockGuardOs.open/operator", "{}", key, "us"));
         }
 
@@ -357,7 +357,7 @@ public class FakeValuesAgreeTest {
             String settings = "{ ['value.serial'] = " + setting + " }";
             String expected = run(getter, "fakeof(nil, 'getSerial', 'R58M1234', {}, " + settings + ")");
             assertEquals(setting, setting.equals("nil") ? "unknown" : "ABC123", expected);
-            assertEquals(setting, expected, run(properties, "fakeof('SystemProperties.get/serial', 'get'," +
+            assertEquals(setting, expected, run(properties, "fakeof('SystemProperties.native_get/serial', 'native_get'," +
                     " 'R58M1234', { 'ro.serialno' }, " + settings + ")"));
             for (String hook : new String[]{"BlockGuardOs.open/serial", "UnixNativeDispatcher.open/serial"})
                 assertEquals(setting, "ril.serialnumber=" + expected + " sys.serialnumber=" + expected,
@@ -378,18 +378,18 @@ public class FakeValuesAgreeTest {
         String settings = "{ ['value.serial'] = 'ABC123' }";
         for (String key : new String[]{"ro.boot.em.did", "persist.sys.lite.uid", "persist.radio.serialno",
                 "persist.sys.oneplus.serialno"}) {
-            assertEquals(key, "ABC123", run(properties, "fakeof('SystemProperties.get/serial', 'get', 'R58M1234', { '" +
+            assertEquals(key, "ABC123", run(properties, "fakeof('SystemProperties.native_get/serial', 'native_get', 'R58M1234', { '" +
                     key + "' }, " + settings + ")"));
         }
         for (String key : new String[]{"ril.iccid.sim1", "ril.iccid.sim2", "gsm.sim.preiccid_0", "persist.sys.tctPowerIccid",
                 "persist.vendor.radio.cfu.iccid.1", "vendor.ril.ICCID"}) {
-            assertEquals(key, "", run(properties, "fakeof('SystemProperties.get/serial', 'get', '8949012345678901234', { '" +
+            assertEquals(key, "", run(properties, "fakeof('SystemProperties.native_get/serial', 'native_get', '8949012345678901234', { '" +
                     key + "' }, " + settings + ")"));
         }
         // The IMEI and MEID of vendors are empty like the ICC ID; names which only contain the letters stay
         for (String key : new String[]{"persist.sys.imei1", "gsm.device.imei0", "ro.ril.miui.imei0", "ril.IMEI",
                 "persist.vendor.radio.meid", "imei"}) {
-            assertEquals(key, "", run(properties, "fakeof('SystemProperties.get/serial', 'get', '490154203237518', { '" +
+            assertEquals(key, "", run(properties, "fakeof('SystemProperties.native_get/serial', 'native_get', '490154203237518', { '" +
                     key + "' }, " + settings + ")"));
         }
         // The same in the property areas, which only tell these names, and the serials of manufacturers
@@ -398,15 +398,15 @@ public class FakeValuesAgreeTest {
             assertEquals(key, key + "=", area(properties, "BlockGuardOs.open/serial", settings, key, "8949012345678901234"));
         assertEquals("persist.radio.serialno=ABC123", area(properties, "UnixNativeDispatcher.open/serial", settings,
                 "persist.radio.serialno", "R58M1234", "persist.sys.timeinfo", "1700000000"));
-        assertEquals("1700000000", run(properties, "fakeof('SystemProperties.get/serial', 'get', '1700000000', " +
+        assertEquals("1700000000", run(properties, "fakeof('SystemProperties.native_get/serial', 'native_get', '1700000000', " +
                 "{ 'persist.sys.timeinfo' }, " + settings + ")"));
         // Not of other variants, and other properties stay
-        assertEquals("8949012345678901234", run(properties, "fakeof('SystemProperties.get/device', 'get', " +
+        assertEquals("8949012345678901234", run(properties, "fakeof('SystemProperties.native_get/device', 'native_get', " +
                 "'8949012345678901234', { 'ril.iccid.sim1' }, " + settings + ")"));
-        assertEquals("R58M1234", run(properties, "fakeof('SystemProperties.get/serial', 'get', 'R58M1234', " +
+        assertEquals("R58M1234", run(properties, "fakeof('SystemProperties.native_get/serial', 'native_get', 'R58M1234', " +
                 "{ 'persist.sys.locale' }, " + settings + ")"));
         // The digest of the key verifying the boot partitions, like the digest of vbmeta, names the manufacturer
-        assertEquals("unknown", run(properties, "fakeof('SystemProperties.get/device', 'get', 'a1b2c3', " +
+        assertEquals("unknown", run(properties, "fakeof('SystemProperties.native_get/device', 'native_get', 'a1b2c3', " +
                 "{ 'ro.boot.vbmeta.public_key_digest' })"));
     }
 
@@ -416,7 +416,7 @@ public class FakeValuesAgreeTest {
         Globals globals = load("systemproperties_get");
         for (String date : new String[]{"2025-01-01", "2025-05-05", "2025-12-31", "2025-5-5", "unknown"}) {
             String expected = run(globals, "fakeof('Build.VERSION.SECURITY_PATCH', '#SECURITY_PATCH', '" + date + "')");
-            assertEquals(date, expected, run(globals, "fakeof('SystemProperties.get/device', 'get', '" + date +
+            assertEquals(date, expected, run(globals, "fakeof('SystemProperties.native_get/device', 'native_get', '" + date +
                     "', { 'ro.build.version.security_patch' })"));
         }
         assertEquals("", run(globals, "fakeof('Build.VERSION.SECURITY_PATCH', '#SECURITY_PATCH', '2025-05-05')"));
@@ -444,7 +444,7 @@ public class FakeValuesAgreeTest {
         assertEquals(expected, run(properties, "fakeof('Build.FINGERPRINT', '#FINGERPRINT', '" + real + "')"));
         for (String key : new String[]{"ro.build.fingerprint", "ro.build.legacy.fingerprint", "ro.system.build.fingerprint",
                 "ro.vendor.build.fingerprint", "ro.bootimage.build.fingerprint"}) {
-            assertEquals(key, expected, run(properties, "fakeof('SystemProperties.get/device', 'get', '" + real + "', { '" +
+            assertEquals(key, expected, run(properties, "fakeof('SystemProperties.native_get/device', 'native_get', '" + real + "', { '" +
                     key + "' })"));
             assertEquals(key, key + "=" + expected, area(properties, "BlockGuardOs.open/device", "{}", key, real));
         }
@@ -457,10 +457,11 @@ public class FakeValuesAgreeTest {
 
         assertEquals("", run(load("generic_empty_text"), "fakeof('Build.VERSION.BASE_OS', '#BASE_OS', '" + real + "')"));
         for (String key : new String[]{"ro.build.version.base_os", "ro.build.thumbprint", "ro.vendor.build.thumbprint"}) {
-            assertEquals(key, "", run(properties, "fakeof('SystemProperties.get/device', 'get', '" + real + "', { '" + key + "' })"));
-            assertEquals(key, "def", run(properties, "fakeof('SystemProperties.get.default/device', 'get', '" + real +
+            assertEquals(key, "", run(properties, "fakeof('SystemProperties.native_get/device', 'native_get', '" + real +
+                    "', { '" + key + "' })"));
+            assertEquals(key, "def", run(properties, "fakeof('SystemProperties.native_get.default/device', 'native_get', '" + real +
                     "', { '" + key + "', 'def' })"));
-            assertEquals(key, "", run(properties, "fakeof('SystemProperties.get.default/device', 'get', '" + real +
+            assertEquals(key, "", run(properties, "fakeof('SystemProperties.native_get.default/device', 'native_get', '" + real +
                     "', { '" + key + "' })"));
             assertEquals(key, key + "=", area(properties, "BlockGuardOs.open/device", "{}", key, real));
         }
@@ -480,7 +481,7 @@ public class FakeValuesAgreeTest {
                 {"ro.vendor.build.fingerprint", "google/sdk_gphone64_x86_64/emu64xa:14/UE1A.230829.050/10930475:userdebug/dev-keys"},
                 {"ro.build.version.security_patch", "2023-09-05"}};
         for (String[] property : cases) {
-            String expected = run(properties, "fakeof('SystemProperties.get/device', 'get', '" + property[1] + "', { '" +
+            String expected = run(properties, "fakeof('SystemProperties.native_get/device', 'native_get', '" + property[1] + "', { '" +
                     property[0] + "' })");
             assertTrue(property[0], !expected.equals(property[1]));
             for (String hook : new String[]{"BlockGuardOs.open/device", "UnixNativeDispatcher.open/device"})
@@ -508,8 +509,7 @@ public class FakeValuesAgreeTest {
                 "param.getException = function(self) return nil end\n" +
                 "after(hookof('Build.TIME', '#TIME'), param)\n" +
                 "return param.result").arg1().tolong();
-        String[][] hooks = {{"SystemProperties.get/device", "get", "{ '%s' }"},
-                {"SystemProperties.native_get/device", "native_get", "{ '%s' }"},
+        String[][] hooks = {{"SystemProperties.native_get/device", "native_get", "{ '%s' }"},
                 {"SystemProperties.native_get.default/device", "native_get", "{ '%s', '' }"}};
         for (String name : new String[]{"bootimage", "odm", "product", "product_services", "system_ext", "system", "vendor"})
             for (String[] hook : hooks) {
@@ -535,7 +535,7 @@ public class FakeValuesAgreeTest {
                 {"dalvik.vm.lockprof.threshold", "500"},
                 {"ro.vendor.build.fingerprint", "google/sdk_gphone64_x86_64/emu64xa:14/UE1A.230829.050/10930475:userdebug/dev-keys"}};
         for (String[] property : cases) {
-            String expected = run(properties, "fakeof('SystemProperties.get/debugging', 'get', '" + property[1] + "', { '" +
+            String expected = run(properties, "fakeof('SystemProperties.native_get/debugging', 'native_get', '" + property[1] + "', { '" +
                     property[0] + "' })");
             assertTrue(property[0], !expected.equals(property[1]));
             for (String hook : new String[]{"BlockGuardOs.open/debugging", "UnixNativeDispatcher.open/debugging"})
@@ -553,7 +553,7 @@ public class FakeValuesAgreeTest {
         Globals properties = load("systemproperties_get");
         String[][] cases = {{"dalvik.vm.heapsize", "576m"}, {"dalvik.vm.heapgrowthlimit", "200m"}, {"ro.boot.ddr_size", "8GB"}};
         for (String[] property : cases) {
-            String expected = run(properties, "fakeof('SystemProperties.get/resources', 'get', '" + property[1] + "', { '" +
+            String expected = run(properties, "fakeof('SystemProperties.native_get/resources', 'native_get', '" + property[1] + "', { '" +
                     property[0] + "' })");
             assertTrue(property[0], !expected.equals(property[1]));
             for (String hook : new String[]{"BlockGuardOs.open/resources", "UnixNativeDispatcher.open/resources"})

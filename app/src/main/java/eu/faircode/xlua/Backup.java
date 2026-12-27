@@ -717,7 +717,7 @@ class Backup {
             for (String id : restriction.ids) {
                 XHook hook = hooks.get(id);
                 String current = (hook != null && !hook.isBuiltin() &&
-                        !XDatabase.isDownloaded(hook.getCollection(), hook.getVersion()) ? id : renamed(id));
+                        !XDatabase.isDownloaded(hook.getCollection(), hook.getVersion()) ? id : renamedForThisSdk(id));
                 if (!hooks.containsKey(current)) {
                     result.removed++;
                     continue;
@@ -822,6 +822,15 @@ class Backup {
             name = next;
         }
         return prefix + name;
+    }
+
+    // The id of the definition to restrict for one of a backup: its id now or, when it is left out on this Android version,
+    // like in a backup of an older version of Doppel or Android, the one which does it here, see XDatabase.LIMITED
+    static String renamedForThisSdk(String id) {
+        String now = renamed(id);
+        String prefix = XHook.builtinId("");
+        String to = (now.startsWith(prefix) ? XDatabase.limitedTo(now.substring(prefix.length())) : null);
+        return (to == null ? now : prefix + to);
     }
 
     // The built-in definitions added since a backup which complete the groups an app restricted,
