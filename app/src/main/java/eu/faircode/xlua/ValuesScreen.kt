@@ -158,15 +158,12 @@ private fun ValuesScreen(state: ValuesState, dispatcher: OnBackPressedDispatcher
     var query by rememberSaveable { mutableStateOf("") }
     var searchOpen by remember { mutableStateOf(query.isNotEmpty()) }
     var ownOnly by rememberSaveable { mutableStateOf(false) }
-    var selected by remember { mutableIntStateOf(0) }
-    var jumping by remember { mutableStateOf(false) }
+    val sections = remember { SectionChips() }
     var headerBottom by remember { mutableIntStateOf(0) }
     // The summary appears once the hint is scrolled away; only that change repaints
     val scrolled by remember {
         derivedStateOf { headerBottom > 0 && scroll.value > headerBottom }
     }
-    // Positions in the scroll content, for the chips; plain map, since layout writes it without a repaint
-    val sectionTop = remember { HashMap<Int, Int>() }
 
     val closeSearch = {
         searchOpen = false
@@ -194,20 +191,12 @@ private fun ValuesScreen(state: ValuesState, dispatcher: OnBackPressedDispatcher
     val changed by remember {
         derivedStateOf { state.form.changedCount() }
     }
-    val selectedIndex = selected.coerceIn(0, (visible.size - 1).coerceAtLeast(0))
+    val selectedIndex = sections.selected.coerceIn(0, (visible.size - 1).coerceAtLeast(0))
     val ownAt = if (state.packageName != null) 1 else 0
 
-    // The chip of the last section which starts above the middle of the top half of the list, except while a
-    // chip scrolls to its section
-    LaunchedEffect(scroll, visible.size, jumping) {
-        snapshotFlow { scroll.value + scroll.viewportSize / 4 }.collect { line ->
-            if (jumping || visible.isEmpty()) return@collect
-            var active = 0
-            for (index in visible.indices) {
-                val top = sectionTop[index] ?: continue
-                if (top <= line) active = index
-            }
-            selected = active
+    LaunchedEffect(scroll, visible.size) {
+        snapshotFlow { Triple(scroll.value, scroll.maxValue, scroll.viewportSize) }.collect { (position, max, viewport) ->
+            sections.scrolled(position, max, viewport, visible.size)
         }
     }
 
@@ -221,15 +210,14 @@ private fun ValuesScreen(state: ValuesState, dispatcher: OnBackPressedDispatcher
     SearchKeyboard(searchOpen, searchFocus)
 
     fun jumpTo(index: Int) {
-        selected = index
-        jumping = true
-        val target = sectionTop[index]
+        val jump = sections.jump(index)
+        val target = sections.top(index)
         scope.launch {
             try {
                 // A scroll which is stopped before it gets there, like by a touch, ends the jump too
                 if (target != null) withTimeoutOrNull(800) { scroll.animateScrollTo(target) }
             } finally {
-                jumping = false
+                sections.land(jump, scroll.value)
             }
         }
     }
@@ -299,7 +287,7 @@ private fun ValuesScreen(state: ValuesState, dispatcher: OnBackPressedDispatcher
                 )
 
                 visible.forEachIndexed { index, section ->
-                    ValueSection(state, actions, section, onPosition = { y -> sectionTop[index] = y })
+                    ValueSection(state, actions, section, onPosition = { y -> sections.place(index, y) })
                 }
 
                 if (!state.loading && !state.form.isEmpty && visible.isEmpty())
