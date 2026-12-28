@@ -40,10 +40,16 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -98,6 +104,77 @@ private class PickerRow(
 )
 
 private class PickerSection(val title: String?, val rows: List<PickerRow>)
+
+// A choice of apps for the visible apps: the packages chosen replace the names of the field, and the entries with
+// a wildcard and the packages which are not installed stay, since the list cannot show them
+@Composable
+internal fun AppsPicker(apps: List<XApp>, text: String, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    val entries = remember(text) { text.split(',').map { it.trim() }.filter { it.isNotEmpty() } }
+    val installed = remember(apps) { apps.mapTo(HashSet()) { it.packageName } }
+    var chosen by remember(text) { mutableStateOf(entries.filter { it in installed }.toSet()) }
+    var query by remember { mutableStateOf("") }
+    val shown = remember(apps, query) {
+        val typed = query.trim()
+        val search = Ui.Query(typed)
+        apps.filter { search.`in`(it.label) || search.`in`(it.packageName) || it.uid.toString() == typed }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.title_value_packages)) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    Modifier.fillMaxWidth(),
+                    placeholder = { Text(stringResource(R.string.title_search_apps)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_search), null) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
+                    shape = RoundedCornerShape(14.dp)
+                )
+                LazyColumn(Modifier.padding(top = 8.dp).heightIn(max = 420.dp)) {
+                    items(shown, key = { it.packageName }) { app ->
+                        val checked = app.packageName in chosen
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                                .toggleable(value = checked, role = Role.Checkbox) {
+                                    chosen = if (it) chosen + app.packageName else chosen - app.packageName
+                                },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            AppIcon(app.packageName, app.icon, 32.dp)
+                            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                                Text(app.label ?: app.packageName, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    app.packageName,
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontFamily = Mono,
+                                        textDirection = TextDirection.Ltr
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Checkbox(checked = checked, onCheckedChange = null)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val kept = entries.filter { it !in installed }
+                val picked = apps.map { it.packageName }.filter { it in chosen }
+                onPick((kept + picked).distinct().joinToString(","))
+            }) { Text(stringResource(android.R.string.ok)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
+        }
+    )
+}
 
 // The time zones: those of the country of the mobile operator first, since a device mostly is in the country of its SIM,
 // then all of them, or those of an area

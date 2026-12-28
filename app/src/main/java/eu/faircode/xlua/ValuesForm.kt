@@ -234,10 +234,9 @@ internal class LoadedValues private constructor(
     val globals: Map<String, String>,
     val bootValues: Map<String, String>,
     val custom: Collection<String>, // Settings of custom definitions
-    // The groups which read a value, by its key, and which restrict the app, or how many apps they restrict
+    // The groups which read a value, by its key, and which restrict the app
     val readers: Map<String, List<String>>,
     val restricted: Set<String>,
-    val restricting: Map<String, Int>,
     val app: XApp?, // The app of the values, when they are of one app
     val hooks: List<XHook>,
     val collection: List<String>
@@ -254,19 +253,23 @@ internal class LoadedValues private constructor(
             val localized = ApplicationEx.localized(context)
             readers.values.forEach { Groups.sortByTitle(localized, it) }
 
-            val restricting = HashMap<String, Int>()
             val app = if (packageName == null) null else Data.getApp(context, packageName, -1)
-            if (packageName == null)
-                for (other in Data.getApps(context))
-                    other.assignments.map { it.group }.toSet().forEach { restricting.merge(it, 1, Int::plus) }
 
             return LoadedValues(
                 values, globals,
                 // What the app gets of the identifiers the service derives, new each boot and the default Android ID
                 if (app == null) emptyMap() else Data.getBootValues(context, app.packageName, app.uid),
                 customOf(readers.keys), readers,
-                app?.assignments.orEmpty().mapTo(HashSet()) { it.group }, restricting, app, hooks, collection
+                app?.assignments.orEmpty().mapTo(HashSet()) { it.group }, app, hooks, collection
             )
+        }
+
+        // How many apps each group restricts; reads all apps, see Ui.submitList
+        fun countRestricting(context: Context): Map<String, Int> {
+            val counts = HashMap<String, Int>()
+            for (app in Data.getApps(context))
+                app.assignments.mapTo(HashSet()) { it.group }.forEach { counts.merge(it, 1, Int::plus) }
+            return counts
         }
 
         // The groups which read each setting
