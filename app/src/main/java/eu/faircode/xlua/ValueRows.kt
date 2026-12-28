@@ -295,7 +295,8 @@ private fun ModeSelector(state: ValuesState, field: ValueField, mode: String) {
 
 @Composable
 private fun ModeOption(label: String, selected: Boolean, onClick: () -> Unit) {
-    // The padding is inside the surface, so the selected option is a pill and the whole of it is the target
+    // The padding is inside the surface, so the selected option is a pill and the whole of it is the target.
+    // At the sides it leaves room for both options beside the name on a screen of 360 dp
     Surface(
         Modifier.clip(RoundedCornerShape(11.dp))
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
@@ -304,7 +305,7 @@ private fun ModeOption(label: String, selected: Boolean, onClick: () -> Unit) {
     ) {
         Text(
             label,
-            Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+            Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
             style = MaterialTheme.typography.labelLarge.copy(
                 color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
                 else MaterialTheme.colorScheme.onSurfaceVariant
