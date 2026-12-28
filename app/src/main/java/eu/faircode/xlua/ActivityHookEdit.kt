@@ -293,6 +293,8 @@ class ActivityHookEdit : ActivityBase() {
     }
 
     private fun checkTarget() {
+        if (!state.hasClass())
+            return
         val className = state.form.className.trim()
         val member = state.form.method.trim()
         val params = state.form.parameterTypes

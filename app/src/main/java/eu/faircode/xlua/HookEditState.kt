@@ -146,6 +146,9 @@ internal class HookEditState(private val context: Context) {
                 invalid(HookField.Script, form.script.isEmpty(), R.string.msg_required)
     }
 
+    // Whether there is a class to check, else with the error at its field
+    fun hasClass(): Boolean = !invalid(HookField.ClassName, form.className.isBlank(), R.string.msg_required)
+
     // The definition as entered, null with an error shown at a field
     fun getDefinition(): JSONObject? {
         if (requiredMissing())
