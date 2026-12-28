@@ -342,6 +342,7 @@ private fun OverviewCard(summary: AppList.Summary?, filter: AppList.Filter, onCl
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 16.dp, top = 10.dp, end = 16.dp)
+            .clip(CardDefaults.shape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = described },
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
@@ -364,11 +365,16 @@ private fun OverviewCard(summary: AppList.Summary?, filter: AppList.Filter, onCl
                     modifier = Modifier.fillMaxSize(),
                     strokeWidth = 6.dp
                 )
-                if (summary != null)
+                if (summary != null) {
+                    val style = MaterialTheme.typography.labelLarge
                     Text(
                         NumberFormat.getPercentInstance().format(summary.percent / 100.0),
-                        style = MaterialTheme.typography.labelLarge
+                        Modifier.padding(horizontal = 8.dp),
+                        style = style,
+                        autoSize = shrinking(style),
+                        maxLines = 1
                     )
+                }
             }
             Column(Modifier.weight(1f).padding(start = 14.dp)) {
                 Text(restricted, style = MaterialTheme.typography.titleMedium)

@@ -53,7 +53,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -511,8 +510,7 @@ private fun NavTabItem(
                     title,
                     style = style,
                     color = content,
-                    // Smaller when the bar has no room for it, like a long label in a large font
-                    autoSize = TextAutoSize.StepBased(minFontSize = style.fontSize * 0.6f, maxFontSize = style.fontSize),
+                    autoSize = shrinking(style),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

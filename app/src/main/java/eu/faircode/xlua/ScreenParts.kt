@@ -53,6 +53,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -144,6 +145,10 @@ internal fun isLargeText(): Boolean = LocalDensity.current.fontScale > 1.3f
 @Composable
 internal fun secondaryText(): TextStyle =
     MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+// For a text of one line which gets smaller when it has no room, like a long label in a large font
+internal fun shrinking(style: TextStyle): TextAutoSize =
+    TextAutoSize.StepBased(minFontSize = style.fontSize * 0.6f, maxFontSize = style.fontSize)
 
 // An icon which does something, named for screen readers
 @Composable

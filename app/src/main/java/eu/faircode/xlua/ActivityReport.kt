@@ -50,7 +50,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -661,8 +660,7 @@ private fun ActionLabel(icon: Int, text: String, icons: Boolean, color: Color) {
         text,
         style = style,
         color = color,
-        // Smaller when the button has no room for it, like a long label in a large font
-        autoSize = TextAutoSize.StepBased(minFontSize = style.fontSize * 0.6f, maxFontSize = style.fontSize),
+        autoSize = shrinking(style),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis
     )
