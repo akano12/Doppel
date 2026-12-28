@@ -280,7 +280,7 @@ final class Ui {
     }
 
     // The intent which starts an app, null for an app without a screen to start. Android tells the app which app started it
-    // (Activity.getReferrer): up to Android 12 always, from Android 13 when it can see that app. This would name Doppel, also
+    // (Activity.getReferrer): up to Android 12 always, from Android 12L when it can see that app. This would name Doppel, also
     // to an app whose hooks hide Doppel, so the intent names the home screen, which starts apps else.
     @Nullable
     static Intent getLaunchIntent(Context context, String packageName) {
