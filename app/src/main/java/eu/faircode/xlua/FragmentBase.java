@@ -117,4 +117,10 @@ public abstract class FragmentBase extends Fragment {
         if (!destroyed)
             Ui.submit(task);
     }
+
+    // The same for a load of all apps, see Ui.submitList
+    protected void submitList(Runnable task) {
+        if (!destroyed)
+            Ui.submitList(task);
+    }
 }

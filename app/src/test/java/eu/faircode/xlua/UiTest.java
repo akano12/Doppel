@@ -73,6 +73,34 @@ public class UiTest {
         assertEquals(Arrays.asList("queued", "write of the closing screen", "load of the next screen"), order);
     }
 
+    // The load of all apps reads what was written before it, and the screen opened meanwhile does not wait for it
+    @Test
+    public void listIsLoadedAfterTheWorkBeforeItWithoutHoldingUpTheNext() throws Exception {
+        List<String> order = Collections.synchronizedList(new ArrayList<>());
+        CountDownLatch release = new CountDownLatch(1);
+        CountDownLatch opened = new CountDownLatch(1);
+        CountDownLatch done = new CountDownLatch(1);
+        Ui.submit(() -> {
+            Thread.sleep(100);
+            order.add("write");
+        }, ex -> { });
+        Ui.submitList(() -> {
+            order.add("list starts");
+            release.await(5, TimeUnit.SECONDS);
+            order.add("list ends");
+            done.countDown();
+        }, ex -> { });
+        Ui.submit(() -> {
+            order.add("next screen");
+            opened.countDown();
+        });
+        assertTrue(opened.await(5, TimeUnit.SECONDS));
+        release.countDown();
+        assertTrue(done.await(5, TimeUnit.SECONDS));
+        assertEquals("write", order.get(0));
+        assertTrue(order.toString(), order.indexOf("next screen") < order.indexOf("list ends"));
+    }
+
     // A task which fails goes to the handler of errors and leaves the thread running for the next one
     @Test
     public void failedTaskIsReportedAndLaterTasksRun() throws Exception {

@@ -32,8 +32,6 @@ import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -42,7 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import kotlinx.coroutines.launch
 import kotlin.enums.enumEntries
 
 private const val TAG = "XLua.Apps"
@@ -112,7 +109,7 @@ class FragmentApps : FragmentBase() {
     override fun load() {
         val context = requireContext().applicationContext
         val started = state.changes
-        submit {
+        submitList {
             try {
                 val hooks = Data.getHooks(context)
                 val collection = Data.getCollection(context)

@@ -111,7 +111,7 @@ class FragmentLog : FragmentBase() {
         val appContext = context.applicationContext
         if (!state.loadedOnce)
             state.loading = true
-        submit {
+        submitList {
             try {
                 val apps = HashMap<String, XApp>()
                 val groups = HashMap<String, String>() // By hook id, of the hooks available

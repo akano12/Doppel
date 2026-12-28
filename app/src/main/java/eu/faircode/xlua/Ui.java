@@ -94,6 +94,25 @@ final class Ui {
         EXECUTOR.submit(task);
     }
 
+    // One thread for the loads of all apps with their restrictions, which take seconds when many apps are restricted
+    private static final ExecutorService LISTS = Executors.newSingleThreadExecutor(runnable -> new Thread(runnable, "XLua.Lists"));
+
+    // Run such a load after the work queued before it, so it reads what was written, without making the work queued
+    // after it wait, like the load of the app tapped in the list
+    static void submitList(Runnable task) {
+        EXECUTOR.submit(() -> LISTS.submit(task));
+    }
+
+    static void submitList(Task task, Consumer<Throwable> onError) {
+        submitList(() -> {
+            try {
+                task.run();
+            } catch (Throwable ex) {
+                onError.accept(ex);
+            }
+        });
+    }
+
     // Colors of badges: information, what differs from built-in, what needs attention
     enum Badge {
         NEUTRAL(com.google.android.material.R.attr.colorSurfaceContainerHigh,

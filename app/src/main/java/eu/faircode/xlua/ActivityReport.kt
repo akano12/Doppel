@@ -136,9 +136,9 @@ class ActivityReport : ActivityBase(), Ui.Anchored {
     private fun load() {
         state.loading = true
         state.failure = null
-        submit {
+        val packageName = intent.getStringExtra(EXTRA_PACKAGE)
+        val task = Runnable {
             try {
-                val packageName = intent.getStringExtra(EXTRA_PACKAGE)
                 val report = if (packageName == null) reportOfPhone(applicationContext)
                 else reportOf(applicationContext, packageName, intent.getIntExtra(EXTRA_UID, -1))
                 postUnlessGone {
@@ -157,6 +157,8 @@ class ActivityReport : ActivityBase(), Ui.Anchored {
                 }
             }
         }
+        // The one of the phone reads all apps
+        if (packageName == null) Ui.submitList(task) else submit(task)
     }
 
     private fun copy() {
