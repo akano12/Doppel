@@ -28,7 +28,7 @@ import org.luaj.vm2.LuaError
 import org.luaj.vm2.compiler.LuaC
 import java.io.ByteArrayInputStream
 
-// What the hook editor tells about a script which does not compile, see ActivityHookEdit.showScriptError
+// What the hook editor tells about a script which does not compile, see HookEditState.showScriptError
 class ScriptErrorTest {
     private fun errorOf(script: String): Pair<Int?, String> {
         try {

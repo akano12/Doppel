@@ -16,119 +16,22 @@
 
     Copyright 2026 akano12
  */
-
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
-
 package eu.faircode.xlua
 
 import android.content.Context
 import android.content.Intent
-import android.graphics.Typeface
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
-import android.text.Editable
-import android.text.InputType
-import android.text.TextWatcher
-import android.util.TypedValue
-import android.view.Gravity
-import android.view.View
-import android.widget.EditText
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.StringRes
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExposedDropdownMenu
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.referentialEqualityPolicy
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.error
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextDirection
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.content.res.ResourcesCompat
 import com.google.android.material.snackbar.Snackbar
 import java.io.ByteArrayInputStream
 import java.nio.charset.StandardCharsets
 import java.util.function.Consumer
 import java.util.function.Supplier
-import java.util.regex.Pattern
-import org.json.JSONArray
 import org.json.JSONObject
 import org.luaj.vm2.LuaError
 import org.luaj.vm2.compiler.LuaC
-
-// How Lua names the script which ActivityHookEdit.check compiles
-private val SCRIPT_ERROR = Regex("\\[string \"script\"\\]:(\\d+): (.*)", RegexOption.DOT_MATCHES_ALL)
-
-// The line and the message of an error of ActivityHookEdit.check; without a line the whole message
-internal fun scriptError(message: String): Pair<Int?, String> {
-    val (line, text) = SCRIPT_ERROR.matchEntire(message)?.destructured ?: return null to message
-    return line.toIntOrNull() to text
-}
-
-// Where a line of a text starts, the first one being 1, or its last line when it has fewer
-internal fun lineStart(text: CharSequence, line: Int): Int {
-    var start = 0
-    for (i in 1 until line) {
-        val end = text.indexOf('\n', start)
-        if (end < 0)
-            break
-        start = end + 1
-    }
-    return start
-}
 
 // Edit a hook definition; saving creates or updates a custom definition
 class ActivityHookEdit : ActivityBase() {
@@ -143,9 +46,6 @@ class ActivityHookEdit : ActivityBase() {
         private const val STATE_TAB = "tab"
         private const val STATE_FIELDS = "fields"
 
-        // Found anywhere, on each change of the script: a match of the whole text would backtrack over long scripts
-        private val FUNCTION_BEFORE = Pattern.compile("\\bfunction\\s+before\\s*\\(")
-        private val FUNCTION_AFTER = Pattern.compile("\\bfunction\\s+after\\s*\\(")
         private val NOT_FILE_NAME = Regex("[^A-Za-z0-9._-]")
 
         @JvmStatic
@@ -169,38 +69,7 @@ class ActivityHookEdit : ActivityBase() {
         }
     }
 
-    private enum class Field {
-        Collection, Group, Name, Author, Version, Description, ClassName, Method, Params,
-        ReturnType, MinSdk, MaxSdk, MinApk, MaxApk, Exclude, Settings, Script
-    }
-
-    // XHook.equals compares the id only, so a state compared by equals would drop a reload of changed definitions
-    private var hook by mutableStateOf<XHook?>(null, referentialEqualityPolicy()) // null for a new one or one loading
-    private var hookId by mutableStateOf<String?>(null) // Also while loading, null for a new definition which is not saved yet
-    private var builtinIds by mutableStateOf<Set<String>>(emptySet())
-    private val knownIds = mutableSetOf<String>() // The definitions a save under another id would replace
-    private var unchanged: String? = null // What was entered when loaded or saved, see HookForm.digest
-    private var loading by mutableStateOf(true) // Until the definition is loaded, saving cannot tell whether it is new
-    private var refill = false // The fields are replaced by the definition loading, see delete
-
-    private val form = HookForm()
-
-    private var tab by mutableIntStateOf(0)
-    private val errors = mutableStateMapOf<Field, String>()
-    // The target which was checked, see target, and what the check says; not shown for a target changed since
-    private var checked by mutableStateOf<Pair<List<String>, String>?>(null)
-    private var spinner by mutableStateOf(false)
-    private var groups by mutableStateOf<List<String>>(emptyList())
-
-    private var scriptFocused by mutableStateOf(false)
-    private var scriptFocusPending by mutableStateOf(false)
-    private var scriptLine: Int? = null // Where the cursor goes with the focus, see showScriptError
-    private var focusPending by mutableStateOf<Field?>(null)
-    private var scriptEditText: EditText? = null
-    private var scriptHighlighter: LuaHighlighter? = null
-
-    private val focusRequesters = Field.entries.associateWith { FocusRequester() }
-    private val viewRequesters = Field.entries.associateWith { BringIntoViewRequester() }
+    private lateinit var state: HookEditState
 
     private val exportLauncher: ActivityResultLauncher<String> = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -208,61 +77,65 @@ class ActivityHookEdit : ActivityBase() {
         // The file can come back to a screen which was created again and still loads its definition, on the same
         // background thread; what has no field, like deoptimize, would be missing in the file
         if (uri != null)
-            submit { runOnUiThread { if (hookId == null || !loading) export(uri) } }
+            submit { runOnUiThread { if (state.hookId == null || !state.loading) export(uri) } }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        state = HookEditState(this)
+
         // A definition saved meanwhile can have another id than the one the screen was started with
-        hookId = if (savedInstanceState == null)
+        state.hookId = if (savedInstanceState == null)
             intent.getStringExtra(EXTRA_ID)
         else
             savedInstanceState.getString(STATE_ID)
-        tab = savedInstanceState?.getInt(STATE_TAB, 0) ?: 0
+        state.tab = savedInstanceState?.getInt(STATE_TAB, 0) ?: 0
 
         if (savedInstanceState != null) {
             val fields = savedInstanceState.getBundle(STATE_FIELDS)
-            form.texts.forEach { it.set(fields?.getString(it.name) ?: "") }
-            form.switches.forEach { it.set(fields?.getBoolean(it.name, false) ?: false) }
-        } else if (hookId == null) {
-            form.fillNew()
-            unchanged = form.digest()
+            state.form.texts.forEach { it.set(fields?.getString(it.name) ?: "") }
+            state.form.switches.forEach { it.set(fields?.getBoolean(it.name, false) ?: false) }
+        } else if (state.hookId == null) {
+            state.form.fillNew()
+            state.unchanged = state.form.digest()
         }
 
         // The fields are restored above, the loaded definition does not replace them then
         val restored = (savedInstanceState != null && savedInstanceState.containsKey(STATE_UNCHANGED))
         if (restored)
-            unchanged = savedInstanceState.getString(STATE_UNCHANGED)
+            state.unchanged = savedInstanceState.getString(STATE_UNCHANGED)
 
-        spinner = (hookId != null)
+        state.spinner = (state.hookId != null)
 
-        setContentView(composeView(this) {
-            HookEditScreen()
-        })
+        val actions = HookEditActions(
+            onBack = { onBackPressedDispatcher.onBackPressed() },
+            onSave = ::save,
+            onExport = {
+                Ui.pick(this, exportLauncher, state.form.name.trim().replace(NOT_FILE_NAME, "_") + ".json")
+            },
+            onDelete = ::delete,
+            onCheck = ::checkTarget
+        )
+        setContentView(composeView(this) { HookEditScreen(state, actions) })
 
         // A definition which is still loading has no changes
-        confirmLeaving(Supplier { unchanged != null && unchanged != form.digest() })
+        confirmLeaving(Supplier { state.unchanged != null && state.unchanged != state.form.digest() })
 
-        load(hookId, !restored)
+        load(state.hookId, !restored)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putString(STATE_ID, hookId)
+        outState.putString(STATE_ID, state.hookId)
         // Not while loading, the fields are filled after a recreation then
-        if (unchanged != null && !refill)
-            outState.putString(STATE_UNCHANGED, unchanged)
-        outState.putInt(STATE_TAB, tab)
+        if (state.unchanged != null && !state.refill)
+            outState.putString(STATE_UNCHANGED, state.unchanged)
+        outState.putInt(STATE_TAB, state.tab)
         outState.putBundle(STATE_FIELDS, Bundle().apply {
-            form.texts.forEach { putString(it.name, it.get()) }
-            form.switches.forEach { putBoolean(it.name, it.get()) }
+            state.form.texts.forEach { putString(it.name, it.get()) }
+            state.form.switches.forEach { putBoolean(it.name, it.get()) }
         })
-    }
-
-    override fun onDestroy() {
-        scriptHighlighter?.stop()
-        super.onDestroy()
     }
 
     // The fields show the definition, unless they show what was entered before a recreation.
@@ -271,8 +144,8 @@ class ActivityHookEdit : ActivityBase() {
         val context = applicationContext
         // Until the fields show the definition the first time, also on a retry; a later load, see delete, runs in the
         // background and leaves the spinner alone
-        if (loading && id != null)
-            runOnUiThread { spinner = true }
+        if (state.loading && id != null)
+            runOnUiThread { state.spinner = true }
         Ui.submit(Ui.Task {
             // Only an existing definition needs its script, the others none
             val hooks = Data.getAllHooks(context, id)
@@ -281,127 +154,32 @@ class ActivityHookEdit : ActivityBase() {
             val loadedHook = if (id == null) null else hooks.firstOrNull { it.id == id }
             val jhook = if (loadedHook == null) null else Data.toEditable(loadedHook)
             runOnUiThread {
-                builtinIds = ids.toSet()
-                knownIds.clear()
-                knownIds.addAll(hooks.map { it.id })
-                groups = names
+                state.builtinIds = ids.toSet()
+                state.knownIds.clear()
+                state.knownIds.addAll(hooks.map { it.id })
+                state.groups = names
                 if (jhook != null) {
-                    hook = loadedHook
+                    state.hook = loadedHook
                     if (fill)
-                        fill(jhook)
+                        state.fill(jhook)
                 }
-                loading = false
-                refill = false
-                spinner = false
+                state.loading = false
+                state.refill = false
+                state.spinner = false
             }
         }, Consumer { ex ->
-            postUnlessGone { spinner = false }
+            postUnlessGone { state.spinner = false }
             // This screen does not load again by itself
             Ui.error(this, TAG, ex, Runnable { load(id, fill) }, Snackbar.LENGTH_INDEFINITE)
         })
     }
 
-    private fun fill(jhook: JSONObject) {
-        errors.clear()
-        form.fill(jhook)
-        unchanged = form.digest()
-    }
-
-    // Shows the error at the field of a number
-    private fun noNumber(field: Field, text: String): Boolean {
-        errors.remove(field)
-        if (HookForm.number(text, 0) != null)
-            return false
-        errors[field] = getString(R.string.msg_invalid, text.trim())
-        return true
-    }
-
-    // Shows the error at the field of the maximum when it is below the minimum
-    private fun below(field: Field, max: Int?, min: Int?): Boolean {
-        if (max == null || min == null || max >= min)
-            return false
-        errors[field] = getString(R.string.msg_invalid_max, min.toString())
-        focusField(field)
-        return true
-    }
-
-    // The field takes the focus and is scrolled into view once its tab is composed, see DefinitionTab
-    private fun focusField(field: Field) {
-        tab = 0
-        focusPending = field
-    }
-
-    // Shows the error at the field, which takes the focus, and so scrolls into view; false when it is fine
-    private fun invalid(field: Field, bad: Boolean, @StringRes message: Int): Boolean {
-        if (bad)
-            errors[field] = getString(message)
-        else
-            errors.remove(field)
-        if (bad) {
-            if (field == Field.Script) {
-                tab = 1
-                scriptFocusPending = true
-            } else
-                focusField(field)
-        }
-        return bad
-    }
-
-    // The fields which every definition needs, checked before the definition is built
-    private fun requiredMissing(): Boolean {
-        val collectionText = form.collection.trim()
-        return invalid(Field.Collection, collectionText.isEmpty(), R.string.msg_required) ||
-                invalid(
-                    Field.Collection,
-                    collectionText.contains(',') || form.collection != collectionText,
-                    R.string.msg_collection_invalid
-                ) ||
-                invalid(Field.Group, form.group.trim().isEmpty(), R.string.msg_required) ||
-                invalid(Field.Name, form.name.trim().isEmpty(), R.string.msg_required) ||
-                invalid(Field.Author, form.author.trim().isEmpty(), R.string.msg_required) ||
-                invalid(Field.ClassName, form.className.trim().isEmpty(), R.string.msg_required) ||
-                invalid(Field.Script, form.script.isEmpty(), R.string.msg_required)
-    }
-
-    // The definition as entered, null with an error shown at a field
-    private fun getDefinition(): JSONObject? {
-        if (requiredMissing())
-            return null
-        // In the order of the screen: each has its error, the first one takes the focus
-        val wrong = listOf(
-            Field.Version to form.version,
-            Field.MinSdk to form.minSdk,
-            Field.MaxSdk to form.maxSdk,
-            Field.MinApk to form.minApk,
-            Field.MaxApk to form.maxApk
-        ).filter { (field, text) -> noNumber(field, text) }
-        if (wrong.isNotEmpty()) {
-            focusField(wrong.first().first)
-            return null
-        }
-        // A maximum below the minimum would make the definition available nowhere
-        if (below(Field.MaxSdk, form.maxSdkNumber, form.minSdkNumber) ||
-            below(Field.MaxApk, form.maxApkNumber, form.minApkNumber)
-        )
-            return null
-        return form.toDefinition(hook?.let { Data.toEditable(it) })
-    }
-
     // The definition as entered, null with an error shown at a field or as a message
     private fun getDefinitionOrShowError(): JSONObject? = try {
-        getDefinition()
+        state.getDefinition()
     } catch (ex: Throwable) {
         Ui.message(this, getString(R.string.msg_error, Ui.describe(this, ex)))
         null
-    }
-
-    // A script which does not compile, at the script like the error of a field, with the cursor on the line
-    private fun showScriptError(ex: LuaError) {
-        val (line, message) = scriptError(ex.message.orEmpty())
-        errors[Field.Script] = if (line == null) message else getString(R.string.msg_script_error, line, message)
-        scriptLine = line
-        tab = 1
-        scriptFocusPending = true
     }
 
     // The enabled switch of the definition enables or disables it
@@ -409,29 +187,29 @@ class ActivityHookEdit : ActivityBase() {
         val jhook = getDefinitionOrShowError() ?: return
 
         // The fields as saved, also when they change meanwhile
-        val entered = form.digest()
+        val entered = state.form.digest()
         // A built-in definition saved unchanged would become a custom copy, which updates of the app no longer reach
-        if (hook?.isBuiltin == true && entered == unchanged) {
+        if (state.hook?.isBuiltin == true && entered == state.unchanged) {
             Ui.message(this, getString(R.string.msg_no_changes))
             return
         }
         val context = applicationContext
         // A new definition, also one saved with another name, is not assigned to apps yet
-        val before = hook?.id
+        val before = state.hook?.id
         val store = Runnable {
             run(TAG, Ui.Task {
                 try {
                     check(jhook)
                 } catch (ex: LuaError) {
-                    postUnlessGone { showScriptError(ex) }
+                    postUnlessGone { state.showScriptError(ex) }
                     return@Task
                 }
                 val saved = Data.putCustom(context, jhook)
                 runOnUiThread {
-                    knownIds.add(saved.id)
-                    hook = saved
-                    hookId = saved.id
-                    unchanged = entered
+                    state.knownIds.add(saved.id)
+                    state.hook = saved
+                    state.hookId = saved.id
+                    state.unchanged = entered
                 }
                 if (saved.id == before)
                     Ui.message(this, getString(R.string.msg_hook_saved))
@@ -457,12 +235,12 @@ class ActivityHookEdit : ActivityBase() {
         // Another definition with the id entered would be gone: a custom one with its script, a built-in one in
         // all apps which have it, which import, Downloads and a restore ask about too
         val id = XHook.id(jhook.optString("collection"), jhook.optString("name"))
-        if (id == before || !knownIds.contains(id))
+        if (id == before || !state.knownIds.contains(id))
             store.run()
         else
             Ui.areYouSure(
                 this,
-                if (builtinIds.contains(id))
+                if (state.builtinIds.contains(id))
                     getString(R.string.msg_import_replaces, "\n• $id")
                 else
                     getString(R.string.msg_hook_replaces, id),
@@ -473,9 +251,9 @@ class ActivityHookEdit : ActivityBase() {
 
     // Deleting a definition which replaces a built-in one brings back the built-in one, which is shown then
     private fun delete() {
-        val current = hook ?: return
+        val current = state.hook ?: return
         val id = current.id
-        val restores = builtinIds.contains(id)
+        val restores = state.builtinIds.contains(id)
         Ui.areYouSure(
             this,
             getString(
@@ -485,14 +263,14 @@ class ActivityHookEdit : ActivityBase() {
             if (restores) R.string.menu_restore_builtin else R.string.menu_delete,
             Runnable {
                 // A recreation before the built-in one is shown shows it too, not what was deleted
-                refill = restores
+                state.refill = restores
                 val context = applicationContext
                 run(TAG, Ui.Task {
                     try {
                         Data.putHook(context, id, null)
                     } catch (ex: Throwable) {
                         // Nothing replaces the fields, so a recreation keeps what is entered
-                        runOnUiThread { refill = false }
+                        runOnUiThread { state.refill = false }
                         throw ex
                     }
                     if (restores) {
@@ -514,770 +292,17 @@ class ActivityHookEdit : ActivityBase() {
         })
     }
 
-    // Resolve the target in this app, like the hook engine does in an app,
-    // which has the framework classes, but not the classes of other apps
     private fun checkTarget() {
-        val className = form.className.trim()
-        val member = form.method.trim()
-        val params = form.parameterTypes
-        val returnType = form.returnType.trim()
+        val className = state.form.className.trim()
+        val member = state.form.method.trim()
+        val params = state.form.parameterTypes
+        val returnType = state.form.returnType.trim()
         val context = applicationContext
-        val target = target()
-        checked = target to getString(R.string.title_checking)
+        val target = state.target()
+        state.checked = target to getString(R.string.title_checking)
         submit(Runnable {
-            val result = getCheckResult(context, className, member, params, returnType)
-            runOnUiThread { checked = target to result }
+            val result = describeTarget(context, className, member, params, returnType)
+            runOnUiThread { state.checked = target to result }
         })
-    }
-
-    // The fields which say what is hooked
-    private fun target(): List<String> = listOf(form.className, form.method, form.params, form.returnType)
-
-    // With the resolution of the engine, see XResolver.resolveTarget, so what is found here is what is hooked
-    private fun getCheckResult(
-        context: Context,
-        className: String,
-        member: String,
-        params: JSONArray,
-        returnType: String
-    ): String {
-        val loader = context.classLoader
-        var resolving = className // For the message when a class is missing
-        try {
-            // System services are hooked in their implementation, like the engine does, see XHook.resolveClassName
-            val target = XHook.fromJSONObject(
-                JSONObject()
-                    .put("collection", "").put("group", "").put("name", "").put("author", "")
-                    .put("className", className).put("parameterTypes", JSONArray())
-                    .put("minSdk", 1).put("luaScript", "")
-            )
-            target.resolveClassName(context)
-            val cls = XResolver.resolveClass(target.resolvedClassName, loader)
-
-            val types = Array(params.length()) { i ->
-                resolving = params.getString(i)
-                XResolver.resolveClass(resolving, loader)
-            }
-            resolving = returnType
-            val ret = if (returnType.isEmpty()) null else XResolver.resolveClass(returnType, loader)
-            resolving = className
-
-            val name = if (member.isEmpty()) null else member
-            try {
-                return getString(
-                    R.string.title_check_found,
-                    XResolver.resolveTarget(cls, name, types, ret).toString()
-                )
-            } catch (ex: Throwable) {
-                // Tell when only the return type does not fit
-                if (ret != null)
-                    try {
-                        val other = XResolver.resolveTarget(cls, name, types, null)
-                        return getString(
-                            R.string.title_check_return_type,
-                            other.toString(),
-                            returnType
-                        )
-                    } catch (ignored: Throwable) {
-                    }
-                throw ex
-            }
-        } catch (ex: Throwable) {
-            return when (ex) {
-                // The engine refuses a field with parameter types too
-                is NoSuchFieldException, is NoSuchMethodException ->
-                    if (member.startsWith("#") && params.length() > 0)
-                        getString(R.string.title_check_field_params)
-                    else
-                        getString(R.string.title_check_no_member, if (member.isEmpty()) "<init>" else member)
-                // field:method with a field which is null or not static
-                is NullPointerException -> getString(R.string.title_check_no_member, member)
-                is ClassNotFoundException, is NoClassDefFoundError ->
-                    getString(R.string.title_check_no_class, resolving)
-                else -> getString(R.string.msg_error, ex.toString())
-            }
-        }
-    }
-
-    @Composable
-    private fun HookEditScreen() {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surface)
-                .windowInsetsPadding(screenInsets())
-        ) {
-            EditorBar()
-            PrimaryTabRow(
-                selectedTabIndex = tab,
-                modifier = Modifier.padding(horizontal = 16.dp),
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.primary,
-                divider = {}
-            ) {
-                Tab(
-                    selected = tab == 0,
-                    onClick = { tab = 0 },
-                    text = {
-                        Text(
-                            stringResource(R.string.title_tab_definition),
-                            style = MaterialTheme.typography.titleSmall,
-                            maxLines = 1
-                        )
-                    }
-                )
-                Tab(
-                    selected = tab == 1,
-                    onClick = { tab = 1 },
-                    text = {
-                        Text(
-                            stringResource(R.string.title_tab_script),
-                            style = MaterialTheme.typography.titleSmall,
-                            maxLines = 1
-                        )
-                    }
-                )
-            }
-            Box(Modifier.fillMaxSize().weight(1f)) {
-                val holder = rememberSaveableStateHolder()
-                if (tab == 0)
-                    holder.SaveableStateProvider("definition") { DefinitionTab() }
-                else
-                    holder.SaveableStateProvider("script") { ScriptTab() }
-
-                if (spinner)
-                    Loading(Modifier.align(Alignment.Center))
-            }
-        }
-    }
-
-    @Composable
-    private fun EditorBar() {
-        val current = hook
-        val title = hookId ?: stringResource(R.string.title_hook_new)
-        val subtitle = when {
-            current == null -> null
-            current.isBuiltin -> R.string.title_hook_builtin
-            builtinIds.contains(current.id) -> R.string.title_hook_overridden
-            else -> R.string.title_hook_custom
-        }
-        Toolbar(title, subtitle?.let { stringResource(it) }, { onBackPressedDispatcher.onBackPressed() }) {
-            ActionButton(
-                R.drawable.ic_check,
-                stringResource(R.string.menu_save),
-                enabled = (hookId == null || !loading) && Data.canChangeHooks()
-            ) { save() }
-            if (current != null) {
-                val export = MenuAction(R.string.menu_export) {
-                    Ui.pick(this@ActivityHookEdit, exportLauncher, form.name.trim().replace(NOT_FILE_NAME, "_") + ".json")
-                }
-                if (current.isBuiltin)
-                    MoreMenu(export)
-                else
-                    MoreMenu(
-                        export,
-                        MenuAction(
-                            if (builtinIds.contains(current.id)) R.string.menu_restore_builtin else R.string.menu_delete,
-                            enabled = Data.canChangeHooks()
-                        ) { delete() }
-                    )
-            }
-        }
-    }
-
-    @Composable
-    private fun DefinitionTab() {
-        LaunchedEffect(focusPending) {
-            focusPending?.let {
-                focusRequesters.getValue(it).requestFocus()
-                // A field which has the focus already does not scroll by taking it
-                viewRequesters.getValue(it).bringIntoView()
-                focusPending = null
-            }
-        }
-
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-        ) {
-            Column(
-                Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
-            ) {
-                if (!Data.canChangeHooks())
-                    Notice(R.string.msg_hooks_owner, Modifier.padding(top = 12.dp))
-                else if (hook?.isBuiltin == true) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(top = 12.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(MaterialTheme.colorScheme.secondaryContainer)
-                            .padding(start = 14.dp, top = 10.dp, end = 10.dp, bottom = 10.dp)
-                    ) {
-                        Text(
-                            stringResource(R.string.title_hook_edit_builtin),
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                color = MaterialTheme.colorScheme.onSecondaryContainer
-                            )
-                        )
-                    }
-                }
-
-                SectionTitle(R.string.title_section_target)
-                FormCard {
-                    FormField(
-                        value = form.className,
-                        onValueChange = {
-                            form.className = it
-                            errors.remove(Field.ClassName)
-                        },
-                        label = R.string.title_field_class,
-                        errorMessage = errors[Field.ClassName],
-                        modifier = Modifier.fillMaxWidth(),
-                        mono = true,
-                        ltr = true,
-                        field = Field.ClassName
-                    )
-                    FormField(
-                        value = form.method,
-                        onValueChange = { form.method = it },
-                        label = R.string.title_field_member,
-                        helper = R.string.title_field_member_hint,
-                        modifier = Modifier.fillMaxWidth(),
-                        mono = true,
-                        ltr = true
-                    )
-                    FormField(
-                        value = form.params,
-                        onValueChange = { form.params = it },
-                        label = R.string.title_field_params,
-                        helper = R.string.title_field_params_hint,
-                        modifier = Modifier.fillMaxWidth(),
-                        mono = true,
-                        ltr = true
-                    )
-                    FormField(
-                        value = form.returnType,
-                        onValueChange = { form.returnType = it },
-                        label = R.string.title_field_return,
-                        modifier = Modifier.fillMaxWidth(),
-                        mono = true,
-                        ltr = true
-                    )
-                    CheckStrip()
-                }
-
-                SectionTitle(R.string.title_tab_definition)
-                FormCard {
-                    FormField(
-                        value = form.collection,
-                        onValueChange = {
-                            form.collection = it
-                            errors.remove(Field.Collection)
-                        },
-                        label = R.string.title_field_collection,
-                        errorMessage = errors[Field.Collection],
-                        modifier = Modifier.fillMaxWidth(),
-                        field = Field.Collection
-                    )
-                    GroupField()
-                    FormField(
-                        value = form.name,
-                        onValueChange = {
-                            form.name = it
-                            errors.remove(Field.Name)
-                        },
-                        label = R.string.title_field_name,
-                        helper = R.string.title_field_name_hint,
-                        errorMessage = errors[Field.Name],
-                        modifier = Modifier.fillMaxWidth(),
-                        mono = true,
-                        field = Field.Name
-                    )
-                    Row(Modifier.fillMaxWidth()) {
-                        FormField(
-                            value = form.author,
-                            onValueChange = {
-                                form.author = it
-                                errors.remove(Field.Author)
-                            },
-                            label = R.string.title_field_author,
-                            errorMessage = errors[Field.Author],
-                            modifier = Modifier
-                                .weight(2f)
-                                .padding(end = 8.dp),
-                            field = Field.Author
-                        )
-                        FormField(
-                            value = form.version,
-                            onValueChange = {
-                                form.version = it
-                                errors.remove(Field.Version)
-                            },
-                            label = R.string.title_field_version,
-                            errorMessage = errors[Field.Version],
-                            keyboardType = KeyboardType.Number,
-                            modifier = Modifier.weight(1f),
-                            field = Field.Version
-                        )
-                    }
-                    FormField(
-                        value = form.description,
-                        onValueChange = { form.description = it },
-                        label = R.string.title_field_description,
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = false,
-                        maxLines = 8
-                    )
-                }
-
-                SectionTitle(R.string.title_section_availability)
-                FormCard {
-                    Row(Modifier.fillMaxWidth()) {
-                        FormField(
-                            value = form.minSdk,
-                            onValueChange = {
-                                form.minSdk = it
-                                errors.remove(Field.MinSdk)
-                            },
-                            label = R.string.title_field_min_sdk,
-                            errorMessage = errors[Field.MinSdk],
-                            keyboardType = KeyboardType.Number,
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(end = 8.dp),
-                            field = Field.MinSdk
-                        )
-                        FormField(
-                            value = form.maxSdk,
-                            onValueChange = {
-                                form.maxSdk = it
-                                errors.remove(Field.MaxSdk)
-                            },
-                            label = R.string.title_field_max_sdk,
-                            errorMessage = errors[Field.MaxSdk],
-                            keyboardType = KeyboardType.Number,
-                            modifier = Modifier.weight(1f),
-                            field = Field.MaxSdk
-                        )
-                    }
-                    Row(Modifier.fillMaxWidth()) {
-                        FormField(
-                            value = form.minApk,
-                            onValueChange = {
-                                form.minApk = it
-                                errors.remove(Field.MinApk)
-                            },
-                            label = R.string.title_field_min_apk,
-                            errorMessage = errors[Field.MinApk],
-                            keyboardType = KeyboardType.Number,
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(end = 8.dp),
-                            field = Field.MinApk
-                        )
-                        FormField(
-                            value = form.maxApk,
-                            onValueChange = {
-                                form.maxApk = it
-                                errors.remove(Field.MaxApk)
-                            },
-                            label = R.string.title_field_max_apk,
-                            errorMessage = errors[Field.MaxApk],
-                            keyboardType = KeyboardType.Number,
-                            modifier = Modifier.weight(1f),
-                            field = Field.MaxApk
-                        )
-                    }
-                    FormField(
-                        value = form.exclude,
-                        onValueChange = { form.exclude = it },
-                        label = R.string.title_field_exclude,
-                        helper = R.string.title_field_comma,
-                        modifier = Modifier.fillMaxWidth(),
-                        mono = true,
-                        ltr = true
-                    )
-                    FormField(
-                        value = form.settings,
-                        onValueChange = { form.settings = it },
-                        label = R.string.title_field_settings,
-                        helper = R.string.title_field_settings_hint,
-                        modifier = Modifier.fillMaxWidth(),
-                        mono = true,
-                        ltr = true
-                    )
-                }
-
-                SectionTitle(R.string.title_section_behavior)
-                SettingsCard {
-                    SettingsSwitchRow(
-                        title = R.string.title_hook_enabled,
-                        subtitle = R.string.title_hook_enabled_hint,
-                        checked = form.enabled,
-                        enabled = true,
-                        onChange = { form.enabled = it }
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    SettingsSwitchRow(
-                        title = R.string.title_hook_optional,
-                        subtitle = R.string.title_hook_optional_hint,
-                        checked = form.optional,
-                        enabled = true,
-                        onChange = { form.optional = it }
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    SettingsSwitchRow(
-                        title = R.string.title_hook_usage,
-                        subtitle = R.string.title_hook_usage_hint,
-                        checked = form.usage,
-                        enabled = true,
-                        onChange = { form.usage = it }
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    SettingsSwitchRow(
-                        title = R.string.title_hook_notify,
-                        subtitle = R.string.title_hook_notify_hint,
-                        checked = form.notify,
-                        enabled = true,
-                        onChange = { form.notify = it }
-                    )
-                }
-            }
-        }
-    }
-
-    @Composable
-    private fun FormCard(content: @Composable () -> Unit) {
-        SettingsCard {
-            Column(
-                Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp)
-            ) {
-                content()
-            }
-        }
-    }
-
-    // Where focusField goes to
-    private fun Modifier.focusTarget(field: Field): Modifier =
-        bringIntoViewRequester(viewRequesters.getValue(field)).focusRequester(focusRequesters.getValue(field))
-
-    @Composable
-    private fun FormField(
-        value: String,
-        onValueChange: (String) -> Unit,
-        @StringRes label: Int,
-        modifier: Modifier,
-        @StringRes helper: Int? = null,
-        errorMessage: String? = null,
-        mono: Boolean = false,
-        ltr: Boolean = false,
-        keyboardType: KeyboardType = KeyboardType.Text,
-        singleLine: Boolean = true,
-        maxLines: Int = 1,
-        field: Field? = null
-    ) {
-        val supporting = errorMessage ?: helper?.let { stringResource(it) }
-        val baseStyle = MaterialTheme.typography.bodyMedium
-        val style = baseStyle.copy(
-            fontFamily = if (mono) Mono else baseStyle.fontFamily,
-            textDirection = if (ltr) TextDirection.Ltr else TextDirection.Unspecified
-        )
-        OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = modifier
-                .padding(top = 10.dp)
-                .then(
-                    if (field == null) Modifier
-                    else Modifier.focusTarget(field)
-                )
-                .then(
-                    if (errorMessage == null) Modifier
-                    else Modifier.semantics { error(errorMessage) }
-                ),
-            label = { Text(stringResource(label)) },
-            supportingText = if (supporting == null) null else {
-                { Text(supporting) }
-            },
-            isError = (errorMessage != null),
-            singleLine = singleLine,
-            maxLines = maxLines,
-            textStyle = style,
-            shape = RoundedCornerShape(12.dp),
-            // Only prose is corrected by the keyboard, which makes Java. of java. in the name of a class
-            keyboardOptions = KeyboardOptions(autoCorrectEnabled = !singleLine, keyboardType = keyboardType),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = Color.Transparent,
-                unfocusedContainerColor = Color.Transparent,
-                errorContainerColor = Color.Transparent
-            )
-        )
-    }
-
-    @Composable
-    private fun GroupField() {
-        var expanded by remember { mutableStateOf(false) }
-        val error = errors[Field.Group]
-        // All groups while the field has one of them, so another can be chosen without clearing it
-        val matches = if (form.group in groups) groups else groups.filter { it.contains(form.group.trim(), ignoreCase = true) }
-        val open = expanded && matches.isNotEmpty()
-        ExposedDropdownMenuBox(
-            expanded = open,
-            onExpandedChange = { expanded = it },
-            modifier = Modifier.padding(top = 10.dp)
-        ) {
-            OutlinedTextField(
-                value = form.group,
-                onValueChange = {
-                    form.group = it
-                    errors.remove(Field.Group)
-                    expanded = true
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable)
-                    .then(
-                        if (error == null) Modifier
-                        else Modifier.semantics { error(error) }
-                    )
-                    .focusTarget(Field.Group),
-                label = { Text(stringResource(R.string.title_field_group)) },
-                supportingText = error?.let { message -> { Text(message) } },
-                isError = (error != null),
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium,
-                shape = RoundedCornerShape(12.dp),
-                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Text),
-                trailingIcon = {
-                    ExposedDropdownMenuDefaults.TrailingIcon(
-                        expanded = open
-                    )
-                },
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent,
-                    errorContainerColor = Color.Transparent
-                )
-            )
-            ExposedDropdownMenu(
-                expanded = open,
-                onDismissRequest = { expanded = false }
-            ) {
-                matches.forEach { item ->
-                    DropdownMenuItem(
-                        text = { Text(item) },
-                        onClick = {
-                            form.group = item
-                            errors.remove(Field.Group)
-                            expanded = false
-                        }
-                    )
-                }
-            }
-        }
-    }
-
-    @Composable
-    private fun CheckStrip() {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(top = 12.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainer)
-                .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                checked?.takeIf { it.first == target() }?.second ?: stringResource(R.string.title_check_hint),
-                Modifier
-                    .weight(1f)
-                    .padding(vertical = 6.dp)
-                    .semantics { liveRegion = LiveRegionMode.Polite },
-                style = MaterialTheme.typography.bodySmall
-            )
-            TextButton(onClick = { checkTarget() }) {
-                Text(stringResource(R.string.title_check))
-            }
-        }
-    }
-
-    @Composable
-    private fun ScriptTab() {
-        val error = errors[Field.Script]
-        BoxWithConstraints(Modifier.fillMaxSize().padding(16.dp)) {
-            // The list of functions scrolls when it is long, else a large font or a low window leaves no room for the script
-            val apiHeight = maxHeight * 0.4f
-            Column(Modifier.fillMaxSize()) {
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(colorResource(R.color.c_code_background))
-                ) {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(start = 14.dp, top = 10.dp, end = 14.dp, bottom = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            stringResource(R.string.title_script_file),
-                            Modifier.weight(1f),
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = Mono,
-                                fontSize = 12.sp,
-                                color = colorResource(R.color.c_code_comment)
-                            )
-                        )
-                        Text(
-                            scriptInfo(),
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = Mono,
-                                textDirection = TextDirection.Content,
-                                fontSize = 12.sp,
-                                color = colorResource(R.color.c_code_comment)
-                            )
-                        )
-                    }
-                    ScriptEditor(Modifier.weight(1f).fillMaxWidth())
-                }
-                if (error != null)
-                    Text(
-                        error,
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp)
-                            .semantics { liveRegion = LiveRegionMode.Polite },
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    )
-                if (!scriptFocused)
-                    SelectionContainer {
-                        Text(
-                            stringResource(R.string.title_script_api),
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(top = 10.dp)
-                                .heightIn(max = apiHeight)
-                                .verticalScroll(rememberScrollState()),
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = Mono,
-                                textDirection = TextDirection.Content,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        )
-                    }
-            }
-        }
-
-        LaunchedEffect(scriptFocusPending) {
-            if (scriptFocusPending) {
-                scriptFocusPending = false
-                scriptEditText?.let { editText ->
-                    editText.requestFocus()
-                    scriptLine?.let { editText.setSelection(lineStart(editText.text, it)) }
-                }
-                scriptLine = null
-            }
-        }
-    }
-
-    @Composable
-    private fun scriptInfo(): String {
-        val functions = ArrayList<String>()
-        if (FUNCTION_BEFORE.matcher(form.script).find())
-            functions.add("before()")
-        if (FUNCTION_AFTER.matcher(form.script).find())
-            functions.add("after()")
-        return if (functions.isEmpty())
-            stringResource(R.string.title_script_no_function)
-        else
-            functions.joinToString(" · ")
-    }
-
-    @Composable
-    private fun ScriptEditor(modifier: Modifier) {
-        val textColor = colorResource(R.color.c_code_text)
-        val hintColor = colorResource(R.color.c_code_comment)
-        val hint = stringResource(R.string.title_tab_script)
-        val context = LocalContext.current
-        val font = remember(context) {
-            ResourcesCompat.getFont(context, R.font.plex_mono)
-        }
-        val density = LocalDensity.current
-        val padding = with(density) { 14.dp.roundToPx() }
-
-        AndroidView(
-            factory = { ctx ->
-                EditText(ctx).apply {
-                    background = null
-                    typeface = font ?: Typeface.MONOSPACE
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-                    gravity = Gravity.TOP or Gravity.START
-                    this.hint = hint
-                    setHintTextColor(hintColor.toArgb())
-                    setTextColor(textColor.toArgb())
-                    inputType = InputType.TYPE_CLASS_TEXT or
-                            InputType.TYPE_TEXT_FLAG_MULTI_LINE or
-                            InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-                    importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
-                    setPadding(padding, 0, padding, padding)
-                    setHorizontallyScrolling(true)
-                    isVerticalScrollBarEnabled = true
-                    isHorizontalScrollBarEnabled = true
-                    textDirection = View.TEXT_DIRECTION_LTR
-                    // No drawable draws the cursor in the color of the text, which the dark background of the code
-                    // needs; before Android 10 it has the color of the theme
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
-                        textCursorDrawable = null
-                    setText(form.script)
-                    scriptEditText = this
-                    scriptHighlighter = LuaHighlighter(this).also { it.highlight() }
-                    addTextChangedListener(object : TextWatcher {
-                        override fun beforeTextChanged(
-                            s: CharSequence,
-                            start: Int,
-                            count: Int,
-                            after: Int
-                        ) {
-                        }
-
-                        override fun onTextChanged(
-                            s: CharSequence,
-                            start: Int,
-                            before: Int,
-                            count: Int
-                        ) {
-                        }
-
-                        override fun afterTextChanged(s: Editable) {
-                            form.script = s.toString()
-                            errors.remove(Field.Script)
-                        }
-                    })
-                    setOnFocusChangeListener { _, focused -> scriptFocused = focused }
-                }
-            },
-            modifier = modifier,
-            update = { editText ->
-                if (!editText.text.contentEquals(form.script)) {
-                    editText.setText(form.script)
-                    scriptHighlighter?.highlight()
-                }
-            },
-            onRelease = { editText ->
-                if (scriptEditText === editText) {
-                    scriptEditText = null
-                    scriptHighlighter?.stop()
-                    scriptHighlighter = null
-                    scriptFocused = false
-                }
-            }
-        )
     }
 }
