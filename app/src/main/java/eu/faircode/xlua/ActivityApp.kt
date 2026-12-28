@@ -33,7 +33,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.launch
 import java.util.IdentityHashMap
 
 private const val TAG = "XLua.App"
@@ -388,15 +387,29 @@ class ActivityApp : ActivityBase() {
     }
 
     private fun assignGroups(groups: List<String>, assign: Boolean) {
+        val app = state.app ?: return
         val candidates = ArrayList<XHook>()
         for (group in groups)
             state.grouped[group]?.let { candidates.addAll(it) }
-        assign(candidates, assign)
+        val added = if (assign) addedToChoice(app, candidates) else emptyList()
+        if (added.isEmpty()) {
+            assign(candidates, assign)
+            return
+        }
+        val text = if (groups.size == state.grouped.size)
+            getString(R.string.msg_restricted_all, state.label)
+        else
+            resources.getQuantityString(
+                R.plurals.msg_bulk_added, 1, Ui.names(this, groups.map { Groups.getTitle(this, it) }), 1
+            )
+        assign(candidates, true) {
+            Ui.message(this, text, getString(R.string.title_undo)) { assign(added, false) }
+        }
     }
 
     // Updates the assignments shown right away, the service in the background, with one call,
-    // which stops the app once when it is stopped automatically
-    private fun assign(candidates: List<XHook>, assign: Boolean) {
+    // which stops the app once when it is stopped automatically; stored runs in the background after that
+    private fun assign(candidates: List<XHook>, assign: Boolean, stored: () -> Unit = {}) {
         val app = state.app ?: return
         // By id, once: a group can have hundreds of hooks and an app thousands of assignments
         val assigned = app.assignments.mapTo(HashSet()) { it.id }
@@ -427,6 +440,7 @@ class ActivityApp : ActivityBase() {
                 }
                 throw ex
             }
+            stored()
         }
     }
 

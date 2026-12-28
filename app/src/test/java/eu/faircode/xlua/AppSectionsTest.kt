@@ -113,6 +113,22 @@ class AppSectionsTest {
         assertEquals(listOf(XAssignment(other)), app.assignments)
     }
 
+    // Restricting all of a group, a section or the app can be undone when some of it was chosen before
+    @Test fun choiceWhichRestrictingAllWouldLose() {
+        val location = hook("Get.Location", "LocationManager.getLastKnownLocation")
+        val listener = hook("Get.Location", "LocationManager.addNmeaListener")
+        val camera = hook("Use.Camera", "Camera.open")
+        val all = listOf(location, listener, camera)
+        val app = row().app
+        assertEquals(emptyList<XHook>(), addedToChoice(app, all))
+        app.assignments.add(XAssignment(listener))
+        assertEquals(listOf(location, camera), addedToChoice(app, all))
+        assertEquals(emptyList<XHook>(), addedToChoice(app, listOf(camera)))
+        app.assignments.add(XAssignment(location))
+        app.assignments.add(XAssignment(camera))
+        assertEquals(emptyList<XHook>(), addedToChoice(app, all))
+    }
+
     @Test fun scopeOfAnApp() {
         val row = row()
         val scope = setOf("com.example", "com.example.other")

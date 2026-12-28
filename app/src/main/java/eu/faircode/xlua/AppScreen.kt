@@ -111,6 +111,14 @@ internal class AssignmentIndex(app: XApp?, private val grouped: Map<String, List
     fun isComplete(groups: Collection<String>): Boolean = groups.all { isComplete(it) }
 }
 
+// The hooks which restricting all candidates adds when only some are restricted, else none. Removing all again would lose
+// which ones were chosen, so adding these can be undone
+internal fun addedToChoice(app: XApp, candidates: List<XHook>): List<XHook> {
+    val assigned = app.assignments.mapTo(HashSet()) { it.id }
+    val added = candidates.filter { it.id !in assigned }
+    return if (added.size < candidates.size) added else emptyList()
+}
+
 internal data class GroupInfo(val title: String, val description: String, val anchor: Rect)
 
 // The rows of the screen, each an item of a lazy list, so a group of hundreds of hooks lays out the rows in view only:

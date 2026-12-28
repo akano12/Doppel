@@ -101,7 +101,7 @@ Hooks added by a new version are applied automatically to the apps which restric
 hooks which you switched off stay off after an update.
 So a dash means that hooks were switched off, for example because an app did not work with them.
 Tapping a switch with a dash applies all hooks of its group, like the *Restrict all* switch does for all groups;
-tapping it again removes the restrictions of the group.
+*Undo* in the message switches off again what this added. Tapping the switch again removes the restrictions of the group.
 
 <a name="faq8"></a>
 **(8) How can I define custom restrictions?**
