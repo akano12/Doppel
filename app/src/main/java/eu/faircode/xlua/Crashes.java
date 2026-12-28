@@ -177,7 +177,7 @@ final class Crashes {
         else if (crash.isNative)
             parseNative(crash, lines, line);
         else
-            parseJava(crash, lines, line);
+            parseJava(crash, lines, line, true);
         if (BuildConfig.APPLICATION_ID.equals(crash.packageName))
             crash.where = WHERE_APP; // Its own code is in each of its crashes
         return crash;
@@ -196,14 +196,15 @@ final class Crashes {
 
     // The error is the one which caused the others. A message can have more lines, which are left out: they can have
     // anything, and the first one tells what it is.
-    private static void parseJava(Crash crash, String[] lines, int start) {
+    private static void parseJava(Crash crash, String[] lines, int start, boolean locate) {
         List<String> calls = new ArrayList<>();
         boolean first = true;
         for (int i = start; i < lines.length; i++) {
             String each = lines[i].trim();
             if (each.isEmpty())
                 continue;
-            locate(crash, each);
+            if (locate)
+                locate(crash, each);
             if (first) {
                 first = false;
                 crash.error = clean(each);
@@ -289,14 +290,19 @@ final class Crashes {
     }
 
     private static final String CODE = "eu.faircode.xlua.";
-    // The interceptor is on the stack of each call which Doppel hooks, under the name it has in this build, see Interceptor
-    private static final Pattern INTERCEPTOR =
-            Pattern.compile("(?<![\\w.$])" + Pattern.quote(Interceptor.class.getName()) + "\\.intercept(?=[(+])");
+
+    // The interceptor is on the stack of each call which Doppel hooks, under the name it has in this build, see Interceptor.
+    // In a class of its own, since only the service can load it: the interceptor needs the API of the framework, which the
+    // process of the manager does not have
+    private static final class Intercepted {
+        static final Pattern CALL =
+                Pattern.compile("(?<![\\w.$])" + Pattern.quote(Interceptor.class.getName()) + "\\.intercept(?=[(+])");
+    }
 
     private static void locate(Crash crash, String call) {
         if (call.contains(CODE + "XCore.hookPackage") || call.contains(CODE + "XCore.installAll"))
             crash.where = WHERE_START;
-        else if (crash.where == WHERE_APP && (call.contains(CODE) || INTERCEPTOR.matcher(call).find()))
+        else if (crash.where == WHERE_APP && (call.contains(CODE) || Intercepted.CALL.matcher(call).find()))
             crash.where = WHERE_HOOK;
     }
 
@@ -314,7 +320,7 @@ final class Crashes {
     }
 
     // The error of a hook as the engine stored it (see XCore.reportError), without the package, the method and the real
-    // arguments and result, which follow
+    // arguments and result, which follow; also in the manager, so without looking for the interceptor
     static Crash parseHookError(String exception) {
         Crash crash = new Crash();
         if (exception != null) {
@@ -326,7 +332,7 @@ final class Crashes {
                     text = text.substring(0, text.indexOf(rest));
             if (text.startsWith("Exception:\n"))
                 text = text.substring("Exception:\n".length());
-            parseJava(crash, text.split("\r?\n"), 0);
+            parseJava(crash, text.split("\r?\n"), 0, false);
         }
         return crash;
     }

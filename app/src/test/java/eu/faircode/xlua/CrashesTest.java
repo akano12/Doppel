@@ -27,6 +27,11 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+
 import hook.Interceptor;
 
 // What a problem report gets of a crash record of Android, and what it must not get
@@ -154,6 +159,36 @@ public class CrashesTest {
             assertEquals(name, Crashes.WHERE_APP, Crashes.parse("data_app_crash", 5, String.join("\n",
                     "Process: com.example.mail", "Package: com.example.mail v7", "", "java.io.IOException: closed",
                     "\tat " + name + ".intercept(SourceFile:12)")).where);
+    }
+
+    // The manager reads crashes and errors of hooks in a process which does not have the API of the framework
+    @Test
+    public void managerDoesNotNeedTheFramework() throws Exception {
+        ClassLoader manager = new ClassLoader(getClass().getClassLoader()) {
+            @Override
+            protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
+                if (name.startsWith("io.github.libxposed.api."))
+                    throw new ClassNotFoundException(name);
+                if (!name.startsWith("eu.faircode.xlua.") && !name.startsWith("hook."))
+                    return super.loadClass(name, resolve);
+                Class<?> loaded = findLoadedClass(name);
+                if (loaded != null)
+                    return loaded;
+                try (InputStream in = getResourceAsStream(name.replace('.', '/') + ".class")) {
+                    byte[] code = in.readAllBytes();
+                    return defineClass(name, code, 0, code.length);
+                } catch (IOException ex) {
+                    throw new ClassNotFoundException(name, ex);
+                }
+            }
+        };
+        Method parse = manager.loadClass(Crashes.class.getName()).getDeclaredMethod("parseHookError", String.class);
+        parse.setAccessible(true);
+        Object crash = parse.invoke(null, "Exception:\njava.lang.IllegalStateException: closed\n" +
+                "\tat com.example.mail.Main.start(Main.java:12)\nPackage:\ncom.example.mail");
+        Field error = crash.getClass().getDeclaredField("error");
+        error.setAccessible(true);
+        assertEquals("java.lang.IllegalStateException: closed", error.get(crash));
     }
 
     @Test
