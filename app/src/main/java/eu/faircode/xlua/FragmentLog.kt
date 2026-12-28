@@ -133,6 +133,8 @@ class FragmentLog : FragmentBase() {
                             errors.add(entry)
                         }
                     }
+                    // Not shown here, and thousands for an app with all restrictions: the entries keep their app
+                    app.assignments = emptyList()
                 }
 
                 val entries = ArrayList<Entry>()
