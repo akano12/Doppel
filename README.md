@@ -300,7 +300,7 @@ Building
 <details>
 <summary>Build from source</summary>
 
-With [Android Studio](https://developer.android.com/studio), or from the command line with JDK 17 or later and the Android SDK (platform 37.1); the screens are in Kotlin with Jetpack Compose, which Gradle downloads, so nothing else needs to be installed:
+With [Android Studio](https://developer.android.com/studio), or from the command line with JDK 17 or later and the Android SDK (platform 37.1); the screens are in Kotlin with Jetpack Compose, which Gradle downloads, like the NDK and CMake for the native library once the licenses of the SDK are accepted, so nothing else needs to be installed:
 
 ```
 ./gradlew assembleDebug        # debug build
@@ -321,7 +321,8 @@ How the code fits together (package `eu.faircode.xlua`, kept from XPrivacyLua):
 * **Service:** runs in system server, where `XCore.hookSettings` hooks the settings provider. `XProvider` answers, with its
   database (`XDatabase`) in */data/system_de/0/xlua*, and only system server, Doppel and restricted apps for their own data.
 * **In each app in the scope:** `XCore` asks the service for the hooks assigned to the app and installs them before the app's own
-  code runs.
+  code runs. `BatchLibrary` (*app/src/main/cpp*) hooks all their methods at once, since one by one takes seconds for an app with
+  many; LSPosed or Vector hooks those it cannot, and all of them where the library does not work.
 * **A hook:** a definition in [hooks.json](app/src/main/assets/hooks.json) with a Lua script of *app/src/main/assets*, run by the LuaJ
   copy in *org.luaj*, see [DEFINE.md](docs/DEFINE.md). The definitions of Downloads are in *repo*.
 * **Screens:** `Activity*` and `Fragment*`, in Kotlin with Jetpack Compose and the look of `DoppelTheme`.
@@ -340,6 +341,9 @@ Attribution
 * [AndroidX](https://developer.android.com/jetpack/androidx). Copyright (C) 2011 The Android Open Source Project. See [license](https://android.googlesource.com/platform/frameworks/support/+/androidx-main/LICENSE.txt).
 * [Material Components for Android](https://github.com/material-components/material-components-android). Copyright Google LLC. See [license](https://www.apache.org/licenses/LICENSE-2.0) (Apache License 2.0).
 * [Kotlin](https://github.com/JetBrains/kotlin), [coroutines](https://github.com/Kotlin/kotlinx.coroutines) and [serialization](https://github.com/Kotlin/kotlinx.serialization). Copyright JetBrains s.r.o. and contributors. See [license](https://www.apache.org/licenses/LICENSE-2.0) (Apache License 2.0).
+* [LSPlant](https://github.com/LSPosed/LSPlant) and [DexBuilder](https://github.com/LSPosed/DexBuilder), changed to hook many methods at once, see [app/src/main/cpp](app/src/main/cpp/README.md). Copyright LSPosed. See [license](https://github.com/LSPosed/LSPlant/blob/master/LICENSE) (LGPL-3.0).
+* [xDL](https://github.com/hexhacking/xDL). Copyright (c) 2020-2025 HexHacking Team. See [license](https://github.com/hexhacking/xDL/blob/master/LICENSE) (MIT License).
+* [parallel-hashmap](https://github.com/greg7mdp/parallel-hashmap). Copyright (c) 2019-2025 Gregory Popovitch. See [license](https://www.apache.org/licenses/LICENSE-2.0) (Apache License 2.0).
 * [libxposed service](https://github.com/libxposed/service). See [license](https://github.com/libxposed/service/blob/master/LICENSE) (Apache License 2.0).
 * [IBM Plex](https://github.com/IBM/plex) fonts, also in the images of this page. Copyright © 2017 IBM Corp. with Reserved Font Name "Plex". See [license](LICENSE-FONTS.txt) (SIL Open Font License 1.1).
 * [Material Symbols](https://github.com/google/material-design-icons) icons, also in the images of this page. Copyright Google LLC. See [license](https://www.apache.org/licenses/LICENSE-2.0) (Apache License 2.0).

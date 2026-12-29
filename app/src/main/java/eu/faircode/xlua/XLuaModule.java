@@ -38,7 +38,7 @@ public class XLuaModule extends XposedModule {
         systemServer = param.isSystemServer();
         if (systemServer)
             XLog.inSystemServer();
-        core = new XCore(new ModernBackend(this));
+        core = new XCore(new ModernBackend(this, systemServer ? null : new BatchLibrary(getModuleApplicationInfo().sourceDir)));
         XCore.log("Loaded in " + param.getProcessName() + ":" + Process.myUid() +
                 " framework=" + getFrameworkName() + " " + getFrameworkVersion() + " api=" + getApiVersion());
     }

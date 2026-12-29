@@ -14,6 +14,11 @@
 # XParam.withoutHookFrames finds the frames of the engine and of LuaJ by these names. Not of hook.Interceptor, which stays on
 # the stack of hooked methods, where apps find it
 -keepnames class eu.faircode.xlua.** { *; }
+# The stubs of the library (app/src/main/cpp) call this method, and the library sets this field; the class is still renamed
+-keepclassmembers class hook.Interceptor {
+    public java.lang.Object intercept(java.lang.Object[]);
+    private java.lang.reflect.Method backup;
+}
 
 # LuaJ creates these library functions by reflection (LibFunction.bind), the rest can be shrunk;
 # no wildcard, it would also keep DebugLib, which XCore loads only in debug builds

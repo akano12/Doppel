@@ -26,11 +26,17 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.lang.reflect.Executable;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import hook.Interceptor;
 import io.github.libxposed.api.XposedInterface;
@@ -48,10 +54,12 @@ import static org.junit.Assert.fail;
 public class ModernBackendTest {
     private XposedInterface.Hooker hooker;
     private int hookers; // How many the framework got
+    private final List<Executable> byFramework = new ArrayList<>();
     private RuntimeException refuses; // What the framework throws instead of hooking
     private Object exceptionMode; // Of the hook, see throwableBefore
     private Object deoptimized; // The method given to the framework, see deoptimizeCaller
     private ModernBackend backend;
+    private final Library library = new Library();
     private Executable method;
 
     // Simulates the original method
@@ -91,6 +99,7 @@ public class ModernBackendTest {
                 (proxy, m, args) -> {
                     if ("hook".equals(m.getName())) {
                         assertEquals(method, args[0]);
+                        byFramework.add((Executable) args[0]);
                         return builder;
                     }
                     if ("deoptimize".equals(m.getName())) {
@@ -99,7 +108,281 @@ public class ModernBackendTest {
                     }
                     throw new UnsupportedOperationException(m.getName());
                 });
-        backend = new ModernBackend(xposed);
+        backend = new ModernBackend(xposed, library);
+    }
+
+    // The library, without the methods it cannot hook, whose original methods are those of this class
+    private static final class Library extends BatchLibrary {
+        final List<List<Executable>> batches = new ArrayList<>();
+        final Map<Executable, Interceptor> interceptors = new HashMap<>();
+        final Set<Executable> cannot = new HashSet<>();
+        final List<Executable> deoptimized = new ArrayList<>();
+        final Set<Class<?>> uninitialized = new HashSet<>();
+        Error fails;
+        Executable[] traces = new Executable[0];
+
+        Library() {
+            super("base.apk");
+        }
+
+        @Override
+        void hook(Executable[] methods, Interceptor[] installed) {
+            batches.add(Arrays.asList(methods));
+            if (fails != null)
+                throw fails;
+            for (int i = 0; i < methods.length; i++)
+                if (!cannot.contains(methods[i]))
+                    try {
+                        Field backup = Interceptor.class.getDeclaredField("backup");
+                        backup.setAccessible(true);
+                        backup.set(installed[i], methods[i]);
+                        interceptors.put(methods[i], installed[i]);
+                    } catch (ReflectiveOperationException ex) {
+                        throw new IllegalStateException(ex);
+                    }
+        }
+
+        @Override
+        Executable[] traces() {
+            return traces;
+        }
+
+        // Without the native library, the class of the test is as initialized as it is
+        @Override
+        boolean isInitialized(Class<?> cls) {
+            return !uninitialized.contains(cls);
+        }
+
+        @Override
+        boolean deoptimize(Executable method) {
+            deoptimized.add(method);
+            return true;
+        }
+    }
+
+    @SuppressWarnings("unused")
+    public static String staticTarget(String a) {
+        return "static " + a;
+    }
+
+    // Gives frames like Android the ones of a trace
+    @SuppressWarnings("unused")
+    public static StackTraceElement[] frames(Object state) {
+        return (StackTraceElement[]) state;
+    }
+
+    private static StackTraceElement frame(String cls, String method) {
+        return new StackTraceElement(cls, method, null, 1);
+    }
+
+    // The traces an app reads have no frames of the hooks, so exceptions of hooked methods pass as they are; Doppel reads all
+    @Test
+    public void libraryHidesTraces() throws Throwable {
+        Method target = ModernBackendTest.class.getMethod("staticTarget", String.class);
+        Method frames = ModernBackendTest.class.getMethod("frames", Object.class);
+        Library library = new Library();
+        library.traces = new Executable[]{frames};
+        ModernBackend backend = new ModernBackend(null, library);
+        XBackend.Batch batch = backend.batch();
+        batch.hook(target, recorder(new ArrayList<>(), "a"));
+        assertEquals(Collections.emptyMap(), batch.install());
+        assertEquals(Collections.singletonList(Arrays.asList(target, frames)), library.batches);
+
+        String hook = Interceptor.class.getName();
+        StackTraceElement[] trace = {
+                frame("app.Callback", "run"), frame("android.app.Target", "staticTarget"), frame("java.lang.reflect.Method", "invoke"),
+                frame(hook, "intercept"), frame("$Proxy3", "staticTarget"), frame("app.Caller", "calls"),
+                frame("java.lang.reflect.Method", "invoke"), frame("$Proxy3", "run"),
+                frame("org.luaj.vm2.LuaClosure", "execute"), frame(hook, "intercept"), frame("$Proxy12", "constructor"), frame("app.Main", "main")};
+        Interceptor interceptor = library.interceptors.get(frames);
+        assertArrayEquals(new StackTraceElement[]{trace[0], trace[1], trace[5], trace[6], trace[7], trace[11]},
+                (StackTraceElement[]) interceptor.intercept(new Object[]{trace}));
+
+        // A script looks for the caller of the hooked method below the stub, the app asks for the same stack
+        StackTraceElement[] stack = {
+                frame("dalvik.system.VMStack", "getThreadStackTrace"), frame("java.lang.reflect.Method", "invoke"),
+                frame(hook, "intercept"), frame("$Proxy3", "getThreadStackTrace"), frame("java.lang.Thread", "getStackTrace"),
+                frame("java.lang.reflect.Method", "invoke"), frame("org.luaj.vm2.lib.jse.JavaMethod", "invoke"),
+                frame(hook, "intercept"), frame("$Proxy3", "staticTarget"), frame("app.Main", "main")};
+        assertArrayEquals(stack, (StackTraceElement[]) interceptor.intercept(new Object[]{stack}));
+        stack[6] = frame("app.Callback", "run");
+        assertArrayEquals(new StackTraceElement[]{stack[0], stack[4], stack[5], stack[6], stack[9]},
+                (StackTraceElement[]) interceptor.intercept(new Object[]{stack}));
+
+        // The next batch leaves them
+        batch = backend.batch();
+        batch.hook(frames, recorder(new ArrayList<>(), "b"));
+        batch.install();
+        assertEquals(Collections.singletonList(frames), library.batches.get(1));
+    }
+
+    // The trace of an exception starts with what made it, also when a hook runs between its constructors
+    @Test
+    public void libraryHidesConstructors() {
+        Throwable made = new IllegalStateException();
+        StackTraceElement caller = frame("app.Main", "main");
+        made.setStackTrace(new StackTraceElement[]{
+                frame("java.lang.RuntimeException", "<init>"), frame("java.lang.IllegalStateException", "<init>"), caller});
+        ModernBackend.hideMade(made);
+        assertArrayEquals(new StackTraceElement[]{caller}, made.getStackTrace());
+    }
+
+    private static XBackend.Callback recorder(List<String> events, String name) {
+        return new XBackend.Callback() {
+            @Override
+            void before(XCall call) {
+                events.add(name + " before " + Arrays.toString(call.args));
+            }
+
+            @Override
+            void after(XCall call) {
+                events.add(name + " after " + call.getResult());
+            }
+        };
+    }
+
+    // The library gets all methods of a batch at once, each with one interceptor for its hooks, and the framework none
+    @Test
+    public void batchIsHookedByTheLibrary() throws Throwable {
+        Method other = getClass().getMethod("staticTarget", String.class);
+        List<String> events = new ArrayList<>();
+        XBackend.Batch batch = backend.batch();
+        batch.hook(method, recorder(events, "first"));
+        batch.hook(other, recorder(events, "static"));
+        batch.hook(method, recorder(events, "second"));
+        assertTrue(library.batches.isEmpty());
+
+        assertTrue(batch.install().isEmpty());
+        assertEquals(Collections.singletonList(Arrays.asList(method, other)), library.batches);
+        assertTrue(byFramework.isEmpty());
+
+        assertEquals("a1", library.interceptors.get(method).intercept(new Object[]{this, "a", 1}));
+        assertEquals("static b", library.interceptors.get(other).intercept(new Object[]{"b"}));
+        assertEquals(Arrays.asList("first before [a, 1]", "second before [a, 1]", "second after a1", "first after a1",
+                "static before [b]", "static after static b"), events);
+
+        // Later hooks of the method join the interceptor, also outside a batch, and one which is installed is not again
+        backend.hook(method, recorder(events, "third"));
+        assertTrue(batch.install().isEmpty());
+        assertEquals(1, library.batches.size());
+        assertTrue(byFramework.isEmpty());
+        events.clear();
+        library.interceptors.get(method).intercept(new Object[]{this, "a", 1});
+        assertEquals("third before [a, 1]", events.get(2));
+    }
+
+    // The arguments, the answer and the exception a hook gives, as with the framework, see below
+    @Test
+    public void libraryCallsWithTheChangesOfHooks() throws Throwable {
+        XBackend.Batch batch = backend.batch();
+        List<Throwable> seen = new ArrayList<>();
+        batch.hook(method, new XBackend.Callback() {
+            @Override
+            void before(XCall call) {
+                if ("answer".equals(call.args[0]))
+                    call.setResult("answered");
+                else
+                    call.args[1] = 2;
+            }
+
+            @Override
+            void after(XCall call) {
+                seen.add(call.getThrowable());
+            }
+        });
+        batch.install();
+        Interceptor interceptor = library.interceptors.get(method);
+        assertEquals("a2", interceptor.intercept(new Object[]{this, "a", 1}));
+        assertEquals("answered", interceptor.intercept(new Object[]{this, "answer", 1}));
+
+        // The exception of the method itself, not the one of the reflection which calls it
+        targetThrows = true;
+        assertThrows(IllegalStateException.class, () -> interceptor.intercept(new Object[]{this, "a", 1}));
+        assertNull(seen.get(0));
+        assertNull(seen.get(1));
+        assertEquals("original", seen.get(2).getMessage());
+    }
+
+    // What the library cannot hook the framework hooks
+    @Test
+    public void frameworkHooksWhatTheLibraryCannot() throws Throwable {
+        Method other = getClass().getMethod("staticTarget", String.class);
+        library.cannot.add(method);
+        XBackend.Batch batch = backend.batch();
+        batch.hook(method, new XBackend.Callback() {
+        });
+        batch.hook(other, new XBackend.Callback() {
+        });
+        assertTrue(batch.install().isEmpty());
+        assertEquals(Collections.singletonList(method), byFramework);
+        assertEquals("original", invoke("a", 1));
+
+        // Only a method the library hooked is deoptimized by it
+        backend.deoptimize(method);
+        assertSame(method, deoptimized);
+        backend.deoptimize(other);
+        assertEquals(Collections.singletonList(other), library.deoptimized);
+        Method caller = getClass().getMethod("batchIsHookedByTheLibrary");
+        backend.deoptimize(caller);
+        assertSame(caller, deoptimized);
+    }
+
+    // The methods whose entry ART can set again, which only the framework keeps hooked
+    @Test
+    public void libraryHooksOnlyWhatStaysHooked() throws Throwable {
+        Method staticTarget = getClass().getMethod("staticTarget", String.class);
+        assertTrue(library.canHook(staticTarget));
+        library.uninitialized.add(getClass());
+        assertFalse(library.canHook(staticTarget));
+        assertTrue(library.canHook(method));
+        assertTrue(library.canHook(getClass().getConstructor()));
+
+        // Native methods of Android, but not of an app, which registers them when it loads its library
+        assertTrue(library.canHook(Object.class.getMethod("hashCode")));
+        library.uninitialized.add(Object.class);
+        assertFalse(library.canHook(Object.class.getMethod("hashCode")));
+        assertFalse(library.canHook(getClass().getDeclaredMethod("nativeTarget")));
+
+        library.uninitialized.clear();
+        assertFalse(library.canHook(getClass().getDeclaredMethod("nativeTarget")));
+        Object proxy = Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{Runnable.class}, (p, m, args) -> null);
+        assertFalse(library.canHook(proxy.getClass().getMethod("run")));
+
+        method = staticTarget;
+        library.uninitialized.add(getClass());
+        XBackend.Batch batch = backend.batch();
+        batch.hook(method, new XBackend.Callback() {
+        });
+        assertTrue(batch.install().isEmpty());
+        assertEquals(Collections.singletonList(method), byFramework);
+    }
+
+    @SuppressWarnings("unused")
+    private static native void nativeTarget();
+
+    @Test
+    public void frameworkHooksWithoutTheLibrary() throws Throwable {
+        library.fails = new UnsatisfiedLinkError("no libbatch.so");
+        XBackend.Batch batch = backend.batch();
+        batch.hook(method, new XBackend.Callback() {
+        });
+        assertTrue(batch.install().isEmpty());
+        assertEquals(Collections.singletonList(method), byFramework);
+        assertTrue(backend.deoptimize(method));
+        assertTrue(library.deoptimized.isEmpty());
+
+        // The error of the framework is the one of the method, which the next hook tries again
+        method = getClass().getMethod("staticTarget", String.class);
+        refuses = new IllegalArgumentException("refused");
+        batch = backend.batch();
+        batch.hook(method, new XBackend.Callback() {
+        });
+        assertEquals(Collections.singletonMap(method, refuses), batch.install());
+        refuses = null;
+        byFramework.clear();
+        backend.hook(method, new XBackend.Callback() {
+        });
+        assertEquals(Collections.singletonList(method), byFramework);
     }
 
     private Object invoke(Object... args) throws Throwable {

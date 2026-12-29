@@ -84,6 +84,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -184,12 +185,29 @@ class XCore {
                 !BuildConfig.APPLICATION_ID.equals(packageName));
     }
 
+    // The stack trace of an error of Doppel with its frames, which the traces of an app do not have, see ModernBackend.Trace.
+    // Android keeps them in the exception from then on, so not for one a hooked method throws.
+    private static final ThreadLocal<Boolean> tracing = new ThreadLocal<>();
+
+    static String trace(Throwable ex) {
+        tracing.set(true);
+        try {
+            return Log.getStackTraceString(ex);
+        } finally {
+            tracing.remove();
+        }
+    }
+
+    static boolean isTracing() {
+        return tracing.get() != null;
+    }
+
     // Called by the catch of every callback, where an error would reach the hooked method, see ModernBackend
     static void log(Throwable ex) {
         if (!XLog.enabled())
             return;
         try {
-            XLog.e(TAG, Log.getStackTraceString(ex));
+            XLog.e(TAG, trace(ex));
             XBackend b = backend;
             if (b != null)
                 b.log(ex);
@@ -926,7 +944,7 @@ class XCore {
     // A report of the engine about the start of an app, for the service and the user
     private void reportStart(Context context, String packageName, int uid, Throwable failure, String text) {
         Bundle data = new Bundle();
-        data.putString("exception", "Exception:\n" + Log.getStackTraceString(failure) + "\n" +
+        data.putString("exception", "Exception:\n" + trace(failure) + "\n" +
                 "\nPackage:\n" + packageName + ":" + uid + "\n\n" + text + "\n");
         report(context, ENGINE_HOOK, null, "install", data);
         // An app without hooks makes no hooked call which would send it, also not after the start of the main thread
@@ -969,6 +987,9 @@ class XCore {
         // missing, like of an SDK the app does not have, which all hooks of it name
         Map<String, Script> scripts = new HashMap<>();
         Map<String, Object> classes = new HashMap<>();
+        // The methods are hooked together at the end, with what follows for the hooks of each
+        XBackend.Batch batch = backend.batch();
+        Map<Member, List<XHook>> targets = new LinkedHashMap<>();
         for (final XHook hook : installOrder(assigned.hooks))
             try {
                 if (!hook.isAvailable(assigned.versionCode))
@@ -976,29 +997,55 @@ class XCore {
 
                 // Errors of the install are reported below, those of a script while it runs by reportError
                 Script script = (hook.script != null ? hook.script : scripts.computeIfAbsent(hook.getLuaScript(), Script::new));
-                install(context, hook, script, assigned.settings, classes);
+                install(context, hook, script, assigned.settings, classes, batch, targets);
             } catch (Throwable ex) {
-                if (hook.isOptional() &&
-                        (ex instanceof NoSuchFieldException ||
-                                ex instanceof NoSuchMethodException ||
-                                ex instanceof ClassNotFoundException ||
-                                ex instanceof NoClassDefFoundError))
-                    XLog.i(TAG, "Optional hook=" + hook.getId() + ": " + ex.getClass().getName() + ": " + ex.getMessage());
-                else {
-                    XLog.e(TAG, hook.getId() + ": " + Log.getStackTraceString(ex));
-
-                    // Report install error
-                    Bundle data = new Bundle();
-                    data.putString("exception", ex instanceof LuaError ? ex.getMessage() : Log.getStackTraceString(ex));
-                    report(context, hook.getId(), null, "install", data);
-                }
+                notInstalled(context, hook, ex);
             }
+        installTargets(context, batch, targets);
         // The hooks keep their script, which would keep the runtime of its filter
         for (Script script : scripts.values())
             script.evaluation = null;
         for (XHook hook : assigned.hooks)
             if (hook.script != null)
                 hook.script.evaluation = null;
+    }
+
+    // Hooks the methods of a batch, then deoptimizes the callers of each hook, which can be hooked methods too
+    private void installTargets(Context context, XBackend.Batch batch, Map<Member, List<XHook>> targets) {
+        // What the framework does to hook the methods, like making a class loader which looks at files, is no call of the
+        // app: the hooks installed before skip it like the engine's own calls, so their scripts do not run for it
+        enterService();
+        try {
+            Map<Member, Throwable> failed = batch.install();
+            for (Map.Entry<Member, List<XHook>> target : targets.entrySet()) {
+                Throwable failure = failed.get(target.getKey());
+                for (XHook hook : target.getValue())
+                    if (failure == null) {
+                        deoptimize(context, hook);
+                        deoptimizeBridges(hook, target.getKey());
+                    } else
+                        notInstalled(context, hook, failure);
+            }
+        } finally {
+            leaveService();
+        }
+    }
+
+    private void notInstalled(Context context, XHook hook, Throwable ex) {
+        if (hook.isOptional() &&
+                (ex instanceof NoSuchFieldException ||
+                        ex instanceof NoSuchMethodException ||
+                        ex instanceof ClassNotFoundException ||
+                        ex instanceof NoClassDefFoundError))
+            XLog.i(TAG, "Optional hook=" + hook.getId() + ": " + ex.getClass().getName() + ": " + ex.getMessage());
+        else {
+            XLog.e(TAG, hook.getId() + ": " + trace(ex));
+
+            // Report install error
+            Bundle data = new Bundle();
+            data.putString("exception", ex instanceof LuaError ? ex.getMessage() : trace(ex));
+            report(context, hook.getId(), null, "install", data);
+        }
     }
 
     // The hooks of the file system last: the framework makes a class loader for each method it hooks, which looks at
@@ -1202,8 +1249,8 @@ class XCore {
     }
 
     // Hook the method or field of the definition
-    private void install(Context context, XHook hook, Script script, Map<String, String> settings,
-                         Map<String, Object> classes) throws Throwable {
+    private void install(Context context, XHook hook, Script script, Map<String, String> settings, Map<String, Object> classes,
+                         XBackend.Batch batch, Map<Member, List<XHook>> targets) throws Throwable {
         ClassLoader loader = context.getClassLoader();
         Class<?> cls = resolveClass(hook.getResolvedClassName(), loader, classes);
 
@@ -1219,7 +1266,7 @@ class XCore {
             field.setAccessible(true);
             installField(context, hook, script, settings, field);
         } else
-            installMethod(context, hook, script, settings, member);
+            installMethod(context, hook, script, settings, member, batch, targets);
     }
 
     // Static fields are changed once, by the after function
@@ -1251,7 +1298,8 @@ class XCore {
     }
 
     private void installMethod(final Context context, final XHook hook, final Script script,
-                               final Map<String, String> settings, final Member member) throws Throwable {
+                               final Map<String, String> settings, final Member member, XBackend.Batch batch,
+                               Map<Member, List<XHook>> targets) throws Throwable {
         // The installation runs the functions filter and shared of a script, which most scripts do not have: the scripts
         // of the app which have not are compiled or loaded, and run for their functions, by the first call of the hook on a
         // thread, so only the work of the scripts of the hooks which the app never calls is deferred, which are most; each
@@ -1358,24 +1406,16 @@ class XCore {
                 }
             }
         };
-        // What the framework does to hook the method, like making a class loader which looks at files, is no call of the
-        // app: the hooks installed before skip it like the engine's own calls, so their scripts do not run for it
+        // The batch may hook the method already, see installTargets
         enterService();
         try {
-            backend.hook(member, callback);
+            batch.hook(member, callback);
         } finally {
             leaveService();
         }
+        targets.computeIfAbsent(member, m -> new ArrayList<>()).add(hook);
         if (once)
             sharedHooks.computeIfAbsent(member, m -> ConcurrentHashMap.newKeySet()).add(script.key());
-        // The same for the framework deoptimizing the callers
-        enterService();
-        try {
-            deoptimize(context, hook);
-            deoptimizeBridges(hook, member);
-        } finally {
-            leaveService();
-        }
     }
 
     // A method of the object in a static field, like createFromParcel of a Parcelable.Creator, has a bridge with the erased
@@ -1402,7 +1442,7 @@ class XCore {
         } catch (Throwable exex) {
             try {
                 if (XLog.enabled())
-                    XLog.e(TAG, hook.getId() + " " + function + ": " + Log.getStackTraceString(exex));
+                    XLog.e(TAG, hook.getId() + " " + function + ": " + trace(exex));
             } catch (Throwable ignored) {
             }
         }
@@ -1840,7 +1880,7 @@ class XCore {
     }
 
     // The text of an exception; not final, since the one of android.jar gives none in the tests
-    static Function<Throwable, String> stackTrace = Log::getStackTraceString;
+    static Function<Throwable, String> stackTrace = XCore::trace;
 
     // Scripts return whether they restricted something, optionally with the old and new value;
     // the data is what XProvider.Report.write stores

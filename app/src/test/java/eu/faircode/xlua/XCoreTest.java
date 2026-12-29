@@ -64,6 +64,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -113,6 +114,8 @@ public class XCoreTest {
                     }
                     if ("getApiVersion".equals(m.getName()))
                         return XposedInterface.API_102;
+                    if ("getModuleApplicationInfo".equals(m.getName()))
+                        return new ApplicationInfo();
                     // The default value of the type, null for objects and void
                     return (m.getReturnType().isPrimitive() && m.getReturnType() != void.class
                             ? Array.get(Array.newInstance(m.getReturnType(), 1), 0) : null);
@@ -642,6 +645,9 @@ public class XCoreTest {
     private final List<Member> deoptimized = new ArrayList<>();
     private final List<Throwable> cleaned = new ArrayList<>(); // By hideHooks
     private boolean cannotDeoptimize = false;
+    // What the methods of a batch cannot be hooked for, or null to hook them one by one
+    private Map<Member, Throwable> refused = null;
+    private int batches = 0;
     private final List<String> logged = Collections.synchronizedList(new ArrayList<>());
     // Run by the backend before it hooks a method, which tests make wait for other threads
     private volatile Runnable gate = null;
@@ -774,6 +780,32 @@ public class XCoreTest {
             }
 
             @Override
+            public Batch batch() {
+                if (refused == null)
+                    return XBackend.super.batch();
+                Map<Member, List<Callback>> added = new LinkedHashMap<>();
+                return new Batch() {
+                    @Override
+                    public void hook(Member member, Callback callback) {
+                        added.computeIfAbsent(member, m -> new ArrayList<>()).add(callback);
+                    }
+
+                    @Override
+                    public Map<Member, Throwable> install() {
+                        batches++;
+                        assertTrue(XCore.inService());
+                        assertEquals(Collections.emptyList(), deoptimized);
+                        for (Member member : added.keySet())
+                            if (!refused.containsKey(member)) {
+                                members.add(member);
+                                callbacks.addAll(added.get(member));
+                            }
+                        return refused;
+                    }
+                };
+            }
+
+            @Override
             public void log(String message) {
                 logged.add(message);
             }
@@ -825,10 +857,17 @@ public class XCoreTest {
                 " \"author\": \"Test\", \"className\": \"" + Target.class.getName() + "\", \"parameterTypes\": []," +
                 " \"minSdk\": 1, \"usage\": " + usage + ", \"luaScript\": \"\"" + attributes + "}");
         Method installMethod = XCore.class.getDeclaredMethod("installMethod",
-                Context.class, XHook.class, XCore.Script.class, Map.class, Member.class);
+                Context.class, XHook.class, XCore.Script.class, Map.class, Member.class, XBackend.Batch.class, Map.class);
         installMethod.setAccessible(true);
+        Method installTargets = XCore.class.getDeclaredMethod("installTargets", Context.class, XBackend.Batch.class, Map.class);
+        installTargets.setAccessible(true);
+        Field backend = XCore.class.getDeclaredField("backend");
+        backend.setAccessible(true);
+        XBackend.Batch batch = ((XBackend) backend.get(null)).batch();
+        Map<Member, List<XHook>> targets = new LinkedHashMap<>();
         try {
-            installMethod.invoke(core, context, hook, script, new HashMap<String, String>(), member);
+            installMethod.invoke(core, context, hook, script, new HashMap<String, String>(), member, batch, targets);
+            installTargets.invoke(core, context, batch, targets);
         } catch (InvocationTargetException ex) {
             if (ex.getCause() instanceof Exception)
                 throw (Exception) ex.getCause();
@@ -2216,6 +2255,35 @@ public class XCoreTest {
         assertEquals(installed + 1, callbacks.size());
         assertEquals(1, Gate.chunks);
         assertNull(script.evaluation);
+    }
+
+    // The hooks of an app are installed as one batch, then the callers of those which could be are deoptimized; a method
+    // which could not be hooked is reported for each of its hooks
+    @Test
+    @SuppressWarnings("unchecked")
+    public void hooksAreInstalledInOneBatch() throws Throwable {
+        List<XHook> hooks = new ArrayList<>();
+        for (String name : new String[]{"get/first", "get/second", "inherited/third"})
+            hooks.add(XHook.fromJSON("{\"collection\": \"Test\", \"group\": \"Test.Group\", \"name\": \"" + name + "\"," +
+                    " \"author\": \"Test\", \"className\": \"" + Target.class.getName() + "\", \"methodName\": \"" +
+                    name.substring(0, name.indexOf('/')) + "\", \"parameterTypes\": [], \"minSdk\": 0, \"luaScript\": \"\"," +
+                    " \"deoptimize\": [\"" + (name.startsWith("get") ? First.class : Target.class).getName() + ".<init>\"]}"));
+        Method get = Target.class.getMethod("get");
+        refused = Collections.singletonMap(get, new IllegalStateException("refused"));
+        XCore.onMainThread = () -> true; // Whose reports wait
+        Method installAll = XCore.class.getDeclaredMethod("installAll", Context.class, XCore.Assigned.class);
+        installAll.setAccessible(true);
+        installAll.invoke(core, context, new XCore.Assigned(hooks, new HashMap<>(), 1));
+
+        assertEquals(1, batches);
+        assertEquals(Collections.singletonList(Target.class.getMethod("inherited")), members);
+        assertEquals(1, callbacks.size());
+        assertEquals(Collections.singletonList(Target.class.getDeclaredConstructor()), deoptimized);
+        assertFalse(XCore.inService());
+        Field queue = XCore.class.getDeclaredField("queue");
+        queue.setAccessible(true);
+        assertEquals(new HashSet<>(Arrays.asList(hooks.get(0).getId(), hooks.get(1).getId())),
+                ((Map<String, Map<String, Bundle>>) queue.get(core)).get("*:install").keySet());
     }
 
     // The classes of the hooks of an app are looked up once, also those which are missing, like of an SDK it does not have

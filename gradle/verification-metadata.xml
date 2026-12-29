@@ -1650,6 +1650,14 @@
             <sha256 value="c71555751e57e0ef912870e8ac9625ae782502a6a5b9c19ccf83b2a97d8b26bd" origin="Maven Central, matches its published sha1"/>
          </artifact>
       </component>
+      <component group="com.google.prefab" name="cli" version="2.1.0">
+         <artifact name="cli-2.1.0-all.jar">
+            <sha256 value="e219c8cd6bfd9ff71503a57c6af34b9ba060f03525cc3e58330dee53245a5ed6" origin="Google Maven, matches its published sha1"/>
+         </artifact>
+         <artifact name="cli-2.1.0.pom">
+            <sha256 value="110661a35386802ab731d11a0ea050444fc3c9f31c936f31a3ad58bf843be30f" origin="Google Maven, matches its published sha1"/>
+         </artifact>
+      </component>
       <component group="com.google.protobuf" name="protobuf-bom" version="3.25.5">
          <artifact name="protobuf-bom-3.25.5.pom">
             <sha256 value="080e2984173238b50e064c226afffbb1b0233520295c790a7fd3d6ae4593f063" origin="Maven Central, matches its published sha1"/>
@@ -2616,6 +2624,14 @@
          </artifact>
          <artifact name="stax-ex-1.8.1.pom">
             <sha256 value="8fc84f36ce6da6ce8c893b6538199a7f69a69a0706d9b17a3ee6a3a09452eed6" origin="Maven Central, matches its published sha1"/>
+         </artifact>
+      </component>
+      <component group="org.lsposed.libcxx" name="libcxx" version="30.0.16248370">
+         <artifact name="libcxx-30.0.16248370.aar">
+            <sha256 value="8bb6839964cdd5b814255c2674a9bb4a7ba5a6b2e15284c307694a571e8d5f7c" origin="Maven Central, matches its published sha1"/>
+         </artifact>
+         <artifact name="libcxx-30.0.16248370.module">
+            <sha256 value="22340236014571b995837c89974ddd307ef1723f97545509ec4d81721ad0f2fb" origin="Maven Central, matches its published sha1"/>
          </artifact>
       </component>
       <component group="org.opentest4j" name="opentest4j" version="1.3.0">

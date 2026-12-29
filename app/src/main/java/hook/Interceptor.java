@@ -19,6 +19,12 @@
 
 package hook;
 
+import java.lang.reflect.Executable;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.Arrays;
+
 import io.github.libxposed.api.XposedInterface;
 
 // The only code of Doppel which stays on the stack while a hooked method runs. There an app can find it: in a stack trace
@@ -29,8 +35,8 @@ import io.github.libxposed.api.XposedInterface;
 public final class Interceptor implements XposedInterface.Hooker {
     // The hooks of a method
     public interface Hooks {
-        // Runs what the hooks do before the method
-        Call before(XposedInterface.Chain chain);
+        // Runs what the hooks do before the method, with null as the object of a static one
+        Call before(Object thisObject, Object[] args);
     }
 
     // One call of the method
@@ -43,14 +49,43 @@ public final class Interceptor implements XposedInterface.Hooker {
     }
 
     private final Hooks hooks;
+    private final boolean isStatic;
+    // The original method, set by the library before it hooks the method, see BatchLibrary; null with the framework
+    @SuppressWarnings("unused")
+    private Method backup;
 
-    public Interceptor(Hooks hooks) {
+    public Interceptor(Executable method, Hooks hooks) {
         this.hooks = hooks;
+        this.isStatic = Modifier.isStatic(method.getModifiers());
+    }
+
+    // Whether the library hooked the method
+    public boolean isInstalled() {
+        return backup != null;
+    }
+
+    // Called by the stub of the library in place of the method, with its object first unless it is static
+    @SuppressWarnings("unused")
+    public Object intercept(Object[] all) throws Throwable {
+        Object thisObject = (isStatic ? null : all[0]);
+        Call call = hooks.before(thisObject, isStatic ? all : Arrays.copyOfRange(all, 1, all.length));
+        Object[] args = call.getArgs();
+        Object result = null;
+        Throwable thrown = null;
+        if (args != null)
+            try {
+                result = backup.invoke(thisObject, args);
+            } catch (InvocationTargetException ex) {
+                thrown = ex.getCause();
+            } catch (Throwable ex) {
+                thrown = ex;
+            }
+        return call.after(result, thrown);
     }
 
     @Override
     public Object intercept(XposedInterface.Chain chain) throws Throwable {
-        Call call = hooks.before(chain);
+        Call call = hooks.before(chain.getThisObject(), chain.getArgs().toArray());
         Object[] args = call.getArgs();
         Object result = null;
         Throwable thrown = null;

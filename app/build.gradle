@@ -53,6 +53,7 @@ android {
             minorApiLevel = 1
         }
     }
+    ndkVersion = libs.versions.ndk.get()
 
     defaultConfig {
         applicationId = 'sk.akano12.doppel'
@@ -62,6 +63,23 @@ android {
         versionName = '2.4'
         // Tests on a device of what needs Android itself: SQLite and the service, see src/androidTest
         testInstrumentationRunner = 'androidx.test.runner.AndroidJUnitRunner'
+
+        // The library which hooks the methods of an app at once, see src/main/cpp; no x86, which only old emulators have,
+        // where the framework hooks them
+        externalNativeBuild {
+            cmake {
+                targets 'batch'
+                abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64'
+                arguments '-DANDROID_STL=none', '-DCMAKE_BUILD_TYPE=MinSizeRel'
+            }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file('src/main/cpp/CMakeLists.txt')
+            version = libs.versions.cmake.get()
+        }
     }
 
     base {
@@ -80,6 +98,13 @@ android {
     }
 
     buildTypes {
+        debug {
+            externalNativeBuild {
+                cmake {
+                    arguments '-DBATCH_LOG=ON'
+                }
+            }
+        }
         release {
             minifyEnabled = true
             shrinkResources = true
@@ -92,6 +117,8 @@ android {
     buildFeatures {
         buildConfig = true
         compose = true
+        // The headers and libraries for src/main/cpp in the dependencies
+        prefab = true
     }
 
     kotlin {
@@ -168,6 +195,9 @@ dependencies {
 
     // Provided at runtime by LSPosed or Vector: https://github.com/libxposed/api
     compileOnly libs.libxposed.api
+
+    // Of src/main/cpp, linked into its library
+    implementation libs.libcxx
 
     testImplementation libs.junit
     testImplementation libs.libxposed.api
