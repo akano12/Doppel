@@ -131,14 +131,23 @@ final class Data {
         }
     }
 
+    // The service gave no answer. The message is for the log: system server calls too, which has other resources; the
+    // screens say it in the language of the app, see Ui.describe
+    static class NoAnswerException extends IllegalStateException {
+        private static final long serialVersionUID = 1L;
+
+        NoAnswerException(String method) {
+            super("No answer of the service to " + method + ", see the system log");
+        }
+    }
+
     // The service answers each call it did with a Bundle; it answers none when it failed, which it logs, or refused the
     // caller, and throws an illegal argument (see XCore.serve); no answer must not look like a call which was done, like
     // a setting which was saved
     private static Bundle call(Context context, String method, Bundle args) {
         Bundle result = context.getContentResolver().call(XProvider.getURI(), XProvider.METHOD, method, args);
         if (result == null)
-            // Not a text of the app: system server calls too, which has other resources
-            throw new IllegalStateException("No answer of the service to " + method + ", see the system log");
+            throw new NoAnswerException(method);
         return result;
     }
 
@@ -155,7 +164,7 @@ final class Data {
         Cursor cursor = context.getContentResolver()
                 .query(XProvider.getURI(), new String[]{XProvider.COLUMN + method}, null, selection, null);
         if (cursor == null)
-            throw new IllegalStateException("No answer of the service to " + method + ", see the system log");
+            throw new NoAnswerException(method);
         return cursor;
     }
 

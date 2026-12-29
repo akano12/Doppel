@@ -5,6 +5,7 @@
     <string name="title_deny">我不同意</string>
 
     <string name="title_all">全部</string>
+    <string name="title_all_apps">所有应用</string>
 
     <string name="title_notify_new">新应用通知</string>
     <string name="title_restrict_new">限制新应用</string>
@@ -100,7 +101,6 @@
     <string name="title_hook_overridden">自定义（替换内置）</string>
     <string name="title_hook_disabled">已停用</string>
     <string name="title_hook_edit_builtin">保存内置 Hook 会创建一个自定义副本。移除该副本即可恢复内置 Hook。</string>
-    <string name="msg_hook_saved">已保存，重启应用后生效</string>
     <string name="msg_hook_saved_as">已另存为 %1$s，%2$s 保持不变</string>
     <string name="msg_hook_replaces">%1$s 已存在。保存将替换它及其脚本。</string>
     <string name="msg_delete_sure">移除“%1$s”？其脚本将被永久删除。</string>
@@ -114,7 +114,7 @@
         <item quantity="other">限制 %1$d 个应用</item>
     </plurals>
     <plurals name="title_changes">
-        <item quantity="other">%d 项更改</item>
+        <item quantity="other">%1$d 项更改</item>
     </plurals>
     <plurals name="title_restore_settings">
         <item quantity="other">%1$d 项设置</item>
@@ -143,7 +143,7 @@
         <item quantity="other">已跳过 %1$d 项已不存在的 Hook 的限制</item>
     </plurals>
     <plurals name="title_restore_completed">
-        <item quantity="other">按备份中限制的分组，补充了 %1$d 项自备份以来新增、移动或适用于更多应用的 Hook 的限制</item>
+        <item quantity="other">已为自备份以来受限分组中新增的 Hook 添加 %1$d 项限制</item>
     </plurals>
     <plurals name="title_restore_partial">
         <item quantity="other">%1$d 个分组部分受限：备份无法得知此后新增了哪些 Hook，请查看各应用的页面</item>
@@ -151,19 +151,19 @@
     <string name="title_restore_stopped">为使限制生效而停止的应用：%1$s</string>
     <string name="title_restore_reboot">重启设备以应用以下应用的限制：%1$s</string>
     <string name="msg_restore_sure">要从此备份恢复设置、自定义 Hook 和限制吗？同名的现有值将被替换。</string>
-    <string name="msg_restore_scripts">这些 Hook 附带脚本，脚本在其限制的应用内以该应用的权限运行；限制 Android 本身时，脚本在 system server 内以系统权限运行。请只恢复你信任的备份。%1$s</string>
+    <string name="msg_restore_scripts">这些 Hook 包含脚本。脚本在其限制的应用内以该应用的权限运行。限制 Android 本身的 Hook 在 system server 内以系统权限运行。请只恢复你信任的备份。%1$s</string>
     <string name="msg_restore_android">此备份会限制 Android 本身。限制它的 Hook 脚本在 system server 内以系统权限运行，可以读取设备上的所有数据，或导致无限重启。请只恢复你信任的备份。</string>
     <string name="msg_error">错误：%1$s</string>
     <string name="msg_error_unknown">出了点问题。详情请查看应用日志。</string>
 
-    <string name="msg_no_service">模块未运行或已更新</string>
+    <string name="msg_no_service">模块未运行，或更新后未重启设备</string>
     <string name="msg_review_settings">检查隐私设置</string>
     <string name="msg_usage">已限制“%1$s”</string>
     <string name="msg_exception">%1$s 中出错</string>
     <string name="msg_data_lost">Doppel 的数据已损坏并被删除</string>
     <string name="msg_data_lost_hint">应用不再受限制。恢复备份以找回你的设置。</string>
     <string name="msg_data_failed">Doppel 无法加载其数据</string>
-    <string name="msg_data_failed_hint">现在启动的受限应用将在没有限制的情况下运行，直到数据加载完成后再次启动。原因请查看系统日志。</string>
+    <string name="msg_data_failed_hint">现在启动的受限应用将在没有限制的情况下运行。请重启设备。如果再次出现，请在系统日志中查看原因。</string>
     <string name="msg_no_browser">没有可用于打开链接的浏览器</string>
     <string name="msg_no_picker">没有可用于选择文件的应用</string>
 
@@ -187,7 +187,6 @@
     <string name="section_apps_attention">需要注意</string>
     <string name="section_apps_new">最近安装</string>
     <string name="section_apps_recent">最近限制</string>
-    <string name="section_apps_all">所有应用</string>
     <string name="title_review_error">有 Hook 失败</string>
     <string name="title_installed_ago">安装时间：%1$s</string>
     <string name="title_review">检查</string>
@@ -309,7 +308,7 @@
     <string name="title_scope_hint">将 Doppel 加载到应用中，使其限制生效</string>
     <string name="msg_scope_requested">请批准框架添加该应用的请求</string>
     <string name="msg_scope_failed">无法更改作用域：%1$s</string>
-    <string name="title_not_in_scope">无作用域</string>
+    <string name="title_not_in_scope">不在作用域</string>
     <string name="title_not_in_scope_hint">已限制，但不在框架作用域中：不会应用任何限制</string>
     <string name="title_scope_needed">开启后才能限制此应用</string>
     <string name="title_add_to_scope">添加到作用域</string>
@@ -342,7 +341,6 @@
     <string name="menu_launch">打开应用</string>
     <string name="menu_app_info">应用信息</string>
     <string name="menu_view_log">查看活动</string>
-    <string name="title_log">活动</string>
     <string name="msg_stopped">已停止 %1$s</string>
     <string name="msg_app_not_found">未找到应用 %1$s</string>
     <string name="msg_cannot_open">%1$s 没有可打开的界面</string>
@@ -391,9 +389,9 @@
     <string name="title_hook_unavailable">不适用于此 Android</string>
     <string name="title_no_custom_hooks">没有自定义 Hook</string>
     <string name="msg_no_hooks_file">此文件中没有 Hook</string>
-    <string name="msg_import_replaces">这些 Hook 会用自己的脚本替换所有拥有它们的应用中的内置 Hook，包括已在使用它们的应用以及 Android 本身（system server，其脚本在其中以系统权限运行）。移除它们即可恢复内置 Hook。%1$s</string>
+    <string name="msg_import_replaces">这些 Hook 会用自己的脚本替换内置 Hook。这适用于所有受其限制的应用，也包括 Android 本身，其脚本在 system server 内以系统权限运行。移除这些 Hook 即可恢复内置 Hook。%1$s</string>
     <string name="msg_import_existing">这些 Hook 已存在。导入将替换它们及其脚本。%1$s</string>
-    <string name="msg_import_scripts">这些 Hook 是新的。它们附带脚本，脚本在其限制的应用内以该应用的权限运行；限制 Android 本身时，脚本在 system server 内以系统权限运行。请只导入你信任的 Hook。%1$s</string>
+    <string name="msg_import_scripts">这些 Hook 是新的。它们包含脚本，脚本在其限制的应用内以该应用的权限运行。限制 Android 本身的 Hook 在 system server 内以系统权限运行。请只导入你信任的 Hook。%1$s</string>
     <string name="title_restore_replaced">被自定义 Hook 替换的内置 Hook：%1$s</string>
     <string name="msg_import_backup">此文件是备份，请在设置中恢复</string>
     <plurals name="title_hooks_summary">
@@ -464,9 +462,6 @@
     <string name="msg_removed">已移除 %1$s</string>
     <string name="title_replaces_builtin">替换内置</string>
     <string name="title_download_meta">%1$s · v%2$d · %3$s</string>
-    <plurals name="title_definition_count">
-        <item quantity="other">%1$d 个 Hook</item>
-    </plurals>
     <plurals name="title_installed_count">
         <item quantity="other">已安装 %1$d 个</item>
     </plurals>
@@ -513,15 +508,14 @@
     <string name="msg_install_replaces">此 Hook 会替换内置 Hook %1$s。移除它即可恢复内置 Hook。</string>
     <string name="msg_install_overlaps">此 Hook 修改的方法与下方的 Hook 相同。对于限制了其分组的应用，两者会先后运行，因此一个可能撤消或破坏另一个所做的更改：</string>
 
-    <string name="title_all_apps">所有应用</string>
     <string name="title_values_global_hint">由没有自有值的受限应用使用。更改在应用启动时生效。</string>
     <string name="title_randomize_field">随机生成%1$s</string>
     <string name="title_mode_inherit">所有应用</string>
     <string name="title_mode_fixed">固定</string>
     <string name="title_mode_boot">每次开机</string>
     <string name="title_mode_all">所有应用相同</string>
-    <string name="title_box_boot">每次设备重启后更新，每个应用开发者各不相同；保存了该值的应用可以察觉</string>
-    <string name="title_box_boot_all">每次设备重启后更新，所有应用相同；保存了该值的应用可以察觉</string>
+    <string name="title_box_boot">每次设备重启后更新，每个应用开发者各不相同。保存了旧值的应用可以察觉变化。</string>
+    <string name="title_box_boot_all">每次设备重启后更新，所有应用相同。保存了旧值的应用可以察觉变化。</string>
     <string name="title_box_inherit_fixed">所有应用固定</string>
     <string name="title_box_inherit_boot">所有应用每次开机更新，每个应用开发者一个；在设备重启前，此应用获得：</string>
     <string name="title_box_inherit_boot_all">每次开机更新，所有应用相同；在设备重启前，此应用获得：</string>
@@ -559,10 +553,8 @@
     <string name="title_module_active">模块已激活</string>
     <string name="title_version">Doppel %1$s (%2$d)</string>
     <string name="title_status_service">服务</string>
-    <string name="title_status_hooks">Hook</string>
     <string name="title_status_android">Android</string>
     <string name="section_new_apps">新应用</string>
-    <string name="section_hooks">Hook</string>
     <string name="section_appearance">外观</string>
     <string name="section_data">数据</string>
     <string name="section_about">关于</string>
@@ -683,9 +675,9 @@
     <string name="group_desc_read_clipboard">剪贴板内容</string>
     <string name="group_desc_learn_typing">键盘从应用内的输入中学习的内容；会要求键盘不要学习，但键盘可能忽略此要求</string>
     <string name="group_desc_detect_screen">应用会获知的截屏、录屏以及投屏到其他显示屏</string>
-    <string name="group_desc_read_debugging">开发者选项以及 USB 或无线调试是否开启，以及 su 和 Magisk</string>
+    <string name="group_desc_read_debugging">开发者选项以及 USB 或无线调试是否开启，以及 su、Magisk 和 Xposed 的痕迹</string>
     <string name="group_desc_read_resources">内存和存储的精确大小及可用空间，可用于识别设备</string>
-    <string name="group_desc_read_settings">窗口动画缩放、屏幕超时和闹钟铃声等设置，可用于识别设备</string>
+    <string name="group_desc_read_settings">窗口动画缩放、自动熄屏时间和闹钟铃声等设置，可用于识别设备</string>
     <string name="group_desc_read_identifiers">设备 ID、DRM ID 和广告 ID、序列号、MAC 地址、芯片、SD 卡和存储的 ID</string>
     <string name="group_desc_read_network">WLAN 和移动网络、设备地址、附近的蓝牙和 WLAN 直连设备、网络服务发现</string>
     <string name="group_desc_read_notifications">其他应用的通知</string>
@@ -707,6 +699,7 @@
     <string name="channel_usage">Doppel 限制</string>
 
     <string name="msg_module_version">system server 中的模块版本为 %1$d，此应用版本为 %2$d。请重启设备以加载此应用的模块。</string>
+    <string name="msg_no_answer">Doppel 的服务没有响应。请重试；如果仍然失败，请重启设备。原因请查看系统日志。</string>
     <string name="msg_file_too_large">此文件大于 %1$d MB，Doppel 不会读取</string>
     <string name="msg_unhooked">未应用限制</string>
     <string name="msg_restore_undone">恢复失败并已撤消，未做任何更改：%1$s</string>
@@ -738,8 +731,8 @@
     <string name="title_report_restrictions">限制</string>
     <string name="title_report_versions">版本</string>
     <string name="title_report_text">完整报告</string>
-    <string name="title_report_text_hint">您复制或保存的文本</string>
-    <string name="title_report_left_out">不包含：真实值和伪造值、设备标识符、账号以及手机型号。不会自动发送任何内容。</string>
+    <string name="title_report_text_hint">你复制或保存的文本</string>
+    <string name="title_report_left_out">不包含：真实值和虚假值、设备标识符、账号以及手机型号。不会自动发送任何内容。</string>
     <string name="title_report_counted">没有问题的应用只计入数量。</string>
     <string name="title_copy">复制</string>
     <string name="msg_report_copied">报告已复制</string>

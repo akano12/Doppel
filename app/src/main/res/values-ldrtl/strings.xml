@@ -6,4 +6,6 @@
          is isolated, else the digits of some languages (Latin, Persian) would run the whole text left to right and the
          arrow would point to the old version -->
     <string name="title_version_change" translatable="false">&#x2067;v%1$d&#x2069; ← &#x2067;v%2$d&#x2069;</string>
+    <!-- Zero is a dot in the digits of Arabic, so a dot beside a count would read as one more digit -->
+    <string name="title_part_separator" translatable="false">"، "</string>
 </resources>

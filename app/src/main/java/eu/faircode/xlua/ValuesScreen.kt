@@ -176,7 +176,7 @@ private fun ValuesScreen(state: ValuesState, dispatcher: OnBackPressedDispatcher
     // modes only for the filter, so it is done again when those change while the filter is on
     val visible by remember {
         derivedStateOf {
-            // By the title shown, in the language of the device, or by the key
+            // By the title shown, in the language of the app, or by the key
             val search = query.trim().let { if (it.isEmpty()) null else Ui.Query(it) }
             state.form.sections.map { section ->
                 section.copy(fields = section.fields.filter {

@@ -5,6 +5,7 @@
     <string name="title_deny">Ich lehne ab</string>
 
     <string name="title_all">Alle</string>
+    <string name="title_all_apps">Alle Apps</string>
 
     <string name="title_notify_new">Bei neuen Apps benachrichtigen</string>
     <string name="title_restrict_new">Neue Apps einschränken</string>
@@ -102,7 +103,6 @@
     <string name="title_hook_overridden">Benutzerdefiniert (ersetzt integrierten)</string>
     <string name="title_hook_disabled">Deaktiviert</string>
     <string name="title_hook_edit_builtin">Beim Speichern eines integrierten Hooks entsteht eine benutzerdefinierte Kopie. Durch Entfernen der Kopie wird der integrierte Hook wiederhergestellt.</string>
-    <string name="msg_hook_saved">Gespeichert, starte die Apps neu, um es anzuwenden</string>
     <string name="msg_hook_saved_as">Als %1$s gespeichert, %2$s bleibt unverändert</string>
     <string name="msg_hook_replaces">%1$s existiert bereits. Speichern ersetzt ihn samt seinem Skript.</string>
     <string name="msg_delete_sure">„%1$s“ entfernen? Das Skript wird endgültig gelöscht.</string>
@@ -117,8 +117,8 @@
         <item quantity="other">Schränkt %1$d Apps ein</item>
     </plurals>
     <plurals name="title_changes">
-        <item quantity="one">%d Änderung</item>
-        <item quantity="other">%d Änderungen</item>
+        <item quantity="one">%1$d Änderung</item>
+        <item quantity="other">%1$d Änderungen</item>
     </plurals>
     <plurals name="title_restore_settings">
         <item quantity="one">%1$d Einstellung</item>
@@ -155,29 +155,29 @@
         <item quantity="other">%1$d Einschränkungen nicht mehr vorhandener Hooks ausgelassen</item>
     </plurals>
     <plurals name="title_restore_completed">
-        <item quantity="one">%1$d Einschränkung eines seit der Sicherung hinzugekommenen, verschobenen oder auf mehr Apps anwendbaren Hooks, für die damals eingeschränkten Gruppen</item>
-        <item quantity="other">%1$d Einschränkungen von seit der Sicherung hinzugekommenen, verschobenen oder auf mehr Apps anwendbaren Hooks, für die damals eingeschränkten Gruppen</item>
+        <item quantity="one">%1$d Einschränkung hinzugefügt, für einen Hook, der seit der Sicherung neu in einer eingeschränkten Gruppe ist</item>
+        <item quantity="other">%1$d Einschränkungen hinzugefügt, für Hooks, die seit der Sicherung neu in eingeschränkten Gruppen sind</item>
     </plurals>
     <plurals name="title_restore_partial">
-        <item quantity="one">%1$d Gruppe teilweise eingeschränkt: Die Sicherung verrät nicht, welche Hooks seitdem hinzugekommen sind, siehe die Seiten der Apps</item>
-        <item quantity="other">%1$d Gruppen teilweise eingeschränkt: Die Sicherung verrät nicht, welche Hooks seitdem hinzugekommen sind, siehe die Seiten der Apps</item>
+        <item quantity="one">%1$d Gruppe teilweise eingeschränkt. Die Sicherung verrät nicht, welche Hooks seitdem hinzugekommen sind: Prüfe die Seiten der Apps</item>
+        <item quantity="other">%1$d Gruppen teilweise eingeschränkt. Die Sicherung verrät nicht, welche Hooks seitdem hinzugekommen sind: Prüfe die Seiten der Apps</item>
     </plurals>
     <string name="title_restore_stopped">Apps beendet, damit ihre Einschränkungen gelten: %1$s</string>
     <string name="title_restore_reboot">Starte das Gerät neu, um die Einschränkungen anzuwenden für: %1$s</string>
     <string name="msg_restore_sure">Einstellungen, benutzerdefinierte Hooks und Einschränkungen aus dieser Sicherung wiederherstellen? Vorhandene Werte mit gleichem Namen werden ersetzt.</string>
-    <string name="msg_restore_scripts">Diese Hooks bringen Skripte mit, die innerhalb der eingeschränkten Apps mit deren Rechten laufen; beim Einschränken von Android selbst laufen sie im System-Server mit den Rechten des Systems. Stelle nur Sicherungen wieder her, denen du vertraust.%1$s</string>
+    <string name="msg_restore_scripts">Diese Hooks enthalten Skripte. Sie laufen innerhalb der eingeschränkten Apps, mit deren Rechten. Hooks, die Android selbst einschränken, laufen im System-Server, mit den Rechten des Systems. Stelle nur Sicherungen wieder her, denen du vertraust.%1$s</string>
     <string name="msg_restore_android">Diese Sicherung schränkt Android selbst ein. Die Skripte der Hooks, die es einschränken, laufen im System-Server mit den Rechten des Systems und können alle Daten des Geräts lesen oder einen Bootloop verursachen. Stelle nur Sicherungen wieder her, denen du vertraust.</string>
     <string name="msg_error">Fehler: %1$s</string>
     <string name="msg_error_unknown">Etwas ist schiefgelaufen. Das Protokoll der App enthält die Details.</string>
 
-    <string name="msg_no_service">Modul läuft nicht oder wurde aktualisiert</string>
+    <string name="msg_no_service">Modul läuft nicht oder wurde ohne Neustart aktualisiert</string>
     <string name="msg_review_settings">Datenschutzeinstellungen prüfen</string>
     <string name="msg_usage">„%1$s“ eingeschränkt</string>
     <string name="msg_exception">Fehler in %1$s</string>
     <string name="msg_data_lost">Die Daten von Doppel waren beschädigt und wurden gelöscht</string>
     <string name="msg_data_lost_hint">Apps werden nicht mehr eingeschränkt. Stelle eine Sicherung wieder her, um deine Einstellungen zurückzubekommen.</string>
     <string name="msg_data_failed">Doppel konnte seine Daten nicht laden</string>
-    <string name="msg_data_failed_hint">Eingeschränkte Apps, die jetzt starten, laufen ohne ihre Einschränkungen, bis sie nach dem Laden der Daten erneut gestartet werden. Das Systemprotokoll nennt den Grund.</string>
+    <string name="msg_data_failed_hint">Eingeschränkte Apps, die jetzt starten, laufen ohne ihre Einschränkungen. Starte das Gerät neu. Kommt diese Meldung wieder, nennt das Systemprotokoll den Grund.</string>
     <string name="msg_no_browser">Kein Browser zum Öffnen des Links verfügbar</string>
     <string name="msg_no_picker">Keine App zum Auswählen einer Datei verfügbar</string>
 
@@ -201,7 +201,6 @@
     <string name="section_apps_attention">Erfordert Aufmerksamkeit</string>
     <string name="section_apps_new">Kürzlich installiert</string>
     <string name="section_apps_recent">Kürzlich eingeschränkt</string>
-    <string name="section_apps_all">Alle Apps</string>
     <string name="title_review_error">Ein Hook ist fehlgeschlagen</string>
     <string name="title_installed_ago">Installiert · %1$s</string>
     <string name="title_review">Prüfen</string>
@@ -341,7 +340,7 @@
     <string name="title_scope_hint">Doppel in die App laden, damit ihre Einschränkungen gelten</string>
     <string name="msg_scope_requested">Bestätige die Anfrage des Frameworks, die App hinzuzufügen</string>
     <string name="msg_scope_failed">Der Geltungsbereich konnte nicht geändert werden: %1$s</string>
-    <string name="title_not_in_scope">Kein Bereich</string>
+    <string name="title_not_in_scope">Nicht im Bereich</string>
     <string name="title_not_in_scope_hint">Eingeschränkt, aber nicht im Framework-Geltungsbereich: Nichts wird angewendet</string>
     <string name="title_scope_needed">Einschalten, um die App einzuschränken</string>
     <string name="title_add_to_scope">Zum Geltungsbereich hinzufügen</string>
@@ -376,7 +375,6 @@
     <string name="menu_launch">App öffnen</string>
     <string name="menu_app_info">App-Info</string>
     <string name="menu_view_log">Aktivität ansehen</string>
-    <string name="title_log">Aktivität</string>
     <string name="msg_stopped">%1$s beendet</string>
     <string name="msg_app_not_found">App %1$s nicht gefunden</string>
     <string name="msg_cannot_open">%1$s hat keinen Bildschirm zum Öffnen</string>
@@ -430,9 +428,9 @@
     <string name="title_hook_unavailable">Nicht auf diesem Android</string>
     <string name="title_no_custom_hooks">Keine benutzerdefinierten Hooks</string>
     <string name="msg_no_hooks_file">Diese Datei enthält keine Hooks</string>
-    <string name="msg_import_replaces">Diese Hooks ersetzen integrierte Hooks durch ihre eigenen Skripte, in allen Apps, die sie haben, auch in Apps, die sie bereits verwenden, und in Android selbst (System-Server, wo ihre Skripte mit den Rechten des Systems laufen). Durch Entfernen werden die integrierten wiederhergestellt.%1$s</string>
+    <string name="msg_import_replaces">Diese Hooks ersetzen integrierte Hooks durch eigene Skripte. Das gilt für alle Apps, die damit eingeschränkt sind, auch für Android selbst, wo die Skripte im System-Server mit den Rechten des Systems laufen. Entfernst du diese Hooks, werden die integrierten wiederhergestellt.%1$s</string>
     <string name="msg_import_existing">Diese Hooks existieren bereits. Importieren ersetzt sie samt ihren Skripten.%1$s</string>
-    <string name="msg_import_scripts">Diese Hooks sind neu. Sie bringen Skripte mit, die innerhalb der eingeschränkten Apps mit deren Rechten laufen; beim Einschränken von Android selbst laufen sie im System-Server mit den Rechten des Systems. Importiere nur Hooks, denen du vertraust.%1$s</string>
+    <string name="msg_import_scripts">Diese Hooks sind neu. Sie enthalten Skripte, die innerhalb der eingeschränkten Apps laufen, mit deren Rechten. Hooks, die Android selbst einschränken, laufen im System-Server, mit den Rechten des Systems. Importiere nur Hooks, denen du vertraust.%1$s</string>
     <string name="title_restore_replaced">Durch benutzerdefinierte ersetzte integrierte Hooks: %1$s</string>
     <string name="msg_import_backup">Diese Datei ist eine Sicherung, stelle sie in den Einstellungen wieder her</string>
     <plurals name="title_hooks_summary">
@@ -504,10 +502,6 @@
     <string name="msg_removed">%1$s entfernt</string>
     <string name="title_replaces_builtin">ersetzt integrierten</string>
     <string name="title_download_meta">%1$s · v%2$d · %3$s</string>
-    <plurals name="title_definition_count">
-        <item quantity="one">%1$d Hook</item>
-        <item quantity="other">%1$d Hooks</item>
-    </plurals>
     <plurals name="title_installed_count">
         <item quantity="one">%1$d installiert</item>
         <item quantity="other">%1$d installiert</item>
@@ -564,15 +558,14 @@
     <string name="msg_install_replaces">Dieser Hook ersetzt den integrierten Hook %1$s. Durch Entfernen wird der integrierte Hook wiederhergestellt.</string>
     <string name="msg_install_overlaps">Dieser Hook patcht dieselbe Methode wie die Hooks unten. Bei Apps, die ihre Gruppen einschränken, laufen beide nacheinander, sodass einer die Änderungen des anderen rückgängig machen oder stören kann:</string>
 
-    <string name="title_all_apps">Alle Apps</string>
     <string name="title_values_global_hint">Wird von eingeschränkten Apps ohne eigene Werte verwendet. Änderungen gelten, wenn eine App startet.</string>
     <string name="title_randomize_field">%1$s zufällig erzeugen</string>
     <string name="title_mode_inherit">Alle Apps</string>
     <string name="title_mode_fixed">Fest</string>
     <string name="title_mode_boot">Bei Gerätestart</string>
     <string name="title_mode_all">Gleich für alle Apps</string>
-    <string name="title_box_boot">Neu nach jedem Geräteneustart, ein anderer für jeden App-Entwickler; eine App, die ihn speichert, kann es bemerken</string>
-    <string name="title_box_boot_all">Neu nach jedem Geräteneustart, derselbe für jede App; eine App, die ihn speichert, kann es bemerken</string>
+    <string name="title_box_boot">Neu nach jedem Geräteneustart, ein anderer für jeden App-Entwickler. Eine App, die den alten gespeichert hat, kann die Änderung bemerken.</string>
+    <string name="title_box_boot_all">Neu nach jedem Geräteneustart, derselbe für jede App. Eine App, die den alten gespeichert hat, kann die Änderung bemerken.</string>
     <string name="title_box_inherit_fixed">Fest für alle Apps</string>
     <string name="title_box_inherit_boot">Bei jedem Gerätestart für alle Apps, einer pro App-Entwickler; bis zum Neustart des Geräts erhält diese App:</string>
     <string name="title_box_inherit_boot_all">Bei jedem Gerätestart, derselbe für alle Apps; bis zum Neustart des Geräts erhält diese App:</string>
@@ -588,8 +581,8 @@
     <string name="section_device">Gerät</string>
     <string name="title_tag_default">Standard</string>
     <string name="title_tag_all_apps">alle Apps</string>
-    <string name="title_value_none">keiner</string>
-    <string name="title_value_android_id_short">einer pro Entwickler</string>
+    <string name="title_value_none">keine</string>
+    <string name="title_value_android_id_short">eine pro Entwickler</string>
     <string name="title_value_not_set">nicht gesetzt</string>
     <string name="title_own_count">Eigene · %1$d</string>
     <string name="title_own_filter">Nur die Werte dieser App</string>
@@ -611,10 +604,8 @@
     <string name="title_module_active">Modul aktiv</string>
     <string name="title_version">Doppel %1$s (%2$d)</string>
     <string name="title_status_service">Dienst</string>
-    <string name="title_status_hooks">Hooks</string>
     <string name="title_status_android">Android</string>
     <string name="section_new_apps">Neue Apps</string>
-    <string name="section_hooks">Hooks</string>
     <string name="section_appearance">Darstellung</string>
     <string name="section_data">Daten</string>
     <string name="section_about">Über</string>
@@ -735,9 +726,9 @@
     <string name="group_desc_read_clipboard">Inhalt der Zwischenablage</string>
     <string name="group_desc_learn_typing">Was die Tastatur aus Eingaben in der App lernt; sie wird gebeten, nichts zu lernen, kann das aber ignorieren</string>
     <string name="group_desc_detect_screen">Screenshots, Bildschirmaufnahmen und Übertragung auf ein anderes Display, von denen die App erfährt</string>
-    <string name="group_desc_read_debugging">Ob Entwickleroptionen und USB- oder WLAN-Debugging aktiv sind, sowie su und Magisk</string>
+    <string name="group_desc_read_debugging">Ob Entwickleroptionen und USB- oder WLAN-Debugging aktiv sind, sowie Spuren von su, Magisk und Xposed</string>
     <string name="group_desc_read_resources">Genaue Größe von Arbeitsspeicher und Speicherplatz und der freie Platz, die helfen, das Gerät wiederzuerkennen</string>
-    <string name="group_desc_read_settings">Einstellungen wie Fensteranimationsfaktor, Bildschirm-Timeout und Weckton, die helfen, das Gerät wiederzuerkennen</string>
+    <string name="group_desc_read_settings">Einstellungen wie Fensteranimationsfaktor, automatisches Ausschalten des Displays und Weckton, die helfen, das Gerät wiederzuerkennen</string>
     <string name="group_desc_read_identifiers">Geräte-, DRM- und Werbe-IDs, Seriennummer, MAC-Adressen, IDs des Chips, der SD-Karten und des Speichers</string>
     <string name="group_desc_read_network">WLAN- und Mobilfunknetze, Adressen des Geräts, Bluetooth- und Wi-Fi-Direct-Geräte in der Nähe, Erkennung von Netzwerkdiensten</string>
     <string name="group_desc_read_notifications">Benachrichtigungen anderer Apps</string>
@@ -759,6 +750,7 @@
     <string name="channel_usage">Doppel: Einschränkungen</string>
 
     <string name="msg_module_version">Das Modul im System-Server hat Version %1$d, diese App hat Version %2$d. Starte das Gerät neu, um das Modul dieser App zu laden.</string>
+    <string name="msg_no_answer">Der Dienst von Doppel hat nicht geantwortet. Versuche es erneut oder starte das Gerät neu, wenn es weiter fehlschlägt. Das Systemprotokoll nennt den Grund.</string>
     <string name="msg_file_too_large">Diese Datei ist größer als %1$d MB, was Doppel nicht liest</string>
     <string name="msg_unhooked">Einschränkungen nicht angewendet</string>
     <string name="msg_restore_undone">Die Wiederherstellung ist fehlgeschlagen und wurde rückgängig gemacht, nichts wurde geändert: %1$s</string>

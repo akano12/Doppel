@@ -212,12 +212,12 @@ class ActivityHookEdit : ActivityBase() {
                     state.unchanged = entered
                 }
                 if (saved.id == before)
-                    Ui.message(this, getString(R.string.msg_hook_saved))
+                    Ui.message(this, getString(R.string.msg_saved_restart))
                 else
                     Ui.message(
                         this,
                         if (before == null)
-                            getString(R.string.msg_hook_saved)
+                            getString(R.string.msg_saved_restart)
                         else
                             getString(R.string.msg_hook_saved_as, saved.id, before),
                         getString(R.string.title_restrict_too),

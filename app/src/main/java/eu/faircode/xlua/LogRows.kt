@@ -395,6 +395,7 @@ private fun marked(parts: List<ValueChanges.Part>, style: SpanStyle, text: (Valu
     }
 
 // Screen readers do not tell the struck through real value from the fake value on its pill
+// A number has no letters which tell its direction, and in Arabic its minus sign would be on the wrong side
 @Composable
 private fun RealValue(value: String, maxLines: Int, onLayout: (TextLayoutResult) -> Unit = {}) {
     val description = stringResource(R.string.title_real_value, value)
@@ -403,7 +404,7 @@ private fun RealValue(value: String, maxLines: Int, onLayout: (TextLayoutResult)
         modifier = Modifier.semantics { contentDescription = description },
         style = secondaryText().copy(
             fontFamily = Mono,
-            textDirection = TextDirection.Content,
+            textDirection = TextDirection.ContentOrLtr,
             textDecoration = TextDecoration.LineThrough
         ),
         maxLines = maxLines,
@@ -428,7 +429,7 @@ private fun ValuePill(
             .padding(horizontal = 7.dp, vertical = 1.dp),
         style = MaterialTheme.typography.bodySmall.copy(
             fontFamily = Mono,
-            textDirection = TextDirection.Content,
+            textDirection = TextDirection.ContentOrLtr,
             color = MaterialTheme.colorScheme.onSecondaryContainer
         ),
         maxLines = maxLines,

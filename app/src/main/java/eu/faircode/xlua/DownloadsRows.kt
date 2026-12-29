@@ -134,7 +134,7 @@ internal fun DownloadGroupRow(
     val counts = remember(collection.entries, installed) { DownloadCounts(collection.entries, installed) }
 
     val definitionsText = pluralStringResource(
-        R.plurals.title_definition_count,
+        R.plurals.title_hook_count,
         collection.entries.size,
         collection.entries.size
     )
@@ -148,7 +148,7 @@ internal fun DownloadGroupRow(
         null
     val offText = if (enabled) null else stringResource(R.string.title_collection_off)
     val meta = listOfNotNull(definitionsText, installedText, updatesText, offText)
-        .joinToString(" · ")
+        .joinToString(stringResource(R.string.title_part_separator))
     val description = stringResource(
         if (collection.expanded) R.string.title_hide_hooks else R.string.title_show_hooks,
         collection.name
@@ -234,7 +234,7 @@ internal fun DownloadItemRow(
         withStyle(SpanStyle(color = MaterialTheme.colorScheme.onSurface)) {
             append(bidi.unicodeWrap(Groups.getTitle(context, entry.group)))
         }
-        append(" · ")
+        append(stringResource(R.string.title_part_separator))
         append(
             stringResource(
                 R.string.title_download_meta,

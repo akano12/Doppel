@@ -332,7 +332,7 @@ private fun OverviewCard(summary: AppList.Summary?, filter: AppList.Filter, onCl
     val meta = when {
         summary == null -> ""
         parts.isEmpty() -> stringResource(R.string.title_overview_none)
-        else -> parts.joinToString(" · ")
+        else -> parts.joinToString(stringResource(R.string.title_part_separator))
     }
     val title = stringResource(R.string.title_overview)
     // Screen readers hear what the card opens, as its description
@@ -743,7 +743,7 @@ private fun sectionTitle(value: AppList.Section) = when (value) {
     AppList.Section.ATTENTION -> R.string.section_apps_attention
     AppList.Section.NEW -> R.string.section_apps_new
     AppList.Section.RECENT -> R.string.section_apps_recent
-    AppList.Section.ALL -> R.string.section_apps_all
+    AppList.Section.ALL -> R.string.title_all_apps
 }
 
 private fun sectionColor(value: AppList.Section) = when (value) {

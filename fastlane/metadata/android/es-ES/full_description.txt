@@ -46,7 +46,7 @@
 <li>Leer la zona horaria</li>
 <li>Leer el estado de la VPN</li>
 <li>Grabar audio</li>
-<li>Grabar video</li>
+<li>Grabar vídeo</li>
 <li>Ejecutar comandos</li>
 <li>Enviar mensajes</li>
 <li>Usar analíticas</li>

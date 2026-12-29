@@ -268,6 +268,8 @@ private fun AppReport(app: ProblemReport.App) {
 
 @Composable
 private fun PhoneReport(phone: ProblemReport.Phone, apps: Map<String, XApp>, onApp: (XApp) -> Unit) {
+    val separator = stringResource(R.string.title_list_separator)
+    val partSeparator = stringResource(R.string.title_part_separator)
     SectionTitle(R.string.section_report_setup)
     SettingsCard {
         StatusRow(
@@ -280,7 +282,7 @@ private fun PhoneReport(phone: ProblemReport.Phone, apps: Map<String, XApp>, onA
             StatusRow(
                 false,
                 pluralStringResource(R.plurals.title_report_unscoped, phone.outside.size, phone.outside.size),
-                stringResource(R.string.title_report_unscoped_hint, phone.outside.joinToString { phone.label(it) })
+                stringResource(R.string.title_report_unscoped_hint, phone.outside.joinToString(separator) { phone.label(it) })
             )
         }
     }
@@ -297,7 +299,7 @@ private fun PhoneReport(phone: ProblemReport.Phone, apps: Map<String, XApp>, onA
                 head = {
                     ErrorText(group.error)
                     Detail(
-                        pluralStringResource(R.plurals.title_stat_apps, group.packages.size, group.packages.size) + " · " +
+                        pluralStringResource(R.plurals.title_stat_apps, group.packages.size, group.packages.size) + partSeparator +
                                 pluralStringResource(R.plurals.title_crash_count, group.crashes.size, group.crashes.size)
                     )
                 }
@@ -308,7 +310,7 @@ private fun PhoneReport(phone: ProblemReport.Phone, apps: Map<String, XApp>, onA
         }
     }
 
-    Failures(phone.failures) { packages -> packages.joinToString { phone.label(it) } }
+    Failures(phone.failures) { packages -> packages.joinToString(separator) { phone.label(it) } }
 
     SectionTitle(R.string.section_report_system)
     SettingsCard {
@@ -317,7 +319,7 @@ private fun PhoneReport(phone: ProblemReport.Phone, apps: Map<String, XApp>, onA
         phone.system.forEachIndexed { index, group ->
             if (index > 0)
                 RowDivider()
-            CrashRow(group, group.packages.keys.joinToString { phone.label(it) })
+            CrashRow(group, group.packages.keys.joinToString(separator) { phone.label(it) })
         }
     }
 }
@@ -333,7 +335,7 @@ private fun CrashRow(group: ProblemReport.Group, title: String? = null) {
             val time = DateUtils.formatDateTime(
                 context, crash.time, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL
             )
-            Title(if (title == null) time else "$title · $time")
+            Title(if (title == null) time else stringResource(R.string.title_pair, title, time))
             val where = when (crash.where) {
                 Crashes.WHERE_START -> stringResource(R.string.title_crash_start)
                 Crashes.WHERE_HOOK -> stringResource(R.string.title_crash_hook)
@@ -342,7 +344,7 @@ private fun CrashRow(group: ProblemReport.Group, title: String? = null) {
             val count = if (group.crashes.size > 1)
                 pluralStringResource(R.plurals.title_crash_count, group.crashes.size, group.crashes.size) else null
             if (where != null || count != null)
-                Detail(listOfNotNull(count, where).joinToString(" · "))
+                Detail(listOfNotNull(count, where).joinToString(stringResource(R.string.title_part_separator)))
             ErrorText(crash.error)
         }
     ) { CodeBlock(crash.calls.ifEmpty { crash.error }) }
@@ -371,6 +373,7 @@ private fun Failures(failures: List<ProblemReport.Failure>, packages: (List<Stri
 
 @Composable
 private fun AlsoInReport(report: Report) {
+    val partSeparator = stringResource(R.string.title_part_separator)
     SectionTitle(R.string.section_report_more)
     SettingsCard {
         val app = report.app
@@ -382,14 +385,14 @@ private fun AlsoInReport(report: Report) {
                     app.version,
                     if (app.debuggable) stringResource(R.string.title_report_debug) else null,
                     "SDK ${app.targetSdk}"
-                ).joinToString(" · ")
+                ).joinToString(partSeparator)
             )
             RowDivider()
             InfoRow(
                 R.string.title_report_restrictions,
                 pluralStringResource(
                     R.plurals.title_groups_restricted, app.groups, app.restrictions.size, app.groups
-                ) + " · " + pluralStringResource(R.plurals.title_hook_count, app.hooks, app.hooks)
+                ) + partSeparator + pluralStringResource(R.plurals.title_hook_count, app.hooks, app.hooks)
             )
             RowDivider()
         }
@@ -397,7 +400,7 @@ private fun AlsoInReport(report: Report) {
         if (phone != null) {
             InfoRow(
                 R.string.title_report_restrictions,
-                pluralStringResource(R.plurals.title_stat_apps, phone.restricted, phone.restricted) + " · " +
+                pluralStringResource(R.plurals.title_stat_apps, phone.restricted, phone.restricted) + partSeparator +
                         pluralStringResource(R.plurals.title_report_custom, phone.custom, phone.custom)
             )
             RowDivider()
@@ -408,7 +411,7 @@ private fun AlsoInReport(report: Report) {
                 "Doppel " + report.versions.doppel,
                 "Android " + report.versions.android,
                 report.versions.framework
-            ).joinToString(" · ")
+            ).joinToString(partSeparator)
         )
         RowDivider()
         ExpandRow(

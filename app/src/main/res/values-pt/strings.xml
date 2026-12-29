@@ -5,6 +5,7 @@
     <string name="title_deny">Não concordo</string>
 
     <string name="title_all">Todos</string>
+    <string name="title_all_apps">Todos os apps</string>
 
     <string name="title_notify_new">Notificar sobre novos apps</string>
     <string name="title_restrict_new">Restringir novos apps</string>
@@ -104,7 +105,6 @@
     <string name="title_hook_overridden">Personalizado (substitui o integrado)</string>
     <string name="title_hook_disabled">Desativado</string>
     <string name="title_hook_edit_builtin">Salvar um hook integrado cria uma cópia personalizada. Remover a cópia restaura o hook integrado.</string>
-    <string name="msg_hook_saved">Salvo, reinicie os apps para aplicar</string>
     <string name="msg_hook_saved_as">Salvo como %1$s, %2$s continua como estava</string>
     <string name="msg_hook_replaces">%1$s já existe. Salvar o substitui, junto com o script dele.</string>
     <string name="msg_delete_sure">Remover “%1$s”? O script dele será excluído permanentemente.</string>
@@ -120,9 +120,9 @@
         <item quantity="other">Restringe %1$d apps</item>
     </plurals>
     <plurals name="title_changes">
-        <item quantity="one">%d alteração</item>
-        <item quantity="many">%d alterações</item>
-        <item quantity="other">%d alterações</item>
+        <item quantity="one">%1$d alteração</item>
+        <item quantity="many">%1$d alterações</item>
+        <item quantity="other">%1$d alterações</item>
     </plurals>
     <plurals name="title_restore_settings">
         <item quantity="one">%1$d configuração</item>
@@ -167,31 +167,31 @@
         <item quantity="other">%1$d restrições de hooks que não existem mais, deixadas de fora</item>
     </plurals>
     <plurals name="title_restore_completed">
-        <item quantity="one">%1$d restrição de um hook adicionado, movido ou aplicável a mais apps desde o backup, para os grupos que ele restringia</item>
-        <item quantity="many">%1$d restrições de hooks adicionados, movidos ou aplicáveis a mais apps desde o backup, para os grupos que ele restringia</item>
-        <item quantity="other">%1$d restrições de hooks adicionados, movidos ou aplicáveis a mais apps desde o backup, para os grupos que ele restringia</item>
+        <item quantity="one">%1$d restrição adicionada para um hook novo em um grupo restrito desde o backup</item>
+        <item quantity="many">%1$d restrições adicionadas para hooks novos em grupos restritos desde o backup</item>
+        <item quantity="other">%1$d restrições adicionadas para hooks novos em grupos restritos desde o backup</item>
     </plurals>
     <plurals name="title_restore_partial">
-        <item quantity="one">%1$d grupo parcialmente restrito: o backup não informa quais hooks foram adicionados desde então, veja as telas dos apps</item>
-        <item quantity="many">%1$d grupos parcialmente restritos: o backup não informa quais hooks foram adicionados desde então, veja as telas dos apps</item>
-        <item quantity="other">%1$d grupos parcialmente restritos: o backup não informa quais hooks foram adicionados desde então, veja as telas dos apps</item>
+        <item quantity="one">%1$d grupo parcialmente restrito. O backup não informa quais hooks foram adicionados desde então: confira as páginas dos apps</item>
+        <item quantity="many">%1$d grupos parcialmente restritos. O backup não informa quais hooks foram adicionados desde então: confira as páginas dos apps</item>
+        <item quantity="other">%1$d grupos parcialmente restritos. O backup não informa quais hooks foram adicionados desde então: confira as páginas dos apps</item>
     </plurals>
     <string name="title_restore_stopped">Apps parados para que suas restrições sejam aplicadas: %1$s</string>
     <string name="title_restore_reboot">Reinicie o dispositivo para aplicar as restrições de: %1$s</string>
     <string name="msg_restore_sure">Restaurar configurações, hooks personalizados e restrições deste backup? Valores existentes com os mesmos nomes serão substituídos.</string>
-    <string name="msg_restore_scripts">Estes hooks vêm com scripts, que rodam dentro dos apps que restringem, com as permissões desses apps; restringir o próprio Android os executa dentro do system server, com as permissões do sistema. Restaure somente backups em que você confia.%1$s</string>
+    <string name="msg_restore_scripts">Estes hooks contêm scripts. Eles rodam dentro dos apps que restringem, com as permissões desses apps. Os hooks que restringem o próprio Android rodam dentro do system server, com as permissões do sistema. Restaure somente backups em que você confia.%1$s</string>
     <string name="msg_restore_android">Este backup restringe o próprio Android. Os scripts dos hooks que o restringem rodam dentro do system server, com as permissões do sistema, e podem ler todos os dados do dispositivo ou causar um bootloop. Restaure somente backups em que você confia.</string>
     <string name="msg_error">Erro: %1$s</string>
     <string name="msg_error_unknown">Algo deu errado. O log do app tem os detalhes.</string>
 
-    <string name="msg_no_service">Módulo não está em execução ou foi atualizado</string>
+    <string name="msg_no_service">Módulo não está em execução ou foi atualizado sem reiniciar</string>
     <string name="msg_review_settings">Revise as configurações de privacidade</string>
     <string name="msg_usage">“%1$s” restrito</string>
     <string name="msg_exception">Erro em %1$s</string>
     <string name="msg_data_lost">Os dados do Doppel estavam danificados e foram excluídos</string>
     <string name="msg_data_lost_hint">Os apps não estão mais restritos. Restaure um backup para recuperar suas configurações.</string>
     <string name="msg_data_failed">O Doppel não conseguiu carregar seus dados</string>
-    <string name="msg_data_failed_hint">Apps restritos que iniciarem agora rodam sem suas restrições, e continuam assim até serem iniciados de novo depois que os dados carregarem. O log do sistema informa o motivo.</string>
+    <string name="msg_data_failed_hint">Apps restritos que iniciarem agora rodam sem suas restrições. Reinicie o dispositivo. Se isso se repetir, o log do sistema informa o motivo.</string>
     <string name="msg_no_browser">Nenhum navegador disponível para abrir o link</string>
     <string name="msg_no_picker">Nenhum app disponível para escolher um arquivo</string>
 
@@ -214,8 +214,7 @@
     <string name="title_count">%1$s · %2$d</string>
     <string name="section_apps_attention">Precisa de atenção</string>
     <string name="section_apps_new">Instalados recentemente</string>
-    <string name="section_apps_recent">Restringidos recentemente</string>
-    <string name="section_apps_all">Todos os apps</string>
+    <string name="section_apps_recent">Restritos recentemente</string>
     <string name="title_review_error">Um hook falhou</string>
     <string name="title_installed_ago">Instalado · %1$s</string>
     <string name="title_review">Revisar</string>
@@ -231,7 +230,7 @@
         <item quantity="other">%1$d valores próprios, o resto de todos os apps</item>
     </plurals>
     <string name="title_no_calls">Nenhuma chamada restrita ainda</string>
-    <string name="title_off">Desativado</string>
+    <string name="title_off">Desativada</string>
     <string name="title_sorted_by">Ordenar, %1$s</string>
     <string name="sort_name">Por nome</string>
     <string name="sort_recent">Por atividade recente</string>
@@ -373,8 +372,8 @@
     <string name="title_scope_hint">Carregar o Doppel no app para que suas restrições sejam aplicadas</string>
     <string name="msg_scope_requested">Aprove a solicitação do framework para adicionar o app</string>
     <string name="msg_scope_failed">Não foi possível alterar o escopo: %1$s</string>
-    <string name="title_not_in_scope">Sem escopo</string>
-    <string name="title_not_in_scope_hint">Restringido, mas fora do escopo do framework: nada é aplicado</string>
+    <string name="title_not_in_scope">Fora do escopo</string>
+    <string name="title_not_in_scope_hint">Restrito, mas fora do escopo do framework: nada é aplicado</string>
     <string name="title_scope_needed">Ative para restringir o app</string>
     <string name="title_add_to_scope">Adicionar ao escopo</string>
     <string name="title_not_now">Agora não</string>
@@ -393,7 +392,7 @@
     <string name="title_force_stop_now">Parar</string>
     <string name="title_apply_restart">As alterações serão aplicadas na próxima vez que %1$s iniciar</string>
     <string name="title_apply_reboot">As alterações serão aplicadas após reiniciar o dispositivo</string>
-    <string name="title_restricted_when">Restringido · %1$s</string>
+    <string name="title_restricted_when">Restrito · %1$s</string>
     <plurals name="title_group_partial">
         <item quantity="one">Parcialmente restrito · %1$d de %2$d hook</item>
         <item quantity="many">Parcialmente restrito · %1$d de %2$d hooks</item>
@@ -410,7 +409,6 @@
     <string name="menu_launch">Abrir app</string>
     <string name="menu_app_info">Informações do app</string>
     <string name="menu_view_log">Ver atividade</string>
-    <string name="title_log">Atividade</string>
     <string name="msg_stopped">%1$s parado</string>
     <string name="msg_app_not_found">App %1$s não encontrado</string>
     <string name="msg_cannot_open">%1$s não tem tela para abrir</string>
@@ -472,9 +470,9 @@
     <string name="title_hook_unavailable">Indisponível neste Android</string>
     <string name="title_no_custom_hooks">Nenhum hook personalizado</string>
     <string name="msg_no_hooks_file">Este arquivo não tem hooks</string>
-    <string name="msg_import_replaces">Estes hooks substituem hooks integrados por scripts próprios em todos os apps que os têm, inclusive em apps que já os usam e no próprio Android (system server, onde seus scripts rodam com as permissões do sistema). Removê-los restaura os integrados.%1$s</string>
+    <string name="msg_import_replaces">Estes hooks substituem hooks integrados por scripts próprios. Isso vale para todos os apps restritos com eles, inclusive o próprio Android, onde os scripts rodam dentro do system server com as permissões do sistema. Remover estes hooks restaura os integrados.%1$s</string>
     <string name="msg_import_existing">Estes hooks já existem. Importar os substitui, junto com seus scripts.%1$s</string>
-    <string name="msg_import_scripts">Estes hooks são novos. Eles vêm com scripts, que rodam dentro dos apps que restringem, com as permissões desses apps; restringir o próprio Android os executa dentro do system server, com as permissões do sistema. Importe somente hooks em que você confia.%1$s</string>
+    <string name="msg_import_scripts">Estes hooks são novos. Eles contêm scripts, que rodam dentro dos apps que restringem, com as permissões desses apps. Os hooks que restringem o próprio Android rodam dentro do system server, com as permissões do sistema. Importe somente hooks em que você confia.%1$s</string>
     <string name="title_restore_replaced">Hooks integrados substituídos por personalizados: %1$s</string>
     <string name="msg_import_backup">Este arquivo é um backup, restaure-o em Configurações</string>
     <plurals name="title_hooks_summary">
@@ -547,11 +545,6 @@
     <string name="msg_removed">%1$s removido</string>
     <string name="title_replaces_builtin">substitui o integrado</string>
     <string name="title_download_meta">%1$s · v%2$d · %3$s</string>
-    <plurals name="title_definition_count">
-        <item quantity="one">%1$d hook</item>
-        <item quantity="many">%1$d hooks</item>
-        <item quantity="other">%1$d hooks</item>
-    </plurals>
     <plurals name="title_installed_count">
         <item quantity="one">%1$d instalado</item>
         <item quantity="many">%1$d instalados</item>
@@ -610,23 +603,22 @@
     </plurals>
     <string name="title_restrict_too">Restringir apps</string>
     <plurals name="msg_restricted_apps">
-        <item quantity="one">Restringido para %1$d app que restringe os mesmos grupos, quando ele iniciar novamente</item>
-        <item quantity="many">Restringido para %1$d apps que restringem os mesmos grupos, quando eles iniciarem novamente</item>
-        <item quantity="other">Restringido para %1$d apps que restringem os mesmos grupos, quando eles iniciarem novamente</item>
+        <item quantity="one">Restrito para %1$d app que restringe os mesmos grupos, quando ele iniciar novamente</item>
+        <item quantity="many">Restrito para %1$d apps que restringem os mesmos grupos, quando eles iniciarem novamente</item>
+        <item quantity="other">Restrito para %1$d apps que restringem os mesmos grupos, quando eles iniciarem novamente</item>
     </plurals>
     <string name="msg_restricted_no_apps">Nenhum app restringe os mesmos grupos</string>
     <string name="msg_install_replaces">Este hook substitui o hook integrado %1$s. Removê-lo restaura o hook integrado.</string>
     <string name="msg_install_overlaps">Este hook altera o mesmo método que os hooks abaixo. Ambos rodam, um após o outro, para os apps que restringem seus grupos, então um pode desfazer ou quebrar as alterações do outro:</string>
 
-    <string name="title_all_apps">Todos os apps</string>
     <string name="title_values_global_hint">Usados por apps restritos sem valores próprios. As alterações são aplicadas quando um app inicia.</string>
     <string name="title_randomize_field">Gerar %1$s aleatório</string>
     <string name="title_mode_inherit">Todos os apps</string>
     <string name="title_mode_fixed">Fixo</string>
     <string name="title_mode_boot">Ao iniciar</string>
     <string name="title_mode_all">Igual para todos os apps</string>
-    <string name="title_box_boot">Novo após cada reinício do dispositivo, diferente para cada desenvolvedor de apps; um app que o guarde pode perceber</string>
-    <string name="title_box_boot_all">Novo após cada reinício do dispositivo, o mesmo para todos os apps; um app que o guarde pode perceber</string>
+    <string name="title_box_boot">Novo após cada reinício do dispositivo, diferente para cada desenvolvedor de apps. Um app que guardou o anterior pode perceber a mudança.</string>
+    <string name="title_box_boot_all">Novo após cada reinício do dispositivo, o mesmo para todos os apps. Um app que guardou o anterior pode perceber a mudança.</string>
     <string name="title_box_inherit_fixed">Fixo para todos os apps</string>
     <string name="title_box_inherit_boot">A cada inicialização para todos os apps, um por desenvolvedor de apps; até o dispositivo reiniciar, este app recebe:</string>
     <string name="title_box_inherit_boot_all">A cada inicialização, o mesmo para todos os apps; até o dispositivo reiniciar, este app recebe:</string>
@@ -666,14 +658,12 @@
     <string name="title_module_active">Módulo ativo</string>
     <string name="title_version">Doppel %1$s (%2$d)</string>
     <string name="title_status_service">Serviço</string>
-    <string name="title_status_hooks">Hooks</string>
     <string name="title_status_android">Android</string>
     <string name="section_new_apps">Novos apps</string>
-    <string name="section_hooks">Hooks</string>
     <string name="section_appearance">Aparência</string>
     <string name="section_data">Dados</string>
     <string name="section_about">Sobre</string>
-    <string name="title_restrict_new_hint">Restringir todos os grupos quando um app for instalado. O app também precisa estar no escopo do Doppel no framework, veja a tela dele.</string>
+    <string name="title_restrict_new_hint">Restringir todos os grupos quando um app for instalado. O app também precisa estar no escopo do Doppel no framework, veja a página dele.</string>
     <string name="title_notify_new_hint">Mostrar uma notificação quando um app for instalado</string>
     <string name="title_collections">Coleções</string>
     <string name="title_collections_hint">Uma coleção é um conjunto de hooks, como os integrados; os hooks de uma coleção desativada não são aplicados</string>
@@ -707,7 +697,7 @@
     <string name="title_values_global_sub">Identificadores, localização, fuso horário e mais</string>
     <string name="title_backup_restore">Backup e restauração</string>
     <string name="title_backup_restore_hint">Em uma pasta que você escolher, manual ou automaticamente</string>
-    <string name="title_auto_off">Backup automático desligado</string>
+    <string name="title_auto_off">Backup automático desativado</string>
     <string name="title_auto_on">Backup automático: %1$s · %2$s</string>
     <string name="section_backup_files">Arquivos</string>
     <string name="section_auto_backup">Backup automático</string>
@@ -790,9 +780,9 @@
     <string name="group_desc_read_clipboard">Conteúdo da área de transferência</string>
     <string name="group_desc_learn_typing">O que o teclado aprende com a digitação no app; ele é instruído a não aprender, mas pode ignorar isso</string>
     <string name="group_desc_detect_screen">Capturas de tela, gravações de tela e transmissão para outra tela, das quais o app é avisado</string>
-    <string name="group_desc_read_debugging">Se as opções do desenvolvedor e a depuração USB ou sem fio estão ativadas, e su e Magisk</string>
+    <string name="group_desc_read_debugging">Se as opções do desenvolvedor e a depuração USB ou por Wi-Fi estão ativadas, e vestígios de su, Magisk e Xposed</string>
     <string name="group_desc_read_resources">Tamanho exato da memória e do armazenamento e o espaço livre, que ajudam a reconhecer o dispositivo</string>
-    <string name="group_desc_read_settings">Configurações como a escala de animação de janela, o tempo limite da tela e o som do alarme, que ajudam a reconhecer o dispositivo</string>
+    <string name="group_desc_read_settings">Configurações como a escala de animação da janela, o tempo limite da tela e o som do alarme, que ajudam a reconhecer o dispositivo</string>
     <string name="group_desc_read_identifiers">IDs do dispositivo, de DRM e de publicidade, número de série, endereços MAC, IDs do chip, dos cartões SD e do armazenamento</string>
     <string name="group_desc_read_network">Redes Wi-Fi e móveis, endereços do dispositivo, dispositivos Bluetooth e Wi-Fi Direct próximos, descoberta de serviços de rede</string>
     <string name="group_desc_read_notifications">Notificações de outros apps</string>
@@ -814,6 +804,7 @@
     <string name="channel_usage">Doppel: restrições</string>
 
     <string name="msg_module_version">O módulo no system server é da versão %1$d, este app é da versão %2$d. Reinicie o dispositivo para carregar o módulo deste app.</string>
+    <string name="msg_no_answer">O serviço do Doppel não respondeu. Tente novamente ou reinicie o dispositivo se continuar falhando. O log do sistema informa o motivo.</string>
     <string name="msg_file_too_large">Este arquivo é maior que %1$d MB, que o Doppel não lê</string>
     <string name="msg_unhooked">Restrições não aplicadas</string>
     <string name="msg_restore_undone">A restauração falhou e foi desfeita, nada foi alterado: %1$s</string>

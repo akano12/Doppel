@@ -283,7 +283,7 @@ private fun LogHeader(
                 trailingIcon = {
                     Icon(
                         painterResource(R.drawable.ic_close),
-                        contentDescription = stringResource(R.string.section_apps_all),
+                        contentDescription = stringResource(R.string.title_all_apps),
                         modifier = Modifier.size(18.dp)
                     )
                 },
@@ -309,7 +309,7 @@ private fun ChooseButton(state: LogState, onChoose: () -> Unit) {
             painterResource(R.drawable.ic_filter),
             contentDescription = stringResource(
                 R.string.title_filter_by,
-                if (app == null) stringResource(R.string.section_apps_all) else state.label(app)
+                if (app == null) stringResource(R.string.title_all_apps) else state.label(app)
             ),
             tint = if (app == null) LocalContentColor.current else MaterialTheme.colorScheme.primary
         )
@@ -343,7 +343,7 @@ private fun AppsSheet(state: LogState, onDismiss: () -> Unit) {
         )
         LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
             item {
-                AppChoiceRow(stringResource(R.string.section_apps_all), null, state.app == null, { choose(null) }) {
+                AppChoiceRow(stringResource(R.string.title_all_apps), null, state.app == null, { choose(null) }) {
                     Box(
                         Modifier
                             .size(36.dp)

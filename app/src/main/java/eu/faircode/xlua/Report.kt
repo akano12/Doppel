@@ -76,11 +76,13 @@ internal fun reportOfPhone(context: Context): Report {
     val apps = Data.getApps(context)
     val restricted = apps.filter { it.assignments.isNotEmpty() }
     val scope = Scope.getScope()
+    val collator = Groups.collator()
     val (system, crashes) = Data.getCrashes(context, null)
         .partition { it.packageName == Crashes.SYSTEM_SERVER || it.packageName == BuildConfig.APPLICATION_ID }
     val phone = ProblemReport.Phone(
         restricted = restricted.size,
-        outside = restricted.filter { Scope.isMissing(it, scope) }.sortedBy { it.getLabel() }.map { it.packageName },
+        outside = restricted.filter { Scope.isMissing(it, scope) }
+            .sortedWith { a, b -> collator.compare(a.getLabel(), b.getLabel()) }.map { it.packageName },
         custom = Data.getCustomHooks(context).length(),
         failures = ProblemReport.failures(restricted),
         crashes = ProblemReport.group(crashes),

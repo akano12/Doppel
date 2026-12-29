@@ -47,7 +47,7 @@ public class ActivityLog extends ActivityBase {
 
         String label = getIntent().getStringExtra(EXTRA_LABEL);
         // The title of the window, which screen readers and the recent apps name
-        setTitle(getString(R.string.title_pair, getString(R.string.title_log), label));
+        setTitle(getString(R.string.title_pair, getString(R.string.nav_activity), label));
 
         // Else the fragment is restored by the framework
         if (savedInstanceState == null)

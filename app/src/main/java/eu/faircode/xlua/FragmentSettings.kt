@@ -188,7 +188,7 @@ class FragmentSettings : FragmentBase() {
                     nf.isGroupingUsed = false
                     val stats = listOf(
                         R.string.title_status_service to (if (version < 0) "-" else nf.format(version)),
-                        R.string.title_status_hooks to nf.format(hooks.size),
+                        R.string.nav_hooks to nf.format(hooks.size),
                         R.string.title_collections to nf.format(enabled.size),
                         R.string.title_status_android to getString(
                             R.string.title_android_sdk,

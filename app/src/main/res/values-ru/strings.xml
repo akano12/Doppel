@@ -5,6 +5,7 @@
     <string name="title_deny">Я не согласен</string>
 
     <string name="title_all">Все</string>
+    <string name="title_all_apps">Все приложения</string>
 
     <string name="title_notify_new">Уведомлять о новых приложениях</string>
     <string name="title_restrict_new">Ограничивать новые приложения</string>
@@ -106,7 +107,6 @@
     <string name="title_hook_overridden">Пользовательский (заменяет встроенный)</string>
     <string name="title_hook_disabled">Отключён</string>
     <string name="title_hook_edit_builtin">Сохранение встроенного хука создаёт пользовательскую копию. Удаление копии восстанавливает встроенный хук.</string>
-    <string name="msg_hook_saved">Сохранено, перезапустите приложения для применения</string>
     <string name="msg_hook_saved_as">Сохранено как %1$s, %2$s остаётся без изменений</string>
     <string name="msg_hook_replaces">%1$s уже существует. Сохранение заменит его вместе со скриптом.</string>
     <string name="msg_delete_sure">Удалить «%1$s»? Его скрипт будет удалён безвозвратно.</string>
@@ -123,10 +123,10 @@
         <item quantity="other">Ограничивает %1$d приложения</item>
     </plurals>
     <plurals name="title_changes">
-        <item quantity="one">%d изменение</item>
-        <item quantity="few">%d изменения</item>
-        <item quantity="many">%d изменений</item>
-        <item quantity="other">%d изменения</item>
+        <item quantity="one">%1$d изменение</item>
+        <item quantity="few">%1$d изменения</item>
+        <item quantity="many">%1$d изменений</item>
+        <item quantity="other">%1$d изменения</item>
     </plurals>
     <plurals name="title_restore_settings">
         <item quantity="one">%1$d настройка</item>
@@ -179,33 +179,33 @@
         <item quantity="other">Пропущено ограничений хуков, которых больше нет: %1$d</item>
     </plurals>
     <plurals name="title_restore_completed">
-        <item quantity="one">Добавлено ограничений хуков, появившихся, перемещённых или применимых к большему числу приложений после создания копии, для групп, которые она ограничивала: %1$d</item>
-        <item quantity="few">Добавлено ограничений хуков, появившихся, перемещённых или применимых к большему числу приложений после создания копии, для групп, которые она ограничивала: %1$d</item>
-        <item quantity="many">Добавлено ограничений хуков, появившихся, перемещённых или применимых к большему числу приложений после создания копии, для групп, которые она ограничивала: %1$d</item>
-        <item quantity="other">Добавлено ограничений хуков, появившихся, перемещённых или применимых к большему числу приложений после создания копии, для групп, которые она ограничивала: %1$d</item>
+        <item quantity="one">Добавлено ограничений для хуков, появившихся в ограниченных группах после создания копии: %1$d</item>
+        <item quantity="few">Добавлено ограничений для хуков, появившихся в ограниченных группах после создания копии: %1$d</item>
+        <item quantity="many">Добавлено ограничений для хуков, появившихся в ограниченных группах после создания копии: %1$d</item>
+        <item quantity="other">Добавлено ограничений для хуков, появившихся в ограниченных группах после создания копии: %1$d</item>
     </plurals>
     <plurals name="title_restore_partial">
-        <item quantity="one">Частично ограничено групп: %1$d. Из копии не видно, какие хуки появились с тех пор, смотрите экраны приложений</item>
-        <item quantity="few">Частично ограничено групп: %1$d. Из копии не видно, какие хуки появились с тех пор, смотрите экраны приложений</item>
-        <item quantity="many">Частично ограничено групп: %1$d. Из копии не видно, какие хуки появились с тех пор, смотрите экраны приложений</item>
-        <item quantity="other">Частично ограничено групп: %1$d. Из копии не видно, какие хуки появились с тех пор, смотрите экраны приложений</item>
+        <item quantity="one">Частично ограничено групп: %1$d. Из копии не видно, какие хуки появились с тех пор: проверьте страницы приложений</item>
+        <item quantity="few">Частично ограничено групп: %1$d. Из копии не видно, какие хуки появились с тех пор: проверьте страницы приложений</item>
+        <item quantity="many">Частично ограничено групп: %1$d. Из копии не видно, какие хуки появились с тех пор: проверьте страницы приложений</item>
+        <item quantity="other">Частично ограничено групп: %1$d. Из копии не видно, какие хуки появились с тех пор: проверьте страницы приложений</item>
     </plurals>
     <string name="title_restore_stopped">Приложения остановлены, чтобы их ограничения применились: %1$s</string>
     <string name="title_restore_reboot">Перезагрузите устройство, чтобы применить ограничения для: %1$s</string>
     <string name="msg_restore_sure">Восстановить настройки, пользовательские хуки и ограничения из этой резервной копии? Существующие значения с теми же именами будут заменены.</string>
-    <string name="msg_restore_scripts">Эти хуки содержат скрипты, которые выполняются внутри ограничиваемых приложений с их правами; при ограничении самого Android они выполняются внутри system server с правами системы. Восстанавливайте только резервные копии, которым доверяете.%1$s</string>
-    <string name="msg_restore_android">Эта резервная копия ограничивает сам Android. Скрипты хуков, которые его ограничивают, выполняются внутри system server с правами системы и могут прочитать все данные устройства или вызвать бутлуп. Восстанавливайте только резервные копии, которым доверяете.</string>
+    <string name="msg_restore_scripts">Эти хуки содержат скрипты. Они выполняются внутри ограничиваемых приложений, с правами этих приложений. Хуки, которые ограничивают сам Android, выполняются внутри system server, с правами системы. Восстанавливайте только резервные копии, которым доверяете.%1$s</string>
+    <string name="msg_restore_android">Эта резервная копия ограничивает сам Android. Скрипты хуков, которые его ограничивают, выполняются внутри system server с правами системы и могут прочитать все данные устройства или вызвать циклическую перезагрузку. Восстанавливайте только резервные копии, которым доверяете.</string>
     <string name="msg_error">Ошибка: %1$s</string>
     <string name="msg_error_unknown">Что-то пошло не так. Подробности в журнале приложения.</string>
 
-    <string name="msg_no_service">Модуль не запущен или был обновлён</string>
+    <string name="msg_no_service">Модуль не запущен или обновлён без перезагрузки</string>
     <string name="msg_review_settings">Проверьте настройки конфиденциальности</string>
     <string name="msg_usage">Ограничено: «%1$s»</string>
     <string name="msg_exception">Ошибка в %1$s</string>
     <string name="msg_data_lost">Данные Doppel были повреждены и удалены</string>
     <string name="msg_data_lost_hint">Приложения больше не ограничены. Восстановите резервную копию, чтобы вернуть настройки.</string>
     <string name="msg_data_failed">Doppel не удалось загрузить свои данные</string>
-    <string name="msg_data_failed_hint">Ограниченные приложения, запущенные сейчас, работают без ограничений, пока их не запустят снова после загрузки данных. Причина указана в системном журнале.</string>
+    <string name="msg_data_failed_hint">Ограниченные приложения, запущенные сейчас, работают без ограничений. Перезагрузите устройство. Если это повторится, причина указана в системном журнале.</string>
     <string name="msg_no_browser">Нет браузера, чтобы открыть ссылку</string>
     <string name="msg_no_picker">Нет приложения для выбора файла</string>
 
@@ -229,7 +229,6 @@
     <string name="section_apps_attention">Требуют внимания</string>
     <string name="section_apps_new">Недавно установленные</string>
     <string name="section_apps_recent">Недавно ограниченные</string>
-    <string name="section_apps_all">Все приложения</string>
     <string name="title_review_error">Сбой хука</string>
     <string name="title_installed_ago">Установлено · %1$s</string>
     <string name="title_review">Проверить</string>
@@ -394,7 +393,7 @@
         <item quantity="many">Ограничено групп: %1$d из %2$d</item>
         <item quantity="other">Ограничено групп: %1$d из %2$d</item>
     </plurals>
-    <string name="title_bootloop">Ограничение может вызвать бутлуп</string>
+    <string name="title_bootloop">Ограничение может вызвать циклическую перезагрузку</string>
     <string name="title_integrity_protection">В приложении есть защита целостности Google Play, из-за которой оно может аварийно завершаться, как только окажется в области действия фреймворка, даже без ограничений</string>
     <string name="title_integrity_protection_apps">В этих приложениях есть защита целостности Google Play, из-за которой они могут аварийно завершаться, как только окажутся в области действия фреймворка, даже без ограничений</string>
     <string name="title_leave_out">Пропустить</string>
@@ -444,7 +443,6 @@
     <string name="menu_launch">Открыть приложение</string>
     <string name="menu_app_info">О приложении</string>
     <string name="menu_view_log">Посмотреть активность</string>
-    <string name="title_log">Активность</string>
     <string name="msg_stopped">%1$s остановлено</string>
     <string name="msg_app_not_found">Приложение %1$s не найдено</string>
     <string name="msg_cannot_open">У %1$s нет экрана, который можно открыть</string>
@@ -511,9 +509,9 @@
     <string name="title_hook_unavailable">Нет в этой версии Android</string>
     <string name="title_no_custom_hooks">Нет пользовательских хуков</string>
     <string name="msg_no_hooks_file">В этом файле нет хуков</string>
-    <string name="msg_import_replaces">Эти хуки заменяют встроенные хуки своими скриптами во всех приложениях, где они есть, в том числе в приложениях, которые уже их используют, и в самом Android (system server, где их скрипты выполняются с правами системы). Удаление восстанавливает встроенные.%1$s</string>
+    <string name="msg_import_replaces">Эти хуки заменяют встроенные хуки своими скриптами. Это касается всех приложений, которые ими ограничены, в том числе самого Android, где скрипты выполняются внутри system server с правами системы. Удаление этих хуков восстанавливает встроенные.%1$s</string>
     <string name="msg_import_existing">Эти хуки уже существуют. Импорт заменит их вместе со скриптами.%1$s</string>
-    <string name="msg_import_scripts">Это новые хуки. Они содержат скрипты, которые выполняются внутри ограничиваемых приложений с их правами; при ограничении самого Android они выполняются внутри system server с правами системы. Импортируйте только хуки, которым доверяете.%1$s</string>
+    <string name="msg_import_scripts">Это новые хуки. Они содержат скрипты, которые выполняются внутри ограничиваемых приложений, с правами этих приложений. Хуки, которые ограничивают сам Android, выполняются внутри system server, с правами системы. Импортируйте только хуки, которым доверяете.%1$s</string>
     <string name="title_restore_replaced">Встроенные хуки, заменённые пользовательскими: %1$s</string>
     <string name="msg_import_backup">Этот файл — резервная копия, восстановите её в настройках</string>
     <plurals name="title_hooks_summary">
@@ -587,12 +585,6 @@
     <string name="msg_removed">%1$s удалён</string>
     <string name="title_replaces_builtin">заменяет встроенный</string>
     <string name="title_download_meta">%1$s · v%2$d · %3$s</string>
-    <plurals name="title_definition_count">
-        <item quantity="one">%1$d хук</item>
-        <item quantity="few">%1$d хука</item>
-        <item quantity="many">%1$d хуков</item>
-        <item quantity="other">%1$d хука</item>
-    </plurals>
     <plurals name="title_installed_count">
         <item quantity="one">%1$d установлен</item>
         <item quantity="few">%1$d установлено</item>
@@ -669,15 +661,14 @@
     <string name="msg_install_replaces">Этот хук заменяет встроенный хук %1$s. Удаление восстанавливает встроенный хук.</string>
     <string name="msg_install_overlaps">Этот хук изменяет тот же метод, что и хуки ниже. Для приложений, ограничивающих их группы, оба выполняются друг за другом, поэтому один может отменить или сломать изменения другого:</string>
 
-    <string name="title_all_apps">Все приложения</string>
     <string name="title_values_global_hint">Используются ограниченными приложениями без собственных значений. Изменения применяются при запуске приложения.</string>
     <string name="title_randomize_field">Случайное значение: %1$s</string>
     <string name="title_mode_inherit">Все приложения</string>
     <string name="title_mode_fixed">Фиксированное</string>
     <string name="title_mode_boot">При загрузке</string>
     <string name="title_mode_all">Одинаковое для всех приложений</string>
-    <string name="title_box_boot">Новое после каждой перезагрузки устройства, разное для каждого разработчика приложений; приложение, которое его сохраняет, может это заметить</string>
-    <string name="title_box_boot_all">Новое после каждой перезагрузки устройства, одинаковое для всех приложений; приложение, которое его сохраняет, может это заметить</string>
+    <string name="title_box_boot">Новое после каждой перезагрузки устройства, разное для каждого разработчика приложений. Приложение, которое сохранило прежнее, может заметить изменение.</string>
+    <string name="title_box_boot_all">Новое после каждой перезагрузки устройства, одинаковое для всех приложений. Приложение, которое сохранило прежнее, может заметить изменение.</string>
     <string name="title_box_inherit_fixed">Фиксированное для всех приложений</string>
     <string name="title_box_inherit_boot">При каждой загрузке для всех приложений, своё для каждого разработчика; до перезагрузки устройства это приложение получает:</string>
     <string name="title_box_inherit_boot_all">При каждой загрузке, одинаковое для всех приложений; до перезагрузки устройства это приложение получает:</string>
@@ -718,14 +709,12 @@
     <string name="title_module_active">Модуль активен</string>
     <string name="title_version">Doppel %1$s (%2$d)</string>
     <string name="title_status_service">Служба</string>
-    <string name="title_status_hooks">Хуки</string>
     <string name="title_status_android">Android</string>
     <string name="section_new_apps">Новые приложения</string>
-    <string name="section_hooks">Хуки</string>
     <string name="section_appearance">Оформление</string>
     <string name="section_data">Данные</string>
     <string name="section_about">О приложении</string>
-    <string name="title_restrict_new_hint">Ограничивать все группы при установке приложения. Приложение также должно входить в область действия Doppel во фреймворке, см. его экран.</string>
+    <string name="title_restrict_new_hint">Ограничивать все группы при установке приложения. Приложение также должно входить в область действия Doppel во фреймворке, см. его страницу.</string>
     <string name="title_notify_new_hint">Показывать уведомление при установке приложения</string>
     <string name="title_collections">Коллекции</string>
     <string name="title_collections_hint">Коллекция — это набор хуков, как встроенные; хуки выключенной коллекции не применяются</string>
@@ -842,9 +831,9 @@
     <string name="group_desc_read_clipboard">Содержимое буфера обмена</string>
     <string name="group_desc_learn_typing">То, чему клавиатура учится при вводе в приложении; её просят не учиться, но она может это игнорировать</string>
     <string name="group_desc_detect_screen">Снимки экрана, запись экрана и трансляция на другой дисплей, о которых сообщается приложению</string>
-    <string name="group_desc_read_debugging">Включены ли параметры разработчика и отладка по USB или Wi-Fi, а также su и Magisk</string>
+    <string name="group_desc_read_debugging">Включены ли параметры разработчика и отладка по USB или Wi-Fi, а также следы su, Magisk и Xposed</string>
     <string name="group_desc_read_resources">Точный объём памяти и хранилища и свободное место, которые помогают узнать устройство</string>
-    <string name="group_desc_read_settings">Настройки вроде масштаба анимации окон, тайм-аута экрана и звука будильника, которые помогают узнать устройство</string>
+    <string name="group_desc_read_settings">Настройки вроде анимации окон, времени отключения экрана и звука будильника, которые помогают узнать устройство</string>
     <string name="group_desc_read_identifiers">ID устройства, DRM и рекламный ID, серийный номер, MAC-адреса, ID чипа, SD-карт и хранилища</string>
     <string name="group_desc_read_network">Сети Wi-Fi и мобильные сети, адреса устройства, устройства Bluetooth и Wi-Fi Direct поблизости, обнаружение сетевых служб</string>
     <string name="group_desc_read_notifications">Уведомления других приложений</string>
@@ -866,6 +855,7 @@
     <string name="channel_usage">Doppel: ограничения</string>
 
     <string name="msg_module_version">Модуль в system server версии %1$d, это приложение версии %2$d. Перезагрузите устройство, чтобы загрузить модуль этого приложения.</string>
+    <string name="msg_no_answer">Служба Doppel не ответила. Повторите попытку или перезагрузите устройство, если ошибка не исчезает. Причина указана в системном журнале.</string>
     <string name="msg_file_too_large">Этот файл больше %1$d МБ, Doppel такие не читает</string>
     <string name="msg_unhooked">Ограничения не применены</string>
     <string name="msg_restore_undone">Восстановление не удалось и было отменено, ничего не изменено: %1$s</string>

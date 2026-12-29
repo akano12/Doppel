@@ -5,6 +5,7 @@
     <string name="title_deny">Je refuse</string>
 
     <string name="title_all">Tout</string>
+    <string name="title_all_apps">Toutes les applis</string>
 
     <string name="title_notify_new">Signaler les nouvelles applis</string>
     <string name="title_restrict_new">Restreindre les nouvelles applis</string>
@@ -104,7 +105,6 @@
     <string name="title_hook_overridden">Personnalisé (remplace l’intégré)</string>
     <string name="title_hook_disabled">Désactivé</string>
     <string name="title_hook_edit_builtin">Enregistrer un hook intégré crée une copie personnalisée. Supprimer la copie restaure le hook intégré.</string>
-    <string name="msg_hook_saved">Enregistré, redémarrez les applis pour l’appliquer</string>
     <string name="msg_hook_saved_as">Enregistré sous %1$s, %2$s reste inchangé</string>
     <string name="msg_hook_replaces">%1$s existe déjà. L’enregistrement le remplace, ainsi que son script.</string>
     <string name="msg_delete_sure">Supprimer « %1$s » ? Son script sera définitivement supprimé.</string>
@@ -120,9 +120,9 @@
         <item quantity="other">Restreint %1$d applis</item>
     </plurals>
     <plurals name="title_changes">
-        <item quantity="one">%d modification</item>
-        <item quantity="many">%d modifications</item>
-        <item quantity="other">%d modifications</item>
+        <item quantity="one">%1$d modification</item>
+        <item quantity="many">%1$d modifications</item>
+        <item quantity="other">%1$d modifications</item>
     </plurals>
     <plurals name="title_restore_settings">
         <item quantity="one">%1$d paramètre</item>
@@ -139,7 +139,7 @@
         <item quantity="many">%1$d hooks personnalisés illisibles par cette version, ignorés</item>
         <item quantity="other">%1$d hooks personnalisés illisibles par cette version, ignorés</item>
     </plurals>
-    <string name="title_restore_owner">Les hooks personnalisés et les restrictions d’Android lui-même ont été ignorés : seul l’utilisateur principal de l’appareil peut les restaurer</string>
+    <string name="title_restore_owner">Les hooks personnalisés et les restrictions d’Android lui-même ont été ignorés : seul l’utilisateur principal de l’appareil peut les restaurer</string>
     <string name="msg_hooks_owner">Seul l’utilisateur principal de l’appareil peut ajouter, modifier ou supprimer des hooks</string>
     <plurals name="title_restore_failed">
         <item quantity="one">%1$d paramètre ou appli illisible, ignoré</item>
@@ -167,31 +167,31 @@
         <item quantity="other">%1$d restrictions de hooks qui n’existent plus, ignorées</item>
     </plurals>
     <plurals name="title_restore_completed">
-        <item quantity="one">%1$d restriction d’un hook ajouté, déplacé ou applicable à plus d’applis depuis la sauvegarde, pour les groupes qu’elle restreignait</item>
-        <item quantity="many">%1$d restrictions de hooks ajoutés, déplacés ou applicables à plus d’applis depuis la sauvegarde, pour les groupes qu’elle restreignait</item>
-        <item quantity="other">%1$d restrictions de hooks ajoutés, déplacés ou applicables à plus d’applis depuis la sauvegarde, pour les groupes qu’elle restreignait</item>
+        <item quantity="one">%1$d restriction ajoutée pour un hook nouveau dans un groupe restreint depuis la sauvegarde</item>
+        <item quantity="many">%1$d restrictions ajoutées pour des hooks nouveaux dans des groupes restreints depuis la sauvegarde</item>
+        <item quantity="other">%1$d restrictions ajoutées pour des hooks nouveaux dans des groupes restreints depuis la sauvegarde</item>
     </plurals>
     <plurals name="title_restore_partial">
-        <item quantity="one">%1$d groupe partiellement restreint : la sauvegarde n’indique pas quels hooks ont été ajoutés depuis, voir les écrans des applis</item>
-        <item quantity="many">%1$d groupes partiellement restreints : la sauvegarde n’indique pas quels hooks ont été ajoutés depuis, voir les écrans des applis</item>
-        <item quantity="other">%1$d groupes partiellement restreints : la sauvegarde n’indique pas quels hooks ont été ajoutés depuis, voir les écrans des applis</item>
+        <item quantity="one">%1$d groupe partiellement restreint. La sauvegarde n’indique pas quels hooks ont été ajoutés depuis : vérifiez les pages des applis</item>
+        <item quantity="many">%1$d groupes partiellement restreints. La sauvegarde n’indique pas quels hooks ont été ajoutés depuis : vérifiez les pages des applis</item>
+        <item quantity="other">%1$d groupes partiellement restreints. La sauvegarde n’indique pas quels hooks ont été ajoutés depuis : vérifiez les pages des applis</item>
     </plurals>
     <string name="title_restore_stopped">Applis arrêtées pour que leurs restrictions s’appliquent : %1$s</string>
     <string name="title_restore_reboot">Redémarrez l’appareil pour appliquer les restrictions de : %1$s</string>
     <string name="msg_restore_sure">Restaurer les paramètres, les hooks personnalisés et les restrictions de cette sauvegarde ? Les valeurs existantes portant les mêmes noms sont remplacées.</string>
-    <string name="msg_restore_scripts">Ces hooks contiennent des scripts, qui s’exécutent dans les applis qu’ils restreignent, avec les droits de ces applis ; lorsqu’Android lui-même est restreint, ils s’exécutent dans system server, avec les droits du système. Ne restaurez que des sauvegardes de confiance.%1$s</string>
+    <string name="msg_restore_scripts">Ces hooks contiennent des scripts. Ils s’exécutent dans les applis qu’ils restreignent, avec les droits de ces applis. Les hooks qui restreignent Android lui-même s’exécutent dans system server, avec les droits du système. Ne restaurez que des sauvegardes de confiance.%1$s</string>
     <string name="msg_restore_android">Cette sauvegarde restreint Android lui-même. Les scripts des hooks qui le restreignent s’exécutent dans system server, avec les droits du système, et peuvent lire toutes les données de l’appareil ou provoquer un redémarrage en boucle. Ne restaurez que des sauvegardes de confiance.</string>
     <string name="msg_error">Erreur : %1$s</string>
     <string name="msg_error_unknown">Un problème est survenu. Le journal de l’appli contient les détails.</string>
 
-    <string name="msg_no_service">Le module n’est pas actif ou a été mis à jour</string>
+    <string name="msg_no_service">Le module n’est pas actif ou a été mis à jour sans redémarrage</string>
     <string name="msg_review_settings">Vérifiez les paramètres de confidentialité</string>
     <string name="msg_usage">Restreint : « %1$s »</string>
     <string name="msg_exception">Erreur dans %1$s</string>
     <string name="msg_data_lost">Les données de Doppel étaient endommagées et ont été supprimées</string>
     <string name="msg_data_lost_hint">Les applis ne sont plus restreintes. Restaurez une sauvegarde pour retrouver vos paramètres.</string>
     <string name="msg_data_failed">Doppel n’a pas pu charger ses données</string>
-    <string name="msg_data_failed_hint">Les applis restreintes qui démarrent maintenant s’exécutent sans leurs restrictions, et ce jusqu’à ce qu’elles soient redémarrées une fois les données chargées. Le journal système en indique la raison.</string>
+    <string name="msg_data_failed_hint">Les applis restreintes qui démarrent maintenant s’exécutent sans leurs restrictions. Redémarrez l’appareil. Si cela se reproduit, le journal système en indique la raison.</string>
     <string name="msg_no_browser">Aucun navigateur disponible pour ouvrir le lien</string>
     <string name="msg_no_picker">Aucune appli disponible pour choisir un fichier</string>
 
@@ -203,8 +203,8 @@
     <string name="title_loading">Chargement</string>
     <string name="title_more">Plus d’options</string>
     <string name="title_retry">Réessayer</string>
-    <string name="msg_no_service_help">Doppel a besoin d’un framework Xposed avec l’API moderne (comme LSPosed ou Vector). Activez-y Doppel, ajoutez « Framework système » (System Framework, nommé « Cadre du sous-système » dans LSPosed) à sa portée, puis redémarrez l’appareil.</string>
-    <string name="msg_no_service_scope">Doppel est activé dans votre framework Xposed, mais « Framework système » (System Framework) n’est pas dans sa portée. Ajoutez « Framework système » (nommé « Cadre du sous-système » dans LSPosed) à la portée de Doppel, puis redémarrez l’appareil.</string>
+    <string name="msg_no_service_help">Doppel a besoin d’un framework Xposed avec l’API moderne (comme LSPosed ou Vector). Activez-y Doppel, ajoutez « Framework système » (System Framework, « Cadre du sous-système » dans les versions plus anciennes de LSPosed) à sa portée, puis redémarrez l’appareil.</string>
+    <string name="msg_no_service_scope">Doppel est activé dans votre framework Xposed, mais « Framework système » (System Framework) n’est pas dans sa portée. Ajoutez « Framework système » (« Cadre du sous-système » dans les versions plus anciennes de LSPosed) à la portée de Doppel, puis redémarrez l’appareil.</string>
     <string name="msg_no_service_restart">Doppel est activé dans votre framework Xposed avec « Framework système » (System Framework) dans sa portée, mais il n’est pas encore actif. Redémarrez l’appareil.</string>
 
     <string name="title_search_apps">Nom, package ou uid</string>
@@ -215,7 +215,6 @@
     <string name="section_apps_attention">À vérifier</string>
     <string name="section_apps_new">Installées récemment</string>
     <string name="section_apps_recent">Restreintes récemment</string>
-    <string name="section_apps_all">Toutes les applis</string>
     <string name="title_review_error">Un hook a échoué</string>
     <string name="title_installed_ago">Installée · %1$s</string>
     <string name="title_review">Vérifier</string>
@@ -231,7 +230,7 @@
         <item quantity="other">%1$d valeurs propres, le reste de toutes les applis</item>
     </plurals>
     <string name="title_no_calls">Aucun appel restreint pour l’instant</string>
-    <string name="title_off">Désactivé</string>
+    <string name="title_off">Désactivée</string>
     <string name="title_sorted_by">Trier, %1$s</string>
     <string name="sort_name">Par nom</string>
     <string name="sort_recent">Par activité récente</string>
@@ -267,7 +266,7 @@
     <string name="title_expand">Développer</string>
     <string name="title_collapse">Réduire</string>
     <string name="msg_restricted_all">%1$s : tous les groupes restreints</string>
-    <string name="msg_removed_all">%1$s : tous les groupes retirés</string>
+    <string name="msg_removed_all">%1$s : tous les groupes retirés</string>
     <string name="title_undo">Annuler</string>
     <string name="menu_search">Rechercher</string>
     <string name="title_close_search">Fermer la recherche</string>
@@ -410,7 +409,6 @@
     <string name="menu_launch">Ouvrir l’appli</string>
     <string name="menu_app_info">Infos sur l’appli</string>
     <string name="menu_view_log">Voir l’activité</string>
-    <string name="title_log">Activité</string>
     <string name="msg_stopped">%1$s a été arrêtée</string>
     <string name="msg_app_not_found">Appli %1$s introuvable</string>
     <string name="msg_cannot_open">%1$s n’a aucun écran à ouvrir</string>
@@ -468,9 +466,9 @@
     <string name="title_hook_unavailable">Indisponible sur cet Android</string>
     <string name="title_no_custom_hooks">Aucun hook personnalisé</string>
     <string name="msg_no_hooks_file">Ce fichier ne contient aucun hook</string>
-    <string name="msg_import_replaces">Ces hooks remplacent, par leurs propres scripts, les hooks intégrés dans toutes les applis qui les ont, y compris celles qui les utilisent déjà et Android lui-même (system server, où leurs scripts s’exécutent avec les droits du système). Les supprimer restaure les hooks intégrés.%1$s</string>
+    <string name="msg_import_replaces">Ces hooks remplacent des hooks intégrés par leurs propres scripts. Cela vaut pour toutes les applis restreintes avec eux, y compris Android lui-même, où les scripts s’exécutent dans system server avec les droits du système. Supprimer ces hooks restaure les hooks intégrés.%1$s</string>
     <string name="msg_import_existing">Ces hooks existent déjà. L’importation les remplace, ainsi que leurs scripts.%1$s</string>
-    <string name="msg_import_scripts">Ces hooks sont nouveaux. Ils contiennent des scripts, qui s’exécutent dans les applis qu’ils restreignent, avec les droits de ces applis ; lorsqu’Android lui-même est restreint, ils s’exécutent dans system server, avec les droits du système. N’importez que des hooks de confiance.%1$s</string>
+    <string name="msg_import_scripts">Ces hooks sont nouveaux. Ils contiennent des scripts, qui s’exécutent dans les applis qu’ils restreignent, avec les droits de ces applis. Les hooks qui restreignent Android lui-même s’exécutent dans system server, avec les droits du système. N’importez que des hooks de confiance.%1$s</string>
     <string name="title_restore_replaced">Hooks intégrés remplacés par des hooks personnalisés : %1$s</string>
     <string name="msg_import_backup">Ce fichier est une sauvegarde, restaurez-la dans Paramètres</string>
     <plurals name="title_hooks_summary">
@@ -543,11 +541,6 @@
     <string name="msg_removed">%1$s retiré</string>
     <string name="title_replaces_builtin">remplace l’intégré</string>
     <string name="title_download_meta">%1$s · v%2$d · %3$s</string>
-    <plurals name="title_definition_count">
-        <item quantity="one">%1$d hook</item>
-        <item quantity="many">%1$d hooks</item>
-        <item quantity="other">%1$d hooks</item>
-    </plurals>
     <plurals name="title_installed_count">
         <item quantity="one">%1$d installé</item>
         <item quantity="many">%1$d installés</item>
@@ -614,15 +607,14 @@
     <string name="msg_install_replaces">Ce hook remplace le hook intégré %1$s. Le retirer restaure le hook intégré.</string>
     <string name="msg_install_overlaps">Ce hook modifie la même méthode que les hooks ci-dessous. Pour les applis qui restreignent leurs groupes, les deux s’exécutent l’un après l’autre, si bien que l’un peut annuler ou perturber les modifications de l’autre :</string>
 
-    <string name="title_all_apps">Toutes les applis</string>
     <string name="title_values_global_hint">Utilisées par les applis restreintes sans valeurs propres. Les modifications s’appliquent au démarrage d’une appli.</string>
     <string name="title_randomize_field">Générer au hasard : %1$s</string>
     <string name="title_mode_inherit">Toutes les applis</string>
     <string name="title_mode_fixed">Fixe</string>
     <string name="title_mode_boot">Au démarrage</string>
     <string name="title_mode_all">Identique pour toutes les applis</string>
-    <string name="title_box_boot">Nouveau après chaque redémarrage de l’appareil, différent pour chaque développeur d’applis ; une appli qui le conserve peut s’en apercevoir</string>
-    <string name="title_box_boot_all">Nouveau après chaque redémarrage de l’appareil, identique pour toutes les applis ; une appli qui le conserve peut s’en apercevoir</string>
+    <string name="title_box_boot">Nouveau après chaque redémarrage de l’appareil, différent pour chaque développeur d’applis. Une appli qui a conservé l’ancien peut remarquer le changement.</string>
+    <string name="title_box_boot_all">Nouveau après chaque redémarrage de l’appareil, identique pour toutes les applis. Une appli qui a conservé l’ancien peut remarquer le changement.</string>
     <string name="title_box_inherit_fixed">Fixe pour toutes les applis</string>
     <string name="title_box_inherit_boot">À chaque démarrage de l’appareil pour toutes les applis, un par développeur d’applis ; jusqu’au redémarrage de l’appareil, cette appli reçoit :</string>
     <string name="title_box_inherit_boot_all">À chaque démarrage de l’appareil, identique pour toutes les applis ; jusqu’au redémarrage de l’appareil, cette appli reçoit :</string>
@@ -662,14 +654,12 @@
     <string name="title_module_active">Module actif</string>
     <string name="title_version">Doppel %1$s (%2$d)</string>
     <string name="title_status_service">Service</string>
-    <string name="title_status_hooks">Hooks</string>
     <string name="title_status_android">Android</string>
     <string name="section_new_apps">Nouvelles applis</string>
-    <string name="section_hooks">Hooks</string>
     <string name="section_appearance">Apparence</string>
     <string name="section_data">Données</string>
     <string name="section_about">À propos</string>
-    <string name="title_restrict_new_hint">Restreindre tous les groupes lorsqu’une appli est installée. L’appli doit aussi être dans la portée de Doppel dans le framework, voir son écran.</string>
+    <string name="title_restrict_new_hint">Restreindre tous les groupes lorsqu’une appli est installée. L’appli doit aussi être dans la portée de Doppel dans le framework, voir sa page.</string>
     <string name="title_notify_new_hint">Afficher une notification lorsqu’une appli est installée</string>
     <string name="title_collections">Collections</string>
     <string name="title_collections_hint">Une collection est un ensemble de hooks, comme les hooks intégrés ; ceux d’une collection désactivée ne sont pas appliqués</string>
@@ -786,7 +776,7 @@
     <string name="group_desc_read_clipboard">Contenu du presse-papiers</string>
     <string name="group_desc_learn_typing">Ce que le clavier apprend de la saisie dans l’appli ; il lui est demandé de ne pas apprendre, ce qu’il peut ignorer</string>
     <string name="group_desc_detect_screen">Captures d’écran, enregistrements d’écran et diffusion vers un autre écran, dont l’appli est informée</string>
-    <string name="group_desc_read_debugging">Activation des options pour les développeurs et du débogage USB ou sans fil, ainsi que su et Magisk</string>
+    <string name="group_desc_read_debugging">Activation des options pour les développeurs et du débogage USB ou sans fil, ainsi que les traces de su, Magisk et Xposed</string>
     <string name="group_desc_read_resources">Taille exacte de la mémoire et du stockage et espace libre, qui aident à reconnaître l’appareil</string>
     <string name="group_desc_read_settings">Paramètres comme l’échelle d’animation des fenêtres, le délai de mise en veille de l’écran et la sonnerie de l’alarme, qui aident à reconnaître l’appareil</string>
     <string name="group_desc_read_identifiers">ID de l’appareil, DRM et publicitaire, numéro de série, adresses MAC, ID de la puce, des cartes SD et du stockage</string>
@@ -810,6 +800,7 @@
     <string name="channel_usage">Doppel : restrictions</string>
 
     <string name="msg_module_version">Le module dans system server est en version %1$d, cette appli en version %2$d. Redémarrez l’appareil pour charger le module de cette appli.</string>
+    <string name="msg_no_answer">Le service de Doppel n’a pas répondu. Réessayez, ou redémarrez l’appareil si l’échec persiste. Le journal système en indique la raison.</string>
     <string name="msg_file_too_large">Ce fichier dépasse %1$d Mo, Doppel ne lit pas de fichiers aussi volumineux</string>
     <string name="msg_unhooked">Restrictions non appliquées</string>
     <string name="msg_restore_undone">La restauration a échoué et a été annulée, rien n’a été modifié : %1$s</string>
@@ -836,13 +827,13 @@
     <string name="title_no_crashes">Aucun plantage enregistré</string>
     <string name="title_no_crashes_hint">Android ne conserve les plantages que quelques jours</string>
     <string name="title_no_system_crashes">Aucun plantage d’Android ni de Doppel</string>
-    <string name="title_report_unscoped_hint">Rien n’est appliqué à : %1$s</string>
+    <string name="title_report_unscoped_hint">Rien n’est appliqué à : %1$s</string>
     <string name="title_report_app">Appli</string>
     <string name="title_report_restrictions">Restrictions</string>
     <string name="title_report_versions">Versions</string>
     <string name="title_report_text">Rapport complet</string>
     <string name="title_report_text_hint">Le texte que vous copiez ou enregistrez</string>
-    <string name="title_report_left_out">Non inclus : valeurs réelles et fausses, identifiants de l’appareil, comptes et modèle du téléphone. Rien n’est envoyé automatiquement.</string>
+    <string name="title_report_left_out">Non inclus : valeurs réelles et fictives, identifiants de l’appareil, comptes et modèle du téléphone. Rien n’est envoyé automatiquement.</string>
     <string name="title_report_counted">Les applis sans problème sont seulement comptées.</string>
     <string name="title_copy">Copier</string>
     <string name="msg_report_copied">Rapport copié</string>

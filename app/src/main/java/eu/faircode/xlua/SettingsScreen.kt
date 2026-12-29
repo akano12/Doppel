@@ -137,7 +137,7 @@ internal fun SettingsScreen(
                     )
                 }
 
-                SectionTitle(R.string.section_hooks)
+                SectionTitle(R.string.nav_hooks)
                 SettingsCard {
                     SettingsRow(
                         title = R.string.title_collections,
@@ -365,12 +365,17 @@ private fun LinkTiles(columns: Int, onLink: (String) -> Unit) {
                             modifier = Modifier.size(20.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        val title = stringResource(link.title)
+                        val style = MaterialTheme.typography.labelLarge.copy(
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                         Text(
-                            text = stringResource(link.title),
+                            text = title,
                             modifier = Modifier.padding(start = 12.dp),
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
+                            // A single word, like Documentation, shrinks with a larger font, else it breaks in the middle
+                            maxLines = if (title.contains(' ')) Int.MAX_VALUE else 1,
+                            autoSize = shrinking(style),
+                            style = style
                         )
                     }
                 }

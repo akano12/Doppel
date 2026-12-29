@@ -206,7 +206,10 @@ final class XNotify {
         int title = (lost ? R.string.msg_data_lost : R.string.msg_data_failed);
         int text = (lost ? R.string.msg_data_lost_hint : R.string.msg_data_failed_hint);
         builder.setContentTitle(getText(context, r -> r.getString(title)));
-        builder.setContentText(getText(context, r -> r.getString(text)));
+        // Up to Android 11 a notification without a style or actions cannot be expanded, which leaves one line of the text
+        String hint = getText(context, r -> r.getString(text));
+        builder.setContentText(hint);
+        builder.setStyle(new Notification.BigTextStyle().bigText(hint));
         Intent main = new Intent()
                 .setClassName(BuildConfig.APPLICATION_ID, ActivityMain.class.getName())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -568,6 +571,8 @@ final class XNotify {
     // update can remove, see loadResources; their assets are shared, so only under the lock, see getText
     // shortcut: before Android 13 only the app knows its language, see AppLocalesMetadataHolderService in the manifest, so
     // the one of the device is used there; upgrade to a setting the app writes if it is missed
+    // Since Android 13 the system loads the languages of the apps when the user unlocks the device, so a notification from
+    // before that, like the one of notifyData, has the language of the device too
     @SuppressLint("AppBundleLocaleChanges") // Doppel is installed as an APK, which has all languages
     @SuppressWarnings("deprecation")
     private static Resources getResources(Context context) throws PackageManager.NameNotFoundException {

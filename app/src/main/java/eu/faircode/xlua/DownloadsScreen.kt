@@ -136,7 +136,7 @@ internal fun DownloadsScreen(
     }
     val collections = data.all.map { it.collection }.toSet().size
     val definitionsText = pluralStringResource(
-        R.plurals.title_definition_count,
+        R.plurals.title_hook_count,
         data.all.size,
         data.all.size
     )
@@ -152,7 +152,8 @@ internal fun DownloadsScreen(
     val summary = if (data.all.isEmpty())
         null
     else
-        listOfNotNull(definitionsText, collectionsText, installedText).joinToString(" · ")
+        listOfNotNull(definitionsText, collectionsText, installedText)
+            .joinToString(stringResource(R.string.title_part_separator))
     val compactSubtitle = stringResource(R.string.title_pair, definitionsText, stringResource(filter.title))
 
     // One collection is open at a time, like the groups of the Hooks tab, at first the first one;

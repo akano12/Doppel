@@ -215,6 +215,8 @@ final class Ui {
 
     // What went wrong in words of the user: the message of the exception, without the class name which toString adds
     static String describe(Context context, Throwable ex) {
+        if (ex instanceof Data.NoAnswerException)
+            return context.getString(R.string.msg_no_answer);
         String message = ex.getMessage();
         return (message == null || message.trim().isEmpty() ? context.getString(R.string.msg_error_unknown) : message);
     }
@@ -354,7 +356,7 @@ final class Ui {
     }
 
     // A search text lower-cased once, for the many texts of a list which it is matched with. Matching ignores case:
-    // ids are matched with the root locale, labels in the language of the device (like the Turkish dotless i)
+    // ids are matched with the root locale, labels in the language of the app (like the Turkish dotless i)
     static final class Query {
         private final String root;
         private final String local;

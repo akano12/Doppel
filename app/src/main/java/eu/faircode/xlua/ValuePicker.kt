@@ -407,7 +407,7 @@ private fun PickerRowItem(row: PickerRow, first: Boolean, last: Boolean) {
                 style = MaterialTheme.typography.bodyLarge.copy(
                     color = if (row.selected) MaterialTheme.colorScheme.onSecondaryContainer
                     else MaterialTheme.colorScheme.onSurface,
-                    // Names of operators are Latin in every language
+                    // The names of operators are not translated, so in Arabic most are Latin
                     textDirection = TextDirection.Content
                 ),
                 maxLines = 2,

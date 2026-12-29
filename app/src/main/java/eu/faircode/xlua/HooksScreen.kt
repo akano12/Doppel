@@ -498,7 +498,7 @@ private fun hookGroupMeta(hooks: List<XHook>): String {
         parts.add(pluralStringResource(R.plurals.title_hook_disabled_count, disabled, disabled))
     if (unavailable > 0)
         parts.add(pluralStringResource(R.plurals.title_hook_unavailable_count, unavailable, unavailable))
-    return parts.joinToString(" · ")
+    return parts.joinToString(stringResource(R.string.title_part_separator))
 }
 
 @Composable
