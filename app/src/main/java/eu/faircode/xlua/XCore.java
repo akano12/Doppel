@@ -1338,8 +1338,9 @@ class XCore {
             if (filter != null)
                 filters.computeIfAbsent(new AbstractMap.SimpleImmutableEntry<>(member, filter.argument), k -> new Filters()).add(filter);
         }
-        // Most scripts have only one of the functions, so the filter is not asked for the other; a script which is not loaded
-        // yet is for its first call
+        // Most scripts have only one of the functions, and are not run for the other. A call is filtered before the method also
+        // without a function for it, which resolves its path as the method finds it: the method can change where a link leads,
+        // like by deleting it.
         final boolean hasBefore = (filter == null || script.defines(false));
         final boolean hasAfter = (filter == null || script.defines(true));
         XBackend.Callback callback = new XBackend.Callback() {
@@ -1368,7 +1369,8 @@ class XCore {
                 if (inService())
                     return;
                 sendDue(context);
-                if (!(function.equals("after") ? hasAfter : hasBefore))
+                boolean isAfter = function.equals("after");
+                if (isAfter && !hasAfter)
                     return;
                 try {
                     if (filter != null && (call.args.length == 0 || !filter.matches(call.args, call.argument)))
@@ -1378,6 +1380,8 @@ class XCore {
                     // which reads the path itself, failing the same way, or natively the field of File
                     return;
                 }
+                if (!isAfter && !hasBefore)
+                    return;
                 try {
                     // Initialize the Lua runtime once per thread
                     Globals globals = threadGlobals.get();
