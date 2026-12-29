@@ -4163,9 +4163,9 @@ public class FileScriptsTest {
     }
 
     static boolean filterMatches(Object filter, String path) throws Exception {
-        java.lang.reflect.Method matches = filter.getClass().getDeclaredMethod("matches", Object[].class, boolean.class);
+        java.lang.reflect.Method matches = filter.getClass().getDeclaredMethod("matches", Object[].class, XCore.Argument.class);
         matches.setAccessible(true);
-        return (Boolean) matches.invoke(filter, new Object[]{path}, false);
+        return (Boolean) matches.invoke(filter, new Object[]{path}, new XCore.Argument());
     }
 
     // File.length and the space of a hidden file are 0, like of a file which does not exist

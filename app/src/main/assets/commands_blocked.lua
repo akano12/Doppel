@@ -28,10 +28,18 @@
 
 -- Each group which refuses programs has the same hooks of this script, which act the same whatever their group: once
 -- one of them refused a program the others find the program run instead (see failing) or the answer given, so only one
--- hook of each method is installed (see XCore.installMethod), and a call, like the access of File.exists, runs the
--- script once and not once for each restricted group
+-- hook of each method is installed (see XCore.installMethod), and a call runs the script once and not once for
+-- each restricted group
 function shared(hook)
     return true
+end
+
+-- The modes of access with X_OK, its second argument, so the script does not run for each file an app looks for
+function filter(hook)
+    if hook:getMethodName() == 'access' then
+        return { '1', '3', '5', '7' }, 1
+    end
+    return nil
 end
 
 -- The error of a program which may not run, OsConstants.EACCES, and of one which does not exist, ENOENT, the same

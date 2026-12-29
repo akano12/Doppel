@@ -102,6 +102,7 @@ class ModernBackend implements XBackend {
         private boolean answered = false;
         private Throwable failed = null; // By the before which answered
         private int last = -1;
+        private final XCore.Argument argument = XCore.Argument.begin();
 
         Running(Member member, Callback[] callbacks, XposedInterface.Chain chain) {
             this.member = member;
@@ -111,7 +112,7 @@ class ModernBackend implements XBackend {
             this.args = chain.getArgs().toArray();
             while (!answered && ++last < callbacks.length) {
                 // Its own arguments, so a hook does not see what a later one changes
-                XCall call = new XCall(member, thisObject, last == 0 ? args : args.clone());
+                XCall call = new XCall(member, thisObject, last == 0 ? args : args.clone(), argument);
                 try {
                     callbacks[last].before(call);
                     calls[last] = call;
@@ -131,6 +132,7 @@ class ModernBackend implements XBackend {
 
         @Override
         public Object after(Object result, Throwable thrown) throws Throwable {
+            argument.end();
             if (answered)
                 thrown = failed;
 

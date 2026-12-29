@@ -77,14 +77,18 @@ import java.lang.reflect.Modifier;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
+import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.WeakHashMap;
 import java.util.regex.Pattern;
 import java.util.concurrent.ScheduledExecutorService;
@@ -143,6 +147,8 @@ class XCore {
     // itself, so a class of the same name of another class loader is another method, and with the text or bytecode the
     // hooks keep anyway (the hooks of one script share it, see Data.getAssignedHooks), so the set keeps no copy of a script
     private final Map<Member, Set<Object>> sharedHooks = new ConcurrentHashMap<>();
+    // By the method and the index of the argument
+    private final Map<Map.Entry<Member, Integer>, Filters> filters = new ConcurrentHashMap<>();
     // The callers deoptimized in this process, by their class loader and name: the hooks of one method in each group
     // name the same ones, which would else each list the methods of their classes again, see deoptimize
     private static final Set<String> deoptimized = ConcurrentHashMap.newKeySet();
@@ -1087,6 +1093,8 @@ class XCore {
         private Exception failure = null;
         private Boolean hooks = null;
         private Boolean defines = null;
+        private Boolean before = null;
+        private Boolean after = null;
         // The runtime which the installation of the hooks of a built-in script runs its filter and shared in, see installMethod
         Globals evaluation = null;
 
@@ -1153,6 +1161,15 @@ class XCore {
             if (hooks == null)
                 hooks = names(get(), LuaValue.valueOf("hook"));
             return hooks;
+        }
+
+        // Whether the script can have the function before or after, whose name it needs for that
+        synchronized boolean defines(boolean isAfter) throws Exception {
+            if (before == null) {
+                before = names(get(), LuaValue.valueOf("before"));
+                after = names(get(), LuaValue.valueOf("after"));
+            }
+            return (isAfter ? after : before);
         }
 
         private static boolean names(Prototype prototype, LuaValue name) {
@@ -1270,7 +1287,13 @@ class XCore {
                     return;
             }
             filter = getFilter(installed, hook, member, context.getPackageName());
+            if (filter != null)
+                filters.computeIfAbsent(new AbstractMap.SimpleImmutableEntry<>(member, filter.argument), k -> new Filters()).add(filter);
         }
+        // Most scripts have only one of the functions, so the filter is not asked for the other; a script which is not loaded
+        // yet is for its first call
+        final boolean hasBefore = (filter == null || script.defines(false));
+        final boolean hasAfter = (filter == null || script.defines(true));
         XBackend.Callback callback = new XBackend.Callback() {
             // The Lua runtime of this hook per thread, without a lock on each call
             private final ThreadLocal<Globals> threadGlobals = new ThreadLocal<>();
@@ -1297,9 +1320,10 @@ class XCore {
                 if (inService())
                     return;
                 sendDue(context);
+                if (!(function.equals("after") ? hasAfter : hasBefore))
+                    return;
                 try {
-                    if (filter != null && (call.args.length == 0 ||
-                            !filter.matches(call.args, function.equals("after"))))
+                    if (filter != null && (call.args.length == 0 || !filter.matches(call.args, call.argument)))
                         return;
                 } catch (Throwable ex) {
                     // The getPath of the app's own subclass of File failed: the method answers like without Doppel,
@@ -1488,7 +1512,7 @@ class XCore {
     // shortcut: each call of a path which no value matches by its text resolves the path once more, by getCanonicalPath
     // through the hooks of canonicalize0, which return in the service; no rule of the text of a path tells that it has
     // no link which leads to a value, as a link of the app itself or of the system does, like /etc or /sdcard, so only
-    // the hooks of one call share the result, see Filter.resolved. A link changed between the hooks and the call is read
+    // the hooks of one call share the result, see Argument. A link changed between the hooks and the call is read
     // as the kernel finds it: the file system resolves the path again inside the call, so an app which swaps a link
     // between the hooks and the call gets the real file through a call which returns a descriptor, and
     // param:opens resolves the path again after the call; the extra resolve is made once per call. Upgrade when apps are
@@ -1522,8 +1546,8 @@ class XCore {
 
     private static class Filter {
         private final Set<String> values = new HashSet<>();
-        private final List<String> prefixes = new ArrayList<>();
-        private final List<String> parts = new ArrayList<>();
+        private final TreeSet<String> prefixes = new TreeSet<>();
+        private final Set<String> parts = new LinkedHashSet<>();
         private final List<String> excluded = new ArrayList<>();
         // Whether the calls act on the file a link at the end of their path leads to, see NO_FOLLOW
         private final boolean follows;
@@ -1535,6 +1559,16 @@ class XCore {
         private final boolean files;
         // The index of the argument compared, see getFilter
         private final int argument;
+        // Those of all hooks of the method, null for one of its own
+        private Filters method = null;
+
+        // Without its values
+        private Filter(Filter other) {
+            this.follows = other.follows;
+            this.opens = other.opens;
+            this.files = other.files;
+            this.argument = other.argument;
+        }
 
         // Of the first argument, like the tests make them
         Filter(Member member) {
@@ -1561,17 +1595,32 @@ class XCore {
             else if (value.length() > 1 && value.startsWith("*") && value.endsWith("*"))
                 this.parts.add(value.substring(1, value.length() - 1));
             else if (value.endsWith("*"))
-                this.prefixes.add(value.substring(0, value.length() - 1));
+                addPrefix(value.substring(0, value.length() - 1));
             else
                 this.values.add(value);
         }
 
+        // Without those which start with another one, which match nothing more
+        private void addPrefix(String prefix) {
+            String start = this.prefixes.floor(prefix);
+            if (start != null && prefix.startsWith(start))
+                return;
+            for (Iterator<String> longer = this.prefixes.tailSet(prefix).iterator(); longer.hasNext() && longer.next().startsWith(prefix); )
+                longer.remove();
+            this.prefixes.add(prefix);
+        }
+
+        // What another filter of the same argument of the method matches, but for what it excludes
+        private void addAll(Filter other) {
+            this.values.addAll(other.values);
+            for (String prefix : other.prefixes)
+                addPrefix(prefix);
+            this.parts.addAll(other.parts);
+        }
+
         // Paths also by another form, like /proc/sys/kernel/./osrelease, which the file system reads the same, and by the
         // path their links lead to; after the method of a call by the path its hooks resolved before it
-        boolean matches(Object[] args, boolean after) {
-            // A hook after the method ends what the hooks of the call resolved, also when a script changed its value
-            if (after)
-                lastResolved.get().after = true;
+        boolean matches(Object[] args, Argument seen) {
             Object arg = (argument < args.length ? args[argument] : null);
             // A number, like the code of a binder transaction, by its decimal text only, never as a path
             if (arg instanceof Integer)
@@ -1579,22 +1628,31 @@ class XCore {
             String value = filterValue(arg);
             if (value == null)
                 return false;
-            // Only the file system can resolve /.., also at the end, like /sdcard/Download/.., which is /sdcard
-            if (value.contains("/../") || value.startsWith("../") || value.endsWith("/..") || value.equals(".."))
-                return true;
-            if (!value.startsWith("/")) {
-                // Relative to the root, which apps run in, like data/adb, see XParam.isPath
-                if (matchesText(XParam.plainPath("/" + value)) || matchesText(value))
-                    return true;
-                if (!files || value.isEmpty())
-                    return false;
-                value = "/" + value;
+            boolean follows = follows(args);
+            if (!seen.is(value, argument, follows)) {
+                seen.set(value, argument, follows);
+                seen.any = (method == null || method.all().matches(seen));
             }
-            String plain = XParam.plainPath(value);
-            if ((!plain.equals(value) && matchesText(plain)) || matchesText(value))
+            return (seen.any && matches(seen));
+        }
+
+        private boolean matches(Argument seen) {
+            // Only the file system can resolve /.., also at the end, like /sdcard/Download/.., which is /sdcard
+            if (seen.parent)
                 return true;
-            String resolved = (follows(args) ? resolved(plain, after) : inFolder(plain, after));
-            return (resolved != null && !resolved.equals(plain) && matchesText(resolved));
+            if (matchesText(seen.plain))
+                return true;
+            if (!seen.value.startsWith("/")) {
+                // Relative to the root, which apps run in, like data/adb, see XParam.isPath
+                if (matchesText(seen.value))
+                    return true;
+                if (!files || seen.value.isEmpty())
+                    return false;
+            }
+            if (!seen.plain.equals(seen.path) && matchesText(seen.path))
+                return true;
+            String resolved = seen.resolved();
+            return (resolved != null && !resolved.equals(seen.plain) && matchesText(resolved));
         }
 
         // Whether a call acts on the file a link at the end of its path leads to; a flag of 0, like in the tests, is none
@@ -1607,50 +1665,122 @@ class XCore {
             return ((flags & openNoFollow) == 0 && (openExclusive == 0 || (flags & openExclusive) != openExclusive));
         }
 
-        // The path of the name in the folder the links before it lead to, null when the folder cannot be resolved
-        private static String inFolder(String path, boolean after) {
-            int slash = path.lastIndexOf('/');
-            if (slash == 0)
-                return path;
-            String folder = resolved(path.substring(0, slash), after);
-            return (folder == null ? null : (folder.equals("/") ? "" : folder) + path.substring(slash));
-        }
-
-        // The path a path leads to, resolved by the first hook of a call which needs it, before the method, and kept for
-        // its other hooks, also after the method, until a hook of the next call runs before its method: the filters of
-        // the many hooks of a call, like of open, resolve it once. Per thread, since the hooks of a call run on its thread,
-        // first all before the method, then all after it.
-        private static final ThreadLocal<Resolved> lastResolved = ThreadLocal.withInitial(Resolved::new);
-
-        private static final class Resolved {
-            private String path;
-            private String canonical;
-            private boolean after;
-        }
-
-        private static String resolved(String path, boolean after) {
-            Resolved last = lastResolved.get();
-            if (!path.equals(last.path) || (last.after && !after)) {
-                last.path = path;
-                last.canonical = XParam.canonicalPath(path);
-            }
-            last.after = after;
-            return last.canonical;
-        }
-
         private boolean matchesText(String value) {
             for (String folder : this.excluded)
                 if (value.startsWith(folder) && (value.length() == folder.length() || value.charAt(folder.length()) == '/'))
                     return false;
             if (this.values.contains(value))
                 return true;
-            for (String prefix : this.prefixes)
-                if (value.startsWith(prefix))
-                    return true;
+            // Of the values in order only the last one before a text can be its start, since none starts with another, see addPrefix
+            String prefix = this.prefixes.floor(value);
+            if (prefix != null && value.startsWith(prefix))
+                return true;
             for (String part : this.parts)
                 if (value.contains(part))
                     return true;
             return false;
+        }
+    }
+
+    // The filters of the hooks of a method for the same argument, also as one, which nearly all calls do not match, so they are
+    // not compared with each of them. It is made by the first call, since most methods are never called.
+    private static final class Filters {
+        private final List<Filter> filters = new ArrayList<>();
+        private volatile Filter all = null;
+
+        // Before the hook of the filter is called
+        synchronized void add(Filter filter) {
+            filter.method = this;
+            filters.add(filter);
+            all = null;
+        }
+
+        Filter all() {
+            Filter all = this.all;
+            return (all == null ? join() : all);
+        }
+
+        private synchronized Filter join() {
+            Filter joined = new Filter(filters.get(0));
+            for (Filter filter : filters)
+                joined.addAll(filter);
+            all = joined;
+            return joined;
+        }
+    }
+
+    // The argument of a call as the filters of its hooks compare it, read and resolved once for all of them, also after the
+    // method; each call has its own, so a link changed between two calls is resolved again
+    static final class Argument {
+        // The one of a call which still runs on the thread which resolved its path last: methods call others with the same
+        // path, like File.exists the access of the system, whose hooks need not resolve it again
+        private static final ThreadLocal<Argument> lastResolved = new ThreadLocal<>();
+        private boolean running = false;
+
+        private String value = null;
+        private int index;
+        private boolean follows;
+        // Whether any filter of the method matches it
+        private boolean any;
+        private boolean parent;
+        // As an absolute path, and that as the file system reads it, see XParam.plainPath
+        private String path;
+        private String plain;
+        private String resolved;
+        private boolean known;
+
+        // Of a call which tells its end
+        static Argument begin() {
+            Argument argument = new Argument();
+            argument.running = true;
+            return argument;
+        }
+
+        // Once the method returned, before the hooks after it
+        void end() {
+            running = false;
+            if (lastResolved.get() == this)
+                lastResolved.set(null);
+        }
+
+        private boolean is(String value, int index, boolean follows) {
+            return (value.equals(this.value) && index == this.index && follows == this.follows);
+        }
+
+        private void set(String value, int index, boolean follows) {
+            this.value = value;
+            this.index = index;
+            this.follows = follows;
+            this.parent = (value.contains("/../") || value.startsWith("../") || value.endsWith("/..") || value.equals(".."));
+            this.path = (value.startsWith("/") ? value : "/" + value);
+            this.plain = XParam.plainPath(this.path);
+            this.resolved = null;
+            this.known = false;
+        }
+
+        // The path the links lead to, or of a call which acts on a link itself the path of its name in the folder the links
+        // before it lead to; null when that cannot be resolved
+        private String resolved() {
+            if (known)
+                return resolved;
+            Argument last = (running ? lastResolved.get() : null);
+            if (last != null && last.known && last.follows == follows && last.plain.equals(plain))
+                resolved = last.resolved;
+            else {
+                int slash = (follows ? -1 : plain.lastIndexOf('/'));
+                if (slash == 0)
+                    resolved = plain;
+                else if (slash < 0)
+                    resolved = XParam.canonicalPath(plain);
+                else {
+                    String folder = XParam.canonicalPath(plain.substring(0, slash));
+                    resolved = (folder == null ? null : (folder.equals("/") ? "" : folder) + plain.substring(slash));
+                }
+                if (running)
+                    lastResolved.set(this);
+            }
+            known = true;
+            return resolved;
         }
     }
 

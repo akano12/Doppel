@@ -54,7 +54,7 @@ public class SystemPropertiesFilterTest {
         Object filter = constructor.newInstance(XCoreTest.Target.class.getMethod("get"));
         Method add = type.getDeclaredMethod("add", String.class);
         add.setAccessible(true);
-        Method matches = type.getDeclaredMethod("matches", Object[].class, boolean.class);
+        Method matches = type.getDeclaredMethod("matches", Object[].class, XCore.Argument.class);
         matches.setAccessible(true);
         for (int i = 1; i <= values.length(); i++)
             add.invoke(filter, values.get(i).checkjstring());
@@ -69,7 +69,7 @@ public class SystemPropertiesFilterTest {
             String key = m.group(1).replace("*", "vendor");
             if (key.endsWith(".ogg"))
                 continue; // A fake value
-            assertTrue(key, (Boolean) matches.invoke(filter, new Object[]{key}, false));
+            assertTrue(key, (Boolean) matches.invoke(filter, new Object[]{key}, new XCore.Argument()));
             keys++;
         }
         // Else a changed format of the table would check nothing
@@ -77,10 +77,10 @@ public class SystemPropertiesFilterTest {
         // Properties the framework reads often do not run the script
         for (String key : new String[]{"debug.hwui.renderer", "persist.sys.locale", "log.tag.Foo", "ro.build.version.sdk",
                 "ro.zygote", "ro.sf.lcd_density", "ro.product.cpu.abi"})
-            assertFalse(key, (Boolean) matches.invoke(filter, new Object[]{key}, false));
+            assertFalse(key, (Boolean) matches.invoke(filter, new Object[]{key}, new XCore.Argument()));
         // The modules of the hardware, which name the board
         for (String key : new String[]{"ro.hardware.gralloc", "ro.boot.hardware.vulkan", "ro.hardware.egl"})
-            assertTrue(key, (Boolean) matches.invoke(filter, new Object[]{key}, false));
+            assertTrue(key, (Boolean) matches.invoke(filter, new Object[]{key}, new XCore.Argument()));
     }
 
     // USB debugging, the heap of apps and the memory size of the bootloader: the script runs for the properties of the

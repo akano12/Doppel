@@ -1183,6 +1183,50 @@ public class XCoreTest {
         }
     }
 
+    // The hooks of a method compare its argument together first, also with those added after a call; each still runs for its
+    // own values only, of which some start with others, and a script without one of the functions for the other
+    @Test
+    public void filtersOfOneMethod() throws Throwable {
+        Method open = Target.class.getMethod("open", String.class);
+        String before = "function before(hook, param) param:setResult((param:getResult() or '') .. '%s') return true end";
+        install("filtersOfOneMethod/a", "function filter(hook) return { '/sys/b/c/*', '/sys/b/*', '/sys/a*', '*/part/*' } end\n" +
+                String.format(before, "a"), open);
+        assertEquals("a", results(open, "/sys/b/c/d"));
+        assertEquals("a", results(open, "/sys/b/a"));
+        assertEquals("a", results(open, "/sys/abc"));
+        assertEquals("a", results(open, "/data/part/x"));
+        assertEquals("", results(open, "/sys/c"));
+        assertEquals("", results(open, "/proc/version"));
+
+        install("filtersOfOneMethod/b", "function filter(hook) return { '/proc/version', '!/sys/b/c', '/sys/b/*' } end\n" +
+                String.format(before, "b"), open);
+        install("filtersOfOneMethod/after", "function filter(hook) return { '/sys/c' } end\n" +
+                "function after(hook, param) param:setResult('after') return true end", open);
+        assertEquals("b", results(open, "/proc/version"));
+        assertEquals("a", results(open, "/sys/b/c/d"));
+        assertEquals("ab", results(open, "/sys/b/a"));
+        assertEquals("after", results(open, "/sys/c"));
+        assertEquals("", results(open, "/sys/d"));
+    }
+
+    // What the hooks of a call set, each after the other with the same call, like the backend runs them
+    private String results(Method method, String path) throws Throwable {
+        StringBuilder set = new StringBuilder();
+        XCore.Argument argument = new XCore.Argument();
+        List<XCall> calls = new ArrayList<>();
+        for (XBackend.Callback callback : callbacks) {
+            XCall call = new XCall(method, new Target(), new Object[]{path}, argument);
+            callback.before(call);
+            calls.add(call);
+        }
+        for (int i = callbacks.size() - 1; i >= 0; i--)
+            callbacks.get(i).after(calls.get(i));
+        for (XCall call : calls)
+            if (call.getResult() != null)
+                set.append(call.getResult());
+        return set.toString();
+    }
+
     // The filter gets the package of the app; a value starting with ! is a folder no path in which matches, also when the
     // links of a path lead there, but a link in it which leads to a value matches, and a path outside it matches by its
     // own text whatever its links lead to
@@ -1348,6 +1392,22 @@ public class XCoreTest {
         callbacks.get(0).before(next);
         callbacks.get(0).after(next);
         assertEquals("fake", next.getResult());
+
+        // The calls a method makes while it runs have the path as its hooks resolved it, until it returns
+        Files.delete(moved);
+        Files.createSymbolicLink(moved, other);
+        XCall outer = new XCall(open, new Target(), new Object[]{moved.toString()}, XCore.Argument.begin());
+        callbacks.get(0).before(outer);
+        Files.delete(moved);
+        Files.createSymbolicLink(moved, boot);
+        for (int i = 0; i < 2; i++) {
+            XCall inner = new XCall(open, new Target(), new Object[]{moved.toString()}, XCore.Argument.begin());
+            callbacks.get(0).before(inner);
+            inner.argument.end();
+            callbacks.get(0).after(inner);
+            assertEquals(i == 0 ? null : "fake", inner.getResult());
+            outer.argument.end();
+        }
 
         // Also when a script replaced the path before the method, like with an empty one for a hidden file, so the hooks
         // after it compare no path at all

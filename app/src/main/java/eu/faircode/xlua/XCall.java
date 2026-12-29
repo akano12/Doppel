@@ -27,15 +27,22 @@ public class XCall {
     public final Member method;
     public final Object thisObject;
     public final Object[] args;
+    // What the filters of the hooks of this call share
+    final XCore.Argument argument;
 
     private Object result = null;
     private Throwable throwable = null;
     private boolean returnEarly = false;
 
     XCall(Member method, Object thisObject, Object[] args) {
+        this(method, thisObject, args, new XCore.Argument());
+    }
+
+    XCall(Member method, Object thisObject, Object[] args, XCore.Argument argument) {
         this.method = method;
         this.thisObject = thisObject;
         this.args = args;
+        this.argument = argument;
     }
 
     public Object getResult() {
