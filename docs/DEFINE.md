@@ -279,6 +279,8 @@ end
 
 The function is called once, when the hook is installed, with the *hook* of the definition and the package name of the app,
 so *filter* is a reserved name: a script must not use it for a function of its own.
+The function *after* is compared by the argument as it is after the method, so a function *before* which replaces a matching
+argument by another value keeps *after* from running.
 
 A second value the function returns is the index (zero based) of the argument to compare instead of the first one,
 like `return { 'android_id' }, 1` for the name of *Settings.Secure.getStringForUser(resolver, name, user)*;
