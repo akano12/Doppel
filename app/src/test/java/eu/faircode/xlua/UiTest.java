@@ -101,6 +101,37 @@ public class UiTest {
         assertTrue(order.toString(), order.indexOf("next screen") < order.indexOf("list ends"));
     }
 
+    // The app which provides the folder of the backups may never answer, which neither a write nor a list waits for; it is
+    // asked after what was written before
+    @Test
+    public void folderWhichDoesNotAnswerHoldsUpNothing() throws Exception {
+        List<String> order = Collections.synchronizedList(new ArrayList<>());
+        CountDownLatch answer = new CountDownLatch(1);
+        CountDownLatch asked = new CountDownLatch(1);
+        CountDownLatch others = new CountDownLatch(2);
+        Ui.submit(() -> {
+            Thread.sleep(100);
+            order.add("write");
+        }, ex -> { });
+        Ui.submitFolder(() -> {
+            order.add("folder");
+            asked.countDown();
+            try {
+                answer.await(10, TimeUnit.SECONDS);
+            } catch (InterruptedException ignored) {
+            }
+        });
+        assertTrue(asked.await(5, TimeUnit.SECONDS));
+        Ui.submit(others::countDown);
+        Ui.submitList(others::countDown);
+        try {
+            assertTrue(others.await(5, TimeUnit.SECONDS));
+        } finally {
+            answer.countDown();
+        }
+        assertEquals(Arrays.asList("write", "folder"), order);
+    }
+
     // A task which fails goes to the handler of errors and leaves the thread running for the next one
     @Test
     public void failedTaskIsReportedAndLaterTasksRun() throws Exception {

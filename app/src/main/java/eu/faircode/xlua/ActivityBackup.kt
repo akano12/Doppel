@@ -149,9 +149,11 @@ internal object BackupState {
         Ui.submit { ended++ }
     }
 
-    // On the background thread. The folder can be gone or its permission taken back, which shows as a folder without
-    // name and backups
-    fun loadAuto(context: Context) {
+    // Loads the automatic backup and the backups in the folder
+    fun showAuto(context: Context) = Ui.submitFolder { loadAuto(context) }
+
+    // The folder can be gone or its permission taken back, which shows as a folder without name and backups
+    private fun loadAuto(context: Context) {
         val state = AutoBackup.state(context)
         val folder = state.folder
         val name = folder?.let { AutoBackup.folderName(context, it) }
@@ -237,7 +239,7 @@ class ActivityBackup : ActivityBase() {
 
     private fun load() {
         val context = applicationContext
-        submit { BackupState.loadAuto(context) }
+        BackupState.showAuto(context)
         run(TAG, Ui.Task {
             val colors = ApplicationEx.Colors.get(context)
             postUnlessGone {
@@ -255,7 +257,7 @@ class ActivityBackup : ActivityBase() {
         val context = applicationContext
         run(TAG, Ui.Task {
             change(context)
-            BackupState.loadAuto(context)
+            BackupState.showAuto(context)
         })
     }
 
@@ -273,7 +275,7 @@ class ActivityBackup : ActivityBase() {
             ) {
                 run(TAG, Ui.Task {
                     AutoBackup.delete(context, backup.uri)
-                    BackupState.loadAuto(context)
+                    BackupState.showAuto(context)
                 })
             },
             Runnable { deleting = null }

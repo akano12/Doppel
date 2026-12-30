@@ -227,8 +227,7 @@ class FragmentSettings : FragmentBase() {
                 loadError(TAG, ex, true) { }
             }
         }
-        // Last, since it asks the app which provides the folder of the backups, which can take its time
-        submit { BackupState.loadAuto(context) }
+        BackupState.showAuto(context)
     }
 
     private fun setRestrictNew(checked: Boolean) {

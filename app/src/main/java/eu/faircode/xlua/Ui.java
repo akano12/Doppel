@@ -113,6 +113,15 @@ final class Ui {
         });
     }
 
+    // One thread for what the app answers which provides the folder of the backups: like a cloud storage without a network
+    // it can take long, which the loads and the writes of the screens should not wait for
+    private static final ExecutorService FOLDER = Executors.newSingleThreadExecutor(runnable -> new Thread(runnable, "XLua.Folder"));
+
+    // Ask it after the work queued before
+    static void submitFolder(Runnable task) {
+        EXECUTOR.submit(() -> FOLDER.submit(task));
+    }
+
     // Colors of badges: information, what differs from built-in, what needs attention
     enum Badge {
         NEUTRAL(com.google.android.material.R.attr.colorSurfaceContainerHigh,
