@@ -35,7 +35,8 @@
              before, which would run ApplicationEx before credential storage. Not exported: the framework delivers as root
              or as system, which the activity manager lets reach any provider (ActivityManager.checkComponentPermission),
              and it refuses every other app before it starts the process of the provider (ContentProviderHelper
-             .getContentProviderImpl, ActivityManagerService before Android 12), so no app starts Doppel through it -->
+             .getContentProviderImpl, ActivityManagerService before Android 12), so no app starts Doppel through it, except
+             with ContentResolver.getType, which learns nothing, see ScopeProvider -->
         <provider
             android:name="io.github.libxposed.service.XposedProvider"
             android:authorities="${applicationId}.XposedService"
