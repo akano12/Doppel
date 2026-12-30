@@ -1048,9 +1048,10 @@ class XCore {
         }
     }
 
-    // The hooks of the file system last: the framework makes a class loader for each method it hooks, which looks at
-    // files (BlockGuardOs.stat, UnixFileSystem.getBooleanAttributes0), so each later hook would pass through the
-    // interceptors of those installed before it. The hooks of one method have the same class, so they keep their order.
+    // The hooks of the file system last, for where the library cannot hook them all at once: the framework makes a class
+    // loader for each method it hooks, which looks at files (BlockGuardOs.stat, UnixFileSystem.getBooleanAttributes0), so
+    // each later hook would pass through the interceptors of those installed before it. The hooks of one method have the
+    // same class, so they keep their order.
     static List<XHook> installOrder(List<XHook> hooks) {
         List<XHook> ordered = new ArrayList<>(hooks.size());
         List<XHook> files = new ArrayList<>();

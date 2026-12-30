@@ -113,7 +113,7 @@ class Util {
         return readText(is, Long.MAX_VALUE);
     }
 
-    // The largest file chosen by the user which is read, and written: a backup has up to 145 KB for each restricted app, see
+    // The largest file chosen by the user which is read, and written: a backup has about 150 KB for each restricted app, see
     // Backup.text
     static final long MAX_FILE = 32L * 1024 * 1024;
 

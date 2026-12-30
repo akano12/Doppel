@@ -128,7 +128,7 @@ class Backup {
         final List<XApp> unscoped = new ArrayList<>(); // Restricted apps outside the scope of the framework, which no backup has
     }
 
-    // The text of a backup file. Each app lists its hooks, which is 145 KB for an app restricted with all of them, so a few
+    // The text of a backup file. Each app lists its hooks, which is about 150 KB for an app restricted with all, so a few
     // hundred of these are more than a restore reads (Util.MAX_FILE). Above half of that each different list is written once,
     // as another format, which versions up to 2.4 refuse with a message, as they do a file which is too large.
     static String text(JSONObject jroot) throws JSONException {

@@ -274,7 +274,7 @@ final class XNotify {
         Class<?> listeners = Class.forName(name + "$NotificationListeners", false, classLoader);
         Class<?> assistants = Class.forName(name + "$NotificationAssistants", false, classLoader);
         Class<?> snooze = findClass(name + "$SnoozeNotificationRunnable", classLoader);
-        // Before Android 15 the service alerts itself
+        // Up to Android 13 the service alerts itself, later releases of Android 14 have both, of which a flag chooses one
         Class<?> attention = findClass("com.android.server.notification.NotificationAttentionHelper", classLoader);
 
         // boolean isVisibleToListener(StatusBarNotification sbn, [int notificationType,] ManagedServiceInfo listener)
@@ -314,9 +314,9 @@ final class XNotify {
                 }
 
         // void sendAccessibilityEvent(Notification notification, CharSequence packageName) up to Android 10,
-        // void sendAccessibilityEvent(NotificationRecord record) from Android 11, in NotificationAttentionHelper from Android 15,
-        // boolean from Android 17, which returns whether it sent the event: false, Android's own answer with accessibility
-        // off, since null for a boolean would throw in the caller
+        // void sendAccessibilityEvent(NotificationRecord record) from Android 11, in NotificationAttentionHelper too in later
+        // releases of Android 14 and only there from Android 15, boolean from Android 17, which returns whether it sent the
+        // event: false, Android's own answer with accessibility off, since null for a boolean would throw in the caller
         XBackend.Callback accessibility = new XBackend.Callback() {
             @Override
             void before(XCall call) {
@@ -489,8 +489,8 @@ final class XNotify {
         return (CHANNEL_ALERTS.equals(channel) || CHANNEL_USAGE.equals(channel));
     }
 
-    // The notification of a record of system server, of which the field is not public on any version, nor the getter of
-    // Android 11 to 16; it is read from the class which declares it, also for a subclass a vendor made
+    // The notification of a record of system server, of which the field is not public on any version, nor the getter
+    // Android 11 and later have; it is read from the class which declares it, also for a subclass a vendor made
     private static StatusBarNotification getSbn(Object record) throws ReflectiveOperationException {
         for (Class<?> cls = record.getClass(); cls != null; cls = cls.getSuperclass())
             try {

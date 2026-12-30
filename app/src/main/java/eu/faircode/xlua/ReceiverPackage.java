@@ -82,7 +82,7 @@ public class ReceiverPackage extends BroadcastReceiver {
             Context ctx = Util.createContextForUser(context, userid);
 
             if (Intent.ACTION_PACKAGE_ADDED.equals(intent.getAction())) {
-                // Installed again after a removal it has another uid
+                // Installed again after a removal it can have another uid
                 if (BuildConfig.APPLICATION_ID.equals(packageName)) {
                     XProvider.managerAppId = Util.getAppId(uid);
                     return;

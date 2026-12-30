@@ -402,8 +402,7 @@ class XProvider {
 
         StrictMode.ThreadPolicy originalPolicy = StrictMode.getThreadPolicy();
         try {
-            StrictMode.allowThreadDiskReads();
-            StrictMode.allowThreadDiskWrites();
+            StrictMode.allowThreadDiskWrites(); // Reads too
             return answer.run();
         } catch (IllegalArgumentException | SecurityException | RemoteException ex) {
             throw ex;
@@ -872,8 +871,7 @@ class XProvider {
     static boolean joinScope(Context context, String key) throws RemoteException {
         StrictMode.ThreadPolicy originalPolicy = StrictMode.getThreadPolicy();
         try {
-            StrictMode.allowThreadDiskReads();
-            StrictMode.allowThreadDiskWrites();
+            StrictMode.allowThreadDiskWrites(); // Reads too
             int cuid = Binder.getCallingUid();
             int userid = Util.getUserId(cuid);
             if (!mayAnswer(cuid))
@@ -1366,8 +1364,9 @@ class XProvider {
     }
 
     // Assigned: the time of a restriction by the user or of a new app, -1 for an automatic addition
-    // Assignments of an app as if they were never used, up to 200 with a statement, SQLite takes 999 values: an update can add
-    // over a thousand hooks to each of hundreds of apps while the device starts, and a statement for each takes much longer
+    // Assignments of an app as if they were never used, up to 200 with a statement, of which SQLite takes 999 values up to
+    // Android 11: an update can add over a thousand hooks to each of hundreds of apps while the device starts, and a
+    // statement for each takes much longer
     private static void insertAssignments(SQLiteDatabase d, String packageName, int uid, List<String> hookids, long assigned) {
         if (hookids.isEmpty())
             return;
@@ -2262,8 +2261,7 @@ class XProvider {
         // settings provider does not
         StrictMode.ThreadPolicy originalPolicy = StrictMode.getThreadPolicy();
         try {
-            StrictMode.allowThreadDiskReads();
-            StrictMode.allowThreadDiskWrites();
+            StrictMode.allowThreadDiskWrites(); // Reads too
             loadData(context);
             int cuid = Binder.getCallingUid();
             try {

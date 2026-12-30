@@ -19,7 +19,8 @@
 
 package com.android.server.notification;
 
-// Stand-in for the helper which alerts from Android 15, in the form of Android 17, of which XNotify.hideFromListeners hooks sendAccessibilityEvent
+// Stand-in for the helper which alerts from later releases of Android 14, in the form of Android 17, of which
+// XNotify.hideFromListeners hooks sendAccessibilityEvent
 @SuppressWarnings("unused")
 public class NotificationAttentionHelper {
     int buzzBeepBlinkLocked(NotificationRecord record, Object signals) {

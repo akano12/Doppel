@@ -293,7 +293,7 @@ public class XNotifyTest {
     @Test
     public void accessibilityEventsLeftOut() throws Throwable {
         hook();
-        // Up to Android 10 and from Android 11 in the service, from Android 15 in the helper which alerts
+        // Up to Android 10 and from Android 11 in the service, from later releases of Android 14 in the helper which alerts
         List<Boolean> all = List.of(true, true, true);
         List<Boolean> none = List.of(false, false, false);
         assertEquals(all, skipped("sendAccessibilityEvent", sbn(SETTINGS, "xlua_use_Use.Camera", "xlua_usage")));
@@ -301,7 +301,7 @@ public class XNotifyTest {
         assertEquals(none, skipped("sendAccessibilityEvent", sbn("com.example", "xlua_exception", "xlua")));
         assertEquals(none, skipped("sendAccessibilityEvent", sbn("android", null, "DEVELOPER")));
 
-        // A record of a subclass, which a vendor may make, from Android 11 in the service and from Android 15 in the helper
+        // A record of a subclass, which a vendor may make, from Android 11 in the service and later in the helper
         List<Boolean> subclass = new ArrayList<>();
         for (int i : hooked("sendAccessibilityEvent"))
             if (((Method) members.get(i)).getParameterCount() == 1) {
