@@ -28,8 +28,8 @@ import java.util.Arrays;
 import io.github.libxposed.api.XposedInterface;
 
 // The only code of Doppel which stays on the stack while a hooked method runs. There an app can find it: in a stack trace
-// it takes in code of its own which the method calls, where the framework does not hide the frames of hooks, like Vector,
-// and in the stacks of all threads Android writes when the app does not respond (ApplicationExitInfo
+// it takes in code of its own which the method calls, where the library does not hide the frames of hooks, with StackWalker
+// from Android 14 also where it does, and in the stacks of all threads Android writes when the app does not respond (ApplicationExitInfo
 // .getTraceInputStream). So its name must not tell of Doppel: it is outside eu.faircode.xlua, whose names
 // proguard-rules.pro keeps, and a release build renames it.
 public final class Interceptor implements XposedInterface.Hooker {

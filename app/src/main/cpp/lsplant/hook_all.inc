@@ -19,7 +19,7 @@ std::vector<std::pair<uintptr_t, uintptr_t>> JitCode() {
     return ranges;
 }
 
-// the steps of Hook for many methods. Hook makes a dex file and a class loader and
+// The steps of Hook for many methods. Hook makes a dex file and a class loader and
 // pauses all threads for each method, which took most of the start of an app with thousands of hooks; here all methods
 // share them.
 [[maybe_unused]] int HookAll(JNIEnv *env, jobjectArray target_methods, jobjectArray hooker_objects,
@@ -68,8 +68,8 @@ std::vector<std::pair<uintptr_t, uintptr_t>> JitCode() {
         jobject target_method = env->GetObjectArrayElement(target_methods, i);
         auto *target = ArtMethod::FromReflectedMethod(env, target_method);
         // Also not a method which the framework hooked for another module: its LSPlant, whose list this one does not have, marks
-        // it so. LSPosed has its jumps in the memory of the JIT, so the hook of the other module would be taken for code of the
-        // JIT below and lost, and the framework would take this hook away together with its own.
+        // it so. LSPosed can have its jumps in the memory of the JIT (seen from Android 13), so the hook of the other module
+        // would be taken for code of the JIT below and lost, and the framework would take this hook away together with its own.
         if (IsHooked(target, true) || target->IsNonCompilable() || target->IsAbstract()) {
             env->PopLocalFrame(nullptr);
             continue;

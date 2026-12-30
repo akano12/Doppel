@@ -171,11 +171,12 @@ class ModernBackend implements XBackend {
         }
     }
 
-    // The frames of a stack trace as Android gives them to the app, without those of the hooks. LSPosed 2.2.1 hides only its
-    // own, and Vector 2.2 none. So the exceptions of hooked methods need not be looked at, which costs more than most hooks:
-    // Android makes the frames only of a trace someone reads. It keeps those of an exception, so scripts get them without the
-    // hooks too: the app can get the exception next. The stack of its thread a script gets whole, since it looks for the
-    // caller of the hooked method below the stub, and Doppel the one of an error it logs, see XCore.trace.
+    // The frames of a stack trace as Android gives them to the app, without those of the hooks. LSPosed 2.2.3 takes them only
+    // out of an exception which a hooked method throws, and Vector 2.2 leaves them all. So the exceptions of hooked methods
+    // need not be looked at, which costs more than most hooks: Android makes the frames only of a trace someone reads. It keeps
+    // those of an exception, so scripts get them without the hooks too: the app can get the exception next. The stack of its
+    // thread a script gets whole, since it looks for the caller of the hooked method below the stub, and Doppel the one of an
+    // error it logs, see XCore.trace.
     private final class Trace implements Interceptor.Call {
         private final Object[] args;
 
@@ -337,8 +338,8 @@ class ModernBackend implements XBackend {
     // and the stub which LSPlant made to stand in for the method. An exception made under this call, so its trace ends with
     // the frames below here, loses them, and so do its causes and suppressed ones.
     // shortcut: an exception a script makes has no frame of the method to keep and keeps its frames, and so does a trace
-    // taken inside the method, like by a callback of the app it calls, where only the library hides them, see Trace, or the
-    // framework, like LSPosed 2.2.1, but not Vector 2.2; none of them names Doppel in a release build, see Interceptor.
+    // taken inside the method, like by a callback of the app it calls, where only the library hides them, see Trace, and neither
+    // LSPosed 2.2.3 nor Vector 2.2 does; none of them names Doppel in a release build, see Interceptor.
     // Upgrade when an app is seen looking at them; the reports of StrictMode, which are such traces, lose them in hideHooks
     static void hideHook(Throwable ex, Member member, StackTraceElement[] here) {
         for (Throwable next : Util.withCauses(ex)) {

@@ -321,8 +321,8 @@ How the code fits together (package `eu.faircode.xlua`, kept from XPrivacyLua):
 * **Service:** runs in system server, where `XCore.hookSettings` hooks the settings provider. `XProvider` answers, with its
   database (`XDatabase`) in */data/system_de/0/xlua*, and only system server, Doppel and restricted apps for their own data.
 * **In each app in the scope:** `XCore` asks the service for the hooks assigned to the app and installs them before the app's own
-  code runs. `BatchLibrary` (*app/src/main/cpp*) hooks all their methods at once, since one by one takes seconds for an app with
-  many; LSPosed or Vector hooks those it cannot, and all of them where the library does not work.
+  code runs. `BatchLibrary` (*app/src/main/cpp*) hooks all their methods at once, since one by one takes up to seconds for an app
+  with many; LSPosed or Vector hooks those it cannot, and all of them where the library does not work.
 * **A hook:** a definition in [hooks.json](app/src/main/assets/hooks.json) with a Lua script of *app/src/main/assets*, run by the LuaJ
   copy in *org.luaj*, see [DEFINE.md](docs/DEFINE.md). The definitions of Downloads are in *repo*.
 * **Screens:** `Activity*` and `Fragment*`, in Kotlin with Jetpack Compose and the look of `DoppelTheme`.

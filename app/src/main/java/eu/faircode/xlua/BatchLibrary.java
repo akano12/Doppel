@@ -36,7 +36,7 @@ import java.lang.reflect.Proxy;
 import hook.Interceptor;
 
 // Hooks many methods at once with a library of Doppel's own, see app/src/main/cpp: the framework takes one after the other,
-// which made an app with thousands of hooks start seconds later. The framework hooks what the library does not.
+// which made an app with thousands of hooks start up to seconds later. The framework hooks what the library does not.
 class BatchLibrary {
     // How the names of the classes of its stubs begin, see batch.cpp
     static final String STUBS = "$Proxy";
@@ -70,8 +70,8 @@ class BatchLibrary {
         // libraries, and an app can read its own log. So the path is the one of the open file and not of the APK, which names
         // Doppel, and it is loaded like by a class of Android, whose class loader has its place already. The library finds
         // this class by the class loader of the thread, and hides the APK itself, see batch.cpp.
-        // Android blocks load0 for apps with target SDK 36 and later, but not for modules, tried with such an app on Android 14,
-        // 16 and 17. Without it the framework hooks all methods.
+        // Android blocks load0 for apps with target SDK 28 and later, but not for modules, tried with an app with target SDK 36
+        // on Android 9 to 17. Without it the framework hooks all methods.
         @SuppressLint({"DiscouragedPrivateApi", "SoonBlockedPrivateApi"})
         private static void load() {
             Thread thread = Thread.currentThread();
