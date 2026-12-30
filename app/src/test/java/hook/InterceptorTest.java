@@ -21,6 +21,9 @@ package hook;
 
 import org.junit.Test;
 
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -36,6 +39,15 @@ public class InterceptorTest {
         String name = Interceptor.class.getName();
         assertFalse(name, name.startsWith("eu.faircode.xlua."));
         assertFalse(name, name.toLowerCase().contains("doppel") || name.toLowerCase().contains("xposed"));
+    }
+
+    // R8 keeps the names of the classes in the signature of a native method, so with this one a release build would not
+    // rename it
+    @Test
+    public void notNamedByNativeMethods() throws Exception {
+        for (Method method : Class.forName("eu.faircode.xlua.BatchLibrary").getDeclaredMethods())
+            if (Modifier.isNative(method.getModifiers()))
+                assertFalse(method.toString(), method.toString().contains(Interceptor.class.getName()));
     }
 
     @Test

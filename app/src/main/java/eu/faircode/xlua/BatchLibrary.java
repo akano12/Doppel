@@ -132,7 +132,8 @@ class BatchLibrary {
         return Loaded.CALLBACK != null && nativeDeoptimize(method);
     }
 
-    private static native int nativeHook(Executable[] methods, Interceptor[] interceptors, Method callback, Field backup);
+    // Not of interceptors: R8 keeps the names of the classes a native method names, so apps would find that of Interceptor
+    private static native int nativeHook(Executable[] methods, Object[] interceptors, Method callback, Field backup);
 
     private static native boolean nativeDeoptimize(Executable method);
 

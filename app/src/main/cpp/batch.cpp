@@ -170,7 +170,7 @@ bool Register(JNIEnv *env) {
     if (env->ExceptionCheck()) return false;
     const JNINativeMethod methods[] = {
         {"nativeHook",
-         "([Ljava/lang/reflect/Executable;[Lhook/Interceptor;Ljava/lang/reflect/Method;Ljava/lang/reflect/Field;)I",
+         "([Ljava/lang/reflect/Executable;[Ljava/lang/Object;Ljava/lang/reflect/Method;Ljava/lang/reflect/Field;)I",
          reinterpret_cast<void *>(Hook)},
         {"nativeDeoptimize", "(Ljava/lang/reflect/Executable;)Z", reinterpret_cast<void *>(Deoptimize)},
         {"nativeInitialized", "(Ljava/lang/Class;)Z", reinterpret_cast<void *>(IsInitialized)},
