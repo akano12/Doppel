@@ -1004,10 +1004,10 @@ class XCore {
         installTargets(context, batch, targets);
         // The hooks keep their script, which would keep the runtime of its filter
         for (Script script : scripts.values())
-            script.evaluation = null;
+            script.installed();
         for (XHook hook : assigned.hooks)
             if (hook.script != null)
-                hook.script.evaluation = null;
+                hook.script.installed();
     }
 
     // Hooks the methods of a batch, then deoptimizes the callers of each hook, which can be hooked methods too
@@ -1144,6 +1144,9 @@ class XCore {
         private Boolean after = null;
         // The runtime which the installation of the hooks of a built-in script runs its filter and shared in, see installMethod
         Globals evaluation = null;
+        // What the installation read from the tables its filter returned: a script which returns the same table for the
+        // hooks of a group, like the paths of hardware_files, has it read once and not by each of them
+        private final Map<LuaValue, Values> lists = new IdentityHashMap<>();
 
         Script(String text) {
             this.text = text;
@@ -1155,6 +1158,16 @@ class XCore {
             this.code = code;
             this.defines = defines;
             this.hooks = hooks;
+        }
+
+        Values list(LuaValue table) {
+            return lists.computeIfAbsent(table, Values::new);
+        }
+
+        // All hooks of the script are installed, which keep only what they need themselves
+        void installed() {
+            evaluation = null;
+            lists.clear();
         }
 
         // The bytecode of a script, made by the service once for all apps, which load it many times faster than they
@@ -1334,7 +1347,7 @@ class XCore {
                 if (scripts != null && scripts.contains(script.key()))
                     return;
             }
-            filter = getFilter(installed, hook, member, context.getPackageName());
+            filter = getFilter(script, installed, hook, member, context.getPackageName());
             if (filter != null)
                 filters.computeIfAbsent(new AbstractMap.SimpleImmutableEntry<>(member, filter.argument), k -> new Filters()).add(filter);
         }
@@ -1562,7 +1575,7 @@ class XCore {
     // between the hooks and the call gets the real file through a call which returns a descriptor, and
     // param:opens resolves the path again after the call; the extra resolve is made once per call. Upgrade when apps are
     // seen doing that: check the link of the descriptor in /proc/self/fd after the calls which return one.
-    private static Filter getFilter(Globals globals, XHook hook, Member member, String packageName) {
+    private static Filter getFilter(Script script, Globals globals, XHook hook, Member member, String packageName) {
         LuaValue func = globals.get("filter");
         if (func.isnil())
             return null;
@@ -1573,10 +1586,70 @@ class XCore {
         int argument = result.arg(2).optint(0);
         if (argument < 0 || (argument > 0 && argument >= ((Executable) member).getParameterTypes().length))
             throw new LuaError("filter: no argument " + argument + " of " + member);
-        Filter filter = new Filter(member, argument);
-        for (int i = 1; i <= values.length(); i++)
-            filter.add(values.get(i).checkjstring());
-        return filter;
+        return new Filter(member, argument, script.list(values));
+    }
+
+    // The values of a filter, which the hooks can share whose script returned the same table, see Script.list
+    static final class Values {
+        private final Set<String> texts = new HashSet<>();
+        private final TreeSet<String> prefixes = new TreeSet<>();
+        private final Set<String> parts = new LinkedHashSet<>();
+        private final List<String> excluded = new ArrayList<>();
+
+        Values() {
+        }
+
+        Values(LuaValue table) {
+            // The table searches its end each time it is asked for its length
+            int length = table.length();
+            for (int i = 1; i <= length; i++)
+                add(table.get(i).checkjstring());
+        }
+
+        private void add(String value) {
+            if (value.length() > 1 && value.startsWith("!"))
+                excluded.add(value.substring(1));
+            else if (value.length() > 1 && value.startsWith("*") && value.endsWith("*"))
+                parts.add(value.substring(1, value.length() - 1));
+            else if (value.endsWith("*"))
+                addPrefix(value.substring(0, value.length() - 1));
+            else
+                texts.add(value);
+        }
+
+        // Without those which start with another one, which match nothing more
+        private void addPrefix(String prefix) {
+            String start = prefixes.floor(prefix);
+            if (start != null && prefix.startsWith(start))
+                return;
+            for (Iterator<String> longer = prefixes.tailSet(prefix).iterator(); longer.hasNext() && longer.next().startsWith(prefix); )
+                longer.remove();
+            prefixes.add(prefix);
+        }
+
+        // What another filter of the same argument of the method matches, but for what it excludes
+        private void addAll(Values other) {
+            texts.addAll(other.texts);
+            for (String prefix : other.prefixes)
+                addPrefix(prefix);
+            parts.addAll(other.parts);
+        }
+
+        private boolean match(String value) {
+            for (String folder : excluded)
+                if (value.startsWith(folder) && (value.length() == folder.length() || value.charAt(folder.length()) == '/'))
+                    return false;
+            if (texts.contains(value))
+                return true;
+            // Of the values in order only the last one before a text can be its start, since none starts with another, see addPrefix
+            String prefix = prefixes.floor(value);
+            if (prefix != null && value.startsWith(prefix))
+                return true;
+            for (String part : parts)
+                if (value.contains(part))
+                    return true;
+            return false;
+        }
     }
 
     // The calls of files which act on a link at the end of their path itself, not on the file it leads to
@@ -1589,11 +1662,8 @@ class XCore {
     static int openNoFollow = OsConstants.O_NOFOLLOW;
     static int openExclusive = OsConstants.O_CREAT | OsConstants.O_EXCL;
 
-    private static class Filter {
-        private final Set<String> values = new HashSet<>();
-        private final TreeSet<String> prefixes = new TreeSet<>();
-        private final Set<String> parts = new LinkedHashSet<>();
-        private final List<String> excluded = new ArrayList<>();
+    static final class Filter {
+        private final Values values;
         // Whether the calls act on the file a link at the end of their path leads to, see NO_FOLLOW
         private final boolean follows;
         // Whether the second argument has the flags of open, like of BlockGuardOs.open and UnixNativeDispatcher.open
@@ -1607,20 +1677,17 @@ class XCore {
         // Those of all hooks of the method, null for one of its own
         private Filters method = null;
 
-        // Without its values
-        private Filter(Filter other) {
+        // With other values
+        private Filter(Filter other, Values values) {
+            this.values = values;
             this.follows = other.follows;
             this.opens = other.opens;
             this.files = other.files;
             this.argument = other.argument;
         }
 
-        // Of the first argument, like the tests make them
-        Filter(Member member) {
-            this(member, 0);
-        }
-
-        Filter(Member member, int argument) {
+        Filter(Member member, int argument, Values values) {
+            this.values = values;
             Class<?>[] types = ((Executable) member).getParameterTypes();
             String method = member.getName();
             String cls = member.getDeclaringClass().getName();
@@ -1634,42 +1701,13 @@ class XCore {
                                     cls.equals("android.system.Os") || cls.equals("android.os.Process")))));
         }
 
-        private void add(String value) {
-            if (value.length() > 1 && value.startsWith("!"))
-                this.excluded.add(value.substring(1));
-            else if (value.length() > 1 && value.startsWith("*") && value.endsWith("*"))
-                this.parts.add(value.substring(1, value.length() - 1));
-            else if (value.endsWith("*"))
-                addPrefix(value.substring(0, value.length() - 1));
-            else
-                this.values.add(value);
-        }
-
-        // Without those which start with another one, which match nothing more
-        private void addPrefix(String prefix) {
-            String start = this.prefixes.floor(prefix);
-            if (start != null && prefix.startsWith(start))
-                return;
-            for (Iterator<String> longer = this.prefixes.tailSet(prefix).iterator(); longer.hasNext() && longer.next().startsWith(prefix); )
-                longer.remove();
-            this.prefixes.add(prefix);
-        }
-
-        // What another filter of the same argument of the method matches, but for what it excludes
-        private void addAll(Filter other) {
-            this.values.addAll(other.values);
-            for (String prefix : other.prefixes)
-                addPrefix(prefix);
-            this.parts.addAll(other.parts);
-        }
-
         // Paths also by another form, like /proc/sys/kernel/./osrelease, which the file system reads the same, and by the
         // path their links lead to; after the method of a call by the path its hooks resolved before it
         boolean matches(Object[] args, Argument seen) {
             Object arg = (argument < args.length ? args[argument] : null);
             // A number, like the code of a binder transaction, by its decimal text only, never as a path
             if (arg instanceof Integer)
-                return this.values.contains(arg.toString());
+                return values.texts.contains(arg.toString());
             String value = filterValue(arg);
             if (value == null)
                 return false;
@@ -1685,19 +1723,19 @@ class XCore {
             // Only the file system can resolve /.., also at the end, like /sdcard/Download/.., which is /sdcard
             if (seen.parent)
                 return true;
-            if (matchesText(seen.plain))
+            if (values.match(seen.plain))
                 return true;
             if (!seen.value.startsWith("/")) {
                 // Relative to the root, which apps run in, like data/adb, see XParam.isPath
-                if (matchesText(seen.value))
+                if (values.match(seen.value))
                     return true;
                 if (!files || seen.value.isEmpty())
                     return false;
             }
-            if (!seen.plain.equals(seen.path) && matchesText(seen.path))
+            if (!seen.plain.equals(seen.path) && values.match(seen.path))
                 return true;
             String resolved = seen.resolved();
-            return (resolved != null && !resolved.equals(seen.plain) && matchesText(resolved));
+            return (resolved != null && !resolved.equals(seen.plain) && values.match(resolved));
         }
 
         // Whether a call acts on the file a link at the end of its path leads to; a flag of 0, like in the tests, is none
@@ -1710,21 +1748,6 @@ class XCore {
             return ((flags & openNoFollow) == 0 && (openExclusive == 0 || (flags & openExclusive) != openExclusive));
         }
 
-        private boolean matchesText(String value) {
-            for (String folder : this.excluded)
-                if (value.startsWith(folder) && (value.length() == folder.length() || value.charAt(folder.length()) == '/'))
-                    return false;
-            if (this.values.contains(value))
-                return true;
-            // Of the values in order only the last one before a text can be its start, since none starts with another, see addPrefix
-            String prefix = this.prefixes.floor(value);
-            if (prefix != null && value.startsWith(prefix))
-                return true;
-            for (String part : this.parts)
-                if (value.contains(part))
-                    return true;
-            return false;
-        }
     }
 
     // The filters of the hooks of a method for the same argument, also as one, which nearly all calls do not match, so they are
@@ -1746,11 +1769,11 @@ class XCore {
         }
 
         private synchronized Filter join() {
-            Filter joined = new Filter(filters.get(0));
+            Values joined = new Values();
             for (Filter filter : filters)
-                joined.addAll(filter);
-            all = joined;
-            return joined;
+                joined.addAll(filter.values);
+            all = new Filter(filters.get(0), joined);
+            return all;
         }
     }
 

@@ -1596,7 +1596,7 @@ public class FileScriptsTest {
         assertEquals(1, kept.arg(3).toint());
 
         // The filter passes the folders on these versions
-        Object filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Get.Applications'))").arg1().checktable().unpack());
+        XCore.Filter filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Get.Applications'))").arg1().checktable().unpack());
         assertTrue(filterMatches(filter, "/data/data/com.hidden"));
         assertTrue(filterMatches(filter, "/storage/emulated/0/Android/obb/com.hidden"));
         assertTrue(filterMatches(filter, "/storage/emulated/0/Android/media/com.hidden"));
@@ -1622,7 +1622,7 @@ public class FileScriptsTest {
             assertTrue("result " + i, result.arg(i).toboolean());
         for (int i = 6; i <= 9; i++)
             assertFalse("result " + i, result.arg(i).toboolean());
-        Object filter = xcoreFilter(Scripts.run(globals,
+        XCore.Filter filter = xcoreFilter(Scripts.run(globals,
                 "return filter(hookof('Get.Applications'), 'test.app')").arg1().checktable().unpack());
         assertTrue(filterMatches(filter, "/storage/emulated/0/Android/media/com.hidden"));
         for (String path : new String[]{"/data/data/com.hidden", "/data/user/10/com.hidden/files",
@@ -1699,7 +1699,7 @@ public class FileScriptsTest {
         assertEquals("android.hardware.wifi.xml", result.arg(16).tojstring());
         // Also in a folder of the SKU of the device
         assertTrue(result.arg(17).toboolean());
-        Object filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Get.Applications'))").arg1().checktable().unpack());
+        XCore.Filter filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Get.Applications'))").arg1().checktable().unpack());
         for (String path : new String[]{"/product/etc", "/system/vendor/etc", "/etc",
                 "/product/etc/default-permissions/default-permissions-google.xml", "/system_ext/etc/permissions/a.xml"})
             assertTrue(path, filterMatches(filter, path));
@@ -1755,7 +1755,7 @@ public class FileScriptsTest {
         assertEquals("1", result.arg(8).tojstring());
         assertEquals("<config></config>", result.arg(9).tojstring().trim());
         assertFalse(result.arg(10).toboolean());
-        Object filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Get.Applications'))").arg1().checktable().unpack());
+        XCore.Filter filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Get.Applications'))").arg1().checktable().unpack());
         assertTrue(filterMatches(filter, "/system/etc/sysconfig/preinstalled-packages-platform.xml"));
     }
 
@@ -1898,7 +1898,7 @@ public class FileScriptsTest {
             assertTrue("read " + i, read.arg(i).tojstring().contains("android.hardware.sensor.accelerometer"));
         }
 
-        Object filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Get.Sensors'))").arg1().checktable().unpack());
+        XCore.Filter filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Get.Sensors'))").arg1().checktable().unpack());
         for (String path : new String[]{"/vendor/etc/permissions", "/vendor/etc/permissions/handheld_core_hardware.xml",
                 "/etc/permissions/android.hardware.sensor.light.xml", "/system/etc/sysconfig/a.xml", "/vendor/./etc/permissions",
                 "/proc/self/fd/57/handheld_core_hardware.xml"})
@@ -1959,7 +1959,7 @@ public class FileScriptsTest {
                 "");
         assertEquals(expected + " ".repeat(text.length() - expected.length()), read.arg(3).tojstring());
 
-        Object filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Read.Biometrics'))").arg1().checktable().unpack());
+        XCore.Filter filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Read.Biometrics'))").arg1().checktable().unpack());
         for (String path : new String[]{"/vendor/etc/permissions", "/vendor/etc/permissions/android.hardware.fingerprint.xml",
                 "/odm/etc/sysconfig/a.xml", "/sys/class/fingerprint/fingerprint", "/vendor/./etc/permissions"})
             assertTrue(path, filterMatches(filter, path));
@@ -2025,7 +2025,7 @@ public class FileScriptsTest {
         // Also through a link of the app itself to the folder, which the filter lets in by the path it leads to
         assertEquals(kept, result.arg(10).tojstring());
 
-        Object filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Read.Features', 'java.io.UnixFileSystem', 'list0'))")
+        XCore.Filter filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Read.Features', 'java.io.UnixFileSystem', 'list0'))")
                 .arg1().checktable().unpack());
         for (String folder : new String[]{"/system/framework", "/product/framework", "/system_ext/framework", "/vendor/framework",
                 "/odm/framework", "/system/product/framework", "/vendor/odm/framework", "/system/./framework"})
@@ -2087,7 +2087,7 @@ public class FileScriptsTest {
             assertTrue("result " + i, result.arg(i).toboolean());
         assertFalse(result.arg(5).toboolean());
         assertFalse(result.arg(6).toboolean());
-        Object filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Get.Applications'))").arg1().checktable().unpack());
+        XCore.Filter filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Get.Applications'))").arg1().checktable().unpack());
         for (String folder : new String[]{"/system/product/app", "/system/system_ext/priv-app", "/system/vendor/app",
                 "/system/app/.", "/system//priv-app", "/system/priv-app/", "/product/overlay/", "/data/app", "/data/app/",
                 "/data//app", "/vendor/odm/priv-app", "/system/vendor/odm/app/", "/apex/com.android.permission/priv-app"})
@@ -2168,7 +2168,7 @@ public class FileScriptsTest {
         assertEquals("false nil nil 2", result.arg(7).tojstring());
         assertEquals("false nil nil 39", result.arg(8).tojstring());
         assertEquals("false nil nil 3", result.arg(9).tojstring());
-        Object filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Get.Applications'))").arg1().checktable().unpack());
+        XCore.Filter filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Get.Applications'))").arg1().checktable().unpack());
         for (String folder : new String[]{"/product/overlay", "/vendor/overlay", "/system/product/overlay", "/oem/app"})
             assertTrue(folder, filterMatches(filter, folder));
     }
@@ -2316,7 +2316,7 @@ public class FileScriptsTest {
         assertTrue(result.arg(1).toboolean());
         assertTrue(result.arg(2).toboolean());
         assertTrue(result.arg(3).toboolean());
-        Object filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Use.Tracking'))").arg1().checktable().unpack());
+        XCore.Filter filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Use.Tracking'))").arg1().checktable().unpack());
         assertTrue(filterMatches(filter, "/system/build.prop"));
     }
 
@@ -2379,13 +2379,13 @@ public class FileScriptsTest {
         assertEquals("etc", result.arg(13).tojstring());
         assertEquals(1, result.arg(14).toint());
         assertEquals("etc", result.arg(15).tojstring());
-        Object filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Read.Debugging'))").arg1().checktable().unpack());
+        XCore.Filter filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Read.Debugging'))").arg1().checktable().unpack());
         for (String path : new String[]{"/system/build.prop", "/vendor/etc/build.prop", "/default.prop", "/prop.default",
                 "/system/etc/prop.default", "/", "/system", "/vendor", "/system/etc"})
             assertTrue(path, filterMatches(filter, path));
         // Both groups run for every folder which lists a property file they hide, also the roots of the partitions
         for (String group : new String[]{"Read.Debugging", "Use.Tracking"}) {
-            Object folders = xcoreFilter(Scripts.run(globals, "return filter(hookof('" + group + "'))").arg1().checktable().unpack());
+            XCore.Filter folders = xcoreFilter(Scripts.run(globals, "return filter(hookof('" + group + "'))").arg1().checktable().unpack());
             for (String path : new String[]{"/product", "/system_ext", "/product_services", "/system/product",
                     "/system/system_ext", "/system/product_services", "/system/product/etc", "/system/system_ext/etc",
                     "/system/vendor/etc", "/system/vendor/odm/etc", "/odm", "/system/vendor", "/oem", "/oem/etc",
@@ -2444,7 +2444,7 @@ public class FileScriptsTest {
         assertEquals(1, readable.arg(3).toint());
         assertEquals("group", readable.arg(4).tojstring());
 
-        Object filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Read.Features'))").arg1().checktable().unpack());
+        XCore.Filter filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Read.Features'))").arg1().checktable().unpack());
         assertTrue(filterMatches(filter, "/etc"));
         assertTrue(filterMatches(filter, "/system/etc"));
         assertTrue(filterMatches(filter, "/vendor/odm/etc"));
@@ -2565,7 +2565,7 @@ public class FileScriptsTest {
     @Test
     public void etcListingsOfEveryPathOfThePartitions() throws Exception {
         Globals globals = Scripts.load("hardware_files", HARDWARE_STUBS);
-        Object filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Read.Features', 'java.io.UnixFileSystem', 'list0'))")
+        XCore.Filter filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Read.Features', 'java.io.UnixFileSystem', 'list0'))")
                 .arg1().checktable().unpack());
         for (String folder : new String[]{"/system/vendor/etc", "/system/product/etc", "/system/system_ext/etc",
                 "/system/vendor/odm/etc", "/oem/etc", "/my_product/etc", "/apex/com.android.foo/etc"}) {
@@ -2742,7 +2742,7 @@ public class FileScriptsTest {
         assertFalse(result.arg(9).toboolean());
         assertEquals(3, result.arg(10).toint());
         assertEquals("manifest.xml", result.arg(11).tojstring());
-        Object filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Use.Tracking'))").arg1().checktable().unpack());
+        XCore.Filter filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Use.Tracking'))").arg1().checktable().unpack());
         for (String path : new String[]{"/vendor/lib64/egl", "/vendor/lib/egl/libGLES_mali.so", "/vendor/etc/vintf",
                 "/vendor/etc/vintf/manifest/vendor.qti.hardware.display.xml", "/vendor/etc/selinux",
                 "/vendor/etc/selinux/vendor_property_contexts", "/vendor/etc/displayconfig", "/vendor", "/vendor/manifest.xml",
@@ -2884,10 +2884,10 @@ public class FileScriptsTest {
         assertTrue(result.arg(14).toboolean());
 
         // Only the hooks of open of Use.Tracking run for them, and not as hidden files
-        Object open = xcoreFilter(Scripts.run(globals, "return filter(hookof('Use.Tracking'))").arg1().checktable().unpack());
-        Object stat = xcoreFilter(Scripts.run(globals, "return filter(hookof('Use.Tracking', nil, 'stat'))")
+        XCore.Filter open = xcoreFilter(Scripts.run(globals, "return filter(hookof('Use.Tracking'))").arg1().checktable().unpack());
+        XCore.Filter stat = xcoreFilter(Scripts.run(globals, "return filter(hookof('Use.Tracking', nil, 'stat'))")
                 .arg1().checktable().unpack());
-        Object identifiers = xcoreFilter(Scripts.run(globals, "return filter(hookof('Read.Identifiers'))")
+        XCore.Filter identifiers = xcoreFilter(Scripts.run(globals, "return filter(hookof('Read.Identifiers'))")
                 .arg1().checktable().unpack());
         for (String path : new String[]{"/proc/self/maps", "/proc/self/smaps", "/proc/mounts", "proc/self/mountinfo",
                 "/proc/self/task/124/mountstats"}) {
@@ -3005,8 +3005,8 @@ public class FileScriptsTest {
         assertEquals("/dev/block/by-name/metadata /metadata ext4 rw 0 0\n", result.arg1().tojstring());
         assertEquals("/dev/block/by-name/metadata /metadata ext4 rw 0 0\n", result.arg(2).tojstring());
 
-        Object open = xcoreFilter(Scripts.run(globals, "return filter(hookof('Read.Debugging'))").arg1().checktable().unpack());
-        Object stat = xcoreFilter(Scripts.run(globals, "return filter(hookof('Read.Debugging', nil, 'stat'))")
+        XCore.Filter open = xcoreFilter(Scripts.run(globals, "return filter(hookof('Read.Debugging'))").arg1().checktable().unpack());
+        XCore.Filter stat = xcoreFilter(Scripts.run(globals, "return filter(hookof('Read.Debugging', nil, 'stat'))")
                 .arg1().checktable().unpack());
         for (String path : new String[]{"/proc/mounts", "/proc/self/mounts", "proc/self/mountinfo", "/proc/self/task/124/mountstats"}) {
             assertTrue(path, filterMatches(open, path));
@@ -3147,7 +3147,7 @@ public class FileScriptsTest {
         assertEquals(2, result.arg(2).toint());
         assertEquals("framework.jar", result.arg(3).tojstring());
         assertEquals("ext.jar", result.arg(4).tojstring());
-        Object filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Read.Debugging'))").arg1().checktable()
+        XCore.Filter filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Read.Debugging'))").arg1().checktable()
                 .unpack());
         for (String path : new String[]{"/system/lib64/libriru_edxp.so", "/system",
                 "/system/framework", "/system/lib", "/system/lib64", "/system/lib64/libriruloader.so",
@@ -3194,7 +3194,7 @@ public class FileScriptsTest {
         assertEquals("possible", result.arg(3).tojstring());
         assertEquals(1, result.arg(4).toint());
         assertEquals("audio_policy.conf", result.arg(5).tojstring());
-        Object filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Use.Tracking'))").arg1().checktable().unpack());
+        XCore.Filter filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Use.Tracking'))").arg1().checktable().unpack());
         for (String path : new String[]{"/vendor/etc/media_codecs.xml", "/apex/com.android.media.swcodec/etc/media_codecs.xml",
                 "/vendor/etc", "/system/etc"})
             assertTrue(path, filterMatches(filter, path));
@@ -3423,7 +3423,7 @@ public class FileScriptsTest {
         assertEquals("true x path:" + file + "~", result.arg(6).tojstring());
         assertEquals("true " + own + " " + file + "~", result.arg(7).tojstring());
         assertEquals("true " + own + " path:" + file + "~", result.arg(8).tojstring());
-        Object filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Get.Applications', 'android.system.Os', 'mkdir'))")
+        XCore.Filter filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('Get.Applications', 'android.system.Os', 'mkdir'))")
                 .arg1().checktable().unpack());
         assertTrue(filterMatches(filter, file));
     }
@@ -3903,7 +3903,7 @@ public class FileScriptsTest {
                 {"Read.Network", "/proc/./net/arp", "/proc/self/fd/7/tcp"}};
         for (String[] group : cases) {
             Varargs values = Scripts.run(globals, "return filter(hookof('" + group[0] + "'))").arg1().checktable().unpack();
-            Object filter = xcoreFilter(values);
+            XCore.Filter filter = xcoreFilter(values);
             for (int i = 1; i < group.length; i++)
                 assertTrue(group[0] + " " + group[i], filterMatches(filter, group[i]));
             assertFalse(group[0], filterMatches(filter, "/data/user/0/test.app/files/x"));
@@ -4131,41 +4131,51 @@ public class FileScriptsTest {
                 "sys/devices/system/chip-id/unique_id", "../data/adb", "/proc/self/fd/9"};
         for (String group : new String[]{"Read.Identifiers", "Use.Tracking", "Read.Biometrics", "Read.Network", "Read.VPN",
                 "Read.Debugging", "Read.Features", "Get.Applications"}) {
-            Object filter = xcoreFilter(Scripts.run(globals, "return paths('" + group + "')").arg1().checktable().unpack());
+            XCore.Filter filter = xcoreFilter(Scripts.run(globals, "return paths('" + group + "')").arg1().checktable().unpack());
             for (String path : paths)
                 assertEquals(group + " " + path, filterMatches(filter, path),
                         Scripts.run(globals, "return filtered('" + group + "', '" + path + "')").arg1().toboolean());
         }
     }
 
-    static Object xcoreFilter(Varargs values) throws Exception {
-        Class<?> type = Class.forName("eu.faircode.xlua.XCore$Filter");
-        java.lang.reflect.Constructor<?> constructor = type.getDeclaredConstructor(java.lang.reflect.Member.class);
-        constructor.setAccessible(true);
+    static XCore.Filter xcoreFilter(Varargs values) throws Exception {
         // A hook which follows links, of a first argument which is a text, like of a class of the app
-        Object filter = constructor.newInstance(XCoreTest.Target.class.getMethod("open", String.class));
-        java.lang.reflect.Method add = type.getDeclaredMethod("add", String.class);
-        add.setAccessible(true);
-        for (int i = 1; i <= values.narg(); i++)
-            add.invoke(filter, values.arg(i).tojstring());
-        return filter;
+        return new XCore.Filter(XCoreTest.Target.class.getMethod("open", String.class), 0,
+                new XCore.Values(LuaValue.tableOf(values, 1)));
     }
 
     // Paths with /.. at the end, which only the file system resolves, run the scripts, which resolve them; the link to the
     // root itself is the root
     @Test
     public void filterOfParentFolders() throws Exception {
-        Object filter = xcoreFilter(LuaValue.varargsOf(new LuaValue[]{LuaValue.valueOf("/storage/emulated"), LuaValue.valueOf("/")}));
+        XCore.Filter filter = xcoreFilter(LuaValue.varargsOf(new LuaValue[]{LuaValue.valueOf("/storage/emulated"), LuaValue.valueOf("/")}));
         assertTrue(filterMatches(filter, "/storage/emulated/0/Download/.."));
         assertTrue(filterMatches(filter, ".."));
         assertTrue(filterMatches(filter, "/proc/self/root"));
         assertFalse(filterMatches(filter, "/data/user/0/com.app/files"));
     }
 
-    static boolean filterMatches(Object filter, String path) throws Exception {
-        java.lang.reflect.Method matches = filter.getClass().getDeclaredMethod("matches", Object[].class, XCore.Argument.class);
-        matches.setAccessible(true);
-        return (Boolean) matches.invoke(filter, new Object[]{path}, new XCore.Argument());
+    static boolean filterMatches(XCore.Filter filter, String path) {
+        return filter.matches(new Object[]{path}, new XCore.Argument());
+    }
+
+    // The hooks of a group get the same table, which the engine reads once for all of them, see XCore.Script.list; open has
+    // the tables of the process too
+    @Test
+    public void hooksOfAGroupShareTheirPaths() throws Exception {
+        Globals globals = Scripts.load("hardware_files", HARDWARE_STUBS);
+        Varargs result = Scripts.run(globals,
+                "local function list(group, method) return filter(hookof(group, 'java.io.UnixFileSystem', method), 'test.app') end\n" +
+                        "local stat, open = list('Use.Tracking', 'stat'), list('Use.Tracking', 'open')\n" +
+                        "return stat == list('Use.Tracking', 'lstat'), open == list('Use.Tracking', 'open'), #open - #stat,\n" +
+                        "  open[#open], stat == list('Read.Debugging', 'stat'),\n" +
+                        "  list('Get.Sensors', 'open') == list('Get.Sensors', 'stat')");
+        assertTrue(result.arg(1).toboolean());
+        assertTrue(result.arg(2).toboolean());
+        assertEquals(3, result.arg(3).toint());
+        assertEquals("*/mount*", result.arg(4).tojstring());
+        assertFalse(result.arg(5).toboolean());
+        assertTrue(result.arg(6).toboolean());
     }
 
     // File.length and the space of a hidden file are 0, like of a file which does not exist
@@ -4361,7 +4371,7 @@ public class FileScriptsTest {
         assertTrue(read.arg(5).isnil());
 
         for (String group : new String[]{"Use.Camera", "Record.Audio"}) {
-            Object filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('" + group + "'))").arg1().checktable().unpack());
+            XCore.Filter filter = xcoreFilter(Scripts.run(globals, "return filter(hookof('" + group + "'))").arg1().checktable().unpack());
             for (String path : new String[]{"/vendor/etc/permissions", "/vendor/etc/permissions/handheld_core_hardware.xml",
                     "/etc/permissions/android.hardware.camera.xml", "/system/etc/sysconfig/a.xml", "/vendor/./etc/permissions",
                     "/proc/self/fd/57/handheld_core_hardware.xml"})

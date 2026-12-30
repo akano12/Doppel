@@ -45,6 +45,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.luaj.vm2.LuaError;
+import org.luaj.vm2.LuaValue;
 import org.luaj.vm2.lib.jse.JsePlatform;
 
 import java.lang.reflect.Array;
@@ -2218,6 +2219,18 @@ public class XCoreTest {
                 ", \"builtin\": true");
         assertEquals(3, Gate.chunks);
         assertEquals(Collections.emptyList(), failures);
+    }
+
+    // The hooks whose filter returns the same table share what the installation read from it, which it gives up when done
+    @Test
+    public void tableOfAFilterIsReadOnce() {
+        XCore.Script script = new XCore.Script("");
+        LuaValue table = LuaValue.listOf(new LuaValue[]{LuaValue.valueOf("/proc/meminfo")});
+        XCore.Values values = script.list(table);
+        assertSame(values, script.list(table));
+        assertNotSame(values, script.list(LuaValue.listOf(new LuaValue[]{LuaValue.valueOf("/proc/meminfo")})));
+        script.installed();
+        assertNotSame(values, script.list(table));
     }
 
     // The hooks of a built-in script with a filter share the runtime which the installation runs the filter in, which no

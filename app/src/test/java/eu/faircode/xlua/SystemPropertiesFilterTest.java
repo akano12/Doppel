@@ -23,9 +23,6 @@ import org.junit.Test;
 import org.luaj.vm2.Globals;
 import org.luaj.vm2.LuaValue;
 
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Member;
-import java.lang.reflect.Method;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -48,16 +45,7 @@ public class SystemPropertiesFilterTest {
         LuaValue values = Scripts.run(globals, "return filter(hookof('SystemProperties.native_get/device'))").arg1();
         assertFalse("no filter for the device properties", values.isnil());
 
-        Class<?> type = Class.forName("eu.faircode.xlua.XCore$Filter");
-        Constructor<?> constructor = type.getDeclaredConstructor(Member.class);
-        constructor.setAccessible(true);
-        Object filter = constructor.newInstance(XCoreTest.Target.class.getMethod("get"));
-        Method add = type.getDeclaredMethod("add", String.class);
-        add.setAccessible(true);
-        Method matches = type.getDeclaredMethod("matches", Object[].class, XCore.Argument.class);
-        matches.setAccessible(true);
-        for (int i = 1; i <= values.length(); i++)
-            add.invoke(filter, values.get(i).checkjstring());
+        XCore.Filter filter = new XCore.Filter(XCoreTest.Target.class.getMethod("get"), 0, new XCore.Values(values));
 
         // Each faked property of the device passes, a * being a partition
         String script = Scripts.read("systemproperties_get").replace("\r\n", "\n");
@@ -69,7 +57,7 @@ public class SystemPropertiesFilterTest {
             String key = m.group(1).replace("*", "vendor");
             if (key.endsWith(".ogg"))
                 continue; // A fake value
-            assertTrue(key, (Boolean) matches.invoke(filter, new Object[]{key}, new XCore.Argument()));
+            assertTrue(key, filter.matches(new Object[]{key}, new XCore.Argument()));
             keys++;
         }
         // Else a changed format of the table would check nothing
@@ -77,10 +65,10 @@ public class SystemPropertiesFilterTest {
         // Properties the framework reads often do not run the script
         for (String key : new String[]{"debug.hwui.renderer", "persist.sys.locale", "log.tag.Foo", "ro.build.version.sdk",
                 "ro.zygote", "ro.sf.lcd_density", "ro.product.cpu.abi"})
-            assertFalse(key, (Boolean) matches.invoke(filter, new Object[]{key}, new XCore.Argument()));
+            assertFalse(key, filter.matches(new Object[]{key}, new XCore.Argument()));
         // The modules of the hardware, which name the board
         for (String key : new String[]{"ro.hardware.gralloc", "ro.boot.hardware.vulkan", "ro.hardware.egl"})
-            assertTrue(key, (Boolean) matches.invoke(filter, new Object[]{key}, new XCore.Argument()));
+            assertTrue(key, filter.matches(new Object[]{key}, new XCore.Argument()));
     }
 
     // USB debugging, the heap of apps and the memory size of the bootloader: the script runs for the properties of the
@@ -89,9 +77,9 @@ public class SystemPropertiesFilterTest {
     @Test
     public void debuggingAndHeapPropertiesAreFiltered() throws Exception {
         Globals globals = Scripts.load("systemproperties_get", STUBS);
-        Object debugging = FileScriptsTest.xcoreFilter(
+        XCore.Filter debugging = FileScriptsTest.xcoreFilter(
                 Scripts.run(globals, "return filter(hookof('SystemProperties.native_get/debugging'))").arg1().checktable().unpack());
-        Object resources = FileScriptsTest.xcoreFilter(
+        XCore.Filter resources = FileScriptsTest.xcoreFilter(
                 Scripts.run(globals, "return filter(hookof('SystemProperties.native_get/resources'))").arg1().checktable().unpack());
         for (String key : new String[]{"init.svc.adbd", "sys.usb.config", "sys.usb.state", "persist.sys.usb.config",
                 "debug.tracing.battery_stats.data_conn",

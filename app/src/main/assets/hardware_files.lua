@@ -521,18 +521,31 @@ local UNFILTERED = { openat = true, unlinkat = true, renameat = true, fstatat = 
 -- maps and the mount tables for Use.Tracking, the mount tables for Read.Debugging
 local TABLES = { ['Use.Tracking'] = { '/maps', '/smaps', '/mount' }, ['Read.Debugging'] = { '/mount' } }
 
+-- The lists of the groups, each made once: the hooks of a group share them, so the engine reads each only once at the
+-- start of an app, and the calls need not make them again. Nothing changes a list which is here.
+local lists = {}
+
 function filter(hook, package)
     local method, group = hook:getMethodName(), hook:getGroup()
     if UNFILTERED[method] then
         return nil
     end
     local values = paths(group, package)
-    if method == 'open' then
-        for _, part in ipairs(TABLES[group] or {}) do
-            values[#values + 1] = '*' .. part .. '*'
-        end
+    if method ~= 'open' or TABLES[group] == nil then
+        return values
     end
-    return values
+    local key = 'open/' .. group
+    if lists[key] == nil then
+        local opened = {}
+        for _, value in ipairs(values) do
+            opened[#opened + 1] = value
+        end
+        for _, part in ipairs(TABLES[group]) do
+            opened[#opened + 1] = '*' .. part .. '*'
+        end
+        lists[key] = opened
+    end
+    return lists[key]
 end
 
 -- Whether a path has a part of the paths of the tables of the process of a group
@@ -547,7 +560,12 @@ end
 
 -- The paths the script runs for in a group, which the filter gives the hooks of an app
 function paths(group, package)
+    local key = package == nil and group or group .. '/' .. package
+    if lists[key] ~= nil then
+        return lists[key]
+    end
     local values = {}
+    lists[key] = values
     for _, value in ipairs(FILTERS[group] or { '*sys/*', '*/./*', '*//*' }) do
         values[#values + 1] = value
     end
