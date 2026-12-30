@@ -1368,7 +1368,8 @@ class XCore {
             private void execute(XCall call, String function) {
                 if (inService())
                     return;
-                sendDue(context);
+                if (call.argument.first())
+                    sendDue(context);
                 boolean isAfter = function.equals("after");
                 if (isAfter && !hasAfter)
                     return;
@@ -1760,6 +1761,7 @@ class XCore {
         // path, like File.exists the access of the system, whose hooks need not resolve it again
         private static final ThreadLocal<Argument> lastResolved = new ThreadLocal<>();
         private boolean running = false;
+        private boolean seen = false;
 
         private String value = null;
         private int index;
@@ -1785,6 +1787,13 @@ class XCore {
             running = false;
             if (lastResolved.get() == this)
                 lastResolved.set(null);
+        }
+
+        // Whether no hook of the call asked before, for what is done once for all of them
+        boolean first() {
+            boolean first = !seen;
+            seen = true;
+            return first;
         }
 
         private boolean is(String value, int index, boolean follows) {
@@ -1999,7 +2008,7 @@ class XCore {
     // The reports of an app, once they are due, on the thread of the hooked call, see queue; those of the main thread wait
     // for another thread, until they are much older. Nothing here fails the hooked call, which an error would reach.
     private void sendDue(Context context) {
-        // Before the clock is read: this runs twice for each hook of a call, mostly with nothing to send, and a kernel
+        // Before the clock is read, and by the first hook of a call only: mostly there is nothing to send, and a kernel
         // whose clock cannot be read without a system call makes that the largest part of a hooked call
         if (!queued)
             return;
@@ -2404,7 +2413,8 @@ class XCore {
                 private void execute(XCall call, String when) {
                     if (inService())
                         return;
-                    sendDue(context);
+                    if (call.argument.first())
+                        sendDue(context);
                     try {
                         if (BuildConfig.DEBUG)
                             XLog.i(TAG, "Dynamic invoke " + call.method);

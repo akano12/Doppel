@@ -1773,6 +1773,33 @@ public class XCoreTest {
         assertEquals(Collections.emptySet(), started);
     }
 
+    // Whether a waiting report is due is looked at once for a call, not before and after it for each hook of its method
+    @Test
+    public void reportsAreLookedAtOncePerCall() throws Throwable {
+        XCore.reportDelay = 0;
+        XCore.mainDelay = TimeUnit.SECONDS.toNanos(60);
+        int[] looks = new int[1];
+        XCore.onMainThread = () -> ++looks[0] > 0; // Whose reports wait
+        Method get = Target.class.getMethod("get");
+        String script = "function before(hook, param) return false end function after(hook, param) return false end";
+        install("reportsAreLookedAtOncePerCall", "function before(hook, param) return true end", get, "", true);
+        install("reportsAreLookedAtOncePerCall/second", script, get, "", true);
+        install("reportsAreLookedAtOncePerCall/third", script, get, "", true);
+        callbacks.get(0).before(new XCall(get, new Target(), new Object[0]));
+
+        for (int i = 0; i < 2; i++) {
+            looks[0] = 0;
+            XCore.Argument argument = XCore.Argument.begin();
+            for (XBackend.Callback callback : callbacks.subList(1, 3))
+                callback.before(new XCall(get, new Target(), new Object[0], argument));
+            argument.end();
+            for (XBackend.Callback callback : callbacks.subList(1, 3))
+                callback.after(new XCall(get, new Target(), new Object[0], argument));
+            assertEquals(1, looks[0]);
+        }
+        assertEquals(Collections.emptyList(), sent);
+    }
+
     // A hook which fails on each call does not make and report an error for each call: one in the delay is enough, since
     // the report keeps the last error of a function of a hook
     @Test
@@ -2379,7 +2406,7 @@ public class XCoreTest {
         fixed.before(new XCall(open, target, new Object[]{"none"}));
         // The error is sent by the next hooked call once the delay has passed, also one of a dynamic hook
         Thread.sleep(100);
-        dynamic.before(call);
+        dynamic.before(new XCall(inherited, target, new Object[0]));
         assertEquals(2, sent.size());
     }
 
