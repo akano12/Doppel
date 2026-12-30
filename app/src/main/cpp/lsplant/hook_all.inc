@@ -1,7 +1,7 @@
 // Added by Doppel, included by lsplant.cc.
 
 // The memory of the code which the JIT made in this process, and discards when no method has it as its entry point. The one
-// of the zygote (jit-zygote-cache) it keeps.
+// of the zygote (jit-zygote-cache) it keeps. Only Android 10 names it with a slash.
 std::vector<std::pair<uintptr_t, uintptr_t>> JitCode() {
     std::vector<std::pair<uintptr_t, uintptr_t>> ranges;
     FILE *maps = fopen("/proc/self/maps", "re");
@@ -10,7 +10,8 @@ std::vector<std::pair<uintptr_t, uintptr_t>> JitCode() {
     while (fgets(line, sizeof(line), maps)) {
         uintptr_t start, end;
         char flags[5];
-        if ((strstr(line, "/memfd:jit-cache") || strstr(line, "dalvik-jit-code-cache")) &&
+        if ((strstr(line, "/memfd:jit-cache") || strstr(line, "/memfd:/jit-cache") ||
+             strstr(line, "dalvik-jit-code-cache")) &&
             sscanf(line, "%" SCNxPTR "-%" SCNxPTR " %4s", &start, &end, flags) == 3 && flags[2] == 'x')
             ranges.emplace_back(start, end);
     }
@@ -242,6 +243,9 @@ std::vector<std::pair<uintptr_t, uintptr_t>> JitCode() {
             // (StackVisitor::WalkStack). ArtMethod::CopyFrom does the same.
             if (jitted && native) stub.saved->SetEntryPoint(generic_jni);
             else if (jitted) ClassLinker::SetEntryPointsToInterpreter(stub.saved);
+            // Up to Android 11 this is the profile of the method for the JIT, which frees it when the method no longer has
+            // code of it, though the backup uses it; from Android 12 it is the code of the method
+            if (GetAndroidApiLevel() <= kSdkR && !native) stub.saved->SetData(nullptr);
             stub.target->SetNonCompilable();
             stub.target->SetEntryPoint(stub.entrypoint);
         }
@@ -267,9 +271,6 @@ std::vector<std::pair<uintptr_t, uintptr_t>> JitCode() {
             kInternalMethods);
         RecordHooked(stub.target, stub.target->GetDeclaringClass()->GetClassDef(), stub.reflected_backup,
                      stub.saved);
-        RecordJitMovement(stub.target, stub.saved);
-        // The class of the stub, as in Hook, so FixupStaticTrampolines leaves the entry point of the backup
-        RecordDeoptimized(stub.hook->GetDeclaringClass()->GetClassDef(), stub.saved);
         hooked++;
     }
     return hooked;
