@@ -65,9 +65,9 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.res.ResourcesCompat
 import java.util.regex.Pattern
 
-    // Found anywhere, on each change of the script: a match of the whole text would backtrack over long scripts
-    private val FUNCTION_BEFORE = Pattern.compile("\\bfunction\\s+before\\s*\\(")
-    private val FUNCTION_AFTER = Pattern.compile("\\bfunction\\s+after\\s*\\(")
+// Found anywhere, on each change of the script: a match of the whole text would backtrack over long scripts
+private val FUNCTION_BEFORE = Pattern.compile("\\bfunction\\s+before\\s*\\(")
+private val FUNCTION_AFTER = Pattern.compile("\\bfunction\\s+after\\s*\\(")
 
 // The field of the script while its tab is shown
 private class ScriptView {
