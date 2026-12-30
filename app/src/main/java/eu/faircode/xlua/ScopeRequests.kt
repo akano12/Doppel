@@ -21,6 +21,10 @@ package eu.faircode.xlua
 
 import android.app.Activity
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
 
 // The question to add restricted apps to the scope of the framework
 internal fun scopeOffer(context: Context, apps: List<XApp>): String = context.resources.getQuantityString(
@@ -80,5 +84,19 @@ internal class ScopeRequests {
         declined.putAll(open)
         open.clear()
         return true
+    }
+}
+
+// The requests of the Apps tab. They are kept when the tab is created again while the framework asks the user, like for dark
+// mode: the next request then still asks for the apps of the ones before it, and the new tab shows which apps wait and what
+// an answer changed. Not private, since the ViewModel factory creates it by reflection
+class AppsScope : ViewModel() {
+    internal val requests = ScopeRequests()
+    internal var waiting by mutableStateOf<Set<String>>(emptySet()) // The packages the framework was asked to add
+        private set
+    internal var load: (() -> Unit)? = null // Of the tab which is shown
+
+    internal fun changed() {
+        waiting = requests.packages()
     }
 }

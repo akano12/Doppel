@@ -39,6 +39,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
+import androidx.lifecycle.ViewModelProvider
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlin.enums.enumEntries
 
@@ -57,11 +58,12 @@ class FragmentApps : FragmentBase() {
     private var bulkApps by mutableStateOf<List<XApp>?>(null)
     // The sheet was open before a recreation, like for dark mode, and is opened again once the apps are loaded
     private var reopenBulk = false
-    private val scopeRequests = ScopeRequests()
+    private lateinit var appsScope: AppsScope
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        state = AppsState(ApplicationEx.getPreferences(requireContext())).apply {
+        appsScope = ViewModelProvider(this)[AppsScope::class.java]
+        state = AppsState(ApplicationEx.getPreferences(requireContext()), appsScope).apply {
             savedInstanceState?.let { restore(it) }
         }
         reopenBulk = savedInstanceState?.getBoolean(STATE_BULK) ?: false
@@ -82,6 +84,7 @@ class FragmentApps : FragmentBase() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val context = requireContext()
         val bar = (requireActivity() as ActivityMain).bar
+        appsScope.load = ::load
         return composeView(context) {
             AppsScreen(
                 state = state,
@@ -207,6 +210,7 @@ class FragmentApps : FragmentBase() {
 
     override fun onDestroyView() {
         bulkApps = null
+        appsScope.load = null
         super.onDestroyView()
     }
 
@@ -273,17 +277,17 @@ class FragmentApps : FragmentBase() {
 
     private fun askScope(apps: List<XApp>, groups: Set<String>?) {
         val activity = requireActivity()
-        val request = scopeRequests.ask(apps, groups)
-        state.waiting = scopeRequests.packages()
+        val request = appsScope.requests.ask(apps, groups)
+        appsScope.changed()
         addToScope(activity, request.apps) { added, failure ->
             // Not post, which does nothing when the tab is gone, since the user can approve in a notification after leaving
             // it: the apps should not be in the scope without what was asked for them
             activity.runOnUiThread {
                 if (failure == null)
-                    approved(activity, scopeRequests.added(added))
-                else if (scopeRequests.failed(request))
+                    approved(activity, appsScope.requests.added(added))
+                else if (appsScope.requests.failed(request))
                     Ui.message(activity, failure)
-                state.waiting = scopeRequests.packages()
+                appsScope.changed()
             }
         }
     }
@@ -306,7 +310,7 @@ class FragmentApps : FragmentBase() {
             }
         }.filterNot { it.before.containsAll(it.after) }
         if (restrict.isEmpty()) {
-            post { load() }
+            appsScope.load?.invoke()
             return
         }
         val text = if (apps.any { it.all })
@@ -337,7 +341,10 @@ class FragmentApps : FragmentBase() {
             try {
                 changes.forEach { change(activity.applicationContext, it.app, it.available, it.before, it.after) }
                 showUndo(activity, text, changes)
-            } finally { post { load() } }
+            } finally {
+                // The tab which is shown, which can be another one than this, see AppsScope
+                activity.runOnUiThread { appsScope.load?.invoke() }
+            }
         }) { ex -> Ui.error(activity, TAG, ex) }
     }
 
@@ -443,7 +450,7 @@ private inline fun <reified E : Enum<E>> SharedPreferences.getEnum(key: String, 
     return enumEntries<E>().firstOrNull { it.name == name } ?: default
 }
 
-internal class AppsState(private val prefs: SharedPreferences) {
+internal class AppsState(private val prefs: SharedPreferences, private val appsScope: AppsScope = AppsScope()) {
     fun restore(bundle: Bundle) {
         query = bundle.getString("apps_query", "")
         // The field is shown for the text restored with it
@@ -463,7 +470,7 @@ internal class AppsState(private val prefs: SharedPreferences) {
     var refreshing by mutableStateOf(false)
     var scopeUnknown by mutableStateOf(false)
     var changes by mutableIntStateOf(0)
-    var waiting by mutableStateOf<Set<String>>(emptySet()) // The packages the framework was asked to add to the scope
+    val waiting get() = appsScope.waiting
     // A stored filter which no longer exists falls back to user apps, like the former filter restricted
     var filter by mutableStateOf(prefs.getEnum(PREF_FILTER, AppList.Filter.USER))
         private set
