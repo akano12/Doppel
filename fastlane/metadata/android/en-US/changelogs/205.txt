@@ -1,0 +1,13 @@
+* Hooked apps start faster
+* Problem report for one app or all restricted apps
+* Reworked Activity tab
+* Apps are restricted once they are in the scope
+* Hides the next alarm and more lists of apps
+* Fewer ways around the restrictions on Android 9 to 17
+* New time zone and operator pickers
+* Backups: see date and apps before restoring
+* Asks before importing hooks
+* Better with large text, Arabic and screen readers
+* Tons of UI/UX fixes and tweaks
+* Many crash fixes
+* Reboot after updating
