@@ -24,6 +24,8 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.content.Intent;
 import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.LocaleList;
@@ -43,6 +45,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.lifecycle.Lifecycle;
 
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.lang.ref.WeakReference;
@@ -80,6 +83,11 @@ public abstract class ActivityBase extends AppCompatActivity {
         palette = ApplicationEx.getPalette(this);
         black = ApplicationEx.isBlack(this);
         ApplicationEx.applyPalette(this);
+        // Behind the status bar of the main screen only the window is seen. Android 9 takes its background from the theme
+        // only when it is a resource, which the black one is not, and on Android 12 the splash screen creates the window
+        // before the black background is applied
+        getWindow().setBackgroundDrawable(new ColorDrawable(
+                MaterialColors.getColor(this, android.R.attr.colorBackground, Color.BLACK)));
         // Dates and numbers use the default locale, which can still be the one of the device when the process was
         // started without a screen, like at boot, before the language of the app was chosen
         LocaleList.setDefault(getResources().getConfiguration().getLocales());
