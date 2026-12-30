@@ -556,7 +556,7 @@
         <item quantity="many">%1$d collections</item>
         <item quantity="other">%1$d collections</item>
     </plurals>
-    <string name="title_collection_off">non appliqué, la collection est désactivée</string>
+    <string name="title_collection_off">collection désactivée, non appliquée</string>
     <string name="title_updates_snapshot">Dans l’instantané fourni avec cette version</string>
     <string name="title_no_updates">Aucune mise à jour</string>
     <string name="title_update_all">Tout mettre à jour</string>

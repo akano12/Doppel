@@ -469,9 +469,6 @@
     <string name="title_log_apps">Показать активность</string>
     <string name="title_search_log">Приложение, группа или хук</string>
     <string name="title_search_log_app">Группа или хук</string>
-    <!-- A label below the count, which is shown on its own -->
-    <!-- A label below the count, which is shown on its own -->
-    <!-- A label below the count, which is shown on its own -->
     <plurals name="title_stat_apps">
         <item quantity="one">%1$d приложение</item>
         <item quantity="few">%1$d приложения</item>
@@ -603,16 +600,16 @@
         <item quantity="many">%1$d коллекций</item>
         <item quantity="other">%1$d коллекции</item>
     </plurals>
-    <string name="title_collection_off">не применяется, коллекция выключена</string>
+    <string name="title_collection_off">коллекция выключена, не применяется</string>
     <string name="title_updates_snapshot">В снимке, входящем в эту версию</string>
     <string name="title_no_updates">Нет обновлений</string>
     <string name="title_update_all">Обновить все</string>
     <string name="msg_update_sure">Установить %1$s заново? Внесённые в него изменения будут заменены.</string>
     <plurals name="msg_update_all">
-        <item quantity="one">Обновить %1$d хук? Изменения в нём будут заменены.</item>
-        <item quantity="few">Обновить %1$d хука? Изменения в них будут заменены.</item>
-        <item quantity="many">Обновить %1$d хуков? Изменения в них будут заменены.</item>
-        <item quantity="other">Обновить %1$d хука? Изменения в них будут заменены.</item>
+        <item quantity="one">Обновить %1$d хук? Внесённые изменения будут заменены.</item>
+        <item quantity="few">Обновить %1$d хука? Внесённые изменения будут заменены.</item>
+        <item quantity="many">Обновить %1$d хуков? Внесённые изменения будут заменены.</item>
+        <item quantity="other">Обновить %1$d хука? Внесённые изменения будут заменены.</item>
     </plurals>
     <plurals name="msg_updated">
         <item quantity="one">Обновлён %1$d хук</item>
@@ -645,17 +642,17 @@
     <string name="title_install_name">Установить «%1$s»?</string>
     <string name="title_install_restrict">Также ограничить для приложений, в которых ограничено: %1$s</string>
     <plurals name="msg_installed_restricted">
-        <item quantity="one">%1$s установлен, ограничен для %2$d приложения при его следующем запуске</item>
-        <item quantity="few">%1$s установлен, ограничен для %2$d приложений при их следующем запуске</item>
-        <item quantity="many">%1$s установлен, ограничен для %2$d приложений при их следующем запуске</item>
-        <item quantity="other">%1$s установлен, ограничен для %2$d приложения при их следующем запуске</item>
+        <item quantity="one">%1$s установлен, ограничен для %2$d приложения при следующем запуске</item>
+        <item quantity="few">%1$s установлен, ограничен для %2$d приложений при следующем запуске</item>
+        <item quantity="many">%1$s установлен, ограничен для %2$d приложений при следующем запуске</item>
+        <item quantity="other">%1$s установлен, ограничен для %2$d приложения при следующем запуске</item>
     </plurals>
     <string name="title_restrict_too">Ограничить приложения</string>
     <plurals name="msg_restricted_apps">
-        <item quantity="one">Ограничено для %1$d приложения с теми же группами, при его следующем запуске</item>
-        <item quantity="few">Ограничено для %1$d приложений с теми же группами, при их следующем запуске</item>
-        <item quantity="many">Ограничено для %1$d приложений с теми же группами, при их следующем запуске</item>
-        <item quantity="other">Ограничено для %1$d приложения с теми же группами, при их следующем запуске</item>
+        <item quantity="one">Ограничено для %1$d приложения с теми же группами, при следующем запуске</item>
+        <item quantity="few">Ограничено для %1$d приложений с теми же группами, при следующем запуске</item>
+        <item quantity="many">Ограничено для %1$d приложений с теми же группами, при следующем запуске</item>
+        <item quantity="other">Ограничено для %1$d приложения с теми же группами, при следующем запуске</item>
     </plurals>
     <string name="msg_restricted_no_apps">Ни одно приложение не ограничивает те же группы</string>
     <string name="msg_install_replaces">Этот хук заменяет встроенный хук %1$s. Удаление восстанавливает встроенный хук.</string>
@@ -796,7 +793,7 @@
     <string name="group_read_biometrics">Чтение биометрических датчиков</string>
     <string name="group_read_clipboard">Чтение буфера обмена</string>
     <string name="group_learn_typing">Обучение на вводе</string>
-    <string name="group_detect_screen">Обнаружение показа экрана</string>
+    <string name="group_detect_screen">Обнаружение демонстрации экрана</string>
     <string name="group_read_debugging">Чтение состояния отладки</string>
     <string name="group_read_resources">Чтение памяти и хранилища</string>
     <string name="group_read_settings">Чтение настроек устройства</string>
@@ -841,7 +838,7 @@
     <string name="group_desc_read_telephony">Номер телефона, IMEI и данные SIM-карты</string>
     <string name="group_desc_read_timezone">Часовой пояс устройства</string>
     <string name="group_desc_read_locale">Языки устройства и регион его продажи, а не язык приложения</string>
-    <string name="group_desc_read_features">Аппаратные и программные функции устройства, подключённые клавиатуры и контроллеры; функции камеры, микрофона, датчиков и биометрии скрывают их собственные группы</string>
+    <string name="group_desc_read_features">Аппаратные и программные функции устройства, подключённые клавиатуры и контроллеры; функции камеры, микрофона, датчиков и биометрии скрываются их собственными группами</string>
     <string name="group_desc_read_vpn">Подключён ли VPN, а также запуск собственного VPN приложения</string>
     <string name="group_desc_record_audio">Запись с микрофона и наличие микрофона у устройства</string>
     <string name="group_desc_record_video">Запись видео через медиарекордер Android</string>

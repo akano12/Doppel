@@ -288,8 +288,8 @@
     <string name="menu_search">Search</string>
     <string name="title_close_search">Close search</string>
     <string name="title_clear_search">Clear search</string>
-    <!-- The compact bar of a tab, while its header is scrolled away, as in FragmentLog and the other Compose tabs:
-         the filter of the chips as a button, like Filter: User, and a summary of the header -->
+    <!-- The compact bar of a tab, while its header is scrolled away: the filter of the chips as a button, like
+         Filter: User, and a summary of the header -->
     <string name="title_filter">Filter</string>
     <string name="title_filter_by">Filter: %1$s</string>
     <!-- The same words for any count in English -->
@@ -304,7 +304,7 @@
     <string name="title_filter_empty">Nothing to show</string>
     <!-- The screen of an app for which no hook is available, like with only a collection without hooks for it -->
     <string name="title_no_available_hooks">No hooks available for this app</string>
-    <!-- Two parts on one line, like the group restricted last and when -->
+    <!-- Two parts on one line, like the last backup and the next one -->
     <string name="title_pair">%1$s · %2$s</string>
     <!-- Screen readers: what a button or row is, and what it is for -->
     <string name="title_described">%1$s, %2$s</string>

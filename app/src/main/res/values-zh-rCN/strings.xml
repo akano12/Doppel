@@ -677,7 +677,7 @@
     <string name="group_desc_detect_screen">应用会获知的截屏、录屏以及投屏到其他显示屏</string>
     <string name="group_desc_read_debugging">开发者选项以及 USB 或无线调试是否开启，以及 su、Magisk 和 Xposed 的痕迹</string>
     <string name="group_desc_read_resources">内存和存储的精确大小及可用空间，可用于识别设备</string>
-    <string name="group_desc_read_settings">窗口动画缩放、自动熄屏时间和闹钟铃声等设置，可用于识别设备</string>
+    <string name="group_desc_read_settings">窗口动画缩放、自动锁屏时间和闹钟铃声等设置，可用于识别设备</string>
     <string name="group_desc_read_identifiers">设备 ID、DRM ID 和广告 ID、序列号、MAC 地址、芯片、SD 卡和存储的 ID</string>
     <string name="group_desc_read_network">WLAN 和移动网络、设备地址、附近的蓝牙和 WLAN 直连设备、网络服务发现</string>
     <string name="group_desc_read_notifications">其他应用的通知</string>

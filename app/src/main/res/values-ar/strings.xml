@@ -686,7 +686,7 @@
         <item quantity="many">%1$d مجموعةً</item>
         <item quantity="other">%1$d مجموعة</item>
     </plurals>
-    <string name="title_collection_off">غير مطبّق، المجموعة متوقفة</string>
+    <string name="title_collection_off">المجموعة متوقفة، غير مطبّقة</string>
     <string name="title_updates_snapshot">في اللقطة المرفقة بهذا الإصدار</string>
     <string name="title_no_updates">لا توجد تحديثات</string>
     <string name="title_update_all">تحديث الكل</string>
@@ -940,7 +940,7 @@
     <string name="group_desc_read_telephony">رقم الهاتف وIMEI وتفاصيل شريحة SIM</string>
     <string name="group_desc_read_timezone">المنطقة الزمنية للجهاز</string>
     <string name="group_desc_read_locale">لغات الجهاز ومنطقة بيعه، وليس لغة التطبيق</string>
-    <string name="group_desc_read_features">ميزات الجهاز من العتاد والبرمجيات، ولوحات المفاتيح ووحدات التحكم المتصلة؛ وتُخفي ميزات الكاميرا والميكروفون وأجهزة الاستشعار والقياسات الحيوية فئاتُها الخاصة</string>
+    <string name="group_desc_read_features">ميزات الجهاز من العتاد والبرمجيات، ولوحات المفاتيح ووحدات التحكم المتصلة؛ أما ميزات الكاميرا والميكروفون وأجهزة الاستشعار والقياسات الحيوية فتُخفيها فئاتُها الخاصة</string>
     <string name="group_desc_read_vpn">ما إذا كانت هناك شبكة VPN متصلة، وبدء VPN خاصة بالتطبيق نفسه</string>
     <string name="group_desc_record_audio">التسجيل بالميكروفون، وما إذا كان الجهاز يحتوي على ميكروفون</string>
     <string name="group_desc_record_video">تسجيل الفيديو بمسجّل الوسائط في Android</string>
