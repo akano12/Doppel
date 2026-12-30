@@ -157,7 +157,8 @@ internal fun LogRow(
                             .weight(1f)
                             .alignByBaseline(),
                         style = MaterialTheme.typography.titleMedium.copy(color = scheme.onSurface),
-                        maxLines = 1,
+                        // Beside the time only a few letters of large text fit on a line
+                        maxLines = if (isLargeText()) Int.MAX_VALUE else 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     if (entry.time > 0)
