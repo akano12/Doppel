@@ -86,7 +86,8 @@ internal object ProblemReport {
 
     // Android checks the calls of a debug build more. On the way it looks up the compiled code of a native method, which it
     // does not find for the copy of the method through which the framework calls the original of a hooked one, and stops the
-    // app (Android 14 and later).
+    // app (Android 14 and later). The library of Doppel makes its copies without that, see HookAll in hook_all.inc, so this is
+    // left for the methods the framework hooks.
     fun cause(crash: Crashes.Crash, debuggable: Boolean): Cause? = when {
         !crash.isNative -> null
         crash.calls.contains(Protection.LIBRARY) -> Cause.INTEGRITY

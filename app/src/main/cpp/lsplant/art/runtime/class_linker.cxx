@@ -35,6 +35,10 @@ private:
     inline static auto art_quick_to_interpreter_bridge_ =
             "art_quick_to_interpreter_bridge"_sym.as<void(void *)>;
 
+    // Added by Doppel, for HookAll
+    inline static auto art_quick_generic_jni_trampoline_ =
+            "art_quick_generic_jni_trampoline"_sym.as<void(void *)>;
+
     inline static auto GetOptimizedCodeForWithFrameCheck_ =
         "_ZN3art15instrumentation15Instrumentation19GetOptimizedCodeForEPNS_9ArtMethodEb"_sym
             .as<void *(ArtMethod *, bool)>;
@@ -250,6 +254,7 @@ private:
 
 public:
     static bool Init(JNIEnv *env, const HookHandler &handler) {
+        handler(art_quick_generic_jni_trampoline_);  // Added by Doppel
         if (!handler(SetEntryPointsToInterpreter_)) [[likely]] {
             if (handler(GetOptimizedCodeForWithFrameCheck_, GetOptimizedCodeFor_, GetOptimizedCodeForL_, true)) [[likely]] {
                 auto obj = JNI_FindClass(env, "java/lang/Object");
@@ -322,6 +327,13 @@ public:
             return true;
         }
         return false;
+    }
+
+    // Added by Doppel: the entry point of a native method without compiled code, null when it is not found
+    static void *GetGenericJniEntryPoint() {
+        return art_quick_generic_jni_trampoline_
+                   ? reinterpret_cast<void *>(&art_quick_generic_jni_trampoline_)
+                   : nullptr;
     }
 };
 }  // namespace lsplant::art

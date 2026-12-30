@@ -9,7 +9,7 @@ the library hooks none of them, and leaves the methods which need that to the fr
 
 | Folder | Source | License | Changes |
 | --- | --- | --- | --- |
-| `lsplant` | [LSPlant](https://github.com/LSPosed/LSPlant) 40cb194 | LGPL-3.0 | `HookAll` in `hook_all.inc`, which `lsplant.cc` includes, its declaration in `include`, and `IsNonCompilable` in `art_method.cxx` |
+| `lsplant` | [LSPlant](https://github.com/LSPosed/LSPlant) 40cb194 | LGPL-3.0 | `HookAll` in `hook_all.inc`, which `lsplant.cc` includes, its declaration in `include`, `IsNonCompilable` in `art_method.cxx`, and `GetGenericJniEntryPoint` in `class_linker.cxx` |
 | `dex_builder` | [DexBuilder](https://github.com/LSPosed/DexBuilder) ac7fb22 | LGPL-3.0, `slicer` Apache-2.0 | None, without the parts LSPlant does not use |
 | `parallel_hashmap` | [parallel-hashmap](https://github.com/greg7mdp/parallel-hashmap) 0cd57d2 | Apache-2.0 | None, without the parts LSPlant does not use |
 | `xdl` | [xDL](https://github.com/hexhacking/xDL) 1e0b625 | MIT | `xdl_prefix`, from the test of LSPlant |

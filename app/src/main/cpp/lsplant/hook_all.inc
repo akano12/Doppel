@@ -219,6 +219,7 @@ std::vector<std::pair<uintptr_t, uintptr_t>> JitCode() {
 
     // As DoHook for each
     const auto jit_code = JitCode();
+    void *const generic_jni = ClassLinker::GetGenericJniEntryPoint();
     {
         ScopedGCCriticalSection section(art::Thread::Current(), art::gc::kGcCauseDebugger,
                                         art::gc::kCollectorTypeDebugger);
@@ -228,15 +229,19 @@ std::vector<std::pair<uintptr_t, uintptr_t>> JitCode() {
             const auto code = reinterpret_cast<uintptr_t>(stub.target->GetEntryPoint());
             const bool jitted = std::ranges::any_of(
                 jit_code, [code](const auto &range) { return code >= range.first && code < range.second; });
-            // Without an interpreter for it, the method is not hooked
-            if (jitted && stub.target->IsNative()) {
+            const bool native = stub.target->IsNative();
+            // Without another entry point for the backup, the method is not hooked
+            if (jitted && native && !generic_jni) {
                 stub.entrypoint = nullptr;
                 continue;
             }
             stub.target->SetNonIntrinsic();
             stub.target->BackupTo(stub.saved);
-            // The JIT discards the code when the method no longer has it, though the backup does
-            if (jitted) ClassLinker::SetEntryPointsToInterpreter(stub.saved);
+            // The JIT discards the code when the method no longer has it, though the backup does. That of a native method it
+            // also does not find for the backup, for which Android 14 and later can stop debug builds of apps
+            // (StackVisitor::WalkStack). ArtMethod::CopyFrom does the same.
+            if (jitted && native) stub.saved->SetEntryPoint(generic_jni);
+            else if (jitted) ClassLinker::SetEntryPointsToInterpreter(stub.saved);
             stub.target->SetNonCompilable();
             stub.target->SetEntryPoint(stub.entrypoint);
         }
